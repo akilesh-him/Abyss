@@ -22,6 +22,7 @@ const mime = {
   ".wasm": "application/wasm",
   ".woff2": "font/woff2",
   ".webm": "video/webm",
+  ".bin": "application/octet-stream",
 };
 const routes = {
   "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
@@ -115,11 +116,12 @@ export function createSlipstreamServer() {
             return json(res, 413, { error: "Message is too large." });
           chunks.push(chunk);
         }
-        let messages;
+        let messages, continuation, results;
         try {
-          messages = validateMessages(
-            JSON.parse(Buffer.concat(chunks).toString("utf8")).messages,
-          );
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          continuation = body.continuation;
+          results = body.results;
+          messages = continuation ? [] : validateMessages(body.messages);
         } catch (error) {
           return json(res, 400, { error: error.message });
         }
@@ -131,6 +133,9 @@ export function createSlipstreamServer() {
               messages,
               process.env.CLOUDFLARE_API_TOKEN,
               AbortSignal.timeout(120000),
+              process.env.CLOUDFLARE_ACCOUNT_ID,
+              continuation,
+              results,
             ),
           );
         } catch (error) {
@@ -158,7 +163,7 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           /^(index\.html|sw\.js)$/.test(relative) ||
-          /^(css|js|img|game-pictures|apps|links)\//.test(relative)
+          /^(css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });

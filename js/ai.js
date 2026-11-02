@@ -1,3 +1,5 @@
+import { executeTerminalTools, toggleTerminal } from "./ai-terminal-ui.mjs";
+import { interrupt as interruptTerminal } from "./ai-terminal.mjs";
 import { readAIResponse } from "./ai-response.mjs";
 import { mountChatScroll } from "./ai-scroll.mjs";
 import { createAttachmentQueue, messagePayload } from "./ai-attachments.mjs";
@@ -20,6 +22,7 @@ import { aiPolicy } from "./ai-policy.mjs";
       return history.length > 0;
     });
 
+    document.getElementById("ai-terminal-toggle").onclick = toggleTerminal;
     var picker = document.getElementById("ai-file-input");
     var files = document.getElementById("ai-files");
     function resize() {
@@ -168,20 +171,69 @@ import { aiPolicy } from "./ai-policy.mjs";
       });
       pending.appendChild(thinking);
       request = new AbortController();
-      try {
-        var response = await fetch("/api/ai", {
-          method: "POST",
-          signal: request.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            messages: history.slice(-aiPolicy.maxMessages),
-          }),
+      var sharedFiles = [];
+      function appendSharedFiles(target) {
+        sharedFiles.forEach(function (shared) {
+          var row = document.createElement("div");
+          row.className = "ai-terminal-file";
+          var label = document.createElement("span");
+          label.textContent = shared.file.name + " · " + shared.file.size + " bytes";
+          var save = document.createElement("button");
+          save.type = "button";
+          save.textContent = "Save";
+          save.onclick = shared.download;
+          row.append(label, save);
+          if (shared.file.view) {
+            var view = document.createElement("button");
+            view.type = "button";
+            view.textContent = "View";
+            var preview;
+            var previewURL;
+            view.onclick = async function () {
+              if (preview) {
+                preview.remove(); preview = null;
+                if (previewURL) URL.revokeObjectURL(previewURL);
+                previewURL = null; view.textContent = "View";
+                return;
+              }
+              preview = document.createElement(shared.file.view === "image" ? "img" : "pre");
+              preview.className = "ai-terminal-preview";
+              if (shared.file.view === "image") {
+                previewURL = URL.createObjectURL(shared.blob());
+                preview.src = previewURL;
+                preview.alt = shared.file.name;
+              } else preview.textContent = await shared.blob().text();
+              row.after(preview); view.textContent = "Close";
+            };
+            row.append(view);
+          }
+          target.appendChild(row);
         });
-        var data = await readAIResponse(response);
+      }
+      try {
+        var data;
+        var body = { messages: history.slice(-aiPolicy.maxMessages) };
+        for (var round = 0; round < 8; round++) {
+          var response = await fetch("/api/ai", {
+            method: "POST",
+            signal: request.signal,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          data = await readAIResponse(response);
+          if (current !== generation) return;
+          if (!data.pending?.length) break;
+          var results = await executeTerminalTools(data.pending, request.signal, function (file, download, blob) {
+            sharedFiles.push({ file: file, download: download, blob: blob });
+          });
+          body = { continuation: data.continuation, results: results };
+        }
+        if (typeof data?.content !== "string") throw new Error("Terminal tool limit reached. Please try again.");
         if (current !== generation) return;
         pending.remove();
         var answer = message("assistant", data.content);
         history.push({ role: "assistant", content: data.content });
+        appendSharedFiles(answer);
         if (data.sources?.length) {
           var sources = document.createElement("div");
           sources.className = "ai-sources";
@@ -199,7 +251,8 @@ import { aiPolicy } from "./ai-policy.mjs";
       } catch (error) {
         if (current !== generation) return;
         pending.remove();
-        message("assistant", error.message);
+        var errorMessage = message("assistant", error.message);
+        appendSharedFiles(errorMessage);
         history.pop();
         input.value = text;
         attachmentQueue.reset(sentFiles);
@@ -222,6 +275,7 @@ import { aiPolicy } from "./ai-policy.mjs";
       scrollFollower.reset();
       generation++;
       request?.abort();
+      interruptTerminal();
       history = [];
       setBusy(false);
       log.innerHTML = welcome;

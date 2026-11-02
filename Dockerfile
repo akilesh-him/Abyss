@@ -9,6 +9,7 @@ COPY css ./css
 COPY img ./img
 COPY apps ./apps
 COPY links ./links
+COPY terminal ./terminal
 COPY game-pictures ./game-pictures
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
 USER node

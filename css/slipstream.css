@@ -2213,3 +2213,36 @@ body.effects-reduced .ai-jump-latest,
 .age-confirm { display: flex; align-items: flex-start; gap: 12px; line-height: 1.6; margin-bottom: 24px; cursor: pointer; }
 .age-confirm input { flex: none; width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); }
 #age-dialog .btn { width: 100%; }
+
+.ai-terminal {
+  margin-top: 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(30, 24, 32, .86);
+}
+.ai-terminal[hidden] { display: none; }
+.ai-terminal header, .ai-terminal footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.ai-terminal header div { display: grid; gap: 3px; }
+.ai-terminal-status { color: var(--muted); font-size: 12px; }
+.ai-terminal button, .ai-terminal label, .ai-terminal-path {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--glass-edge);
+  border-radius: 9px;
+  padding: 8px 10px;
+}
+.ai-terminal button, .ai-terminal label { cursor: pointer; }
+.ai-terminal-path { flex: 1; min-width: 50px; }
+.ai-terminal-screen { padding: 12px; background: #17141a; }
+.ai-terminal-file { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.ai-terminal-file button { color: inherit; background: transparent; border: 1px solid var(--glass-edge); border-radius: 9px; padding: 8px 12px; cursor: pointer; }
+@media (max-width: 480px) { .ai-terminal footer { flex-wrap: wrap; } }
+.ai-terminal-preview { display: block; max-width: 100%; max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--glass-edge); border-radius: 12px; padding: 12px; }

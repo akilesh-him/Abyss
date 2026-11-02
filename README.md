@@ -52,3 +52,5 @@ For Vercel, use the checked-in `vercel.json` and [Vercel setup guide](docs/VERCE
 For Render, use a **Web Service** with the included `render.yaml`. See [Render setup](docs/RENDER.md). A Render Static Site cannot run Wisp or AI.
 
 AI setup now requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Keep the Cloudflare account on Workers Free to stop at the free daily allowance. See [Workers AI setup](docs/WORKERS_AI.md).
+
+The AI terminal runs Linux locally in the browser. See [AI terminal details](docs/AI_TERMINAL.md) for sandbox behavior, file handling and deployment requirements.

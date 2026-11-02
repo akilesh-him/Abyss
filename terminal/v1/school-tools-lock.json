@@ -1,0 +1,141 @@
+{
+  "repository": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/",
+  "architecture": "x86 (i686 guest)",
+  "requested": [
+    "bash",
+    "nano",
+    "jq",
+    "file",
+    "grep",
+    "findutils",
+    "busybox"
+  ],
+  "packages": [
+    {
+      "name": "bash",
+      "version": "5.2.37-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/bash-5.2.37-r0.apk",
+      "sha256": "6a139a0072d450d3428b15798268871fbae2934a0c71b38784af9dc7b2d4e9c1",
+      "license": "GPL-3.0-or-later",
+      "source": "https://www.gnu.org/software/bash/bash.html",
+      "installedBytes": 1268911
+    },
+    {
+      "name": "busybox",
+      "version": "1.37.0-r20",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/busybox-1.37.0-r20.apk",
+      "sha256": "6e166329b22c6113f0057085cb7d84ffde887e7af00e6a08f86a9a130da6f523",
+      "license": "GPL-2.0-only",
+      "source": "https://busybox.net/",
+      "installedBytes": 829168
+    },
+    {
+      "name": "file",
+      "version": "5.46-r2",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/file-5.46-r2.apk",
+      "sha256": "f94fa204ace298b0094deb6d5a798732590b3adb6da6846dc94acf7b6eeaec8c",
+      "license": "BSD-2-Clause",
+      "source": "https://www.darwinsys.com/file/",
+      "installedBytes": 22100
+    },
+    {
+      "name": "findutils",
+      "version": "4.10.0-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/findutils-4.10.0-r0.apk",
+      "sha256": "758b209b50c306d780ba4b8088ada08d7b5ddb08edb881c4632c99616e7b40d5",
+      "license": "GPL-3.0-or-later",
+      "source": "https://www.gnu.org/software/findutils/",
+      "installedBytes": 265508
+    },
+    {
+      "name": "grep",
+      "version": "3.12-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/grep-3.12-r0.apk",
+      "sha256": "e4a9949cf0ad36eda6a8171df2ce196059b970345168685a8a9053cb711efbf1",
+      "license": "GPL-3.0-or-later",
+      "source": "https://www.gnu.org/software/grep/grep.html",
+      "installedBytes": 161452
+    },
+    {
+      "name": "jq",
+      "version": "1.8.2-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/jq-1.8.2-r0.apk",
+      "sha256": "8c1723d8cd568238307d7769fd777c7e82b48b875e205ac20f985a24e98f77ed",
+      "license": "MIT",
+      "source": "https://jqlang.github.io/jq/",
+      "installedBytes": 387728
+    },
+    {
+      "name": "libmagic",
+      "version": "5.46-r2",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libmagic-5.46-r2.apk",
+      "sha256": "e6bfd8c415c3bad75f5a646eaad8cc7e67786db46047950ae5bc15f4ec18295e",
+      "license": "BSD-2-Clause",
+      "source": "https://www.darwinsys.com/file/",
+      "installedBytes": 10492044
+    },
+    {
+      "name": "libncursesw",
+      "version": "6.5_p20250503-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libncursesw-6.5_p20250503-r0.apk",
+      "sha256": "b1262e30c3eb0c9a9b74dba4f33c36ca37e33c4a060429af22f371236bfd4d61",
+      "license": "X11",
+      "source": "https://invisible-island.net/ncurses/",
+      "installedBytes": 333768
+    },
+    {
+      "name": "musl",
+      "version": "1.2.5-r13",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/musl-1.2.5-r13.apk",
+      "sha256": "3e13bc32b4a00673c3f44e139a8eb24bf4abf0ebd57a97dc060216906daf9d73",
+      "license": "MIT",
+      "source": "https://musl.libc.org/",
+      "installedBytes": 669448
+    },
+    {
+      "name": "nano",
+      "version": "8.4-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/nano-8.4-r0.apk",
+      "sha256": "d5fb5ce60cc5b0f3f10f2c5bde5a30ae06d93537b08f0bf57ffd522f8ec290aa",
+      "license": "GPL-3.0-or-later",
+      "source": "https://www.nano-editor.org/",
+      "installedBytes": 309549
+    },
+    {
+      "name": "ncurses-terminfo-base",
+      "version": "6.5_p20250503-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/ncurses-terminfo-base-6.5_p20250503-r0.apk",
+      "sha256": "3264426877964e0ac55488ede6313e907d3663f831008b45fa27c95d60ac34b8",
+      "license": "X11",
+      "source": "https://invisible-island.net/ncurses/",
+      "installedBytes": 101107
+    },
+    {
+      "name": "oniguruma",
+      "version": "6.9.10-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/oniguruma-6.9.10-r0.apk",
+      "sha256": "81f950d14be98a5a3bf2d7eead3125cf8be00ed32e9d1110643240c4fb671b58",
+      "license": "BSD-2-Clause",
+      "source": "https://github.com/kkos/oniguruma",
+      "installedBytes": 553320
+    },
+    {
+      "name": "pcre2",
+      "version": "10.46-r1",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/pcre2-10.46-r1.apk",
+      "sha256": "c9c8ecb2185468d385d2850d266995530bfe840eb3e54a600e3240951babbd48",
+      "license": "BSD-3-Clause",
+      "source": "https://pcre.org/",
+      "installedBytes": 817892
+    },
+    {
+      "name": "readline",
+      "version": "8.2.13-r1",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/readline-8.2.13-r1.apk",
+      "sha256": "29e35b5876481d0d1d4f60fdfdbd59a0c974d86e6355f7c38ea85518645ada6b",
+      "license": "GPL-3.0-or-later",
+      "source": "https://tiswww.cwru.edu/php/chet/readline/rltop.html",
+      "installedBytes": 255652
+    }
+  ]
+}

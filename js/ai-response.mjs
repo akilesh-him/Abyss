@@ -10,6 +10,6 @@ export async function readAIResponse(response) {
     throw new Error('The AI server returned an unreadable response. Please retry.');
   }
   if (!response.ok) throw new Error(data?.error || 'Could not connect. Please retry.');
-  if (!data || typeof data.content !== 'string') throw new Error('The AI server returned an empty response. Please retry.');
+  if (!data || (typeof data.content !== 'string' && !(Array.isArray(data.pending) && data.continuation))) throw new Error('The AI server returned an empty response. Please retry.');
   return data;
 }

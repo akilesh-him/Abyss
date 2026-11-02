@@ -35,6 +35,7 @@ for (const entry of [
   "img",
   "apps",
   "links",
+  "terminal",
   "game-pictures",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
