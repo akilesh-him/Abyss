@@ -1,6 +1,8 @@
-# Cloudflare Workers AI
+# AI model providers
 
-The Node backend calls Cloudflare Workers AI directly using its OpenAI-compatible endpoint. Groq and OpenRouter are not fallback providers. The fixed model is `@cf/google/gemma-4-26b-a4b-it`, which supports vision and function calls and is not a paid-billing-required frontier model. Web and Wikipedia tools still execute on the Slipstream backend.
+The AI page model picker can use Cloudflare Workers AI, Groq, and Vercel AI Gateway. The backend exposes only its allowlisted models and never sends provider keys to the browser. The picker shows a provider only when its required server settings exist.
+
+## Cloudflare Workers AI
 
 Set both server-only environment variables:
 
@@ -9,16 +11,36 @@ CLOUDFLARE_API_TOKEN=your-workers-ai-token
 CLOUDFLARE_ACCOUNT_ID=your-32-character-account-id
 ```
 
-The token needs Workers AI access for that account. Find the Account ID in Cloudflare Dashboard → Workers AI → Use REST API. Never put either credential in public scripts, Git, or frontend-prefixed variables. Redeploy/restart after changing the server environment. These variables configure the existing Node backend, not a separately deployed Cloudflare Worker.
+The token needs Workers AI Run permission for inference and Workers AI Read permission for automatic model discovery. Without Read, the picker keeps its known models and shows a discovery warning. Find the Account ID in Cloudflare Dashboard → Workers AI → Use REST API. Never put either credential in public scripts, Git, or frontend-prefixed variables. Redeploy/restart after changing the server environment. These variables configure the existing Node backend, not a separately deployed Cloudflare Worker.
 
-## Free usage only
+The picker discovers non-experimental text-generation models from Cloudflare and labels tool and vision support where the catalog reports it. The retired Llama 3.1 8B option is excluded; Gemma 4 is the default known model and supports vision and function calls. Workers AI's daily free Neurons are shared across your account's models; larger models can consume the allowance more quickly. Web and Wikipedia tools execute on the Tardigrade backend.
+
+## Groq
+
+Set the server-only `GROQ_API_KEY` environment variable to enable Groq models:
+
+```dotenv
+GROQ_API_KEY=your-groq-api-key
+```
+
+The picker discovers the active chat-completion models available to the Groq API key and filters out audio, transcription, embedding, moderation, and retired models. Groq account rate limits, prices, and model availability apply. Keep the key on the server; restart or redeploy after changing it.
+
+The picker refreshes provider catalogs every five minutes. It falls back to known compatible choices and displays a warning if discovery fails. Models are selected from provider catalogs, but account access, billing, and provider-side changes can still cause an individual inference request to fail. Tool definitions are only sent to models marked as supporting tools; image attachments require a vision-capable model.
+
+## Vercel AI Gateway
+
+Set either `AI_GATEWAY_API_KEY` or `VERCEL_AI_GATEWAY_API_KEY` as a server-only environment variable to enable the Gateway options. The app uses the Vercel AI Gateway OpenAI-compatible endpoint and currently offers a short, curated model list (Claude Sonnet 4, Kimi K3, GPT-6 Astra, GPT-6.1 Sol, Gemini 3.8 Flash, GLM 5.3 and Grok 4.7). Availability and charges depend on the Gateway account and model access.
+
+Never put the Gateway key in browser code or commit it. The model endpoint returns model IDs and labels only. Gateway use is an explicit provider selection; the app does not silently fall back between providers. Configure the key in the server deployment environment and restart/redeploy before choosing a Gateway model.
+
+## Billing and limits
 
 Keep this Cloudflare account on **Workers Free**, without paid-plan or AI Gateway prepaid billing. Cloudflare includes 10,000 Neurons daily, shared across account usage, resetting at 00:00 UTC. On Free, requests fail after the allowance is exhausted. On Paid, overages can be billed even for this same model. Choosing the model alone does not prevent paid-account charges.
 
-Slipstream does not upgrade plans, configure billing, use AI Gateway credits, select a paid-required model, or retry through another provider. It stops on provider limit/billing errors. It cannot inspect the account's plan or enforce the account-wide free allowance with an AI-only token. Free-only operation therefore requires the Free plan in Cloudflare's dashboard.
+Cloudflare requests do not fall back to the Gateway. Gateway requests can incur Gateway charges; selecting a model does not guarantee free usage.
 
 A request has a maximum of 1,500 output tokens and up to four research rounds. Images and research follow-up requests also consume the daily allowance. The app supports at most three images across a conversation.
 
-Configuration tests and mocked provider/tool tests can run without credentials. A live completion requires both account ID and token. Do not report a live completion as tested when only token verification succeeded.
+Configuration tests and mocked provider/tool tests can run without credentials. A live Cloudflare completion requires both account ID and token; a live Gateway completion requires its key and model access. Do not report a live completion as tested when only configuration has been checked.
 
 Official references: [pricing and free allowance](https://developers.cloudflare.com/workers-ai/platform/pricing/), [REST setup](https://developers.cloudflare.com/workers-ai/get-started/rest-api/), [Gemma model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/).

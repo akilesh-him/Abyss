@@ -57,7 +57,7 @@ window.SlipstreamApps = [
     id: "slipstream-editor",
     name: "HTML editor",
     category: "Tools",
-    developer: "Slipstream",
+    developer: "Tardigrade",
     img: "img/apps/editor.svg",
     description:
       "Write HTML, CSS, and JavaScript with a live preview. Your draft stays on this device.",

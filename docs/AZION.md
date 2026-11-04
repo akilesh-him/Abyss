@@ -1,6 +1,6 @@
-# Running Slipstream behind Azion
+# Running Tardigrade behind Azion
 
-Slipstream uses an Azion Application and HTTPS connector in front of its Node 22 server. This preserves `/api/ai`, `/game-proxy`, `/wisp/`, service workers and the existing public asset paths. Uploading `dist/` to static storage alone does not run these services. No frontend URL changes are needed.
+Tardigrade uses an Azion Application and HTTPS connector in front of its Node 22 server. This preserves `/api/ai`, `/game-proxy`, `/wisp/`, service workers and the existing public asset paths. Uploading `dist/` to static storage alone does not run these services. No frontend URL changes are needed.
 
 ## 1. Run the origin
 
@@ -19,6 +19,11 @@ Set these on the origin, never in public frontend files:
 
 ```dotenv
 CLOUDFLARE_API_TOKEN=your-server-only-key
+CLOUDFLARE_ACCOUNT_ID=your-cloudflare-account-id
+# Optional: enable Groq models in the AI page picker.
+GROQ_API_KEY=your-server-only-groq-api-key
+# Optional: enable Vercel AI Gateway models in the AI page picker.
+AI_GATEWAY_API_KEY=your-server-only-gateway-key
 PUBLIC_ORIGINS=https://your-public-domain.example
 ```
 

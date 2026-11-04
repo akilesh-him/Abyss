@@ -70,7 +70,7 @@
               changed,
             );
             reject(
-              new Error("Browser setup timed out. Reload Slipstream to retry."),
+              new Error("Browser setup timed out. Reload Tardigrade to retry."),
             );
           }, 12000);
           function changed() {

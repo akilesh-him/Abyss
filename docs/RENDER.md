@@ -1,6 +1,6 @@
 # Render deployment
 
-Slipstream must run as a **Web Service**, not a Static Site. Static sites cannot run the Node routes that provide AI, game proxying, Wisp and the browser engine assets from installed dependencies. Changing a static publish directory to `dist` fixes the engine files but still does not run Wisp or AI.
+Tardigrade must run as a **Web Service**, not a Static Site. Static sites cannot run the Node routes that provide AI, game proxying, Wisp and the browser engine assets from installed dependencies. Changing a static publish directory to `dist` fixes the engine files but still does not run Wisp or AI.
 
 The checked-in `render.yaml` provisions a Node 22 web service. In Render, create a Blueprint from this repository and select it. Alternatively, create a Web Service manually with:
 
@@ -8,7 +8,9 @@ The checked-in `render.yaml` provisions a Node 22 web service. In Render, create
 - Start command: `npm start`
 - Environment: `NODE_ENV=production`, `HOST=0.0.0.0`
 - Health check: `/healthz`
-- Server-only environment variable: `CLOUDFLARE_API_TOKEN` for AI
+- Server-only `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for Cloudflare models
+- Optional server-only `GROQ_API_KEY` for Groq models
+- Optional server-only `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`) for Gateway models
 - `PUBLIC_ORIGINS=https://slipstream-fr.duckdns.org` if a CDN forwards a different Host header
 
 Use Render's provided `PORT`. Do not set `HOST=127.0.0.1` on the hosted service. The free service can sleep when idle, so the first request can take longer. No paid plan is selected in the Blueprint.

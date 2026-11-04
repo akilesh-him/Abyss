@@ -99,10 +99,10 @@
         </div>
         <div class="browser-status" id="browser-status" role="status"></div>
         <div class="browser-welcome" id="browser-welcome">
-          <img src="img/slipstream.png" alt=""/>
+          <img src="img/tardigrade.svg" alt=""/>
           <button class="btn outline" id="browser-start">Open Startpage</button>
         </div>
-        <iframe id="ubgb-frame" title="Slipstream Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
+        <iframe id="ubgb-frame" title="Tardigrade Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
       </div>`;
     $("browser-form").onsubmit = function (event) {
       event.preventDefault();

@@ -31,7 +31,7 @@ async function mount() {
       document.head.appendChild(script);
     });
     const panel = document.getElementById('ai-terminal');
-    terminal = new window.Terminal({ cols: 80, rows: 12, fontSize: 12, convertEol: true, cursorBlink: true, theme: { background: '#17141a', foreground: '#f1e9ee', cursor: '#ff8799' } });
+    terminal = new window.Terminal({ cols: 80, rows: 12, fontSize: 12, convertEol: true, cursorBlink: true, theme: { background: '#111a2c', foreground: '#f4f7ff', cursor: '#4f8cf7' } });
     terminal.open(panel.querySelector('.ai-terminal-screen'));
     const resize = () => {
       const width = panel.querySelector('.ai-terminal-screen').clientWidth;

@@ -13,6 +13,40 @@ import { HomeRow } from "../js/home-motion.mjs";
 const source = (name) =>
   readFile(new URL("../js/" + name, import.meta.url), "utf8");
 
+test("wallpaper choices persist and invalid choices reset to plain", async () => {
+  const saved = new Map();
+  const attributes = {};
+  const context = {
+    localStorage: {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+    },
+    document: {
+      body: { setAttribute: (key, value) => (attributes[key] = value) },
+      documentElement: { style: { setProperty() {} } },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      addEventListener() {},
+    },
+    window: { dispatchEvent() {} },
+    CustomEvent: class {
+      constructor(type, options) {
+        this.type = type;
+        this.detail = options.detail;
+      }
+    },
+    setInterval() {},
+  };
+  vm.runInNewContext(await source("core.js"), context);
+  context.window.UBG.setWallpaper("aurora");
+  assert.equal(attributes["data-wallpaper"], "aurora");
+  assert.equal(saved.get("stash_wallpaper"), "aurora");
+  context.window.UBG.setWallpaper("unrecognized");
+  assert.equal(attributes["data-wallpaper"], "plain");
+  assert.equal(saved.get("stash_wallpaper"), "plain");
+});
+
 test("attachment readiness waits for reads and preserves the image in the outgoing payload", async () => {
   let release;
   const queue = createAttachmentQueue({
@@ -290,6 +324,73 @@ test("profile uploads reject unsupported or oversized pictures before decoding",
       validateProfilePicture({ type: "image/png", size: 8 * 1024 * 1024 + 1 }),
     /8 MB/,
   );
+});
+
+test("avatar cosmetics preserve ownership, charge coins once, and equip safely", async () => {
+  const {
+    createAvatarSettings,
+    equipCosmetic,
+    purchaseCosmetic,
+  } = await import("../js/profile-picture.mjs");
+  const profile = { coins: 120 };
+  const settings = createAvatarSettings(profile);
+  assert.deepEqual(settings.owned, [
+    "avatar-orbit",
+    "background-midnight",
+    "frame-none",
+    "accessory-none",
+  ]);
+  assert.equal(purchaseCosmetic(profile, "avatar-fox").ok, true);
+  assert.equal(profile.coins, 0);
+  assert.equal(purchaseCosmetic(profile, "avatar-fox").reason, "owned");
+  assert.equal(purchaseCosmetic(profile, "frame-gold").reason, "insufficient");
+  equipCosmetic(profile.avatarSettings, "avatar-fox");
+  assert.equal(profile.avatarSettings.template, "avatar-fox");
+  assert.equal(profile.avatarSettings.source, "built-in");
+  assert.throws(
+    () => equipCosmetic(profile.avatarSettings, "frame-gold"),
+    /Unlock this cosmetic/,
+  );
+  assert.equal(
+    createAvatarSettings({
+      avatarSettings: { owned: ["not-a-cosmetic"], template: "not-a-cosmetic" },
+    }).template,
+    "avatar-orbit",
+  );
+  const legacy = createAvatarSettings({
+    avatarUrl: "data:image/webp;base64,AAAA",
+  });
+  assert.equal(legacy.source, "upload");
+  assert.equal(legacy.upload, "data:image/webp;base64,AAAA");
+  assert.equal(
+    createAvatarSettings({
+      avatarSettings: {
+        source: "upload",
+        upload: "https://example.invalid/avatar.png",
+      },
+    }).source,
+    "built-in",
+  );
+});
+
+test("game launches award local cosmetic coins without changing XP progression", async () => {
+  const context = {
+    window: { dispatchEvent() {} },
+    localStorage: {
+      getItem() {
+        return null;
+      },
+      setItem() {},
+    },
+    CustomEvent: class {},
+  };
+  vm.runInNewContext(await source("storage.js"), context);
+  context.window.UBGStore.addHistory("Runner");
+  assert.equal(context.window.UBGStore.get().profile.coins, 15);
+  assert.equal(context.window.UBGStore.get().profile.xp, 10);
+  context.window.UBGStore.addHistory("Runner");
+  assert.equal(context.window.UBGStore.get().profile.coins, 30);
+  assert.equal(context.window.UBGStore.get().profile.xp, 20);
 });
 
 test("storage reports write failure to callers without breaking state notifications", async () => {

@@ -3,7 +3,38 @@
   'use strict';
   var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;
   var root = null, tab = 'overview';
-  var TABS = ['Overview', 'Profile', 'Library', 'Social', 'Challenges', 'Customize', 'Tools', 'Updates'];
+  var TABS = ['Overview', 'Profile', 'Account', 'Avatar', 'Shop', 'Library', 'Social', 'Challenges', 'Customize', 'Tools', 'Updates'];
+  var accountClient = window.UBG_SUPABASE;
+  var accountAuthAvailable = accountClient && accountClient.auth &&
+    typeof accountClient.auth.signInWithPassword === 'function' &&
+    typeof accountClient.auth.signUp === 'function';
+  var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };
+  var accountSyncPromise = accountClient
+    ? import('./account-sync.mjs').then(function (module) {
+        return module.createAccountSync({
+          client: accountClient,
+          getData: function () { return JSON.parse(store.export()); },
+          setData: function (data) {
+            var previous = store.export();
+            store.import(JSON.stringify(data));
+            if (!store.save()) {
+              store.import(previous);
+              throw new Error('Browser storage is full or unavailable. Account data was not loaded.');
+            }
+          },
+          onStatus: function (next) {
+            accountSnapshot = next;
+            updateAccountPanel();
+            updateAccountPage();
+          }
+        });
+      }).catch(function (error) {
+        accountSnapshot = { status: 'Account sync could not start: ' + error.message, user: null };
+        updateAccountPanel();
+        updateAccountPage();
+        return null;
+      })
+    : Promise.resolve(null);
 
   function state() { return store.get(); }
   function download(name, data, type) {
@@ -22,6 +53,31 @@
   function uniqueToday() { return new Set(state().history.filter(function (x) { return Date.now() - x.time < 86400000; }).map(function (x) { return x.name; })).size; }
   function row(left, right) { return '<div class="p-row"><span>' + left + '</span>' + (right || '') + '</div>'; }
   function empty(t) { return '<p>' + t + '</p>'; }
+  function updateAccountPanel() {
+    if (!root || root.hidden || tab !== 'account') return;
+    var status = root.querySelector('#p-account-status');
+    var form = root.querySelector('#p-account-form');
+    var session = root.querySelector('#p-account-session');
+    var email = root.querySelector('#p-account-email');
+    if (status) status.textContent = accountSnapshot.status;
+    if (form) form.hidden = !!accountSnapshot.user;
+    if (session) session.hidden = !accountSnapshot.user;
+    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
+  }
+  function updateAccountPage() {
+    var page = document.getElementById('v-account');
+    if (!page) return;
+    var status = page.querySelector('#account-page-status');
+    var form = page.querySelector('#account-page-form');
+    var session = page.querySelector('#account-page-session');
+    var email = page.querySelector('#account-page-email');
+    var nav = document.querySelector('.account-nav');
+    if (status) status.textContent = accountSnapshot.status;
+    if (form) form.hidden = !!accountSnapshot.user;
+    if (session) session.hidden = !accountSnapshot.user;
+    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
+    if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';
+  }
 
   var panels = {
     overview: function () {
@@ -42,11 +98,22 @@
       var s = state();
       return '<div class="p-grid"><div class="p-card wide"><h3>Player profile</h3>' +
         '<label class="p-label">Name<input class="input" id="p-name" maxlength="40" value="' + esc(s.profile.name) + '"></label>' +
-        '<div class="p-picture-field"><span class="p-label">Profile picture</span><input id="p-avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Profile picture" aria-describedby="p-picture-status" hidden><button class="p-btn p-picture-upload" id="p-picture-choose" type="button">Choose picture</button><p class="muted" id="p-picture-status">JPG, PNG or WebP · Saved on this browser</p></div>' +
+        '<div class="p-picture-field"><span class="p-label">Profile picture</span><button class="p-btn p-picture-upload" id="p-open-avatar" type="button">Open Avatar Studio</button><p class="muted">Build a portrait, add cosmetics and save it on this browser.</p></div>' +
         '<label class="p-label">Bio<input class="input" id="p-bio" value="' + esc(s.profile.bio) + '"></label>' +
         '<div class="p-actions"><button class="p-btn primary" id="p-save" type="button">Save profile</button><button class="p-btn" id="p-export" type="button">Export profile</button></div></div>' +
         '<div class="p-card"><h3>Streak</h3><div class="p-stat">' + (s.profile.streak || 0) + ' days</div><p>Your local play streak.</p></div>' +
         '<div class="p-card"><h3>Achievements</h3><div class="p-stat">' + achievements().length + '</div><p>Milestones unlock automatically.</p></div></div>';
+    },
+    account: function () {
+      return '<div class="p-grid"><div class="p-card wide"><h3>Tardigrade account</h3><p>Create an account or sign in with email and password to keep your profile data across devices. This does not use Google sign-in.</p><p><a class="p-account-link" href="#account/signin">Open the sign-in page →</a></p>' +
+        (accountAuthAvailable
+          ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
+        '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +
+        '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><button class="p-btn" id="p-account-create" type="button">Create account</button></div></form>' +
+        '<div id="p-account-session" class="p-account-session" hidden><p>Signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>'
+          : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
+        '<p id="p-account-status" class="p-account-status" role="status">' + esc(accountSnapshot.status) + '</p>' +
+        '<p class="p-account-note">Your profile, progress, cosmetics, favorites, collections, history and settings sync to your account. Email verification may be required by the Supabase project settings. A project admin must run <code>supabase-account-data.sql</code> before cloud sync works. Account data is private and is not public leaderboard data.</p></div></div>';
     },
     library: function () {
       var s = state();
@@ -76,6 +143,22 @@
         '<div class="p-card"><h3>Interface</h3><label class="p-check"><input type="checkbox" id="p-compact" ' + (st.compact ? 'checked' : '') + '> Compact layout</label><label class="p-check"><input type="checkbox" id="p-motion" ' + (st.reducedMotion ? 'checked' : '') + '> Reduced motion</label></div>' +
         '<div class="p-card"><h3>Share your setup</h3><p>Export your interface settings, or import a file from another install.</p><div class="p-actions"><button class="p-btn" id="p-theme-export" type="button">Export</button><button class="p-btn" id="p-theme-import" type="button">Import</button></div><input type="file" id="p-theme-file" accept="application/json" hidden></div></div>';
     },
+    avatar: function () {
+      return '<div class="p-grid"><div class="p-card wide"><h3>Avatar Studio</h3><p>Build a portrait and layer on the cosmetics you have unlocked.</p><div class="p-avatar-studio">' +
+        '<div class="p-avatar-preview-wrap"><img class="p-avatar-preview" id="p-avatar-preview" alt="Live avatar preview"><p class="muted" id="p-avatar-status" role="status">Your changes stay on this browser until saved.</p></div>' +
+        '<div class="p-avatar-controls"><label class="p-label">Portrait source<select class="input" id="p-avatar-source"><option value="built-in">Built-in portrait</option><option value="upload">Your picture</option></select></label>' +
+        '<label class="p-label" id="p-avatar-template-wrap">Built-in portrait<select class="input" id="p-avatar-template"></select></label>' +
+        '<div class="p-picture-field" id="p-avatar-upload-wrap" hidden><input id="p-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose profile picture" hidden><button class="p-btn p-picture-upload" id="p-avatar-choose" type="button">Choose picture</button><p class="muted">JPG, PNG or WebP · Maximum 8 MB</p></div>' +
+        '<label class="p-label">Background<select class="input" id="p-avatar-background"></select></label>' +
+        '<label class="p-label">Frame<select class="input" id="p-avatar-frame"></select></label>' +
+        '<label class="p-label">Accessory<select class="input" id="p-avatar-accessory"></select></label>' +
+        '<div class="p-actions"><button class="p-btn primary" id="p-avatar-save" type="button">Save avatar</button><button class="p-btn" id="p-avatar-shop" type="button">Browse cosmetics</button></div></div></div></div>' +
+        '<div class="p-card"><h3>Made for your profile</h3><p>Avatars are generated in your browser. Uploaded pictures are cropped locally and are not sent to a server.</p></div></div>';
+    },
+    shop: function () {
+      return '<div class="p-grid"><div class="p-card wide"><div class="p-shop-heading"><div><h3>Cosmetic Shop</h3><p>Unlock portraits, backgrounds, frames and accessories with play coins.</p></div><div class="p-shop-balance"><strong id="p-shop-coins">0</strong><span>coins</span></div></div>' +
+        '<p class="p-shop-earn">Earn 15 coins each time you launch a game. Coins and cosmetics stay on this browser; they have no cash value.</p><div class="p-shop-grid" id="p-shop-items"></div></div></div>';
+    },
     tools: function () {
       var used = 0; try { used = JSON.stringify(localStorage).length; } catch (e) {}
       return '<div class="p-grid">' +
@@ -85,39 +168,355 @@
         '<div class="p-card wide"><h3>Request a game</h3><input class="input" id="p-request" placeholder="Name of a game you want added"><div class="p-actions"><button class="p-btn primary" id="p-request-send" type="button">Submit request</button></div></div></div>';
     },
     updates: function () {
-      return '<div class="p-grid"><div class="p-card wide"><h3>Slipstream</h3><div class="p-list">' +
+      return '<div class="p-grid"><div class="p-card wide"><h3>Tardigrade</h3><div class="p-list">' +
         row('Floating glass taskbar', '') + row('Game artwork, favorites and recents', '') +
         row('Eight color themes', '') + row('Search across games and apps', '') + '</div></div></div>';
     }
   };
 
+  var avatarToolsPromise = import('./profile-picture.mjs');
+  function restoreProfile(profile, previous) {
+    Object.keys(profile).forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(previous, key)) delete profile[key];
+    });
+    Object.assign(profile, previous);
+  }
+  async function commitAvatar(profile, settings, tools) {
+    var previous = JSON.parse(JSON.stringify(profile));
+    var image = await tools.renderAvatarImage(settings);
+    profile.avatarSettings = settings;
+    profile.avatarUrl = image;
+    if (!store.save()) {
+      restoreProfile(profile, previous);
+      render();
+      throw new Error('Browser storage is full or unavailable. Your avatar could not be saved.');
+    }
+    toast('Avatar saved on this browser');
+  }
+  function fillCosmeticSelect(select, category, selected, settings, tools) {
+    select.innerHTML = tools.avatarCosmetics
+      .filter(function (item) { return item.category === category && settings.owned.includes(item.id); })
+      .map(function (item) { return '<option value="' + item.id + '">' + esc(item.label) + '</option>'; })
+      .join('');
+    select.value = selected;
+  }
+  function wireAvatarStudio(el, tools) {
+    var profile = state().profile;
+    var settings = tools.createAvatarSettings(profile);
+    var q = function (id) { return el.querySelector('#' + id); };
+    var source = q('p-avatar-source');
+    var template = q('p-avatar-template');
+    var templateWrap = q('p-avatar-template-wrap');
+    var uploadWrap = q('p-avatar-upload-wrap');
+    var file = q('p-avatar-file');
+    var choose = q('p-avatar-choose');
+    var preview = q('p-avatar-preview');
+    var status = q('p-avatar-status');
+    var save = q('p-avatar-save');
+    var background = q('p-avatar-background');
+    var frame = q('p-avatar-frame');
+    var accessory = q('p-avatar-accessory');
+    var generation = 0;
+    fillCosmeticSelect(template, 'avatar', settings.template, settings, tools);
+    fillCosmeticSelect(background, 'background', settings.background, settings, tools);
+    fillCosmeticSelect(frame, 'frame', settings.frame, settings, tools);
+    fillCosmeticSelect(accessory, 'accessory', settings.accessory, settings, tools);
+    source.value = settings.source;
+    function syncSettings() {
+      settings.source = source.value;
+      settings.template = template.value;
+      settings.background = background.value;
+      settings.frame = frame.value;
+      settings.accessory = accessory.value;
+      templateWrap.hidden = settings.source !== 'built-in';
+      uploadWrap.hidden = settings.source !== 'upload';
+      if (settings.source === 'upload' && !settings.upload)
+        status.textContent = 'Choose a picture to use as your portrait.';
+      else
+        status.textContent = 'Your changes stay on this browser until saved.';
+    }
+    function updatePreview() {
+      syncSettings();
+      var current = ++generation;
+      tools.renderAvatarImage(settings).then(function (image) {
+        if (current === generation && preview.isConnected) preview.src = image;
+      }).catch(function (error) {
+        if (current === generation && status.isConnected) status.textContent = error.message;
+      });
+    }
+    [source, template, background, frame, accessory].forEach(function (control) {
+      control.onchange = updatePreview;
+    });
+    choose.onclick = function () { file.click(); };
+    file.onchange = async function () {
+      var selected = file.files[0];
+      if (!selected) return;
+      choose.disabled = true;
+      status.textContent = 'Preparing picture…';
+      try {
+        settings.upload = await tools.prepareProfilePicture(selected);
+        source.value = 'upload';
+        updatePreview();
+      } catch (error) {
+        status.textContent = error.message || 'Could not load this picture.';
+      } finally {
+        choose.disabled = false;
+        file.value = '';
+      }
+    };
+    save.onclick = async function () {
+      syncSettings();
+      if (settings.source === 'upload' && !settings.upload) {
+        status.textContent = 'Choose a picture before saving this portrait.';
+        return;
+      }
+      save.disabled = true;
+      try {
+        await commitAvatar(profile, settings, tools);
+      } catch (error) {
+        toast(error.message);
+      } finally {
+        if (save.isConnected) save.disabled = false;
+      }
+    };
+    updatePreview();
+  }
+  function cosmeticEquipped(settings, item) {
+    return item.category === 'avatar'
+      ? settings.source === 'built-in' && settings.template === item.id
+      : settings[item.category] === item.id;
+  }
+  function wireAvatarShop(el, tools) {
+    var profile = state().profile;
+    var settings = tools.createAvatarSettings(profile);
+    var balance = el.querySelector('#p-shop-coins');
+    var items = el.querySelector('#p-shop-items');
+    var coinBalance = Math.max(0, Math.floor(Number(profile.coins) || 0));
+    balance.textContent = String(coinBalance);
+    items.innerHTML = tools.avatarCosmetics.map(function (item) {
+      var owned = settings.owned.includes(item.id);
+      var equipped = owned && cosmeticEquipped(settings, item);
+      var swatchStyle = item.colors
+        ? 'background:linear-gradient(135deg,' + item.colors[0] + ',' + item.colors[1] + ')'
+        : '';
+      var action = owned
+        ? '<button class="p-btn' + (equipped ? ' primary' : '') + '" data-equip-cosmetic="' + item.id + '" type="button"' + (equipped ? ' disabled' : '') + '>' + (equipped ? 'Equipped' : 'Equip') + '</button>'
+        : '<button class="p-btn primary" data-buy-cosmetic="' + item.id + '" type="button"' + (coinBalance < item.price ? ' disabled' : '') + '>Unlock · ' + item.price + ' coins</button>';
+      return '<article class="p-shop-item"><div class="p-shop-swatch p-shop-' + item.category + ' p-shop-' + item.id + '" style="' + swatchStyle + '"></div><div class="p-shop-copy"><span class="p-shop-category">' + esc(item.category) + '</span><h4>' + esc(item.label) + '</h4><p>' + esc(item.description) + '</p><div class="p-actions">' + action + '</div></div></article>';
+    }).join('');
+    items.querySelectorAll('[data-buy-cosmetic]').forEach(function (button) {
+      button.onclick = function () {
+        var previous = JSON.parse(JSON.stringify(profile));
+        var result = tools.purchaseCosmetic(profile, button.getAttribute('data-buy-cosmetic'));
+        if (!result.ok) {
+          toast(result.reason === 'insufficient' ? 'Play games to earn more coins.' : 'That cosmetic is already unlocked.');
+          return;
+        }
+        if (!store.save()) {
+          restoreProfile(profile, previous);
+          render();
+          toast('Browser storage is full or unavailable. This cosmetic could not be unlocked.');
+          return;
+        }
+        toast(result.item.label + ' unlocked');
+      };
+    });
+    items.querySelectorAll('[data-equip-cosmetic]').forEach(function (button) {
+      button.onclick = async function () {
+        var draft = tools.createAvatarSettings(profile);
+        try {
+          tools.equipCosmetic(draft, button.getAttribute('data-equip-cosmetic'));
+          await commitAvatar(profile, draft, tools);
+        } catch (error) {
+          toast(error.message);
+        }
+      };
+    });
+  }
+  function wireAccount(el) {
+    var form = el.querySelector('#p-account-form');
+    var email = el.querySelector('#p-account-email-input');
+    var password = el.querySelector('#p-account-password');
+    var status = el.querySelector('#p-account-status');
+    function show(message) {
+      accountSnapshot = { status: message, user: accountSnapshot.user };
+      if (status) status.textContent = message;
+    }
+    function credentials() {
+      if (!form.reportValidity()) return null;
+      var address = email.value.trim();
+      if (!address || !password.value) {
+        show('Enter your email and password.');
+        return null;
+      }
+      if (password.value.length < 8) {
+        show('Use a password with at least 8 characters.');
+        return null;
+      }
+      return { email: address, password: password.value };
+    }
+    function busy(value) {
+      el.querySelectorAll('#p-account-signin, #p-account-create').forEach(function (button) {
+        button.disabled = value;
+      });
+    }
+    form.onsubmit = async function (event) {
+      event.preventDefault();
+      var details = credentials();
+      if (!details) return;
+      busy(true);
+      show('Signing in…');
+      try {
+        var result = await accountClient.auth.signInWithPassword(details);
+        if (result.error) throw result.error;
+        password.value = '';
+        show('Signed in. Loading your account data…');
+      } catch (error) {
+        show(error.message || 'Could not sign in.');
+      } finally {
+        busy(false);
+      }
+    };
+    el.querySelector('#p-account-create').onclick = async function () {
+      var details = credentials();
+      if (!details) return;
+      busy(true);
+      show('Creating account…');
+      try {
+        var result = await accountClient.auth.signUp(details);
+        if (result.error) throw result.error;
+        password.value = '';
+        show(result.data.session
+          ? 'Account created. Loading your account data…'
+          : 'Account created. Check your email to confirm it, then sign in.');
+      } catch (error) {
+        show(error.message || 'Could not create an account.');
+      } finally {
+        busy(false);
+      }
+    };
+    el.querySelector('#p-account-signout').onclick = async function (event) {
+      event.currentTarget.disabled = true;
+      show('Signing out…');
+      try {
+        var result = await accountClient.auth.signOut();
+        if (result.error) throw result.error;
+        show('Signed out. This device keeps its local profile.');
+      } catch (error) {
+        show(error.message || 'Could not sign out.');
+      } finally {
+        event.currentTarget.disabled = false;
+      }
+    };
+    accountSyncPromise.then(function () {
+      updateAccountPanel();
+    });
+  }
+  function renderAccountPage(mode) {
+    var page = document.getElementById('v-account');
+    if (!page) return;
+    mode = mode === 'signup' ? 'signup' : 'signin';
+    var creating = mode === 'signup';
+    page.innerHTML =
+      '<div class="account-page">' +
+        '<a class="account-back" href="#home">← Back to Tardigrade</a>' +
+        '<section class="account-page-card" aria-labelledby="account-page-title">' +
+          '<a class="account-page-brand" href="#home"><img src="img/tardigrade.svg" alt="" width="44" height="44"><span>Tardigrade</span></a>' +
+          '<p class="eyebrow">Your account</p>' +
+          '<h1 id="account-page-title">' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
+          '<p class="account-page-intro">Sign in with email and password to keep your profile and progress synced across devices. No Google sign-in required.</p>' +
+          '<div class="account-page-switch" aria-label="Account action">' +
+            '<a href="#account/signin" class="' + (!creating ? 'on' : '') + '"' + (!creating ? ' aria-current="page"' : '') + '>Sign in</a>' +
+            '<a href="#account/signup" class="' + (creating ? 'on' : '') + '"' + (creating ? ' aria-current="page"' : '') + '>Create account</a>' +
+          '</div>' +
+          (accountAuthAvailable
+            ? '<form id="account-page-form" class="account-page-form">' +
+                '<label class="p-label" for="account-page-email-input">Email address</label>' +
+                '<input class="input" id="account-page-email-input" type="email" name="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>' +
+                '<label class="p-label" for="account-page-password">Password</label>' +
+                '<input class="input" id="account-page-password" type="password" name="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" placeholder="At least 8 characters" required>' +
+                '<button class="btn accent account-page-submit" id="account-page-submit" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button>' +
+              '</form>' +
+            '<div id="account-page-session" class="account-page-session" hidden><p>You are signed in as <strong id="account-page-email"></strong>.</p><button class="btn outline" id="account-page-signout" type="button">Sign out</button></div>'
+            : '<p class="account-page-unavailable" role="alert">Account sign-in is unavailable because the Supabase client did not load. Refresh the page and try again.</p>') +
+          '<p id="account-page-status" class="account-page-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
+          '<p class="account-page-note">Your account keeps private profile, progress, cosmetics, favorites, collections, history and settings data. Email confirmation may be required by the project settings. A project admin must apply the account-data migration before cloud sync is available.</p>' +
+        '</section>' +
+      '</div>';
+    wireAccountPage(page, creating);
+    updateAccountPage();
+    accountSyncPromise.then(updateAccountPage);
+  }
+  function wireAccountPage(page, creating) {
+    var form = page.querySelector('#account-page-form');
+    if (form) {
+      var email = page.querySelector('#account-page-email-input');
+      var password = page.querySelector('#account-page-password');
+      var submit = page.querySelector('#account-page-submit');
+      var status = page.querySelector('#account-page-status');
+      form.onsubmit = async function (event) {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        var credentials = { email: email.value.trim(), password: password.value };
+        if (!credentials.email || credentials.password.length < 8) {
+          status.textContent = 'Enter a valid email address and a password with at least 8 characters.';
+          return;
+        }
+        submit.disabled = true;
+        status.textContent = creating ? 'Creating your account…' : 'Signing in…';
+        try {
+          var result = creating
+            ? await accountClient.auth.signUp(credentials)
+            : await accountClient.auth.signInWithPassword(credentials);
+          if (result.error) throw result.error;
+          password.value = '';
+          status.textContent = creating
+            ? (result.data.session
+              ? 'Account created. Loading your account data…'
+              : 'Account created. Check your email to confirm it, then sign in.')
+            : 'Signed in. Loading your account data…';
+        } catch (error) {
+          status.textContent = error.message || (creating ? 'Could not create your account.' : 'Could not sign in.');
+        } finally {
+          submit.disabled = false;
+        }
+      };
+    }
+    var signout = page.querySelector('#account-page-signout');
+    if (signout) signout.onclick = async function () {
+      signout.disabled = true;
+      var status = page.querySelector('#account-page-status');
+      status.textContent = 'Signing out…';
+      try {
+        var result = await accountClient.auth.signOut();
+        if (result.error) throw result.error;
+        status.textContent = 'Signed out. Your local profile remains on this device.';
+      } catch (error) {
+        status.textContent = error.message || 'Could not sign out.';
+      } finally {
+        signout.disabled = false;
+      }
+    };
+  }
   function wire(el) {
     var s = state(), q = function (id) { return el.querySelector('#' + id); };
     var on = function (id, fn) { var n = q(id); if (n) n.onclick = fn; };
     on('p-save', function () { s.profile.name = q('p-name').value.trim() || 'Player'; s.profile.bio = q('p-bio').value.trim();  store.save(); toast('Profile saved'); render(); });
-    var upload = q('p-avatar');
-    on('p-picture-choose', function () { upload.click(); });
-    if (upload) upload.onchange = async function () {
-      var file = upload.files[0];
-      if (!file) return;
-      var button = q('p-picture-choose');
-      button.disabled = true;
-      try {
-        var pictures = await import('./profile-picture.mjs');
-        var image = await pictures.prepareProfilePicture(file);
-        if (!upload.isConnected) return;
-        s.profile.name = q('p-name').value.trim() || 'Player';
-        s.profile.bio = q('p-bio').value.trim();
-        s.profile.avatarUrl = image;
-        if (!store.save()) throw new Error('Browser storage is full or unavailable. Your picture could not be saved.');
-        toast('Profile picture updated');
-      } catch (error) {
-        toast(error.message || 'Could not load this picture');
-      } finally {
-        button.disabled = false;
-        upload.value = '';
-      }
-    };
+    on('p-open-avatar', function () { tab = 'avatar'; render(); });
+    if (tab === 'account' && accountAuthAvailable) wireAccount(el);
+    if (tab === 'avatar' || tab === 'shop') {
+      avatarToolsPromise.then(function (tools) {
+        if (!el.isConnected) return;
+        if (tab === 'avatar') wireAvatarStudio(el, tools);
+        else wireAvatarShop(el, tools);
+      }).catch(function (error) {
+        if (el.isConnected) {
+          var status = el.querySelector('#p-avatar-status') || el.querySelector('#p-shop-items');
+          if (status) status.textContent = error.message || 'Avatar features are unavailable.';
+        }
+      });
+    }
+    on('p-avatar-shop', function () { tab = 'shop'; render(); });
     on('p-leaderboard', function () { tab = 'challenges'; render(); });
     on('p-export', function () { download('ubg-profile.json', store.export(), 'application/json'); });
     el.querySelectorAll('[data-remove]').forEach(function (b) { b.onclick = function () { store.toggleFavorite(b.getAttribute('data-remove')); render(); }; });
@@ -193,5 +592,9 @@
   window.addEventListener('ubgstatechange', function () { if (root && !root.hidden) render(); });
   window.addEventListener('ubgtheme', function () { if (root && !root.hidden && tab === 'customize') render(); });
   document.addEventListener('DOMContentLoaded', applySettings);
-  window.UBGProfile = { render: render, applySettings: applySettings };
+  window.UBGProfile = {
+    render: render,
+    renderAccount: renderAccountPage,
+    applySettings: applySettings
+  };
 })();

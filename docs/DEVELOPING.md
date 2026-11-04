@@ -1,6 +1,6 @@
-# Developing Slipstream
+# Developing Tardigrade
 
-Slipstream is plain HTML, CSS and JavaScript served by Node 22. There is no frontend framework, bundler or generated application source. The four direct runtime packages provide the proxy stack. Do not add a framework to make a small feature change.
+Tardigrade is plain HTML, CSS and JavaScript served by Node 22. There is no frontend framework, bundler or generated application source. The four direct runtime packages provide the proxy stack. Do not add a framework to make a small feature change.
 
 ## Run and verify
 
@@ -12,7 +12,7 @@ npm test
 npm run build
 ```
 
-The preview is http://localhost:5186/. Set `CLOUDFLARE_API_TOKEN` in `.env` for AI. Never put it in a public script. The build validates JavaScript syntax, checks local entry assets and module paths, and copies public assets to `dist/`. It does not replace the Node server needed for AI and Wisp. Reload the page after frontend edits. Restart Node after backend or shared AI policy changes.
+The preview is http://localhost:5186/. Set the server-only provider credentials documented in [AI setup](./WORKERS_AI.md) to enable AI models. Never put them in a public script. The build validates JavaScript syntax, checks local entry assets and module paths, and copies public assets to `dist/`. It does not replace the Node server needed for AI and Wisp. Reload the page after frontend edits. Restart Node after backend or shared AI policy changes.
 
 ## Ownership
 
@@ -32,8 +32,9 @@ The preview is http://localhost:5186/. Set `CLOUDFLARE_API_TOKEN` in `.env` for 
 | AI uploads and pasted images | `js/ai-attachments.mjs` |
 | AI scrolling | `js/ai-scroll.mjs` |
 | AI model and limits, client and server | `js/ai-policy.mjs` |
-| Cloudflare Workers AI and research tools | `ai-service.mjs` |
-| Profile image validation/cropping | `js/profile-picture.mjs` |
+| AI providers, model allowlist and research tools | `ai-service.mjs`, `js/ai-policy.mjs` |
+| Profile and cosmetic shop | `js/profile.js`, `js/profile-picture.mjs`, `js/storage.js` |
+| Email/password auth and account sync | `js/account-sync.mjs`, `supabase-account-data.sql` |
 | Shared motion preference and effects toggle | `js/ui-preferences.mjs` |
 | Profile and settings panels | `js/profile.js`, `js/core.js` |
 | Modal/search keyboard handling | `js/overlay-controls.js` |
@@ -42,6 +43,14 @@ The preview is http://localhost:5186/. Set `CLOUDFLARE_API_TOKEN` in `.env` for 
 | HTTP, public-file routing, Wisp | `server.mjs` |
 
 `js/app.js` retains the original application routing, catalog rendering and detail pages. New feature lifecycles should live with the owning component instead of expanding that controller. Browser and app windows share the proxy runtime but do not mount each other's interfaces.
+
+The Avatar Studio builds portraits locally from built-in designs or cropped uploads. Cosmetic ownership and earned coins are stored only in the local profile; each game launch awards 15 coins. They have no cash value and are not shared by the leaderboard.
+
+## Account sync
+
+The Profile **Account** tab uses Supabase email/password authentication, not Google OAuth. Run `supabase-account-data.sql` once in the existing Supabase project's SQL Editor. Keep Supabase email confirmation and password policies configured in the Supabase dashboard; passwords are handled by Supabase Auth and are never stored in the Tardigrade profile.
+
+After sign-in, the app loads the account's private JSON data and merges local favorites, collections, friends, history, activity and achievements. Cloud profile fields take precedence; XP, coins and cosmetic ownership keep the higher/combined values. Changes sync after a short debounce. Signed-out users continue using local browser storage. The existing publishable Supabase key is intended for browser use; row-level security restricts account rows to their owner.
 
 ## Loading and integration
 
@@ -55,7 +64,7 @@ Add a record to `js/web-apps.js`:
 
 ```js
 {
-  id: 'slipstream-example',
+  id: 'tardigrade-example',
   name: 'Example',
   category: 'Tools',
   developer: 'Example',

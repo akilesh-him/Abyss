@@ -6,7 +6,7 @@ import { createReadStream } from "node:fs";
 import { dirname, resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
-import { answer, validateMessages } from "./ai-service.mjs";
+import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -15,6 +15,7 @@ const mime = {
   ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css",
   ".json": "application/json",
+  ".md": "text/markdown; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -83,6 +84,21 @@ export function createSlipstreamServer() {
           return json(res, 503, { error: "Browser engine files are missing. Run npm ci before starting the server." });
         }
       }
+      if (url.pathname === "/api/ai/models") {
+        if (req.method !== "GET")
+          return json(res, 405, { error: "Use GET." });
+        if (
+          !allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
+        )
+          return json(res, 403, { error: "Origin not allowed." });
+        res.setHeader("Cache-Control", "no-store");
+        const catalog = await availableModels();
+        return json(res, 200, {
+          models: catalog.models,
+          warnings: catalog.warnings,
+          defaultModel: catalog.models[0] || null,
+        });
+      }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST")
           return json(res, 405, { error: "Use POST." });
@@ -90,10 +106,6 @@ export function createSlipstreamServer() {
           !allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
         )
           return json(res, 403, { error: "Origin not allowed." });
-        if ((!process.env.CLOUDFLARE_API_TOKEN || !/^[a-f0-9]{32}$/i.test(process.env.CLOUDFLARE_ACCOUNT_ID || "")))
-          return json(res, 503, {
-            error: "AI is not configured on this server.",
-          });
         const ip = req.socket.remoteAddress,
           now = Date.now(),
           record = rates.get(ip);
@@ -116,14 +128,28 @@ export function createSlipstreamServer() {
             return json(res, 413, { error: "Message is too large." });
           chunks.push(chunk);
         }
-        let messages, continuation, results;
+        let messages, continuation, results, selection;
         try {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
           continuation = body.continuation;
           results = body.results;
+          selection = body.provider && body.model
+            ? { provider: body.provider, model: body.model }
+            : { provider: "workers", model: aiPolicy.model };
           messages = continuation ? [] : validateMessages(body.messages);
         } catch (error) {
-          return json(res, 400, { error: error.message });
+          return json(res, error.message.includes("not configured") ? 503 : 400, {
+            error: error.message,
+          });
+        }
+        let catalog, provider;
+        try {
+          catalog = await availableModels();
+          provider = resolveModel(selection, process.env, catalog.models);
+        } catch (error) {
+          return json(res, error.message.includes("not configured") ? 503 : 400, {
+            error: error.message,
+          });
         }
         try {
           return json(
@@ -131,11 +157,13 @@ export function createSlipstreamServer() {
             200,
             await answer(
               messages,
-              process.env.CLOUDFLARE_API_TOKEN,
+              provider.apiKey,
               AbortSignal.timeout(120000),
               process.env.CLOUDFLARE_ACCOUNT_ID,
               continuation,
               results,
+              selection,
+              catalog.models,
             ),
           );
         } catch (error) {
@@ -221,6 +249,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url))
     process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1"),
     () =>
       console.log(
-        "Slipstream preview: http://localhost:" + (process.env.PORT || 5186),
+        "Tardigrade preview: http://localhost:" + (process.env.PORT || 5186),
       ),
   );

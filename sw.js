@@ -17,6 +17,6 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin || (!url.pathname.startsWith('/proxy/') && url.pathname !== '/scramjet/scramjet.wasm.wasm')) return;
   event.respondWith((async () => {
     try { await prepare(); return proxy.route(event) ? await proxy.fetch(event) : await fetch(event.request); }
-    catch { return new Response('Slipstream could not connect. Reload the browser to retry.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); }
+    catch { return new Response('Tardigrade could not connect. Reload the browser to retry.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); }
   })());
 });

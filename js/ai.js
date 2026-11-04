@@ -11,18 +11,98 @@ import { aiPolicy } from "./ai-policy.mjs";
   var busy = false;
   var generation = 0;
   var request;
+  var modelsAvailable = false;
 
   document.addEventListener("DOMContentLoaded", function () {
     var form = document.getElementById("ai-form");
     var input = document.getElementById("ai-input");
     var log = document.getElementById("ai-messages");
     var send = document.getElementById("ai-send");
+    var modelSelect = document.getElementById("ai-model");
+    var modelStatus = document.getElementById("ai-model-status");
+    var selectedModel = null;
     var welcome = log.innerHTML;
     var scrollFollower = mountChatScroll(log, function () {
       return history.length > 0;
     });
 
     document.getElementById("ai-terminal-toggle").onclick = toggleTerminal;
+    async function loadModels() {
+      try {
+        var response = await fetch("/api/ai/models", { cache: "no-store" });
+        var data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load AI models.");
+        if (!Array.isArray(data.models) || !data.models.length)
+          throw new Error("No AI models are configured on this server.");
+        var catalogWarning = Array.isArray(data.warnings)
+          ? data.warnings.filter(Boolean).join(" ")
+          : "";
+
+        var savedSelection = "";
+        try {
+          savedSelection = window.localStorage.getItem("tardigrade-ai-model") || "";
+        } catch (_) {}
+        modelSelect.replaceChildren();
+        var groups = new Map();
+        data.models.forEach(function (item) {
+          var groupName = {
+            workers: "Cloudflare Workers AI",
+            groq: "Groq",
+            vercel: "Vercel AI Gateway",
+          }[item.provider] || "AI Provider";
+          var group = groups.get(groupName);
+          if (!group) {
+            group = document.createElement("optgroup");
+            group.label = groupName;
+            groups.set(groupName, group);
+            modelSelect.appendChild(group);
+          }
+          var option = document.createElement("option");
+          option.value = item.provider + ":" + item.id;
+          option.textContent = item.name;
+          option.dataset.provider = item.provider;
+          option.dataset.model = item.id;
+          group.appendChild(option);
+        });
+        var defaultValue = data.defaultModel
+          ? data.defaultModel.provider + ":" + data.defaultModel.id
+          : modelSelect.options[0].value;
+        modelSelect.value = Array.from(modelSelect.options).some(function (option) {
+          return option.value === savedSelection;
+        }) ? savedSelection : defaultValue;
+        modelSelect.disabled = false;
+        modelsAvailable = true;
+        function setSelectedModel() {
+          var option = modelSelect.selectedOptions[0];
+          selectedModel = option
+            ? { provider: option.dataset.provider, model: option.dataset.model }
+            : null;
+          modelStatus.textContent = option
+            ? "Using " +
+              option.textContent +
+              "." +
+              (catalogWarning ? " " + catalogWarning : "")
+            : "Select an available model." +
+              (catalogWarning ? " " + catalogWarning : "");
+          if (selectedModel) {
+            try {
+              window.localStorage.setItem("tardigrade-ai-model", modelSelect.value);
+            } catch (_) {}
+          }
+        }
+        modelSelect.onchange = setSelectedModel;
+        setSelectedModel();
+      } catch (error) {
+        modelSelect.replaceChildren();
+        var unavailable = document.createElement("option");
+        unavailable.textContent = "No models available";
+        modelSelect.appendChild(unavailable);
+        modelSelect.disabled = true;
+        modelsAvailable = false;
+        modelStatus.textContent = error.message || "Could not load AI models.";
+      }
+    }
+    void loadModels();
     var picker = document.getElementById("ai-file-input");
     var files = document.getElementById("ai-files");
     function resize() {
@@ -58,6 +138,7 @@ import { aiPolicy } from "./ai-policy.mjs";
       busy = value;
       send.disabled = value;
       attachButton.disabled = value;
+      modelSelect.disabled = value || !modelsAvailable;
     }
     var attachmentQueue = createAttachmentQueue({
       onChange: showFiles,
@@ -115,7 +196,7 @@ import { aiPolicy } from "./ai-policy.mjs";
       var element = document.createElement("div");
       element.className = "ai-message " + role;
       var label = document.createElement("small");
-      label.textContent = role === "user" ? "YOU" : "SLIPSTREAM AI";
+      label.textContent = role === "user" ? "YOU" : "TARDIGRADE AI";
       var body = document.createElement("div");
       body.className = "ai-message-body";
       body.textContent = String(text || "").trim();
@@ -128,6 +209,11 @@ import { aiPolicy } from "./ai-policy.mjs";
       event.preventDefault();
       var text = input.value.trim();
       if (!text || busy) return;
+      if (!selectedModel) {
+        modelStatus.textContent = "No AI model is available. Configure a provider on the server and reload.";
+        return;
+      }
+      var activeModel = { provider: selectedModel.provider, model: selectedModel.model };
       var current = generation;
       setBusy(true);
       var sentFiles = await attachmentQueue.ready();
@@ -212,7 +298,11 @@ import { aiPolicy } from "./ai-policy.mjs";
       }
       try {
         var data;
-        var body = { messages: history.slice(-aiPolicy.maxMessages) };
+        var body = {
+          messages: history.slice(-aiPolicy.maxMessages),
+          provider: activeModel.provider,
+          model: activeModel.model,
+        };
         for (var round = 0; round < 8; round++) {
           var response = await fetch("/api/ai", {
             method: "POST",
@@ -226,7 +316,12 @@ import { aiPolicy } from "./ai-policy.mjs";
           var results = await executeTerminalTools(data.pending, request.signal, function (file, download, blob) {
             sharedFiles.push({ file: file, download: download, blob: blob });
           });
-          body = { continuation: data.continuation, results: results };
+          body = {
+            continuation: data.continuation,
+            results: results,
+            provider: activeModel.provider,
+            model: activeModel.model,
+          };
         }
         if (typeof data?.content !== "string") throw new Error("Terminal tool limit reached. Please try again.");
         if (current !== generation) return;

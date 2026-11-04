@@ -1,6 +1,6 @@
 # AI terminal
 
-Slipstream AI can use `shell` for noninteractive Bash and `share_file` for files it created. The terminal opens when AI runs a command, and users can open it themselves from the AI composer. Import and download controls move files only when selected by the user. Generated files can be saved locally; supported images and text can also be previewed.
+Tardigrade AI can use `shell` for noninteractive Bash and `share_file` for files it created. The terminal opens when AI runs a command, and users can open it themselves from the AI composer. Import and download controls move files only when selected by the user. Generated files can be saved locally; supported images and text can also be previewed.
 
 Commands execute inside a browser Web Worker running a v86 Buildroot Linux guest. The guest has 64 MiB of RAM and no network adapter, host filesystem or host credentials. The server never runs shell commands. The browser sends command output and file metadata to the AI provider for the conversation; generated file bytes stay in the browser unless a command prints them.
 

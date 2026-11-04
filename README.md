@@ -1,4 +1,4 @@
-# Slipstream
+# Tardigrade
 
 A games, web apps and proxied browsing portal, based on UBGForever. The original game provider, favorites, recents and profile data remain compatible.
 
@@ -12,7 +12,7 @@ cp .env.example .env
 npm start
 ```
 
-Open http://localhost:5186/. Set the server-only `CLOUDFLARE_API_TOKEN` in `.env` to enable AI. Keep `.env` private. The frontend contains no Cloudflare token.
+Open http://localhost:5186/. Set server-only provider credentials in `.env` to enable their models. Keep `.env` private; no provider key is sent to the frontend.
 
 ```sh
 npm test
@@ -32,10 +32,12 @@ The frontend uses plain JavaScript. Each new lifecycle has a specific owner rath
 - Original games catalog with local cover mappings and a local Wispcraft client.
 - Curated apps in independent app-style windows, plus a local HTML editor.
 - Scramjet and BareMux/Epoxy through `/wisp/`, with Startpage search.
-- Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it`, image/text attachments, Wikipedia and web search.
-- Device-local profile and history, existing community chat, optional opt-in top-ten leaderboard.
+- Movies page links to Internet Archive, Library of Congress, and Wikimedia Commons film collections through the built-in Browser. Check each item's rights record; collection access does not imply public-domain status.
+- AI page model picker with discoverable Cloudflare Workers AI and Groq models plus configured Vercel AI Gateway choices. Images and tools are sent only to models that support them; provider keys remain server-side.
+- Email/password accounts sync profile, progress, cosmetics, favorites, collections, history and settings through Supabase; the avatar studio and cosmetic shop also work locally. No Google OAuth is used. See [account setup](docs/DEVELOPING.md#account-sync).
+- Existing community chat and optional opt-in top-ten leaderboard.
 
-Leaderboard SQL is in `supabase-leaderboard.sql`. It is supplied for manual application to the partner project. Browser-local XP is not authenticated competitive scoring, and local profile uploads are not public avatar hosting. Third-party sign-in, streaming and DRM depend on the service.
+Leaderboard SQL is in `supabase-leaderboard.sql`. It is supplied for manual application to the partner project. Browser-local XP and cosmetic coins are not authenticated competitive scoring; coins have no cash value, and local profile uploads are not public avatar hosting. Third-party sign-in, streaming and DRM depend on the service.
 
 ## Attribution
 
@@ -51,6 +53,6 @@ For Vercel, use the checked-in `vercel.json` and [Vercel setup guide](docs/VERCE
 
 For Render, use a **Web Service** with the included `render.yaml`. See [Render setup](docs/RENDER.md). A Render Static Site cannot run Wisp or AI.
 
-AI setup now requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Keep the Cloudflare account on Workers Free to stop at the free daily allowance. See [Workers AI setup](docs/WORKERS_AI.md).
+Cloudflare AI requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; Groq models require the server-only `GROQ_API_KEY`; Gateway models require the server-only `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`). Each provider appears in the model picker only when configured. Keep provider keys server-side. See [AI setup](docs/WORKERS_AI.md).
 
 The AI terminal runs Linux locally in the browser. See [AI terminal details](docs/AI_TERMINAL.md) for sandbox behavior, file handling and deployment requirements.

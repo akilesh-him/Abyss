@@ -1,2 +1,2 @@
 #!/bin/sh
-printf '%s\n' 'Slipstream Linux sandbox' 'Files stay on this device for this session.'
+printf '%s\n' 'Tardigrade Linux sandbox' 'Files stay on this device for this session.'

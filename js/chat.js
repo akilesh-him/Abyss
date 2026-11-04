@@ -50,7 +50,7 @@
   const downloadRoom = async code => {
     const msgs = await getMergedHistory(code);
     if (!msgs.length) { setStatus('Nothing saved for that room yet.'); return; }
-    const text = `Slipstream chat - room ${code}\nSaved ${new Date().toLocaleString()}\n\n` + msgs.map(fmtLine).join('\n') + '\n';
+    const text = `Tardigrade chat - room ${code}\nSaved ${new Date().toLocaleString()}\n\n` + msgs.map(fmtLine).join('\n') + '\n';
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url; a.download = `ubg-chat-${code}.txt`;

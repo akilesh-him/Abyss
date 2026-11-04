@@ -37,6 +37,8 @@ drop policy if exists "public read versions" on public.app_versions;
 create policy "public read versions" on public.app_versions
   for select to anon, authenticated using (true);
 
+grant select on public.apps, public.app_versions to anon, authenticated;
+
 -- Example row so you can confirm the hub loads:
 insert into public.apps (name, description, category, developer, app_url)
 values ('Example App', 'Delete me once your real apps are added.', 'Game', 'You', 'https://example.com');

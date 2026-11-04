@@ -1,7 +1,7 @@
 (function () {
   const KEY = 'ubgforever_repo_state_v1';
   const defaults = {
-    profile: { name: 'Player', bio: 'Ready to play.', level: 1, xp: 0, streak: 0 },
+    profile: { name: 'Player', bio: 'Ready to play.', level: 1, xp: 0, streak: 0, coins: 0 },
     favorites: [],
     history: [],
     collections: [],
@@ -20,7 +20,7 @@
     get(){ return state; }, save,
     reset(){ state=clone(defaults); save(); return state; },
     patch(part, value){ state[part]=value; save(); return state[part]; },
-    addHistory(name){ if(!name)return; state.history=[{name,time:Date.now()},...state.history.filter(x=>x.name!==name)].slice(0,30); state.profile.xp += 10; state.profile.level=1+Math.floor(state.profile.xp/250); save(); },
+    addHistory(name){ if(!name)return; state.history=[{name,time:Date.now()},...state.history.filter(x=>x.name!==name)].slice(0,30); state.profile.xp += 10; state.profile.level=1+Math.floor(state.profile.xp/250); const coins=Number(state.profile.coins)||0; state.profile.coins=(Number.isFinite(coins)?Math.max(0,coins):0)+15; save(); },
     toggleFavorite(name){ const i=state.favorites.indexOf(name); if(i>=0) state.favorites.splice(i,1); else state.favorites.push(name); save(); return !~i; },
     addCollection(name){ if(name && !state.collections.includes(name)) state.collections.push(name); save(); },
     addActivity(text){ state.activity=[{text,time:Date.now()},...state.activity].slice(0,50); save(); },

@@ -4,7 +4,7 @@
   var U = window.UBGUI, $ = U.$, $$ = U.$$, esc = U.escapeHtml, G = function () { return window.UBGGames; };
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'links-page-view': 'v-links', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-links': 'links', 'v-settings': '', 'v-profile': '', 'v-ai': 'ai' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-links': 'links', 'v-movies': 'movies', 'v-settings': '', 'v-profile': '', 'v-ai': 'ai' };
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -24,7 +24,7 @@
   window.showView = showView;
 
   function route() {
-    var h = decodeURIComponent((location.hash || '#home').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
+    var h = decodeURIComponent((location.hash || '#account/signin').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
     if (a === 'app' && rest) return openApp(rest, false);
     if (a === 'play' && rest) { var ap = byId(rest); if (ap) { current = ap; return launchPlayer(false); } return showView('v-home'); }
     if (a === 'category') return showApps(rest || 'all');
@@ -35,7 +35,13 @@
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
     if (a === 'browser') return showView('v-browser');
     if (a === 'links') return showView('v-links');
+    if (a === 'movies') return showView('v-movies');
     if (a === 'profile') return showView('v-profile');
+    if (a === 'account') {
+      showView('v-account');
+      if (window.UBGProfile) window.UBGProfile.renderAccount(rest || 'signin');
+      return;
+    }
     renderHome(); showView('v-home');
   }
 
@@ -192,8 +198,9 @@
   function renderSettings() {
     var S = window.UBG.settings, T = window.UBG.themes;
     $('#theme-grid').innerHTML = Object.keys(T).map(function (k) { var t = T[k]; return '<button type="button" class="theme-card' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('');
+    $('#wallpaper-grid').innerHTML = Object.keys(window.UBG.wallpapers).map(function (k) { var wallpaper = window.UBG.wallpapers[k]; return '<button type="button" class="wallpaper-card' + (S.wallpaper === k ? ' on' : '') + '" data-wallpaper-key="' + k + '" aria-pressed="' + (S.wallpaper === k) + '"><span class="wallpaper-preview wallpaper-' + k + '" aria-hidden="true"></span><b>' + wallpaper.name + '</b></button>'; }).join('');
     $('#tab-icons').innerHTML = window.UBG.icons.map(function (i) { return '<button type="button" class="icon-pick' + (S.tabIcon === i[1] ? ' on' : '') + '" data-icon="' + esc(i[1]) + '" title="' + i[0] + '" aria-label="' + i[0] + '"><img src="' + esc(i[1]) + '" alt=""></button>'; }).join('');
-    $('#tab-name-input').value = S.tabName === 'Slipstream' ? '' : S.tabName;
+    $('#tab-name-input').value = S.tabName === 'Tardigrade' ? '' : S.tabName;
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
     window.UBG.paintPlaytime();
   }
@@ -252,11 +259,17 @@
     });
     $('#detail-desc-btn').addEventListener('click', function () { var w = $('#detail-desc-wrapper'), open = w.classList.toggle('clamp'); this.textContent = open ? 'Read more' : 'Show less'; });
     $('#versions-timeline-container').addEventListener('click', function (e) { var b = e.target.closest('[data-ver]'); if (!b) return; var n = $('#vn-' + b.getAttribute('data-ver')); if (n) n.hidden = !n.hidden; });
+    $('#v-movies').addEventListener('click', function (e) {
+      var source = e.target.closest('[data-movie-url]');
+      if (!source || !window.SlipstreamBrowser) return;
+      window.SlipstreamBrowser.go(source.getAttribute('data-movie-url'));
+    });
 
     // settings
     var settingsEl = $('#v-settings');
     settingsEl.addEventListener('click', function (e) {
       var th = e.target.closest('[data-theme-key]'); if (th) return window.UBG.setSiteTheme(th.getAttribute('data-theme-key'));
+      var wallpaper = e.target.closest('[data-wallpaper-key]'); if (wallpaper) return window.UBG.setWallpaper(wallpaper.getAttribute('data-wallpaper-key'));
       var ic = e.target.closest('.icon-pick'); if (ic) { window.UBG.setTabIcon(ic.getAttribute('data-icon')); }
     });
     $('#tab-name-save').addEventListener('click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });

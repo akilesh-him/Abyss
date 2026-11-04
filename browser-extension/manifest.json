@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Tardigrade Docs Typing",
+  "version": "1.0.0",
+  "description": "Review a copied Tardigrade AI draft and type it into the active Google Doc.",
+  "permissions": ["activeTab", "clipboardRead", "debugger", "sidePanel"],
+  "host_permissions": ["https://docs.google.com/*"],
+  "action": {
+    "default_title": "Open Tardigrade Docs panel"
+  },
+  "background": {
+    "service_worker": "background.mjs",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  }
+}

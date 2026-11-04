@@ -3,9 +3,435 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { createSlipstreamServer } from "../server.mjs";
-import { validateMessages, answer, model } from "../ai-service.mjs";
+import {
+  availableModels,
+  resolveModel,
+  validateMessages,
+  answer,
+  model,
+} from "../ai-service.mjs";
 test("AI uses the selected Workers AI vision and tool model", () => {
   assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+});
+test("AI model picker only exposes configured providers and excludes unsupported models", async () => {
+  const { models: options } = await availableModels({
+    CLOUDFLARE_API_TOKEN: "cloudflare-test",
+    CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    GROQ_API_KEY: "groq-test",
+    AI_GATEWAY_API_KEY: "gateway-test",
+  }, { discover: false });
+  assert.ok(options.some((item) => item.provider === "workers"));
+  assert.ok(!options.some((item) => item.provider === "workers" && item.id === "@cf/meta/llama-3.1-8b-instruct"));
+  assert.ok(options.some((item) => item.provider === "workers" && item.id === "@cf/meta/llama-3.3-70b-instruct-fp8-fast"));
+  assert.ok(options.some((item) => item.provider === "groq" && item.id === "openai/gpt-oss-120b"));
+  assert.ok(options.some((item) => item.provider === "groq" && item.id === "openai/gpt-oss-20b"));
+  assert.ok(options.some((item) => item.provider === "vercel" && item.id === "moonshotai/kimi-k3"));
+  assert.ok(options.some((item) => item.provider === "vercel" && item.id === "anthropic/claude-sonnet-4"));
+  assert.equal(
+    (await availableModels({ AI_GATEWAY_API_KEY: "gateway-test" }, { discover: false })).models[0].provider,
+    "vercel",
+  );
+  assert.equal(
+    (await availableModels({ GROQ_API_KEY: "groq-test" }, { discover: false })).models[0].provider,
+    "groq",
+  );
+  assert.equal((await availableModels({}, { discover: false })).models.length, 0);
+  assert.throws(
+    () => resolveModel({ provider: "vercel", model: "arbitrary/model" }, { AI_GATEWAY_API_KEY: "test" }),
+    /supported AI model/,
+  );
+  assert.throws(
+    () => resolveModel({ provider: "groq", model: "openai/gpt-oss-120b" }, {}),
+    /GROQ_API_KEY/,
+  );
+});
+test("AI discovers active chat models only and records provider capabilities", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("https://api.groq.com/"))
+      return Response.json({
+        data: [
+          { id: "qwen/qwen3.8-27b", active: true },
+          { id: "whisper-large-v3", active: true },
+          { id: "canopylabs/orpheus-v1-english", active: true },
+          { id: "allam-2-7b", active: true },
+          { id: "llama3-8b-8192", active: true },
+          { id: "llama-3.3-70b-versatile", active: true },
+        ],
+      });
+    assert.match(String(url), /task=Text\+Generation/);
+    return Response.json({
+      success: true,
+      result: [
+        {
+          id: "@cf/test/chat-tools",
+          task: { name: "Text Generation" },
+          properties: { function_calling: true, vision: true },
+        },
+        {
+          id: "@cf/test/embeddings",
+          task: { name: "Text Embeddings" },
+        },
+        {
+          id: "@cf/meta/llama-3.1-8b-instruct",
+          task: { name: "Text Generation" },
+        },
+      ],
+    });
+  };
+  try {
+    const catalog = await availableModels(
+      {
+        CLOUDFLARE_API_TOKEN: "cloudflare-test",
+        CLOUDFLARE_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+        GROQ_API_KEY: "groq-test",
+      },
+      { refresh: true },
+    );
+    assert.ok(catalog.models.some((item) => item.id === "@cf/test/chat-tools" && item.supportsTools && item.supportsVision));
+    assert.ok(catalog.models.some((item) => item.id === "qwen/qwen3.8-27b" && item.provider === "groq"));
+    assert.ok(catalog.models.some((item) => item.id === "allam-2-7b" && !item.supportsTools));
+    assert.ok(!catalog.models.some((item) => item.id === "whisper-large-v3"));
+    assert.ok(!catalog.models.some((item) => item.id === "canopylabs/orpheus-v1-english"));
+    assert.ok(!catalog.models.some((item) => item.id === "llama-3.3-70b-versatile"));
+    assert.ok(!catalog.models.some((item) => item.id === "llama3-8b-8192"));
+    assert.ok(!catalog.models.some((item) => item.id === "@cf/test/embeddings"));
+    assert.ok(!catalog.models.some((item) => item.id === "@cf/meta/llama-3.1-8b-instruct"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI omits tools for Groq Allam 2 7B", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.tools, undefined);
+    assert.equal(body.tool_choice, undefined);
+    return Response.json({
+      choices: [{ message: { role: "assistant", content: "Allam reply" } }],
+    });
+    test("AI identifies models that return HTTP 410", async () => {
+      const original = globalThis.fetch;
+      globalThis.fetch = async () => new Response(null, { status: 410 });
+      try {
+        await assert.rejects(
+          () =>
+            answer(
+              [{ role: "user", content: "Hi" }],
+              "cloudflare-test",
+              undefined,
+              "0123456789abcdef0123456789abcdef",
+              undefined,
+              undefined,
+              { provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct" },
+              [{
+                provider: "workers",
+                id: "@cf/meta/llama-3.1-8b-instruct",
+                name: "Llama 3.1 8B · Cloudflare Workers AI",
+                supportsTools: false,
+                supportsVision: false,
+              }],
+            ),
+          /Cloudflare Workers AI no longer has @cf\/meta\/llama-3\.1-8b-instruct available \(410\)/,
+        );
+      } finally {
+        globalThis.fetch = original;
+      }
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: "user", content: "Hi" }],
+      "groq-test",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { provider: "groq", model: "allam-2-7b" },
+      [{
+        provider: "groq",
+        id: "allam-2-7b",
+        name: "Allam 2 7B · Groq",
+        supportsTools: false,
+        supportsVision: false,
+      }],
+    );
+    assert.equal(result.content, "Allam reply");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI omits unsupported tools and rejects images for discovered text-only models", async () => {
+  const original = globalThis.fetch;
+  const selection = { provider: "workers", model: "@cf/test/text-only" };
+  const catalog = [{
+    provider: selection.provider,
+    id: selection.model,
+    name: "Text-only · Cloudflare Workers AI",
+    supportsTools: false,
+    supportsVision: false,
+  }];
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.tools, undefined);
+    assert.equal(body.tool_choice, undefined);
+    return Response.json({
+      choices: [{ message: { role: "assistant", content: "Text reply" } }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: "user", content: "Hi" }],
+      "cloudflare-test",
+      undefined,
+      "0123456789abcdef0123456789abcdef",
+      undefined,
+      undefined,
+      selection,
+      catalog,
+    );
+    assert.equal(result.content, "Text reply");
+    await assert.rejects(
+      () =>
+        answer(
+          [{
+            role: "user",
+            content: [
+              { type: "text", text: "Describe this." },
+              { type: "image_url", image_url: { url: "data:image/png;base64,YQ==" } },
+            ],
+          }],
+          "cloudflare-test",
+          undefined,
+          "0123456789abcdef0123456789abcdef",
+          undefined,
+          undefined,
+          selection,
+          catalog,
+        ),
+      /Cloudflare model does not support image attachments/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI identifies Cloudflare request errors and redacts credential-like text", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json(
+      { errors: [{ message: "Invalid request for token cf_secret-value" }] },
+      { status: 400 },
+    );
+  try {
+    await assert.rejects(
+      () =>
+        answer(
+          [{ role: "user", content: "Hi" }],
+          "cloudflare-test",
+          undefined,
+          "0123456789abcdef0123456789abcdef",
+          undefined,
+          undefined,
+          {
+            provider: "workers",
+            model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          },
+        ),
+      /workers rejected the request for @cf\/meta\/llama-3\.3-70b-instruct-fp8-fast \(400\)\. Invalid request for token \[redacted\]/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI sends Gateway requests using a server-side key and selected model", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://ai-gateway.vercel.sh/v1/chat/completions");
+    assert.equal(options.headers.Authorization, "Bearer gateway-test");
+    assert.equal(JSON.parse(options.body).model, "anthropic/claude-sonnet-4");
+    return Response.json({
+      choices: [{ message: { role: "assistant", content: "Gateway reply" } }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: "user", content: "Hi" }],
+      "gateway-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "vercel", model: "anthropic/claude-sonnet-4" },
+    );
+    assert.equal(result.content, "Gateway reply");
+    assert.equal(result.provider, "vercel");
+    assert.equal(result.model, "anthropic/claude-sonnet-4");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI sends Groq requests using the server-side key and selected model", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(options.headers.Authorization, "Bearer groq-test");
+    assert.equal(JSON.parse(options.body).model, "openai/gpt-oss-120b");
+    return Response.json({
+      choices: [{ message: { role: "assistant", content: "Groq reply" } }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: "user", content: "Hi" }],
+      "groq-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "groq", model: "openai/gpt-oss-120b" },
+    );
+    assert.equal(result.content, "Groq reply");
+    assert.equal(result.provider, "groq");
+    assert.equal(result.model, "openai/gpt-oss-120b");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI explains that the selected Groq model cannot accept image attachments", async () => {
+  await assert.rejects(
+    () =>
+      answer(
+        [{
+          role: "user",
+          content: [
+            { type: "text", text: "Describe this." },
+            { type: "image_url", image_url: { url: "data:image/png;base64,YQ==" } },
+          ],
+        }],
+        "groq-test",
+        undefined,
+        "",
+        undefined,
+        undefined,
+        { provider: "groq", model: "openai/gpt-oss-120b" },
+      ),
+    /Groq model does not support image attachments/,
+  );
+});
+test("AI explains Gateway model access failures without exposing provider details", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response("forbidden", { status: 403 });
+  try {
+    await assert.rejects(
+      () =>
+        answer(
+          [{ role: "user", content: "Hi" }],
+          "gateway-test",
+          undefined,
+          "",
+          undefined,
+          undefined,
+          { provider: "vercel", model: "anthropic/claude-sonnet-4" },
+        ),
+      /Vercel AI Gateway denied this request \(403: insufficient permissions\).*AI_GATEWAY_API_KEY.*Vercel team\/project and selected model/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI terminal continuations cannot be resumed with a different model", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () =>
+    Response.json({
+      choices: [{
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: [{
+            id: "terminal-call",
+            type: "function",
+            function: { name: "shell", arguments: '{"command":"pwd"}' },
+          }],
+        },
+      }],
+    });
+  try {
+    const selection = { provider: "vercel", model: "moonshotai/kimi-k3" };
+    const result = await answer(
+      [{ role: "user", content: "Where am I?" }],
+      "gateway-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      selection,
+    );
+    assert.equal(result.pending.length, 1);
+    await assert.rejects(
+      () => answer(
+        [],
+        "gateway-test",
+        undefined,
+        "",
+        result.continuation,
+        [{ id: "terminal-call", content: "/mnt/slipstream" }],
+        { provider: "vercel", model: "openai/gpt-6-astra" },
+      ),
+      /selected model changed/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI model endpoint lists configured choices without exposing provider keys", async () => {
+  const previous = {
+    cloudflareToken: process.env.CLOUDFLARE_API_TOKEN,
+    cloudflareAccount: process.env.CLOUDFLARE_ACCOUNT_ID,
+    groqKey: process.env.GROQ_API_KEY,
+    gatewayKey: process.env.AI_GATEWAY_API_KEY,
+  };
+  const server = createSlipstreamServer();
+  const originalFetch = globalThis.fetch;
+  process.env.CLOUDFLARE_API_TOKEN = "cloudflare-test";
+  process.env.CLOUDFLARE_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+  process.env.GROQ_API_KEY = "groq-secret";
+  process.env.AI_GATEWAY_API_KEY = "gateway-secret";
+  globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith("https://api.groq.com/"))
+      return Response.json({ data: [{ id: "qwen/qwen3.8-27b", active: true }] });
+    if (String(url).startsWith("https://api.cloudflare.com/"))
+      return Response.json({
+        success: true,
+        result: [{ id: "@cf/test/model", task: { name: "Text Generation" } }],
+      });
+    return originalFetch(url, options);
+  };
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const response = await fetch(
+      "http://127.0.0.1:" + server.address().port + "/api/ai/models",
+    );
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(data.models.some((item) => item.provider === "workers"));
+    assert.ok(data.models.some((item) => item.provider === "groq"));
+    assert.ok(data.models.some((item) => item.id === "qwen/qwen3.8-27b"));
+    assert.ok(data.models.some((item) => item.provider === "vercel"));
+    assert.equal(JSON.stringify(data).includes("gateway-secret"), false);
+    assert.equal(JSON.stringify(data).includes("groq-secret"), false);
+    assert.equal(data.defaultModel.provider, "workers");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    if (previous.cloudflareToken === undefined) delete process.env.CLOUDFLARE_API_TOKEN;
+    else process.env.CLOUDFLARE_API_TOKEN = previous.cloudflareToken;
+    if (previous.cloudflareAccount === undefined) delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    else process.env.CLOUDFLARE_ACCOUNT_ID = previous.cloudflareAccount;
+    if (previous.groqKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previous.groqKey;
+    if (previous.gatewayKey === undefined) delete process.env.AI_GATEWAY_API_KEY;
+    else process.env.AI_GATEWAY_API_KEY = previous.gatewayKey;
+    globalThis.fetch = originalFetch;
+  }
 });
 test("AI rejects injected roles, oversized content, and excess history", () => {
   assert.throws(() =>
@@ -275,7 +701,7 @@ test("opening screen reveals the hub only on Menu, not search, visibility or mot
   elements["entrance-globe"] = video;
   const context = {
     window: {
-      UBG: { settings: { tabName: "Slipstream" } },
+      UBG: { settings: { tabName: "Tardigrade" } },
       enterUBGMain() {
         entries++;
       },

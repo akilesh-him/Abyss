@@ -37,7 +37,7 @@
 
   /* ---------- themes ---------- */
   var THEMES = {
-    default:  { name: 'Slipstream', bg: '#100e16', bg2: '#19141e', panel: '#221c29', panel2: '#302735', text: '#fff7fa', muted: '#bcb1c2', accent: '#ff8796', accent2: '#ffc3ae' },
+    default:  { name: 'Tardigrade', bg: '#0b1020', bg2: '#111a2c', panel: '#19243a', panel2: '#24324c', text: '#f4f7ff', muted: '#b0bfd8', accent: '#4f8cf7', accent2: '#8162f5' },
     ocean:    { name: 'Ocean',    bg: '#06121a', bg2: '#0a1a24', panel: '#10242f', panel2: '#17323f', text: '#f2fbff', muted: '#8fb0c0', accent: '#0284c7', accent2: '#38d0ff' },
     midnight: { name: 'Midnight', bg: '#0a0b18', bg2: '#10122a', panel: '#171a38', panel2: '#1f2347', text: '#f4f5ff', muted: '#9a9fc8', accent: '#4f46e5', accent2: '#a5b4fc' },
     violet:   { name: 'Violet',   bg: '#0f0a18', bg2: '#160f24', panel: '#1f1632', panel2: '#291d42', text: '#faf5ff', muted: '#a99bc4', accent: '#7c3aed', accent2: '#e879f9' },
@@ -45,6 +45,14 @@
     sunset:   { name: 'Sunset',   bg: '#140b08', bg2: '#1d100b', panel: '#26140e', panel2: '#331a11', text: '#fff8f2', muted: '#b6a096', accent: '#fb923c', accent2: '#fdba74' },
     rose:     { name: 'Rose',     bg: '#15080f', bg2: '#1e0c16', panel: '#2a101d', panel2: '#361426', text: '#fff6fa', muted: '#b99aaa', accent: '#f472b6', accent2: '#f9a8d4' },
     mono:     { name: 'Mono',     bg: '#09090b', bg2: '#111113', panel: '#18181b', panel2: '#222225', text: '#fafafa', muted: '#a1a1aa', accent: '#e4e4e7', accent2: '#ffffff' }
+  };
+  var WALLPAPERS = {
+    plain: { name: 'Plain' },
+    aurora: { name: 'Aurora' },
+    sunset: { name: 'Sunset' },
+    ocean: { name: 'Ocean' },
+    starlight: { name: 'Starlight' },
+    grid: { name: 'Grid' }
   };
 
   function luminance(hex) {
@@ -60,9 +68,18 @@
     ramOpt: ls('stash_ram_opt', 'true') !== 'false',
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
-    tabName: ls('stash_tab_name', 'Slipstream'),
-    tabIcon: ls('stash_tab_icon', 'img/slipstream.png')
+    wallpaper: ls('stash_wallpaper', 'plain'),
+    tabName: ls('stash_tab_name', 'Tardigrade'),
+    tabIcon: ls('stash_tab_icon', 'img/tardigrade.svg')
   };
+  if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
+    settings.tabName = 'Tardigrade';
+    lsSet('stash_tab_name', settings.tabName);
+  }
+  if (settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp') {
+    settings.tabIcon = 'img/tardigrade.svg';
+    lsSet('stash_tab_icon', settings.tabIcon);
+  }
 
   function setSiteTheme(key, save) {
     if (!THEMES[key]) key = 'default';
@@ -79,15 +96,27 @@
     window.dispatchEvent(new CustomEvent('ubgtheme', { detail: key }));
   }
 
+  function setWallpaper(key, save) {
+    if (!WALLPAPERS[key]) key = 'plain';
+    settings.wallpaper = key;
+    if (save !== false) lsSet('stash_wallpaper', key);
+    document.body.setAttribute('data-wallpaper', key);
+    $$('[data-wallpaper-key]').forEach(function (el) {
+      var selected = el.getAttribute('data-wallpaper-key') === key;
+      el.classList.toggle('on', selected);
+      el.setAttribute('aria-pressed', String(selected));
+    });
+    window.dispatchEvent(new CustomEvent('ubgwallpaper', { detail: key }));
+  }
+
   var ICONS = [
     ['Classroom', 'img/disguises/classroom.svg'],
     ['Docs', 'img/disguises/docs.svg'],
     ['IXL', 'img/disguises/ixl.svg'],
     ['PowerSchool', 'img/disguises/powerschool.svg'],
-    ['Slipstream', 'img/slipstream.png']
+    ['Tardigrade', 'img/tardigrade.svg']
   ];
-  if (settings.tabName === 'UBGForever') settings.tabName = 'Slipstream';
-  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/slipstream.png';
+  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade.svg';
 
   function setTabIcon(url, save) {
     settings.tabIcon = url;
@@ -97,7 +126,7 @@
   }
   function saveTabName(name) {
     var v = String(name || '').trim();
-    if (!v) v = 'Slipstream';
+    if (!v) v = 'Tardigrade';
     settings.tabName = v;
     lsSet('stash_tab_name', v);
     document.title = v;
@@ -119,8 +148,9 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, icons: ICONS, setSiteTheme: setSiteTheme, setTabIcon: setTabIcon, saveTabName: saveTabName, paintPlaytime: paintPlaytime, tick: tick };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, icons: ICONS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setTabIcon: setTabIcon, saveTabName: saveTabName, paintPlaytime: paintPlaytime, tick: tick };
   setSiteTheme(settings.theme, false);
+  setWallpaper(settings.wallpaper, false);
   setTabIcon(settings.tabIcon, false);
   if (settings.tabName) { document.title = settings.tabName; }
   document.addEventListener('DOMContentLoaded', function () { tick(); paintPlaytime(); });

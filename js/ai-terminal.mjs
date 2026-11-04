@@ -14,7 +14,7 @@ export function subscribe(listener) {
 
 function getWorker() {
   if (worker) return worker;
-  worker = new Worker('/terminal/v1/terminal-worker.js', { name: 'Slipstream Linux sandbox' });
+  worker = new Worker('/terminal/v1/terminal-worker.js', { name: 'Tardigrade Linux sandbox' });
   worker.onmessage = ({ data }) => {
     if (data.type === 'serial') transcript = (transcript + data.text).slice(-64000);
     if (data.type === 'status') status = data.text;

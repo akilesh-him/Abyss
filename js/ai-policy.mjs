@@ -1,5 +1,70 @@
 export const aiPolicy = Object.freeze({
   model: "@cf/google/gemma-4-26b-a4b-it",
+  models: Object.freeze([
+    Object.freeze({
+      provider: "workers",
+      id: "@cf/google/gemma-4-26b-a4b-it",
+      name: "Gemma 4 · Cloudflare Workers AI",
+      supportsTools: true,
+      supportsVision: true,
+    }),
+    Object.freeze({
+      provider: "workers",
+      id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      name: "Llama 3.3 70B · Cloudflare Workers AI",
+      supportsTools: true,
+      supportsVision: false,
+    }),
+    Object.freeze({
+      provider: "groq",
+      id: "openai/gpt-oss-120b",
+      name: "GPT-OSS 120B · Groq",
+      supportsTools: true,
+      supportsVision: false,
+    }),
+    Object.freeze({
+      provider: "groq",
+      id: "openai/gpt-oss-20b",
+      name: "GPT-OSS 20B · Groq",
+      supportsTools: true,
+      supportsVision: false,
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "moonshotai/kimi-k3",
+      name: "Kimi K3 · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "openai/gpt-6-astra",
+      name: "GPT-6 Astra · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "openai/gpt-6.1-sol",
+      name: "GPT-6.1 Sol · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "google/gemini-3.8-flash",
+      name: "Gemini 3.8 Flash · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "zai/glm-5.3",
+      name: "GLM 5.3 · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "spacexai/grok-4.7",
+      name: "Grok 4.7 · Vercel AI Gateway",
+    }),
+    Object.freeze({
+      provider: "vercel",
+      id: "anthropic/claude-sonnet-4",
+      name: "Claude Sonnet 4 · Vercel AI Gateway",
+    }),
+  ]),
   maxFiles: 4,
   maxImages: 3,
   maxFileBytes: 512 * 1024,

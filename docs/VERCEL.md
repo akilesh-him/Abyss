@@ -2,7 +2,7 @@
 
 Import the repository using Node 22. The checked-in `vercel.json` disables framework detection, runs `npm run build`, and serves `dist/` as static output while routing game proxy and Wisp requests to Node functions. This keeps the root `server.mjs` out of Vercel's static request path. `/api/ai` is a native function route. Do not add a catch-all rewrite to `index.html`: it returns HTML to API clients and breaks the browser transport.
 
-Set `CLOUDFLARE_API_TOKEN` in Vercel environment variables for the desired environments, then redeploy. Never expose the key in a public variable. Leave `PUBLIC_ORIGINS` empty for normal same-origin deployments. If another CDN changes the forwarded Host, add the exact public HTTPS origin there.
+Set the server-only `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in Vercel environment variables to enable Cloudflare models. Set `GROQ_API_KEY` to enable Groq models. To enable the Gateway choices too, set `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`). Never expose provider keys in public variables. Leave `PUBLIC_ORIGINS` empty for normal same-origin deployments. If another CDN changes the forwarded Host, add the exact public HTTPS origin there.
 
 Enable Fluid compute in project settings for WebSocket support. The Wisp function exports the existing HTTP server and its upgrade listener. WebSocket connections end at the function duration limit, so long browser sessions can require reconnecting. The configured duration is 300 seconds. This differs from the long-running Node origin recommended for Azion.
 
