@@ -20,11 +20,12 @@
     function getCatalog(cat, search) {
       var path = search
         ? '/catalog/movie/top/search=' + encodeURIComponent(search) + '.json'
-        : '/catalog/movie/' + (cat === 'Popular' ? 'top' : cat.toLowerCase()) + '.json';
+        : '/catalog/movie/top.json';
       setLoading(true); setError('');
       fetch(CATALOG + path).then(function (r) { if (!r.ok) throw new Error('Catalog request failed'); return r.json(); })
         .then(function (data) {
           var items = data.metas || [];
+          if (!search && cat !== 'Popular') items = items.filter(function (m) { return (m.genres || []).some(function (g) { return String(g).toLowerCase() === cat.toLowerCase(); }); });
           setMovies(items);
           if (!search && cat === 'Popular') setTrending(items.slice(0, 12));
           if (!items.length) setError('No titles found. Try another search.');
