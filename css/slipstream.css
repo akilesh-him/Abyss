@@ -4546,7 +4546,6 @@ body {
   .topbar { height: 56px; }
   .brand span { display: none; }
   .topnav a { padding: 8px; }
-  .topnav a.ai-nav { display: none; }
   .top-actions { margin-left: auto; }
   #app { padding: 18px 14px 82px; }
   .hero { padding: 22px 18px; }
