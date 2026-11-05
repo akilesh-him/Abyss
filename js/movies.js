@@ -17,39 +17,57 @@
     var _g = React.useState(''), playerId = _g[0], setPlayerId = _g[1];
     var _i = React.useState(false), showIdHelp = _i[0], setShowIdHelp = _i[1];
     var _j = React.useState('Movies'), mediaType = _j[0], setMediaType = _j[1];
+    var _k = React.useState({ Movies: [], TV: [], Anime: [] }), catalogues = _k[0], setCatalogues = _k[1];
+    var _l = React.useState(0), featuredIndex = _l[0], setFeaturedIndex = _l[1];
 
-    function loadCatalog(searchText) {
-      setLoading(true); setError('');
+    function fetchPages(type, searchText) {
       var requests = searchText
-        ? [CATALOG + '/catalog/movie/top/search=' + encodeURIComponent(searchText) + '.json']
+        ? [CATALOG + '/catalog/' + type + '/top/search=' + encodeURIComponent(searchText) + '.json']
         : Array.from({ length: PAGE_COUNT }, function (_, i) {
-            return CATALOG + '/catalog/movie/top.json?skip=' + (i * PAGE_SIZE);
+            return CATALOG + '/catalog/' + type + '/top.json?skip=' + (i * PAGE_SIZE);
           });
-      Promise.all(requests.map(function (url) {
+      return Promise.all(requests.map(function (url) {
         return fetch(url).then(function (r) { if (!r.ok) throw new Error('Catalog request failed'); return r.json(); });
       })).then(function (pages) {
         var seen = {};
         var items = [];
-        pages.forEach(function (data) {
-          (data.metas || []).forEach(function (m) {
-            if (m && m.id && !seen[m.id]) { seen[m.id] = true; items.push(m); }
-          });
-        });
-        setMovies(items);
-        if (!items.length) setError('No titles found. Try another search.');
-      }).catch(function () {
-        setError('Could not load the full catalogue. Please try again.');
-      }).finally(function () { setLoading(false); });
+        pages.forEach(function (data) { (data.metas || []).forEach(function (m) {
+          if (m && m.id && !seen[m.id]) { seen[m.id] = true; items.push(m); }
+        }); });
+        return items;
+      });
     }
-
+    function loadCatalog(searchText) {
+      setLoading(true); setError('');
+      var types = searchText ? [mediaType === 'Movies' ? 'movie' : 'series'] : ['movie', 'series'];
+      Promise.all(types.map(function (type) { return fetchPages(type, searchText); }))
+        .then(function (sets) {
+          var movieItems = types.indexOf('movie') >= 0 ? sets[types.indexOf('movie')] : catalogues.Movies;
+          var tvItems = types.indexOf('series') >= 0 ? sets[types.indexOf('series')] : catalogues.TV;
+          var animeItems = tvItems.filter(function (m) {
+            var genres = (m.genres || []).join(' ').toLowerCase();
+            var country = (m.country || '').toLowerCase();
+            return genres.indexOf('animation') >= 0 && (country.indexOf('japan') >= 0 || /anime|japanese animation/i.test((m.name || '') + ' ' + (m.description || '')));
+          });
+          setCatalogues({ Movies: movieItems, TV: tvItems, Anime: animeItems });
+          setMovies(mediaType === 'Movies' ? movieItems : mediaType === 'TV' ? tvItems : animeItems);
+          if (!movieItems.length && !tvItems.length) setError('No titles found. Try again later.');
+        }).catch(function () { setError('Could not load the catalogue. Please try again.'); })
+        .finally(function () { setLoading(false); });
+    }
     React.useEffect(function () { loadCatalog(''); }, []);
+    React.useEffect(function () {
+      var timer = window.setInterval(function () { setFeaturedIndex(function (i) { return i + 1; }); }, 7000);
+      return function () { window.clearInterval(timer); };
+    }, []);
     var genres = ['All', 'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'Horror', 'Mystery', 'Romance', 'Sci-Fi', 'Thriller', 'War', 'Western'];
     var filtered = movies.filter(function (m) {
       var matchesGenre = category === 'All' || (m.genres || []).some(function (g) { return String(g).toLowerCase() === category.toLowerCase(); });
       var matchesSearch = !query.trim() || title(m).toLowerCase().includes(query.trim().toLowerCase());
       return matchesGenre && matchesSearch;
     });
-    var featured = movies.find(function (m) { return m.background || m.poster; }) || movies[0];
+    var featuredPool = (catalogues[mediaType] && catalogues[mediaType].length ? catalogues[mediaType] : movies).filter(function (m) { return m.background || m.poster; });
+    var featured = featuredPool.length ? featuredPool[featuredIndex % featuredPool.length] : movies[0];
 
     function title(m) { return m.name || 'Untitled'; }
     function poster(m) { return m.poster || m.background || PLACEHOLDER; }
@@ -57,7 +75,7 @@
     function submitSearch(e) { e.preventDefault(); setSelected(null); loadCatalog(query.trim()); }
     function openMovie(m) {
       setSelected(m); setPlayerId(''); setShowIdHelp(false);
-      fetch(CATALOG + '/meta/movie/' + encodeURIComponent(m.id) + '.json')
+      fetch(CATALOG + '/meta/' + (mediaType === 'Movies' ? 'movie' : 'series') + '/' + encodeURIComponent(m.id) + '.json')
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) { if (d && d.meta) setSelected(d.meta); }).catch(function () {});
     }
@@ -106,7 +124,7 @@
           h('div', null, h('span', { className: 'tm-kicker' }, 'YOUR ENTERTAINMENT HUB'), h('h1', null, 'Movies')),
           h('div', { className: 'tm-toolbar-actions' },
             h('div', { className: 'tm-type-tabs' }, ['Movies', 'TV', 'Anime'].map(function (t) {
-              return h('button', { key: t, type: 'button', className: mediaType === t ? 'active' : '', onClick: function () { setMediaType(t); if (t !== 'Movies') { setCategory(t === 'Anime' ? 'Animation' : 'All'); } else setCategory('All'); } }, t);
+              return h('button', { key: t, type: 'button', className: mediaType === t ? 'active' : '', onClick: function () { setMediaType(t); setCategory('All'); setFeaturedIndex(0); setQuery(''); var next = catalogues[t] || []; if (!next.length) { setLoading(true); fetchPages(t === 'Movies' ? 'movie' : 'series', '').then(function (items) { if (t === 'Anime') items = items.filter(function (m) { var g = (m.genres || []).join(' ').toLowerCase(); var c = (m.country || '').toLowerCase(); return g.indexOf('animation') >= 0 && (c.indexOf('japan') >= 0 || /anime|japanese animation/i.test((m.name || '') + ' ' + (m.description || ''))); }); setCatalogues(function (old) { var updated = Object.assign({}, old); updated[t] = items; return updated; }); setMovies(items); }).catch(function () { setError('Could not load this catalogue.'); }).finally(function () { setLoading(false); }); } else setMovies(next); } }, t);
             })),
             h('form', { className: 'tm-search', onSubmit: submitSearch },
               h('span', { 'aria-hidden': 'true' }, '⌕'),
@@ -117,7 +135,7 @@
         ),
         featured ? h('section', { className: 'tm-featured', style: { backgroundImage: 'linear-gradient(90deg,rgba(5,7,13,.96) 0%,rgba(5,7,13,.76) 44%,rgba(5,7,13,.12) 100%),linear-gradient(0deg,rgba(5,7,13,.45),transparent 55%),url("' + (featured.background || featured.poster || '') + '")' } },
           h('div', { className: 'tm-featured-copy' },
-            h('span', { className: 'tm-featured-label' }, 'FEATURED MOVIE'),
+            h('span', { className: 'tm-featured-label' }, 'FEATURED ' + (mediaType === 'TV' ? 'SHOW' : mediaType === 'Anime' ? 'ANIME' : 'MOVIE')),
             h('h2', null, title(featured)),
             h('p', { className: 'tm-featured-meta' }, [featured.imdbRating ? '★ ' + featured.imdbRating : '', featured.year, featured.runtime].filter(Boolean).join('   ·   ')),
             h('p', { className: 'tm-featured-description' }, featured.description || 'Find your next favourite movie in the Tardigrade collection.'),
@@ -128,7 +146,7 @@
           )
         ) : null,
         h('section', { className: 'tm-catalogue' },
-          h('div', { className: 'tm-section-head' }, h('div', null, h('span', { className: 'tm-kicker' }, 'BROWSE THE COLLECTION'), h('h2', null, query ? 'Search results' : 'Popular movies right now')), h('span', { className: 'tm-count' }, loading ? 'Loading catalogue…' : filtered.length + ' titles')),
+          h('div', { className: 'tm-section-head' }, h('div', null, h('span', { className: 'tm-kicker' }, 'BROWSE THE COLLECTION'), h('h2', null, query ? 'Search results' : 'Popular ' + (mediaType === 'TV' ? 'shows' : mediaType === 'Anime' ? 'anime' : 'movies') + ' right now')), h('span', { className: 'tm-count' }, loading ? 'Loading catalogue…' : filtered.length + ' titles')),
           h('div', { className: 'tm-categories', role: 'group', 'aria-label': 'Filter by genre' }, genres.map(function (cat) { return h('button', { key: cat, type: 'button', className: category === cat ? 'active' : '', onClick: function () { chooseCategory(cat); } }, cat); })),
           loading ? h('div', { className: 'tm-loading' }, h('span', null), 'Loading a bigger collection…') :
             error && !movies.length ? h('div', { className: 'tm-empty' }, h('b', null, 'Catalogue unavailable'), h('p', null, error), h('button', { type: 'button', onClick: function () { loadCatalog(''); } }, 'Try again')) :
