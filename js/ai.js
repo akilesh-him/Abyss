@@ -454,7 +454,8 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
           var groupName = {
             workers: "Cloudflare Workers AI",
             groq: "Groq",
-            openrouter: "OpenRouter · Free models",
+            openrouter: "OpenRouter",
+            requesty: "Requesty",
             vercel: "Vercel AI Gateway",
           }[item.provider] || "AI Provider";
           var group = groups.get(groupName);

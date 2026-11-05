@@ -6,6 +6,8 @@ const groqEndpoint = "https://api.groq.com/openai/v1/chat/completions";
 const groqModelsEndpoint = "https://api.groq.com/openai/v1/models";
 const openRouterEndpoint = "https://openrouter.ai/api/v1/chat/completions";
 const openRouterModelsEndpoint = "https://openrouter.ai/api/v1/models";
+const requestyEndpoint = "https://router.requesty.ai/v1/chat/completions";
+const requestyModelsEndpoint = "https://router.requesty.ai/v1/models";
 const cloudflareModelsEndpoint =
   "https://api.cloudflare.com/client/v4/accounts/";
 const gatewayKey = () =>
@@ -19,32 +21,26 @@ function configuredModels(env) {
     /^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || "");
   const hasGroq = !!env.GROQ_API_KEY;
   const hasOpenRouter = !!env.OPENROUTER_API_KEY;
+  const hasRequesty = !!env.REQUESTY_API_KEY;
   const hasGateway = !!(env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY);
   return aiPolicy.models.filter((option) => {
     if (option.provider === "workers") return hasWorkers;
     if (option.provider === "groq") return hasGroq;
     if (option.provider === "openrouter") return hasOpenRouter;
+    if (option.provider === "requesty") return hasRequesty;
     if (option.provider === "vercel") return hasGateway;
     return false;
   });
 }
 
-function modelLabel(id, provider) {
+function modelLabel(id) {
   const name = id
     .replace(/^@cf\//, "")
     .replace(/[\/_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-  const label =
-    provider === "workers"
-      ? "Cloudflare Workers AI"
-      : provider === "groq"
-        ? "Groq"
-        : provider === "openrouter"
-          ? "OpenRouter"
-          : "Vercel AI Gateway";
-  return name + " · " + label;
+  return name;
 }
 
 function supportsFeature(record, keys, pattern) {
@@ -79,7 +75,7 @@ function cloudflareOption(record) {
   return {
     provider: "workers",
     id,
-    name: modelLabel(id, "workers"),
+    name: modelLabel(id),
     supportsTools: supportsFeature(
       record,
       ["supports_tools", "supportsTools", "function_calling", "functionCalling"],
@@ -105,7 +101,7 @@ function groqOption(record) {
   return {
     provider: "groq",
     id,
-    name: modelLabel(id, "groq"),
+    name: modelLabel(id),
     supportsTools: !/^allam-2-7b$/i.test(id),
     supportsVision: /^qwen\/qwen3\.8-27b$/i.test(id),
   };
@@ -123,12 +119,19 @@ function openRouterOption(record) {
   const supported = Array.isArray(record.supported_parameters)
     ? record.supported_parameters
     : [];
+  const displayName =
+    typeof record.name === "string" && record.name.trim()
+      ? record.name.trim()
+      : modelLabel(id.replace(/:free$/i, ""));
   return {
     provider: "openrouter",
     id,
-    name: (typeof record.name === "string" && record.name.trim()
-      ? record.name.trim()
-      : modelLabel(id, "openrouter")) + " · OpenRouter (Free)",
+    name: displayName
+      .replace(/\(\s*free\s*\)/gi, "")
+      .replace(/\s*\bfree\b\s*/gi, " ")
+      .replace(/\(\s*\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim(),
     supportsTools: supported.includes("tools") ||
       supported.includes("tool_choice"),
     supportsVision: /\bimage\b/i.test(modalities),
@@ -198,6 +201,45 @@ async function loadOpenRouterModels(env) {
   return data.data.map(openRouterOption).filter(Boolean);
 }
 
+function requestyOption(record) {
+  const id = typeof record.id === "string" ? record.id : "";
+  if (
+    record.api !== "chat" ||
+    !/^[a-z0-9][a-z0-9._:/-]*$/i.test(id)
+  )
+    return null;
+  const isFree =
+    Number(record.input_price) === 0 && Number(record.output_price) === 0;
+  if (!isFree) return null;
+  const displayName =
+    typeof record.model_canonical_name === "string" &&
+    record.model_canonical_name.trim()
+      ? record.model_canonical_name.trim()
+      : id.slice(id.lastIndexOf("/") + 1);
+  return {
+    provider: "requesty",
+    id,
+    name: modelLabel(displayName),
+    supportsTools: record.supports_tool_calling === true,
+    supportsVision: record.supports_vision === true,
+  };
+}
+
+async function loadRequestyModels(env) {
+  const response = await fetch(requestyModelsEndpoint, {
+    headers: {
+      Authorization: "Bearer " + env.REQUESTY_API_KEY,
+    },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error("Requesty model catalog request failed.");
+  const data = await response.json();
+  if (!Array.isArray(data.data))
+    throw new Error("Requesty returned an invalid model catalog.");
+  return data.data.map(requestyOption).filter(Boolean);
+}
+
 function catalogKey(env, discover) {
   return createHash("sha256")
     .update(
@@ -206,6 +248,7 @@ function catalogKey(env, discover) {
         env.CLOUDFLARE_API_TOKEN || "",
         env.GROQ_API_KEY || "",
         env.OPENROUTER_API_KEY || "",
+        env.REQUESTY_API_KEY || "",
         env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY || "",
         discover ? "discover" : "static",
       ].join("\0"),
@@ -245,7 +288,9 @@ export async function availableModels(
           ? "Cloudflare model discovery failed; showing known Cloudflare models. The token may need Workers AI Read permission."
           : provider === "openrouter"
             ? "OpenRouter free model discovery failed. Check the key and reload to try again."
-            : "Groq model discovery failed; showing known Groq models.",
+            : provider === "requesty"
+              ? "Requesty model discovery failed. Check REQUESTY_API_KEY and reload to try again."
+              : "Groq model discovery failed; showing known Groq models.",
       );
     }
   };
@@ -257,6 +302,8 @@ export async function availableModels(
       discoveryTasks.push(loadProviderCatalog("groq", loadGroqModels));
     if (env.OPENROUTER_API_KEY)
       discoveryTasks.push(loadProviderCatalog("openrouter", loadOpenRouterModels));
+    if (env.REQUESTY_API_KEY)
+      discoveryTasks.push(loadProviderCatalog("requesty", loadRequestyModels));
     await Promise.all(discoveryTasks);
   }
 
@@ -310,6 +357,15 @@ export function resolveModel(selection, env = process.env, catalog = aiPolicy.mo
       ...option,
       endpoint: openRouterEndpoint,
       apiKey: env.OPENROUTER_API_KEY,
+    };
+  }
+  if (option.provider === "requesty") {
+    if (!env.REQUESTY_API_KEY)
+      throw new Error("Requesty is not configured; set REQUESTY_API_KEY on the server.");
+    return {
+      ...option,
+      endpoint: requestyEndpoint,
+      apiKey: env.REQUESTY_API_KEY,
     };
   }
   const key = env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY;
@@ -505,6 +561,7 @@ export async function answer(
       selection.provider === "vercel" ? apiKey : gatewayKey(),
     GROQ_API_KEY: selection.provider === "groq" ? apiKey : "",
     OPENROUTER_API_KEY: selection.provider === "openrouter" ? apiKey : "",
+    REQUESTY_API_KEY: selection.provider === "requesty" ? apiKey : "",
   }, catalog);
   const endpoint = provider.endpoint;
   const resumed = continuation
@@ -532,6 +589,8 @@ export async function answer(
             ? "Groq"
             : provider.provider === "openrouter"
               ? "OpenRouter"
+              : provider.provider === "requesty"
+                ? "Requesty"
               : "Vercel AI Gateway") +
         " model does not support image attachments. Choose a vision-capable model or send the prompt without images.",
     );
@@ -597,8 +656,32 @@ export async function answer(
             ? "Workers AI reached a usage or rate limit. Please retry later. No paid fallback was attempted."
             : provider.provider === "groq"
               ? "Groq reached a usage or rate limit. Please retry later."
+              : provider.provider === "requesty"
+                ? "Requesty or its selected model provider reached a usage or rate limit. Please retry later or choose another model."
               : "Vercel AI Gateway reached a usage or rate limit. Please retry later.",
         );
+      if (response.status === 402 && provider.provider === "requesty") {
+        let detail = "";
+        try {
+          const errorData = await response.json();
+          const error = errorData.error;
+          detail = typeof error?.message === "string" ? error.message : "";
+        } catch {
+          detail = "";
+        }
+        detail = detail
+          .replaceAll(provider.apiKey, "[redacted]")
+          .replace(/Bearer\s+\S+/gi, "******")
+          .replace(/\b(?:gsk|sk|cf)_[A-Za-z0-9_-]+\b/gi, "[redacted]")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 240);
+        throw new Error(
+          "Requesty rejected this request because the model or account may require credits." +
+            (detail ? " " + detail : "") +
+            " Check the model's pricing and your Requesty account balance, or select a model marked (Free).",
+        );
+      }
       if (response.status === 402)
         throw new Error(
           provider.provider === "workers"
@@ -617,6 +700,8 @@ export async function answer(
               ? "Groq denied this AI request (403). Verify GROQ_API_KEY is valid and the Groq account can access this model."
               : provider.provider === "openrouter"
                 ? "OpenRouter denied this AI request (403). Verify OPENROUTER_API_KEY and the account's model access."
+                : provider.provider === "requesty"
+                  ? "Requesty denied this AI request (403). Verify REQUESTY_API_KEY and the account's model access."
               : "Vercel AI Gateway denied this request (403: insufficient permissions). Verify AI_GATEWAY_API_KEY is an AI Gateway API key with access to this Vercel team/project and selected model.",
         );
       if (response.status === 404)
@@ -625,6 +710,8 @@ export async function answer(
             ? "Groq does not recognize this model ID. Reload Tardigrade to get the current Groq model list."
             : provider.provider === "openrouter"
               ? "OpenRouter does not recognize this model ID. Reload Tardigrade to refresh its free model list."
+              : provider.provider === "requesty"
+                ? "Requesty does not recognize this model ID. Reload Tardigrade to refresh its model list."
             : provider.provider === "vercel"
               ? "Vercel AI Gateway does not recognize this model ID. Check model availability in your Gateway account."
               : "Cloudflare Workers AI does not recognize this model ID. Check model availability for your account.",
@@ -637,6 +724,8 @@ export async function answer(
               ? "Groq"
               : provider.provider === "openrouter"
                 ? "OpenRouter"
+                : provider.provider === "requesty"
+                  ? "Requesty"
               : "Vercel AI Gateway") +
             " no longer has " +
             provider.id +

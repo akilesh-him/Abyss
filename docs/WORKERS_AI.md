@@ -1,6 +1,6 @@
 # AI model providers
 
-The AI page model picker can use Cloudflare Workers AI, Groq, and Vercel AI Gateway. The backend exposes only its allowlisted models and never sends provider keys to the browser. The picker shows a provider only when its required server settings exist.
+The AI page model picker can use Cloudflare Workers AI, Groq, OpenRouter, Requesty, and Vercel AI Gateway. The backend exposes provider models and never sends provider keys to the browser. A provider appears only when its required server settings exist.
 
 ## Cloudflare Workers AI
 
@@ -36,6 +36,16 @@ OPENROUTER_API_KEY=your-openrouter-api-key
 ```
 
 Tardigrade filters the OpenRouter catalog to model IDs ending in `:free`; it does not add paid-model fallbacks. Vision and tool support are read from each model's catalog metadata, so screen sharing is offered only for free variants that advertise image input. Free model availability, throughput, and rate limits can change; an OpenRouter key does not guarantee every free model is always available. Keep the key server-side and restart/redeploy after changing it. See [OpenRouter's free model variant docs](https://openrouter.ai/docs/guides/routing/model-variants/free).
+
+## Requesty
+
+Set the server-only `REQUESTY_API_KEY` environment variable to discover Requesty's available chat models:
+
+```dotenv
+REQUESTY_API_KEY=your-requesty-api-key
+```
+
+Tardigrade reads chat models from Requesty's OpenAI-compatible `/v1/models` endpoint and uses `/v1/chat/completions` for inference. Image and tool support follow the catalog's `supports_vision` and `supports_tool_calling` fields. The picker shows model names without provider suffixes and only lists models whose catalog reports zero input and output prices. Verify pricing and account access in Requesty before use. Keep the key server-side and restart/redeploy after changing it.
 
 ## Vercel AI Gateway
 

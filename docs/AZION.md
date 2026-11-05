@@ -22,6 +22,8 @@ CLOUDFLARE_API_TOKEN=your-server-only-key
 CLOUDFLARE_ACCOUNT_ID=your-cloudflare-account-id
 # Optional: enable Groq models in the AI page picker.
 GROQ_API_KEY=your-server-only-groq-api-key
+# Optional: enable Requesty models in the AI page picker.
+REQUESTY_API_KEY=your-server-only-requesty-api-key
 # Optional: enable Vercel AI Gateway models in the AI page picker.
 AI_GATEWAY_API_KEY=your-server-only-gateway-key
 PUBLIC_ORIGINS=https://your-public-domain.example

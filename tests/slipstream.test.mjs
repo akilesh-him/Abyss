@@ -161,7 +161,7 @@ test("OpenRouter discovery lists only free variants and marks image/tool support
       data: [
         {
           id: "provider/vision-free:free",
-          name: "Vision Model Free",
+          name: "Vision Model (Free)",
           architecture: { input_modalities: ["text", "image"] },
           supported_parameters: ["tools", "tool_choice"],
         },
@@ -192,7 +192,9 @@ test("OpenRouter discovery lists only free variants and marks image/tool support
     assert.equal(catalog.models[0].supportsVision, true);
     assert.equal(catalog.models[0].supportsTools, true);
     assert.equal(catalog.models[1].supportsVision, false);
-    assert.match(catalog.models[0].name, /OpenRouter \(Free\)/);
+    assert.doesNotMatch(catalog.models[0].name, /Free/i);
+    assert.doesNotMatch(catalog.models[0].name, /\(\s*\)/);
+    assert.doesNotMatch(catalog.models[0].name, /OpenRouter/);
   } finally {
     globalThis.fetch = original;
   }
@@ -281,6 +283,147 @@ test("OpenRouter rate-limit errors include safe retry and upstream details", asy
         assert.match(error.message, /test-upstream/);
         assert.match(error.message, /Retry after 12 seconds/);
         assert.doesNotMatch(error.message, /openrouter-test/);
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Requesty discovery lists chat models and reads tool and vision capabilities", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://router.requesty.ai/v1/models");
+    assert.equal(options.headers.Authorization, "Bearer requesty-test");
+    return Response.json({
+      data: [
+        {
+          id: "requesty/vision-chat",
+          model_canonical_name: "Vision Chat",
+          api: "chat",
+          input_price: 0,
+          output_price: 0,
+          supports_vision: true,
+          supports_tool_calling: true,
+        },
+        {
+          id: "requesty/text-chat",
+          model_canonical_name: "Text Chat",
+          api: "chat",
+          input_price: 0.000001,
+          output_price: 0.000002,
+          supports_vision: false,
+          supports_tool_calling: false,
+        },
+        {
+          id: "requesty/image-generation",
+          model_canonical_name: "Image Generation",
+          api: "image",
+          supports_vision: true,
+        },
+      ],
+    });
+  };
+  try {
+    const catalog = await availableModels(
+      { REQUESTY_API_KEY: "requesty-test" },
+      { refresh: true },
+    );
+    assert.deepEqual(
+      catalog.models.map((item) => item.id),
+      ["requesty/vision-chat"],
+    );
+    assert.equal(catalog.models[0].supportsVision, true);
+    assert.equal(catalog.models[0].supportsTools, true);
+    assert.doesNotMatch(catalog.models[0].name, /Free/i);
+    assert.doesNotMatch(catalog.models[0].name, /Requesty/);
+    assert.ok(!catalog.models.some((item) => item.id === "requesty/text-chat"));
+    assert.ok(!catalog.models.some((item) => item.id === "requesty/image-generation"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Requesty sends chat requests and images to its OpenAI-compatible endpoint", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://router.requesty.ai/v1/chat/completions");
+    assert.equal(options.headers.Authorization, "Bearer requesty-test");
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, "requesty/vision-chat");
+    assert.ok(body.messages.some((message) =>
+      Array.isArray(message.content) &&
+      message.content.some((part) => part.type === "image_url"),
+    ));
+    return Response.json({
+      choices: [{
+        message: { role: "assistant", content: "The screen shows a page." },
+      }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{
+        role: "user",
+        content: [
+          { type: "text", text: "Describe this screen." },
+          { type: "image_url", image_url: { url: "data:image/png;base64,YQ==" } },
+        ],
+      }],
+      "requesty-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "requesty", model: "requesty/vision-chat" },
+      [{
+        provider: "requesty",
+        id: "requesty/vision-chat",
+        name: "Vision chat",
+        supportsTools: true,
+        supportsVision: true,
+      }],
+    );
+    assert.match(result.content, /page/);
+    assert.equal(result.provider, "requesty");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("Requesty credit errors include a safe provider message", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(
+    JSON.stringify({
+      error: { message: "Insufficient credits for token requesty-test" },
+    }),
+    { status: 402, headers: { "content-type": "application/json" } },
+  );
+  try {
+    await assert.rejects(
+      () =>
+        answer(
+          [{ role: "user", content: "Hi" }],
+          "requesty-test",
+          undefined,
+          "",
+          undefined,
+          undefined,
+          { provider: "requesty", model: "requesty/text-chat" },
+          [{
+            provider: "requesty",
+            id: "requesty/text-chat",
+            name: "Text chat",
+            supportsTools: false,
+            supportsVision: false,
+          }],
+        ),
+      (error) => {
+        assert.match(error.message, /model or account may require credits/);
+        assert.match(error.message, /Insufficient credits for token \[redacted\]/);
+        assert.match(error.message, /select a model marked \(Free\)/);
+        assert.doesNotMatch(error.message, /requesty-test/);
         return true;
       },
     );

@@ -10,6 +10,8 @@ The checked-in `render.yaml` provisions a Node 22 web service. In Render, create
 - Health check: `/healthz`
 - Server-only `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for Cloudflare models
 - Optional server-only `GROQ_API_KEY` for Groq models
+- Optional server-only `OPENROUTER_API_KEY` for OpenRouter free models
+- Optional server-only `REQUESTY_API_KEY` for Requesty models
 - Optional server-only `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`) for Gateway models
 - `PUBLIC_ORIGINS=https://slipstream-fr.duckdns.org` if a CDN forwards a different Host header
 
