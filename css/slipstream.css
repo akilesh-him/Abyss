@@ -561,42 +561,10 @@ body.effects-reduced .collage .tile {
 .ai-usage-panel.is-unlimited #ai-usage-progress::-moz-progress-bar {
   background: linear-gradient(90deg, var(--accent), var(--accent2));
 }
-.ai-screen-guide {
-  display: grid;
-  gap: 14px;
-  padding: 22px 24px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--glass) 88%, var(--panel));
-  box-shadow: var(--shadow);
-}
-.ai-screen-guide h3 {
-  font-size: 15px;
-}
-.ai-screen-guide>div:first-child p,
-.ai-screen-guide label span,
 .ai-screen-privacy {
   color: var(--muted);
   font-size: 10px;
   line-height: 1.45;
-}
-.ai-screen-guide>div:first-child p {
-  margin-top: 5px;
-}
-.ai-screen-guide label {
-  margin-top: 5px;
-  font-size: 12px;
-  font-weight: 700;
-}
-.ai-screen-guide input {
-  min-width: 0;
-  min-height: 42px;
-  padding: 9px 11px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 90%, transparent);
-  color: var(--text);
-  font-size: 11px;
 }
 .ai-screen-actions {
   display: flex;
@@ -3127,15 +3095,7 @@ body.effects-reduced .ai-jump-latest,
   gap: 18px;
 }
 
-#v-ai .ai-sidebar {
-  position: static;
-  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
-  align-items: stretch;
-  gap: 12px;
-}
-
-#v-ai .ai-usage-panel,
-#v-ai .ai-screen-guide {
+#v-ai .ai-usage-panel {
   padding: 16px 18px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--panel) 94%, transparent);
@@ -3162,14 +3122,6 @@ body.effects-reduced .ai-jump-latest,
 
 #v-ai .ai-usage-note {
   padding-top: 10px;
-}
-
-#v-ai .ai-screen-guide {
-  gap: 10px;
-}
-
-#v-ai .ai-screen-guide label {
-  margin-top: 0;
 }
 
 #v-ai .ai-screen-privacy {
@@ -3386,39 +3338,6 @@ body.effects-reduced .ai-jump-latest,
   gap: 0;
 }
 
-#v-ai .ai-page-tools {
-  align-self: flex-start;
-  width: 100%;
-}
-
-#v-ai .ai-page-tools > summary {
-  width: fit-content;
-  padding: 8px 12px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: 12px;
-  cursor: pointer;
-  list-style: none;
-}
-
-#v-ai .ai-page-tools > summary::-webkit-details-marker {
-  display: none;
-}
-
-#v-ai .ai-page-tools > summary::before {
-  content: "+";
-  margin-right: 8px;
-}
-
-#v-ai .ai-page-tools[open] > summary::before {
-  content: "−";
-}
-
-#v-ai .ai-sidebar {
-  margin-top: 10px;
-}
-
 #v-ai .ai-workspace {
   display: flex;
   flex-direction: column;
@@ -3538,7 +3457,7 @@ body.effects-reduced .ai-jump-latest,
   }
 }
 
-#v-ai #ai-screen-status:not([data-state="error"]),
+#v-ai #ai-screen-status:empty,
 #v-ai #ai-voice-status:empty {
   display: none;
 }
@@ -3865,11 +3784,41 @@ body.ai-active #v-ai .ai-chat-sidebar {
   padding: 20px 14px 14px;
 }
 
+body.ai-active #v-ai .ai-usage-panel {
+  gap: 12px;
+  padding: 16px;
+  border-color: color-mix(in srgb, var(--glass-edge) 66%, transparent);
+  background: color-mix(in srgb, var(--panel2) 72%, transparent);
+  box-shadow: none;
+}
+
+body.ai-active #v-ai .ai-usage-heading {
+  gap: 10px;
+}
+
+body.ai-active #v-ai .ai-usage-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+body.ai-active #v-ai .ai-usage-numbers strong {
+  font-size: 27px;
+}
+
+body.ai-active #v-ai .ai-usage-status {
+  font-size: 11px;
+}
+
 body.ai-active #v-ai.ai-sidebar-collapsed .ai-chat-sidebar {
   flex: 0 0 62px;
   width: 62px;
   align-items: center;
   padding: 20px 8px 14px;
+}
+
+body.ai-active #v-ai.ai-sidebar-collapsed .ai-usage-panel {
+  display: none;
 }
 
 body.ai-active #v-ai.ai-sidebar-collapsed .ai-sidebar-brand {
@@ -3926,8 +3875,21 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
   }
 
   body.ai-active #v-ai .ai-chat-sidebar {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     min-height: 58px;
     padding: 8px 12px;
+  }
+
+  body.ai-active #v-ai .ai-sidebar-brand {
+    flex: 1;
+  }
+
+  body.ai-active #v-ai .ai-usage-panel {
+    order: 3;
+    flex: 1 0 100%;
   }
 
   body.ai-active #v-ai .ai-main {

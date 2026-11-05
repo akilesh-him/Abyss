@@ -269,7 +269,12 @@
           <button type="button" class="ai-sidebar-toggle" id="ai-sidebar-toggle" aria-label="Collapse AI sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
         </div>
         <button class="ai-sidebar-action" id="ai-clear" type="button" title="New chat"><span aria-hidden="true">＋</span><span>New chat</span></button>
-        <button class="ai-sidebar-action" id="ai-sidebar-tools" type="button" title="Usage and screen guide"><span aria-hidden="true">⚙</span><span>Usage &amp; screen guide</span></button>
+        <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
+          <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
+          <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
+          <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used"></progress>
+          <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">20 prompts available today.</p>
+        </aside>
         <div class="ai-sidebar-section-title">Recent</div>
         <button class="ai-sidebar-chat is-current" id="ai-current-chat" type="button" aria-current="page">
           <span class="ai-sidebar-chat-icon" aria-hidden="true">◌</span>
@@ -300,28 +305,12 @@
         <select id="ai-model" aria-label="Selected AI model" aria-describedby="ai-model-status" disabled hidden></select>
         <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite">Getting your AI ready…</p>
       </div>
-      <details class="ai-page-tools" id="ai-page-tools">
-      <summary>Usage &amp; screen guide</summary>
-      <div class="ai-sidebar">
-        <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
-          <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
-          <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
-          <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used"></progress>
-          <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">20 prompts available today.</p>
-        </aside>
-        <section class="ai-screen-guide" aria-labelledby="ai-screen-guide-title">
-          <div><h3 id="ai-screen-guide-title">Live screen guide</h3><p>AI checks a still frame every 30 seconds while sharing.</p></div>
-          <label for="ai-screen-task">What are you trying to do? <span>(optional)</span></label>
-          <input id="ai-screen-task" type="text" maxlength="300" placeholder="Describe what you need help with">
-          <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite"></p>
-          <p class="ai-screen-privacy"><span class="sr-only">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</span></p>
-          <div class="ai-screen-preview" id="ai-screen-preview" hidden>
-            <img id="ai-screen-preview-image" alt="Latest captured screen frame">
-            <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
-          </div>
-        </section>
+      <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite"></p>
+      <p class="ai-screen-privacy"><span class="sr-only">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</span></p>
+      <div class="ai-screen-preview" id="ai-screen-preview" hidden>
+        <img id="ai-screen-preview-image" alt="Latest captured screen frame">
+        <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
       </div>
-      </details>
       <div class="ai-workspace"><div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/tardigrade.svg" width="64" height="64" alt=""/><h2>What can I help with?</h2></div></div>
       <form class="ai-compose" id="ai-form">
         <div class="ai-compose-heading">

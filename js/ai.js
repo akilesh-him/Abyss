@@ -43,7 +43,6 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
     var voiceOutput = document.getElementById("ai-voice-output");
     var voiceStatus = document.getElementById("ai-voice-status");
     var screenStatus = document.getElementById("ai-screen-status");
-    var screenTask = document.getElementById("ai-screen-task");
     var screenPreview = document.getElementById("ai-screen-preview");
     var screenPreviewImage = document.getElementById("ai-screen-preview-image");
     var screenMarkers = document.getElementById("ai-screen-markers");
@@ -370,8 +369,7 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
         screenPreview.hidden = false;
         renderScreenTargets([]);
         pendingScreenFrame = frame;
-        input.value = screenTask.value.trim() ||
-          "Review this screen and proactively give me one useful next step.";
+        input.value = "Review this screen and proactively give me one useful next step.";
         form.requestSubmit();
         setScreenStatus("Checking a still frame with AI…");
       } catch (error) {
@@ -381,7 +379,6 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
     }
 
     screenStart.onclick = async function () {
-      document.querySelector(".ai-page-tools").open = true;
       if (!selectedModel?.supportsVision) {
         var visionEffort = effortModels.findIndex(function (choice) {
           return choice.model?.supportsVision === true;
@@ -593,11 +590,6 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
       );
       event.currentTarget.title = expanded ? "Expand sidebar" : "Collapse sidebar";
       event.currentTarget.textContent = expanded ? "›" : "‹";
-    });
-    document.getElementById("ai-sidebar-tools").addEventListener("click", function () {
-      var tools = document.getElementById("ai-page-tools");
-      tools.open = !tools.open;
-      if (tools.open) tools.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     document.getElementById("ai-current-chat").addEventListener("click", function () {
       input.focus();
