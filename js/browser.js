@@ -98,18 +98,12 @@
           </form>
         </div>
         <div class="browser-status" id="browser-status" role="status"></div>
-        <div class="browser-welcome" id="browser-welcome">
-          <img src="img/tardigrade.svg" alt=""/>
-          <button class="btn outline" id="browser-start">Open Startpage</button>
-        </div>
+        <div class="browser-welcome" id="browser-welcome"></div>
         <iframe id="ubgb-frame" title="Tardigrade Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
       </div>`;
     $("browser-form").onsubmit = function (event) {
       event.preventDefault();
       go($("browser-address").value);
-    };
-    $("browser-start").onclick = function () {
-      go("");
     };
     $("browser-back").onclick = function () {
       step(-1);
@@ -123,7 +117,10 @@
     };
   }
 
-  window.UBGBrowserInit = mount;
+  window.UBGBrowserInit = function () {
+    mount();
+    go("");
+  };
   window.openBrowserPage = function () {
     location.hash = "browser";
   };

@@ -1,0 +1,15 @@
+[33m9a44f84[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mredesign/glassmorphism-navbar[m[33m, [m[1;31morigin/redesign/glassmorphism-navbar[m[33m)[m Add liquid glass styling to navigation
+[33m34fc2f5[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m Simplify Tardigrade site-wide design (#4)
+[33me5d2cc6[m[33m ([m[1;31morigin/backup-before-redesign[m[33m, [m[1;32mbackup-before-redesign[m[33m)[m Redesign AI chat experience and thinking-level controls (#2)
+[33m2242741[m Merge pull request #1 from akilesh-him/feature/netflix-style-movies
+[33m8961902[m[33m ([m[1;31morigin/feature/netflix-style-movies[m[33m, [m[1;32mfeature/netflix-style-movies[m[33m)[m Resolve Movies merge conflicts
+[33m280f239[m doen for the day
+[33ma309ca0[m Add subtle transition to rotating featured banner
+[33m575e4cd[m Animate featured title changes
+[33m1825a70[m Rotate featured titles by Movies TV and Anime tabs
+[33mbcce110[m fix ai ui
+[33m57082dd[m Style featured Movies banner and expanded catalogue
+[33m916efda[m Expand Movies catalogue and add featured Netflix-style layout
+[33mdb0af2f[m movies?
+[33m541ca9e[m Integrate Movies pull request #1
+[33m56312b2[m Improve AI page response controls and layout
