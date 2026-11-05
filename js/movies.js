@@ -133,7 +133,7 @@
             )
           )
         ),
-        featured ? h('section', { className: 'tm-featured', style: { backgroundImage: 'linear-gradient(90deg,rgba(5,7,13,.96) 0%,rgba(5,7,13,.76) 44%,rgba(5,7,13,.12) 100%),linear-gradient(0deg,rgba(5,7,13,.45),transparent 55%),url("' + (featured.background || featured.poster || '') + '")' } },
+        featured ? h('section', { key: featured.id, className: 'tm-featured tm-featured-rotate', style: { backgroundImage: 'linear-gradient(90deg,rgba(5,7,13,.96) 0%,rgba(5,7,13,.76) 44%,rgba(5,7,13,.12) 100%),linear-gradient(0deg,rgba(5,7,13,.45),transparent 55%),url("' + (featured.background || featured.poster || '') + '")' } },
           h('div', { className: 'tm-featured-copy' },
             h('span', { className: 'tm-featured-label' }, 'FEATURED ' + (mediaType === 'TV' ? 'SHOW' : mediaType === 'Anime' ? 'ANIME' : 'MOVIE')),
             h('h2', null, title(featured)),
