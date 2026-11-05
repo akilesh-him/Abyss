@@ -279,30 +279,68 @@
     <section class="view" id="v-browser" hidden><div id="browser-root"></div></section>
 
     <section class="view" id="v-ai" hidden>
-      <div class="page-head ai-page-head"><label class="ai-model-picker"><span>Model</span><select id="ai-model" aria-describedby="ai-model-status ai-model-legend" disabled><option>Loading models…</option></select><small class="ai-model-legend" id="ai-model-legend">Requesty models with a listed price are hidden.</small></label><button class="btn outline" id="ai-clear" type="button">New chat</button></div>
-      <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite">Loading available models…</p>
       <div class="ai-page-layout">
+      <aside class="ai-chat-sidebar" aria-label="AI conversations">
+        <div class="ai-sidebar-brand">
+          <img src="img/tardigrade.svg" width="30" height="30" alt="">
+          <span>Tardigrade AI</span>
+          <button type="button" class="ai-sidebar-toggle" id="ai-sidebar-toggle" aria-label="Collapse AI sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
+        </div>
+        <button class="ai-sidebar-action" id="ai-clear" type="button" title="New chat"><span aria-hidden="true">＋</span><span>New chat</span></button>
+        <button class="ai-sidebar-action" id="ai-sidebar-tools" type="button" title="Usage and screen guide"><span aria-hidden="true">⚙</span><span>Usage &amp; screen guide</span></button>
+        <div class="ai-sidebar-section-title">Recent</div>
+        <button class="ai-sidebar-chat is-current" id="ai-current-chat" type="button" aria-current="page">
+          <span class="ai-sidebar-chat-icon" aria-hidden="true">◌</span>
+          <span id="ai-current-chat-title">New conversation</span>
+        </button>
+        <div class="ai-sidebar-spacer"></div>
+        <div class="ai-sidebar-footer"><span class="ai-sidebar-avatar" aria-hidden="true">T</span><span>Tardigrade AI</span></div>
+      </aside>
+      <div class="ai-main">
+      <div class="page-head ai-page-head">
+        <div class="ai-effort-control">
+          <button type="button" class="ai-effort-button" id="ai-effort-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-effort-popover" disabled>
+            <span class="ai-effort-spark" aria-hidden="true">✦</span>
+            <span class="ai-effort-button-copy"><small>Response style</small><strong id="ai-effort-label">Medium</strong></span>
+            <span class="ai-effort-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="ai-effort-popover" id="ai-effort-popover" role="dialog" aria-labelledby="ai-effort-title" hidden>
+            <div class="ai-effort-popover-heading">
+              <div><h2 id="ai-effort-title">How much thinking?</h2><p id="ai-effort-description">A balanced choice for most conversations.</p></div>
+              <button type="button" id="ai-effort-close" class="ai-effort-close" aria-label="Close response style options">×</button>
+            </div>
+            <label class="sr-only" for="ai-effort-range">Response style</label>
+            <input id="ai-effort-range" type="range" min="0" max="3" step="1" value="1" aria-valuetext="Medium" aria-describedby="ai-effort-description ai-effort-model-note" disabled>
+            <div class="ai-effort-labels" aria-hidden="true"><span>Instant</span><span>Medium</span><span>High</span><span>Ultrathink</span></div>
+            <p class="ai-effort-model-note" id="ai-effort-model-note" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <select id="ai-model" aria-label="Selected AI model" aria-describedby="ai-model-status" disabled hidden></select>
+        <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite">Getting your AI ready…</p>
+      </div>
+      <details class="ai-page-tools" id="ai-page-tools">
+      <summary>Usage &amp; screen guide</summary>
       <div class="ai-sidebar">
         <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
           <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
           <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
           <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used"></progress>
           <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">20 prompts available today.</p>
-          <p class="ai-usage-note">Resets daily. This limit is saved on this device.</p>
         </aside>
         <section class="ai-screen-guide" aria-labelledby="ai-screen-guide-title">
           <div><h3 id="ai-screen-guide-title">Live screen guide</h3><p>AI checks a still frame every 30 seconds while sharing.</p></div>
           <label for="ai-screen-task">What are you trying to do? <span>(optional)</span></label>
           <input id="ai-screen-task" type="text" maxlength="300" placeholder="Describe what you need help with">
-          <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite">Choose a vision-capable model to start.</p>
-          <p class="ai-screen-privacy">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</p>
+          <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite"></p>
+          <p class="ai-screen-privacy"><span class="sr-only">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</span></p>
           <div class="ai-screen-preview" id="ai-screen-preview" hidden>
             <img id="ai-screen-preview-image" alt="Latest captured screen frame">
             <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
           </div>
         </section>
       </div>
-      <div class="ai-workspace"><div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/tardigrade.svg" width="64" height="64" alt=""/><h2>Start a conversation</h2></div></div>
+      </details>
+      <div class="ai-workspace"><div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/tardigrade.svg" width="64" height="64" alt=""/><h2>What can I help with?</h2></div></div>
       <form class="ai-compose" id="ai-form">
         <div class="ai-compose-heading">
           <span class="ai-compose-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
@@ -310,23 +348,28 @@
           <span class="ai-compose-shortcut">ENTER TO SEND</span>
         </div>
         <label class="sr-only" for="ai-input">Message Tardigrade AI</label>
-        <textarea id="ai-input" rows="2" maxlength="12000" placeholder="Ask anything, or tell me what you’re working on…" required></textarea>
+        <textarea id="ai-input" rows="2" maxlength="12000" placeholder="Message Tardigrade AI…" required></textarea>
         <div id="ai-files" aria-live="polite"></div>
         <div class="ai-compose-actions">
           <button type="button" id="ai-attach" class="ai-attach" aria-label="Attach files" title="Attach images or text files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Attach</span></button>
-          <button type="button" id="ai-terminal-toggle" class="ai-attach" aria-controls="ai-terminal" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 6 6 6-6 6M14 18h5"/></svg><span>Terminal</span></button>
           <div class="ai-screen-actions ai-compose-screen-actions">
             <button type="button" class="ai-attach" id="ai-screen-start" title="Share a screen for visual AI guidance"><span aria-hidden="true">▣</span><span>Share screen</span></button>
             <button type="button" class="ai-attach" id="ai-screen-stop" hidden><span aria-hidden="true">■</span><span>Stop sharing</span></button>
           </div>
           <button type="button" id="ai-voice-input" class="ai-attach ai-voice-button" aria-pressed="false" title="Dictate a message; review it before sending"><span aria-hidden="true">🎙</span><span>Speak</span></button>
           <button type="button" id="ai-voice-output" class="ai-attach ai-voice-button" aria-pressed="false" title="Enable spoken AI replies"><span aria-hidden="true">🔈</span><span>Voice replies off</span></button>
-          <span class="ai-compose-hint">Shift + Enter for a new line</span>
           <input id="ai-file-input" type="file" multiple hidden>
           <button class="btn accent" id="ai-send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
         </div>
-        <p id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite">Voice is optional. Dictation uses your browser's speech service; review the transcript before sending.</p>
-      </form><section class="ai-terminal" id="ai-terminal" aria-label="Linux terminal" hidden><header><div><strong>Terminal</strong><span class="ai-terminal-status" role="status">Not started</span></div><button type="button" class="ai-terminal-stop">Stop command</button></header><div class="ai-terminal-screen"></div><footer><label>Import file<input class="ai-terminal-upload" type="file" hidden></label><input class="ai-terminal-path" aria-label="File path to download" placeholder="File path"><button type="button" class="ai-terminal-download">Download</button></footer></section><p class="ai-note">AI can make mistakes. Check important information. Messages are sent to the server-configured AI provider.</p></div>
+        <p id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite"><span class="sr-only">Voice is optional. Dictation uses your browser's speech service; review the transcript before sending.</span></p>
+      </form><section class="ai-terminal" id="ai-terminal" aria-label="Linux terminal" hidden><header><div><strong>Terminal</strong><span class="ai-terminal-status" role="status">Not started</span></div><button type="button" class="ai-terminal-stop">Stop command</button></header><div class="ai-terminal-screen"></div><footer><label>Import file<input class="ai-terminal-upload" type="file" hidden></label><input class="ai-terminal-path" aria-label="File path to download" placeholder="File path"><button type="button" class="ai-terminal-download">Download</button></footer></section>
+      <div class="ai-suggestions" aria-label="Conversation starters">
+        <button type="button" data-ai-prompt="Help me brainstorm ideas for a project."><span aria-hidden="true">✦</span>Brainstorm ideas</button>
+        <button type="button" data-ai-prompt="Explain a topic I am curious about in simple terms."><span aria-hidden="true">◎</span>Explain a topic</button>
+        <button type="button" data-ai-prompt="Help me write or edit something."><span aria-hidden="true">✎</span>Write or edit</button>
+      </div>
+      </div>
+      </div>
       </div>
     </section>
     <!-- Profile (built by js/profile.js) -->

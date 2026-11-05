@@ -45,16 +45,19 @@ export const aiPolicy = Object.freeze({
       provider: "vercel",
       id: "openai/gpt-6-astra",
       name: "GPT-6 Astra",
+      supportsTools: true,
     }),
     Object.freeze({
       provider: "vercel",
       id: "openai/gpt-6.1-sol",
       name: "GPT-6.1 Sol",
+      supportsTools: true,
     }),
     Object.freeze({
       provider: "vercel",
       id: "google/gemini-3.8-flash",
       name: "Gemini 3.8 Flash",
+      supportsTools: true,
       supportsVision: true,
     }),
     Object.freeze({
@@ -71,6 +74,7 @@ export const aiPolicy = Object.freeze({
       provider: "vercel",
       id: "anthropic/claude-sonnet-4",
       name: "Claude Sonnet 4",
+      supportsTools: true,
       supportsVision: true,
     }),
   ]),

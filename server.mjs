@@ -94,10 +94,11 @@ export function createSlipstreamServer() {
           return json(res, 403, { error: "Origin not allowed." });
         res.setHeader("Cache-Control", "no-store");
         const catalog = await availableModels();
+        const models = catalog.models.filter((item) => item.supportsTools === true);
         return json(res, 200, {
-          models: catalog.models,
+          models,
           warnings: catalog.warnings,
-          defaultModel: catalog.models[0] || null,
+          defaultModel: models[0] || null,
         });
       }
       if (url.pathname === "/api/ai/access") {

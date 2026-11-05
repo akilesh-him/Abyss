@@ -44,7 +44,7 @@ test("screen guide is available from the composer and renders a local guidance o
   assert.match(script, /activeRequest\.abort/);
   assert.match(script, /screenStart\.disabled = !aiUnlimited && !snapshot\.remaining/);
   assert.match(script, /dataset\.supportsVision === "true"/);
-  assert.match(script, /dispatchEvent\(new Event\("change"/);
+  assert.match(script, /setEffort\(visionEffort, true\)/);
   assert.match(script, /data\.unlimitedUsage === true/);
   assert.match(script, /if \(!aiUnlimited\) \{\s*try \{\s*var consumed = usage\.consume\(\)/);
   assert.match(script, /Unlimited daily AI prompts for this account/);
