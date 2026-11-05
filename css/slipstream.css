@@ -4263,3 +4263,39 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
 @media(max-width:700px){#v-ai .ai-page-head{align-items:flex-start}#v-ai .ai-effort-button{min-width:190px}#v-ai .ai-conversation{padding:14px 4px 24px}#v-ai .ai-message.user{max-width:92%}#v-ai .ai-message.assistant .ai-message-body,#v-ai .ai-sources{padding-left:0}#v-ai .ai-compose{border-radius:19px}}
 @media(prefers-reduced-motion:reduce){#v-ai .ai-effort-popover{animation:none}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){#v-ai .ai-effort-button,#v-ai .ai-effort-popover,#v-ai .ai-compose{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}}
+
+
+/* AI page: subtle custom cursor that follows the site's accent palette. */
+@media (hover: hover) and (pointer: fine) {
+  #v-ai {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='13' r='7' fill='%238b7cff' fill-opacity='.22' stroke='%23c9c0ff' stroke-width='1.5'/%3E%3Ccircle cx='13' cy='13' r='2.5' fill='%23ffffff'/%3E%3Cpath d='M18 18l7 7' stroke='%23c9c0ff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 13 13, auto;
+  }
+
+  #v-ai button,
+  #v-ai a,
+  #v-ai [role="button"],
+  #v-ai input[type="range"],
+  #v-ai label {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='13' cy='13' r='8' fill='%238b7cff' fill-opacity='.3' stroke='%23e2ddff' stroke-width='1.5'/%3E%3Ccircle cx='13' cy='13' r='3' fill='%23ffffff'/%3E%3Cpath d='M18 18l7 7' stroke='%23e2ddff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E") 13 13, pointer;
+  }
+
+  #v-ai input:not([type="range"]),
+  #v-ai textarea,
+  #v-ai [contenteditable="true"] {
+    cursor: text;
+  }
+
+  #v-ai button:disabled,
+  #v-ai [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  #v-ai,
+  #v-ai button,
+  #v-ai a,
+  #v-ai [role="button"] {
+    cursor: auto;
+  }
+}
