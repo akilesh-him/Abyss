@@ -5,74 +5,80 @@
   var h = React.createElement, root = null;
   var CATALOG = 'https://v3-cinemeta.strem.io';
   var PLACEHOLDER = 'https://placehold.co/480x720/151923/ffffff?text=No+Poster';
+  var PAGE_SIZE = 100, PAGE_COUNT = 5;
 
   function MovieApp() {
     var _a = React.useState([]), movies = _a[0], setMovies = _a[1];
-    var _b = React.useState([]), trending = _b[0], setTrending = _b[1];
+    var _b = React.useState('All'), category = _b[0], setCategory = _b[1];
     var _c = React.useState(''), query = _c[0], setQuery = _c[1];
-    var _d = React.useState('Popular'), category = _d[0], setCategory = _d[1];
-    var _e = React.useState(null), selected = _e[0], setSelected = _e[1];
-    var _f = React.useState(false), loading = _f[0], setLoading = _f[1];
-    var _g = React.useState(''), error = _g[0], setError = _g[1];
-    var _i = React.useState(''), playerId = _i[0], setPlayerId = _i[1];
-    var _j = React.useState(false), showIdHelp = _j[0], setShowIdHelp = _j[1];
-    var categories = ['Popular', 'Action', 'Comedy', 'Drama', 'Sci-Fi', 'Animation', 'Horror', 'Documentary'];
-    function getCatalog(cat, search) {
-      var path = search
-        ? '/catalog/movie/top/search=' + encodeURIComponent(search) + '.json'
-        : '/catalog/movie/top.json';
+    var _d = React.useState(null), selected = _d[0], setSelected = _d[1];
+    var _e = React.useState(false), loading = _e[0], setLoading = _e[1];
+    var _f = React.useState(''), error = _f[0], setError = _f[1];
+    var _g = React.useState(''), playerId = _g[0], setPlayerId = _g[1];
+    var _i = React.useState(false), showIdHelp = _i[0], setShowIdHelp = _i[1];
+    var _j = React.useState('Movies'), mediaType = _j[0], setMediaType = _j[1];
+
+    function loadCatalog(searchText) {
       setLoading(true); setError('');
-      fetch(CATALOG + path).then(function (r) { if (!r.ok) throw new Error('Catalog request failed'); return r.json(); })
-        .then(function (data) {
-          var items = data.metas || [];
-          if (!search && cat !== 'Popular') items = items.filter(function (m) { return (m.genres || []).some(function (g) { return String(g).toLowerCase() === cat.toLowerCase(); }); });
-          setMovies(items);
-          if (!search && cat === 'Popular') setTrending(items.slice(0, 12));
-          if (!items.length) setError('No titles found. Try another search.');
-        }).catch(function () { setMovies([]); setError('Could not load movies right now. Please try again.'); })
-        .finally(function () { setLoading(false); });
+      var requests = searchText
+        ? [CATALOG + '/catalog/movie/top/search=' + encodeURIComponent(searchText) + '.json']
+        : Array.from({ length: PAGE_COUNT }, function (_, i) {
+            return CATALOG + '/catalog/movie/top.json?skip=' + (i * PAGE_SIZE);
+          });
+      Promise.all(requests.map(function (url) {
+        return fetch(url).then(function (r) { if (!r.ok) throw new Error('Catalog request failed'); return r.json(); });
+      })).then(function (pages) {
+        var seen = {};
+        var items = [];
+        pages.forEach(function (data) {
+          (data.metas || []).forEach(function (m) {
+            if (m && m.id && !seen[m.id]) { seen[m.id] = true; items.push(m); }
+          });
+        });
+        setMovies(items);
+        if (!items.length) setError('No titles found. Try another search.');
+      }).catch(function () {
+        setError('Could not load the full catalogue. Please try again.');
+      }).finally(function () { setLoading(false); });
     }
-    React.useEffect(function () { getCatalog('Popular', ''); }, []);
-    function chooseCategory(cat) { setCategory(cat); setQuery(''); setSelected(null); getCatalog(cat, ''); }
-    function search(e) { e.preventDefault(); setSelected(null); getCatalog(category, query.trim()); }
-    function poster(m) { return m.poster || m.background || PLACEHOLDER; }
+
+    React.useEffect(function () { loadCatalog(''); }, []);
+    var genres = ['All', 'Action', 'Adventure', 'Animation', 'Comedy', 'Crime', 'Documentary', 'Drama', 'Family', 'Fantasy', 'Horror', 'Mystery', 'Romance', 'Sci-Fi', 'Thriller', 'War', 'Western'];
+    var filtered = movies.filter(function (m) {
+      var matchesGenre = category === 'All' || (m.genres || []).some(function (g) { return String(g).toLowerCase() === category.toLowerCase(); });
+      var matchesSearch = !query.trim() || title(m).toLowerCase().includes(query.trim().toLowerCase());
+      return matchesGenre && matchesSearch;
+    });
+    var featured = movies.find(function (m) { return m.background || m.poster; }) || movies[0];
+
     function title(m) { return m.name || 'Untitled'; }
+    function poster(m) { return m.poster || m.background || PLACEHOLDER; }
+    function chooseCategory(cat) { setCategory(cat); setSelected(null); }
+    function submitSearch(e) { e.preventDefault(); setSelected(null); loadCatalog(query.trim()); }
     function openMovie(m) {
-      setSelected(m); setPlayerId('');
+      setSelected(m); setPlayerId(''); setShowIdHelp(false);
       fetch(CATALOG + '/meta/movie/' + encodeURIComponent(m.id) + '.json')
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d && d.meta) setSelected(d.meta); })
-        .catch(function () {});
+        .then(function (d) { if (d && d.meta) setSelected(d.meta); }).catch(function () {});
     }
     function play(m) {
       var id = m && (m.tmdb_id || m.moviedb_id || m.tmdbId);
-      if (!id && m && m.id && /^\d+$/.test(String(m.id))) id = m.id;
+      if (!id && m && m.id && /^\\d+$/.test(String(m.id))) id = m.id;
       if (id) { setPlayerId(String(id)); setShowIdHelp(false); }
-      else { setShowIdHelp(true); }
+      else setShowIdHelp(true);
     }
     function MovieCard(props) {
       var m = props.movie;
       return h('button', { className: 'tm-movie-card', type: 'button', onClick: function () { openMovie(m); }, 'aria-label': 'View ' + title(m) },
-        h('span', { className: 'tm-poster-wrap' }, h('img', { src: poster(m), alt: '', loading: 'lazy', onError: function (e) { e.currentTarget.src = PLACEHOLDER; } }),
+        h('span', { className: 'tm-poster-wrap' },
+          h('img', { src: poster(m), alt: '', loading: 'lazy', onError: function (e) { e.currentTarget.src = PLACEHOLDER; } }),
           h('span', { className: 'tm-card-play', 'aria-hidden': 'true' }, '▶')),
         h('span', { className: 'tm-card-title' }, title(m)),
         h('span', { className: 'tm-card-meta' }, [m.year, m.imdbRating ? '★ ' + m.imdbRating : ''].filter(Boolean).join(' · '))
       );
     }
+
     return h('div', { className: 'tm-shell' },
-      h('section', { className: 'tm-hero' },
-        h('div', { className: 'tm-hero-copy' },
-          h('span', { className: 'tm-kicker' }, 'YOUR NEXT MOVIE NIGHT'),
-          h('h1', null, 'Movies, made simple.'),
-          h('p', null, 'Find something great to watch. Browse the collection, pick a title, and press play.'),
-          h('form', { className: 'tm-search', onSubmit: search },
-            h('span', { 'aria-hidden': 'true' }, '⌕'),
-            h('input', { value: query, onChange: function (e) { setQuery(e.target.value); }, placeholder: 'Search movies…', 'aria-label': 'Search movies' }),
-            h('button', { type: 'submit' }, 'Search')
-          )
-        ),
-        h('div', { className: 'tm-hero-art', 'aria-hidden': 'true' }, h('span', null, '✦'), h('i', null), h('b', null, 'TARDIGRADE'))
-      ),
       selected ? h('section', { className: 'tm-detail' },
         h('button', { type: 'button', className: 'tm-back', onClick: function () { setSelected(null); setPlayerId(''); setShowIdHelp(false); } }, '← Back to movies'),
         h('div', { className: 'tm-detail-layout' },
@@ -85,7 +91,7 @@
             h('button', { className: 'tm-primary', type: 'button', onClick: function () { play(selected); } }, '▶  Watch now'),
             showIdHelp ? h('div', { className: 'tm-id-help' },
               h('b', null, 'Playback ID unavailable'),
-              h('p', null, 'CineSRC requires a TMDB movie ID. This catalogue entry did not include one. Enter its TMDB ID below, or choose another title.'),
+              h('p', null, 'CineSRC requires a TMDB movie ID. Enter its TMDB ID below to continue.'),
               h('label', null, 'TMDB movie ID', h('input', { value: playerId, onChange: function (e) { setPlayerId(e.target.value.replace(/[^0-9]/g, '')); }, inputMode: 'numeric', placeholder: 'e.g. 550' })),
               h('button', { type: 'button', className: 'tm-primary', disabled: !playerId, onClick: function () { setShowIdHelp(false); } }, 'Continue')
             ) : null
@@ -96,13 +102,41 @@
           h('iframe', { src: 'https://cinesrc.st/embed/movie/' + encodeURIComponent(playerId), title: 'CineSRC movie player', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullScreen: true, referrerPolicy: 'origin', loading: 'lazy' })
         ) : null
       ) : h(React.Fragment, null,
-        h('div', { className: 'tm-section-head' }, h('div', null, h('span', { className: 'tm-kicker' }, 'EXPLORE'), h('h2', null, query ? 'Search results' : category + ' movies')), h('span', { className: 'tm-count' }, loading ? 'Loading…' : movies.length + ' titles')),
-        h('div', { className: 'tm-categories', role: 'group', 'aria-label': 'Movie categories' }, categories.map(function (cat) { return h('button', { key: cat, type: 'button', className: category === cat ? 'active' : '', onClick: function () { chooseCategory(cat); } }, cat); })),
-        loading ? h('div', { className: 'tm-loading' }, h('span', null), 'Finding movies…') :
-          error ? h('div', { className: 'tm-empty' }, h('b', null, 'Nothing to show yet'), h('p', null, error), h('button', { type: 'button', onClick: function () { getCatalog(category, query); } }, 'Try again')) :
-          h('div', { className: 'tm-grid' }, movies.map(function (m) { return h(MovieCard, { key: m.id, movie: m }); }))
+        h('header', { className: 'tm-toolbar' },
+          h('div', null, h('span', { className: 'tm-kicker' }, 'YOUR ENTERTAINMENT HUB'), h('h1', null, 'Movies')),
+          h('div', { className: 'tm-toolbar-actions' },
+            h('div', { className: 'tm-type-tabs' }, ['Movies', 'TV', 'Anime'].map(function (t) {
+              return h('button', { key: t, type: 'button', className: mediaType === t ? 'active' : '', onClick: function () { setMediaType(t); if (t !== 'Movies') { setCategory(t === 'Anime' ? 'Animation' : 'All'); } else setCategory('All'); } }, t);
+            })),
+            h('form', { className: 'tm-search', onSubmit: submitSearch },
+              h('span', { 'aria-hidden': 'true' }, '⌕'),
+              h('input', { value: query, onChange: function (e) { setQuery(e.target.value); }, placeholder: 'Search movies', 'aria-label': 'Search movies' }),
+              h('button', { type: 'submit' }, 'Search')
+            )
+          )
+        ),
+        featured ? h('section', { className: 'tm-featured', style: { backgroundImage: 'linear-gradient(90deg,rgba(5,7,13,.96) 0%,rgba(5,7,13,.76) 44%,rgba(5,7,13,.12) 100%),linear-gradient(0deg,rgba(5,7,13,.45),transparent 55%),url("' + (featured.background || featured.poster || '') + '")' } },
+          h('div', { className: 'tm-featured-copy' },
+            h('span', { className: 'tm-featured-label' }, 'FEATURED MOVIE'),
+            h('h2', null, title(featured)),
+            h('p', { className: 'tm-featured-meta' }, [featured.imdbRating ? '★ ' + featured.imdbRating : '', featured.year, featured.runtime].filter(Boolean).join('   ·   ')),
+            h('p', { className: 'tm-featured-description' }, featured.description || 'Find your next favourite movie in the Tardigrade collection.'),
+            h('div', { className: 'tm-featured-actions' },
+              h('button', { className: 'tm-primary', type: 'button', onClick: function () { openMovie(featured); } }, '▶  Play'),
+              h('button', { className: 'tm-secondary', type: 'button', onClick: function () { openMovie(featured); } }, 'More info')
+            )
+          )
+        ) : null,
+        h('section', { className: 'tm-catalogue' },
+          h('div', { className: 'tm-section-head' }, h('div', null, h('span', { className: 'tm-kicker' }, 'BROWSE THE COLLECTION'), h('h2', null, query ? 'Search results' : 'Popular movies right now')), h('span', { className: 'tm-count' }, loading ? 'Loading catalogue…' : filtered.length + ' titles')),
+          h('div', { className: 'tm-categories', role: 'group', 'aria-label': 'Filter by genre' }, genres.map(function (cat) { return h('button', { key: cat, type: 'button', className: category === cat ? 'active' : '', onClick: function () { chooseCategory(cat); } }, cat); })),
+          loading ? h('div', { className: 'tm-loading' }, h('span', null), 'Loading a bigger collection…') :
+            error && !movies.length ? h('div', { className: 'tm-empty' }, h('b', null, 'Catalogue unavailable'), h('p', null, error), h('button', { type: 'button', onClick: function () { loadCatalog(''); } }, 'Try again')) :
+            filtered.length ? h('div', { className: 'tm-grid' }, filtered.map(function (m) { return h(MovieCard, { key: m.id, movie: m }); })) :
+            h('div', { className: 'tm-empty' }, h('b', null, 'No titles in this filter'), h('p', null, 'Try another genre or clear your search.'))
+        )
       ),
-      h('p', { className: 'tm-footnote' }, 'Movie information is provided by Cinemeta. Playback is provided by CineSRC. Availability and viewing rights may vary by title and location.')
+      h('p', { className: 'tm-footnote' }, 'Movie information is provided by Cinemeta. Playback is provided by CineSRC. Catalogue size depends on the titles available from the metadata provider.')
     );
   }
   window.TardigradeMovies = {
