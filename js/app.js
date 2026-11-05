@@ -19,6 +19,7 @@
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === key); });
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'v-profile' && window.UBGProfile) window.UBGProfile.render();
+    if (id === 'v-movies' && window.TardigradeMovies) window.TardigradeMovies.mount();
     if (id === 'v-browser' && window.UBGBrowserInit) window.UBGBrowserInit();
     if (id === 'v-links' && window.UBGLinksRender) window.UBGLinksRender();
   }
@@ -296,11 +297,6 @@
     });
     $('#detail-desc-btn').addEventListener('click', function () { var w = $('#detail-desc-wrapper'), open = w.classList.toggle('clamp'); this.textContent = open ? 'Read more' : 'Show less'; });
     $('#versions-timeline-container').addEventListener('click', function (e) { var b = e.target.closest('[data-ver]'); if (!b) return; var n = $('#vn-' + b.getAttribute('data-ver')); if (n) n.hidden = !n.hidden; });
-    $('#v-movies').addEventListener('click', function (e) {
-      var source = e.target.closest('[data-movie-url]');
-      if (!source || !window.SlipstreamBrowser) return;
-      window.SlipstreamBrowser.go(source.getAttribute('data-movie-url'));
-    });
 
     // settings
     var settingsEl = $('#v-settings');
