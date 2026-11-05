@@ -23,9 +23,19 @@ Set the server-only `GROQ_API_KEY` environment variable to enable Groq models:
 GROQ_API_KEY=your-groq-api-key
 ```
 
-The picker discovers the active chat-completion models available to the Groq API key and filters out audio, transcription, embedding, moderation, and retired models. Groq account rate limits, prices, and model availability apply. Keep the key on the server; restart or redeploy after changing it.
+The picker discovers the active chat-completion models available to the Groq API key and filters out audio, transcription, embedding, moderation, and retired models. The Groq-hosted [`qwen/qwen3.8-27b`](https://console.groq.com/docs/vision) model supports image input, tool use, and screen guidance; it is available as a known choice even if model discovery is temporarily unavailable. Other active Groq chat models remain selectable, but are marked text-only unless specifically supported. Groq account rate limits, prices, and model availability apply; the free tier is rate-limited and is not unlimited. Keep the key on the server; restart or redeploy after changing it.
 
 The picker refreshes provider catalogs every five minutes. It falls back to known compatible choices and displays a warning if discovery fails. Models are selected from provider catalogs, but account access, billing, and provider-side changes can still cause an individual inference request to fail. Tool definitions are only sent to models marked as supporting tools; image attachments require a vision-capable model.
+
+## OpenRouter free models
+
+Set the server-only `OPENROUTER_API_KEY` environment variable to list OpenRouter's currently available free model variants:
+
+```dotenv
+OPENROUTER_API_KEY=your-openrouter-api-key
+```
+
+Tardigrade filters the OpenRouter catalog to model IDs ending in `:free`; it does not add paid-model fallbacks. Vision and tool support are read from each model's catalog metadata, so screen sharing is offered only for free variants that advertise image input. Free model availability, throughput, and rate limits can change; an OpenRouter key does not guarantee every free model is always available. Keep the key server-side and restart/redeploy after changing it. See [OpenRouter's free model variant docs](https://openrouter.ai/docs/guides/routing/model-variants/free).
 
 ## Vercel AI Gateway
 
@@ -34,6 +44,18 @@ Set either `AI_GATEWAY_API_KEY` or `VERCEL_AI_GATEWAY_API_KEY` as a server-only 
 Never put the Gateway key in browser code or commit it. The model endpoint returns model IDs and labels only. Gateway use is an explicit provider selection; the app does not silently fall back between providers. Configure the key in the server deployment environment and restart/redeploy before choosing a Gateway model.
 
 ## Billing and limits
+
+### Optional account-specific daily allowance
+
+To exempt confirmed Supabase accounts from the browser's 20-prompt daily cap, set these server environment variables:
+
+```dotenv
+AI_UNLIMITED_EMAILS=account@example.com
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-public-supabase-key
+```
+
+`AI_UNLIMITED_EMAILS` accepts a comma-separated allowlist. The server verifies the signed-in access token against Supabase Auth and checks the confirmed account email; it does not accept a client-supplied email or store an account password. Keep the allowlist on the server and restart/redeploy after changes. This only bypasses the app's local daily prompt cap. Provider quotas, billing, and the server request-rate limit continue to apply. If account verification is unavailable, the normal daily cap remains in effect.
 
 Keep this Cloudflare account on **Workers Free**, without paid-plan or AI Gateway prepaid billing. Cloudflare includes 10,000 Neurons daily, shared across account usage, resetting at 00:00 UTC. On Free, requests fail after the allowance is exhausted. On Paid, overages can be billed even for this same model. Choosing the model alone does not prevent paid-account charges.
 

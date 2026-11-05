@@ -54,6 +54,12 @@
     starlight: { name: 'Starlight' },
     grid: { name: 'Grid' }
   };
+  var LAYOUTS = {
+    desktop: { name: 'Desktop' },
+    os: { name: 'Windows desktop' },
+    games: { name: 'Games only' },
+    proxy: { name: 'Proxy only' }
+  };
 
   function luminance(hex) {
     var h = hex.replace('#', '');
@@ -69,6 +75,7 @@
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
     wallpaper: ls('stash_wallpaper', 'plain'),
+    layout: ls('stash_layout', 'desktop'),
     tabName: ls('stash_tab_name', 'Tardigrade'),
     tabIcon: ls('stash_tab_icon', 'img/tardigrade.svg')
   };
@@ -107,6 +114,14 @@
       el.setAttribute('aria-pressed', String(selected));
     });
     window.dispatchEvent(new CustomEvent('ubgwallpaper', { detail: key }));
+  }
+
+  function setLayout(key, save) {
+    if (!LAYOUTS[key]) key = 'desktop';
+    settings.layout = key;
+    if (save !== false) lsSet('stash_layout', key);
+    document.body.setAttribute('data-layout', key);
+    window.dispatchEvent(new CustomEvent('ubglayout', { detail: key }));
   }
 
   var ICONS = [
@@ -148,9 +163,10 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, icons: ICONS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setTabIcon: setTabIcon, saveTabName: saveTabName, paintPlaytime: paintPlaytime, tick: tick };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, icons: ICONS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, setTabIcon: setTabIcon, saveTabName: saveTabName, paintPlaytime: paintPlaytime, tick: tick };
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);
+  setLayout(settings.layout, false);
   setTabIcon(settings.tabIcon, false);
   if (settings.tabName) { document.title = settings.tabName; }
   document.addEventListener('DOMContentLoaded', function () { tick(); paintPlaytime(); });

@@ -7,6 +7,7 @@ import { dirname, resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
+import { getAIAccountAccess } from "./ai-account-access.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -98,6 +99,28 @@ export function createSlipstreamServer() {
           warnings: catalog.warnings,
           defaultModel: catalog.models[0] || null,
         });
+      }
+      if (url.pathname === "/api/ai/access") {
+        if (req.method !== "GET")
+          return json(res, 405, { error: "Use GET." });
+        if (
+          !allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
+        )
+          return json(res, 403, { error: "Origin not allowed." });
+        const authorization = req.headers.authorization || "";
+        const match = /^Bearer ([^\s]{1,8192})$/.exec(authorization);
+        try {
+          return json(
+            res,
+            200,
+            await getAIAccountAccess(match?.[1] || ""),
+          );
+        } catch (error) {
+          console.error("Could not verify the AI account allowance:", error);
+          return json(res, 503, {
+            error: "Could not verify account access. The standard daily allowance remains in effect.",
+          });
+        }
       }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST")

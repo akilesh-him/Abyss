@@ -4,6 +4,8 @@ import { readAIResponse } from "./ai-response.mjs";
 import { mountChatScroll } from "./ai-scroll.mjs";
 import { createAttachmentQueue, messagePayload } from "./ai-attachments.mjs";
 import { aiPolicy } from "./ai-policy.mjs";
+import { createAIUsage } from "./ai-usage.mjs";
+import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
 (function () {
   "use strict";
 
@@ -20,13 +22,417 @@ import { aiPolicy } from "./ai-policy.mjs";
     var send = document.getElementById("ai-send");
     var modelSelect = document.getElementById("ai-model");
     var modelStatus = document.getElementById("ai-model-status");
+    var usagePanel = document.querySelector(".ai-usage-panel");
+    var usageProgress = document.getElementById("ai-usage-progress");
+    var usagePercent = document.getElementById("ai-usage-percent");
+    var usageCount = document.getElementById("ai-usage-count");
+    var usageStatus = document.getElementById("ai-usage-status");
+    var screenStart = document.getElementById("ai-screen-start");
+    var screenStop = document.getElementById("ai-screen-stop");
+    var voiceInput = document.getElementById("ai-voice-input");
+    var voiceOutput = document.getElementById("ai-voice-output");
+    var voiceStatus = document.getElementById("ai-voice-status");
+    var screenStatus = document.getElementById("ai-screen-status");
+    var screenTask = document.getElementById("ai-screen-task");
+    var screenPreview = document.getElementById("ai-screen-preview");
+    var screenPreviewImage = document.getElementById("ai-screen-preview-image");
+    var screenMarkers = document.getElementById("ai-screen-markers");
+    var usage;
+    var usageAvailable = false;
+    var aiUnlimited = false;
+    var accessCheck = 0;
+    var screenStream = null;
+    var screenVideo = null;
+    var screenTimer = null;
+    var pendingScreenFrame = null;
+    var lastScreenHistoryEntry = null;
+    var hasQueuedAttachments = false;
+    var voiceRecognition = null;
+    var voiceOutputEnabled = false;
     var selectedModel = null;
     var welcome = log.innerHTML;
     var scrollFollower = mountChatScroll(log, function () {
       return history.length > 0;
     });
 
+    function refreshUsage() {
+      try {
+        var snapshot = usage.snapshot();
+        usageAvailable = true;
+        usageProgress.max = aiUnlimited ? 1 : snapshot.limit;
+        usageProgress.value = aiUnlimited ? 1 : snapshot.used;
+        usageProgress.setAttribute("aria-valuenow", String(usageProgress.value));
+        usageProgress.setAttribute("aria-valuemax", String(usageProgress.max));
+        usagePercent.textContent = aiUnlimited ? "∞" : snapshot.percent + "%";
+        usageCount.textContent = aiUnlimited
+          ? "Unlimited prompts"
+          : snapshot.used + " / " + snapshot.limit + " prompts";
+        usagePanel.classList.toggle("is-unlimited", aiUnlimited);
+        usagePanel.classList.toggle(
+          "is-limit-reached",
+          !aiUnlimited && snapshot.remaining === 0,
+        );
+        screenStart.disabled = !aiUnlimited && !snapshot.remaining;
+        screenStart.title = !aiUnlimited && !snapshot.remaining
+          ? "Daily AI limit reached."
+          : selectedModel?.supportsVision
+            ? "Share a screen for visual AI guidance."
+            : "Starts screen sharing with a vision-capable model.";
+        usageStatus.textContent = aiUnlimited
+          ? "Unlimited daily AI prompts for this account."
+          : snapshot.remaining === 0
+          ? "Daily limit reached. Your allowance resets tomorrow."
+          : snapshot.remaining + (snapshot.remaining === 1 ? " prompt" : " prompts") + " left today.";
+        return snapshot;
+      } catch (error) {
+        if (aiUnlimited) {
+          usageAvailable = true;
+          usageProgress.max = 1;
+          usageProgress.value = 1;
+          usageProgress.setAttribute("aria-valuenow", "1");
+          usageProgress.setAttribute("aria-valuemax", "1");
+          usagePercent.textContent = "∞";
+          usageCount.textContent = "Unlimited prompts";
+          usagePanel.classList.add("is-unlimited");
+          usagePanel.classList.remove("is-limit-reached");
+          usageStatus.textContent = "Unlimited daily AI prompts for this account.";
+          screenStart.disabled = false;
+          return {
+            used: 0,
+            limit: Infinity,
+            remaining: Infinity,
+            percent: 0,
+          };
+        }
+        usageAvailable = false;
+        usageStatus.textContent = "Usage limit unavailable. AI sending is paused.";
+        screenStart.disabled = true;
+        console.error("Could not read the AI usage limit:", error);
+        return null;
+      }
+    }
+    function updateSendAvailability(snapshot) {
+      send.disabled =
+        busy ||
+        !modelsAvailable ||
+        !usageAvailable ||
+        (!aiUnlimited && !snapshot?.remaining);
+    }
+
+    async function updateAIAccountAccess(session) {
+      var currentCheck = ++accessCheck;
+      aiUnlimited = false;
+      if (!session?.access_token) {
+        updateSendAvailability(refreshUsage());
+        return;
+      }
+      try {
+        var response = await fetch("/api/ai/access", {
+          cache: "no-store",
+          headers: { Authorization: "Bearer " + session.access_token },
+        });
+        var data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "Could not verify account access.");
+        if (currentCheck !== accessCheck) return;
+        aiUnlimited = data.unlimitedUsage === true;
+        var snapshot = refreshUsage();
+        updateSendAvailability(snapshot);
+      } catch (error) {
+        if (currentCheck !== accessCheck) return;
+        aiUnlimited = false;
+        var snapshot = refreshUsage();
+        usageStatus.textContent =
+          "Could not verify account access. The standard daily allowance remains in effect.";
+        updateSendAvailability(snapshot);
+        console.error("Could not verify the AI account allowance:", error);
+      }
+    }
+
+    usage = createAIUsage({
+      getItem: function (key) { return window.localStorage.getItem(key); },
+      setItem: function (key, value) { return window.localStorage.setItem(key, value); },
+    });
+    refreshUsage();
+    setInterval(function () {
+      if (!busy) {
+        var snapshot = refreshUsage();
+        updateSendAvailability(snapshot);
+      }
+    }, 60000);
+    var accountClient = window.UBG_SUPABASE;
+    if (accountClient?.auth) {
+      accountClient.auth.onAuthStateChange(function (_event, session) {
+        void updateAIAccountAccess(session);
+      });
+      accountClient.auth.getSession().then(function (result) {
+        if (result.error) throw result.error;
+        return updateAIAccountAccess(result.data.session);
+      }).catch(function (error) {
+        console.error("Could not read the signed-in AI account:", error);
+      });
+    }
+
     document.getElementById("ai-terminal-toggle").onclick = toggleTerminal;
+    var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      voiceInput.disabled = true;
+      voiceInput.title = "Voice dictation is not supported by this browser.";
+      voiceStatus.textContent = "Voice dictation is not supported by this browser. You can still enable spoken AI replies.";
+    }
+    if (!window.speechSynthesis ||
+        typeof window.SpeechSynthesisUtterance !== "function") {
+      voiceOutput.disabled = true;
+      voiceOutput.title = "Spoken AI replies are not supported by this browser.";
+      voiceStatus.textContent = SpeechRecognition
+        ? "Spoken AI replies are not supported by this browser. Dictation remains available."
+        : "Voice features are not supported by this browser.";
+    }
+
+    function stopVoiceInput() {
+      var recognition = voiceRecognition;
+      voiceRecognition = null;
+      voiceInput.setAttribute("aria-pressed", "false");
+      voiceInput.classList.remove("is-active");
+      voiceInput.querySelector("span:last-child").textContent = "Speak";
+      if (recognition) {
+        recognition.onend = null;
+        try {
+          recognition.stop();
+        } catch (error) {
+          console.warn("Could not stop browser speech recognition:", error);
+        }
+      }
+    }
+
+    voiceInput.onclick = function () {
+      if (!SpeechRecognition) return;
+      if (voiceRecognition) {
+        stopVoiceInput();
+        voiceStatus.textContent = "Dictation stopped. Review your draft before sending.";
+        return;
+      }
+      var recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = navigator.language || "en-US";
+      voiceRecognition = recognition;
+      voiceInput.setAttribute("aria-pressed", "true");
+      voiceInput.classList.add("is-active");
+      voiceInput.querySelector("span:last-child").textContent = "Listening…";
+      voiceStatus.textContent = "Listening. Your browser may ask for microphone permission.";
+      recognition.onresult = function (event) {
+        var transcript = Array.from(event.results)
+          .filter(function (result) { return result.isFinal; })
+          .map(function (result) { return result[0].transcript.trim(); })
+          .filter(Boolean)
+          .join(" ");
+        if (!transcript) return;
+        input.value = input.value.trim()
+          ? input.value.trimEnd() + " " + transcript
+          : transcript;
+        resize();
+        input.focus();
+        voiceStatus.textContent = "Dictation added to your draft. Review it before sending.";
+      };
+      recognition.onerror = function (event) {
+        if (voiceRecognition !== recognition) return;
+        voiceStatus.textContent = event.error === "not-allowed" || event.error === "service-not-allowed"
+          ? "Microphone permission was denied. Allow it in your browser settings to dictate."
+          : "Voice dictation failed (" + event.error + "). You can type your message instead.";
+      };
+      recognition.onend = function () {
+        if (voiceRecognition !== recognition) return;
+        voiceRecognition = null;
+        voiceInput.setAttribute("aria-pressed", "false");
+        voiceInput.classList.remove("is-active");
+        voiceInput.querySelector("span:last-child").textContent = "Speak";
+        if (!voiceStatus.textContent.startsWith("Dictation added") &&
+            !voiceStatus.textContent.startsWith("Voice dictation failed") &&
+            !voiceStatus.textContent.startsWith("Microphone permission"))
+          voiceStatus.textContent = "Dictation ended. Review your draft before sending.";
+      };
+      try {
+        recognition.start();
+      } catch (error) {
+        stopVoiceInput();
+        voiceStatus.textContent = "Could not start voice dictation. Check your browser microphone settings.";
+        console.error("Could not start browser speech recognition:", error);
+      }
+    };
+
+    voiceOutput.onclick = function () {
+      voiceOutputEnabled = !voiceOutputEnabled;
+      voiceOutput.setAttribute("aria-pressed", String(voiceOutputEnabled));
+      voiceOutput.classList.toggle("is-active", voiceOutputEnabled);
+      voiceOutput.querySelector("span:last-child").textContent =
+        voiceOutputEnabled ? "Voice replies on" : "Voice replies off";
+      voiceStatus.textContent = voiceOutputEnabled
+        ? "Spoken AI replies enabled. Turn this off any time to stop speech."
+        : "Spoken AI replies disabled.";
+      if (!voiceOutputEnabled && window.speechSynthesis)
+        window.speechSynthesis.cancel();
+    };
+
+    function speakReply(text) {
+      if (!voiceOutputEnabled || !window.speechSynthesis ||
+          typeof window.SpeechSynthesisUtterance !== "function" || !text)
+        return;
+      window.speechSynthesis.cancel();
+      var utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = navigator.language || "en-US";
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function setScreenStatus(text, isError) {
+      screenStatus.textContent = text;
+      if (isError) screenStatus.dataset.state = "error";
+      else delete screenStatus.dataset.state;
+    }
+
+    function renderScreenTargets(targets) {
+      screenMarkers.replaceChildren();
+      targets.forEach(function (target) {
+        var marker = document.createElement("div");
+        marker.className = "ai-screen-marker";
+        marker.style.left = target.x + "%";
+        marker.style.top = target.y + "%";
+        var number = document.createElement("b");
+        number.textContent = String(target.number);
+        var label = document.createElement("span");
+        label.textContent = target.label;
+        marker.append(number, label);
+        screenMarkers.appendChild(marker);
+      });
+    }
+
+    function stopScreenGuide(statusText) {
+      if (screenTimer) clearInterval(screenTimer);
+      screenTimer = null;
+      var stream = screenStream;
+      screenStream = null;
+      screenVideo = null;
+      if (lastScreenHistoryEntry && Array.isArray(lastScreenHistoryEntry.content)) {
+        lastScreenHistoryEntry.content = lastScreenHistoryEntry.content.filter(function (part) {
+          return part.type !== "image_url";
+        });
+        lastScreenHistoryEntry = null;
+      }
+      if (stream) stream.getTracks().forEach(function (track) { track.stop(); });
+      screenStart.hidden = false;
+      screenStop.hidden = true;
+      refreshUsage();
+      if (statusText) setScreenStatus(statusText);
+      else setScreenStatus("Screen sharing stopped.");
+    }
+
+    function requestScreenGuide() {
+      if (!screenStream || busy) return;
+      if (!selectedModel?.supportsVision) {
+        stopScreenGuide("Choose a vision-capable model to continue.");
+        return;
+      }
+      if (hasQueuedAttachments) {
+        setScreenStatus("Send or remove your queued attachments to resume screen checks.");
+        return;
+      }
+      if (input.value.trim()) {
+        setScreenStatus("Screen check paused while you are typing. Clear or send your draft to resume.");
+        return;
+      }
+      var quota;
+      if (!aiUnlimited) {
+        try {
+          quota = usage.snapshot();
+        } catch (error) {
+          console.error("Could not check the AI usage limit:", error);
+          stopScreenGuide("Usage limit is unavailable. Screen sharing stopped.");
+          return;
+        }
+      }
+      if (!aiUnlimited && !quota.remaining) {
+        stopScreenGuide("Daily AI limit reached. Screen sharing stopped.");
+        refreshUsage();
+        return;
+      }
+      try {
+        var frame = createScreenFrame(screenVideo);
+        screenPreviewImage.src = frame;
+        screenPreview.hidden = false;
+        renderScreenTargets([]);
+        pendingScreenFrame = frame;
+        input.value = screenTask.value.trim() ||
+          "Review this screen and proactively give me one useful next step.";
+        form.requestSubmit();
+        setScreenStatus("Checking a still frame with AI…");
+      } catch (error) {
+        pendingScreenFrame = null;
+        setScreenStatus(error.message || "Could not capture the shared screen.", true);
+      }
+    }
+
+    screenStart.onclick = async function () {
+      if (!selectedModel?.supportsVision) {
+        var visionOption = Array.from(modelSelect.options).find(function (option) {
+          return option.dataset.supportsVision === "true";
+        });
+        if (!visionOption) {
+          setScreenStatus("No vision-capable model is available. Configure one on the server, then reload.", true);
+          modelSelect.focus();
+          return;
+        }
+        modelSelect.value = visionOption.value;
+        modelSelect.dispatchEvent(new Event("change", { bubbles: true }));
+        setScreenStatus("Switched to " + visionOption.textContent + " for screen guidance.");
+      }
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        setScreenStatus("Screen sharing is not available in this browser or page context.", true);
+        return;
+      }
+      screenStart.disabled = true;
+      setScreenStatus("Choose a screen or window in the browser prompt.");
+      try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: 1 },
+          audio: false,
+        });
+        screenVideo = document.createElement("video");
+        screenVideo.muted = true;
+        screenVideo.playsInline = true;
+        screenVideo.srcObject = screenStream;
+        await screenVideo.play();
+        var track = screenStream.getVideoTracks()[0];
+        var activeStream = screenStream;
+        track.addEventListener("ended", function () {
+          if (screenStream === activeStream)
+            stopScreenGuide("Screen sharing ended.");
+        }, { once: true });
+        screenStart.hidden = true;
+        screenStop.hidden = false;
+        screenPreview.hidden = false;
+        setScreenStatus("Sharing silently. AI checks a still frame every 30 seconds; each check uses one daily prompt.");
+        requestScreenGuide();
+        screenTimer = setInterval(requestScreenGuide, 30000);
+      } catch (error) {
+        stopScreenGuide(
+          error.name === "NotAllowedError"
+            ? "Screen sharing was cancelled or permission was denied."
+            : error.message || "Could not start screen sharing.",
+        );
+        screenStatus.dataset.state = "error";
+      }
+    };
+    screenStop.onclick = function () {
+      stopScreenGuide("Screen sharing stopped.");
+    };
+    window.addEventListener("slipstreamnavigate", function (event) {
+      if (event.detail?.view !== "v-ai") {
+        if (screenStream)
+          stopScreenGuide("Screen sharing stopped because you left the AI page.");
+        stopVoiceInput();
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+    });
     async function loadModels() {
       try {
         var response = await fetch("/api/ai/models", { cache: "no-store" });
@@ -48,6 +454,7 @@ import { aiPolicy } from "./ai-policy.mjs";
           var groupName = {
             workers: "Cloudflare Workers AI",
             groq: "Groq",
+            openrouter: "OpenRouter · Free models",
             vercel: "Vercel AI Gateway",
           }[item.provider] || "AI Provider";
           var group = groups.get(groupName);
@@ -62,6 +469,7 @@ import { aiPolicy } from "./ai-policy.mjs";
           option.textContent = item.name;
           option.dataset.provider = item.provider;
           option.dataset.model = item.id;
+          option.dataset.supportsVision = String(item.supportsVision === true);
           group.appendChild(option);
         });
         var defaultValue = data.defaultModel
@@ -75,7 +483,11 @@ import { aiPolicy } from "./ai-policy.mjs";
         function setSelectedModel() {
           var option = modelSelect.selectedOptions[0];
           selectedModel = option
-            ? { provider: option.dataset.provider, model: option.dataset.model }
+            ? {
+                provider: option.dataset.provider,
+                model: option.dataset.model,
+                supportsVision: option.dataset.supportsVision === "true",
+              }
             : null;
           modelStatus.textContent = option
             ? "Using " +
@@ -89,6 +501,14 @@ import { aiPolicy } from "./ai-policy.mjs";
               window.localStorage.setItem("tardigrade-ai-model", modelSelect.value);
             } catch (_) {}
           }
+          var snapshot = refreshUsage();
+          updateSendAvailability(snapshot);
+          if (screenStream && !selectedModel?.supportsVision)
+            stopScreenGuide("Screen sharing stopped because the selected model cannot analyze images.");
+          else if (selectedModel?.supportsVision && !screenStream)
+            setScreenStatus("Vision model ready. Start screen sharing when you want guidance.");
+          else if (selectedModel && !selectedModel.supportsVision)
+            setScreenStatus("This model cannot analyze images. Choose a vision-capable model.");
         }
         modelSelect.onchange = setSelectedModel;
         setSelectedModel();
@@ -99,6 +519,7 @@ import { aiPolicy } from "./ai-policy.mjs";
         modelSelect.appendChild(unavailable);
         modelSelect.disabled = true;
         modelsAvailable = false;
+        send.disabled = true;
         modelStatus.textContent = error.message || "Could not load AI models.";
       }
     }
@@ -111,6 +532,7 @@ import { aiPolicy } from "./ai-policy.mjs";
     }
     input.addEventListener("input", resize);
     function showFiles(attachments) {
+      hasQueuedAttachments = attachments.length > 0;
       files.replaceChildren();
       attachments.forEach(function (file, index) {
         var button = document.createElement("button");
@@ -136,7 +558,8 @@ import { aiPolicy } from "./ai-policy.mjs";
     };
     function setBusy(value) {
       busy = value;
-      send.disabled = value;
+      var snapshot = refreshUsage();
+      updateSendAvailability(snapshot);
       attachButton.disabled = value;
       modelSelect.disabled = value || !modelsAvailable;
     }
@@ -209,8 +632,16 @@ import { aiPolicy } from "./ai-policy.mjs";
       event.preventDefault();
       var text = input.value.trim();
       if (!text || busy) return;
+      stopVoiceInput();
       if (!selectedModel) {
         modelStatus.textContent = "No AI model is available. Configure a provider on the server and reload.";
+        return;
+      }
+      var screenFrame = pendingScreenFrame;
+      pendingScreenFrame = null;
+      if (screenFrame && !selectedModel.supportsVision) {
+        setScreenStatus("The selected model cannot analyze screen images.", true);
+        setBusy(false);
         return;
       }
       var activeModel = { provider: selectedModel.provider, model: selectedModel.model };
@@ -220,11 +651,49 @@ import { aiPolicy } from "./ai-policy.mjs";
       if (current !== generation) return;
       var payload;
       try {
-        payload = messagePayload(text, sentFiles);
+        if (screenFrame && (
+          sentFiles.length >= aiPolicy.maxFiles ||
+          sentFiles.filter(function (file) { return Boolean(file.image); }).length >= aiPolicy.maxImages
+        ))
+          throw new Error("Remove some attachments before continuing live screen guidance.");
+        var prompt = screenFrame
+          ? text +
+            "\n\nYou are guiding the user from a live screen snapshot. Give concise, safe, numbered steps to help with their stated goal. If a visible control is a confident next action, add a separate exact marker line in this format: [[TARGET:1:Short control name:42:58]]. Coordinates are percentages from 0 to 100 across this screenshot. Use up to three numbered markers, only for visible controls you are confident about; omit markers if unsure. These markers appear on the screenshot preview only. Do not claim to control the shared screen."
+          : text;
+        payload = messagePayload(prompt, sentFiles);
+        if (screenFrame) {
+          if (!Array.isArray(payload)) payload = [{ type: "text", text: payload }];
+          payload.push({ type: "image_url", image_url: { url: screenFrame } });
+          history.forEach(function (entry) {
+            if (entry.role === "user" && Array.isArray(entry.content))
+              entry.content = entry.content.filter(function (part) { return part.type !== "image_url"; });
+          });
+        }
       } catch (error) {
+        if (screenFrame) setScreenStatus(error.message, true);
         window.alert(error.message);
         setBusy(false);
         return;
+      }
+      if (!aiUnlimited) {
+        try {
+          var consumed = usage.consume();
+          if (!consumed.allowed) {
+            refreshUsage();
+            modelStatus.textContent = "Your daily AI prompt limit has been reached. It resets tomorrow.";
+            setBusy(false);
+            return;
+          }
+          refreshUsage();
+          if (!consumed.remaining && screenStream)
+            stopScreenGuide("Daily AI limit reached. Screen sharing stopped.");
+        } catch (error) {
+          usageAvailable = false;
+          usageStatus.textContent = "Usage limit could not be saved. AI sending is paused.";
+          console.error("Could not update the AI usage limit:", error);
+          setBusy(false);
+          return;
+        }
       }
       attachmentQueue.reset();
       log.querySelector(".ai-welcome")?.remove();
@@ -233,6 +702,7 @@ import { aiPolicy } from "./ai-policy.mjs";
       message(
         "user",
         text +
+          (screenFrame ? "\n\nLive screen check" : "") +
           (sentFiles.length
             ? "\n\n" +
               sentFiles
@@ -242,7 +712,9 @@ import { aiPolicy } from "./ai-policy.mjs";
                 .join(", ")
             : ""),
       );
-      history.push({ role: "user", content: payload });
+      var userEntry = { role: "user", content: payload };
+      history.push(userEntry);
+      if (screenFrame) lastScreenHistoryEntry = userEntry;
       var pending = message("assistant", "");
       var thinking = document.createElement("span");
       thinking.className = "ai-thinking";
@@ -257,6 +729,16 @@ import { aiPolicy } from "./ai-policy.mjs";
       });
       pending.appendChild(thinking);
       request = new AbortController();
+      var activeRequest = request;
+      var requestTimeout = window.setTimeout(function () {
+        activeRequest.abort(new DOMException("The AI request timed out.", "TimeoutError"));
+      }, 125000);
+      var screenProgressTimer = screenFrame
+        ? window.setTimeout(function () {
+          if (current === generation && busy)
+            setScreenStatus("The screen check is taking longer than usual. Waiting for the AI response…");
+        }, 20000)
+        : null;
       var sharedFiles = [];
       function appendSharedFiles(target) {
         sharedFiles.forEach(function (shared) {
@@ -326,7 +808,28 @@ import { aiPolicy } from "./ai-policy.mjs";
         if (typeof data?.content !== "string") throw new Error("Terminal tool limit reached. Please try again.");
         if (current !== generation) return;
         pending.remove();
-        var answer = message("assistant", data.content);
+        var guidance = screenFrame
+          ? parseScreenGuidance(data.content)
+          : { text: data.content, targets: [] };
+        if (screenFrame) {
+          renderScreenTargets(guidance.targets);
+          if (!screenStream && usageStatus.textContent.startsWith("Daily limit reached"))
+            setScreenStatus("Daily AI limit reached. Screen sharing stopped.");
+          else
+            setScreenStatus(
+              "Screen checked. " +
+                (guidance.targets.length
+                  ? guidance.targets.length + " suggested marker" + (guidance.targets.length === 1 ? "" : "s") + " on the preview."
+                  : "See the latest guidance in chat."),
+            );
+        }
+        var answerText = guidance.text ||
+          (screenFrame ? "I marked suggested targets on the screen preview." : data.content);
+        var answer = message(
+          "assistant",
+          answerText,
+        );
+        speakReply(answerText);
         history.push({ role: "assistant", content: data.content });
         appendSharedFiles(answer);
         if (data.sources?.length) {
@@ -346,13 +849,21 @@ import { aiPolicy } from "./ai-policy.mjs";
       } catch (error) {
         if (current !== generation) return;
         pending.remove();
-        var errorMessage = message("assistant", error.message);
+        var userError = activeRequest.signal.aborted
+          ? activeRequest.signal.reason?.name === "TimeoutError"
+            ? "The AI request timed out. Please retry or choose another model."
+            : "The AI request was cancelled."
+          : error.message;
+        var errorMessage = message("assistant", userError);
+        if (screenFrame) setScreenStatus(userError, true);
         appendSharedFiles(errorMessage);
         history.pop();
-        input.value = text;
+        if (!screenFrame) input.value = text;
         attachmentQueue.reset(sentFiles);
         resize();
       } finally {
+        window.clearTimeout(requestTimeout);
+        if (screenProgressTimer) window.clearTimeout(screenProgressTimer);
         if (current === generation) {
           setBusy(false);
         }
@@ -371,7 +882,10 @@ import { aiPolicy } from "./ai-policy.mjs";
       generation++;
       request?.abort();
       interruptTerminal();
+      stopVoiceInput();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       history = [];
+      lastScreenHistoryEntry = null;
       setBusy(false);
       log.innerHTML = welcome;
       input.value = "";

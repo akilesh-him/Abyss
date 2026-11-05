@@ -10,8 +10,58 @@ import {
   answer,
   model,
 } from "../ai-service.mjs";
+import { aiPolicy } from "../js/ai-policy.mjs";
 test("AI uses the selected Workers AI vision and tool model", () => {
   assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+});
+test("AI reports empty provider completions instead of returning a fake answer", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    choices: [{ message: { role: "assistant", content: null }, finish_reason: "stop" }],
+  });
+  try {
+    await assert.rejects(
+      () => answer(
+        [{ role: "user", content: "Review this screen." }],
+        "cloudflare-test",
+        undefined,
+        "0123456789abcdef0123456789abcdef",
+        undefined,
+        undefined,
+        { provider: "workers", model },
+        aiPolicy.models,
+      ),
+      /The AI model returned no text \(finish reason: stop\)\. Try again or choose another model\./,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+test("AI extracts text from multimodal completion content blocks", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({
+    choices: [{
+      message: {
+        role: "assistant",
+        content: [{ type: "text", text: "  Click Settings next.  " }],
+      },
+    }],
+  });
+  try {
+    const result = await answer(
+      [{ role: "user", content: "Review this screen." }],
+      "cloudflare-test",
+      undefined,
+      "0123456789abcdef0123456789abcdef",
+      undefined,
+      undefined,
+      { provider: "workers", model },
+      aiPolicy.models,
+    );
+    assert.equal(result.content, "Click Settings next.");
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 test("AI model picker only exposes configured providers and excludes unsupported models", async () => {
   const { models: options } = await availableModels({
@@ -25,6 +75,7 @@ test("AI model picker only exposes configured providers and excludes unsupported
   assert.ok(options.some((item) => item.provider === "workers" && item.id === "@cf/meta/llama-3.3-70b-instruct-fp8-fast"));
   assert.ok(options.some((item) => item.provider === "groq" && item.id === "openai/gpt-oss-120b"));
   assert.ok(options.some((item) => item.provider === "groq" && item.id === "openai/gpt-oss-20b"));
+  assert.ok(options.some((item) => item.provider === "groq" && item.id === "qwen/qwen3.8-27b" && item.supportsVision));
   assert.ok(options.some((item) => item.provider === "vercel" && item.id === "moonshotai/kimi-k3"));
   assert.ok(options.some((item) => item.provider === "vercel" && item.id === "anthropic/claude-sonnet-4"));
   assert.equal(
@@ -89,7 +140,7 @@ test("AI discovers active chat models only and records provider capabilities", a
       { refresh: true },
     );
     assert.ok(catalog.models.some((item) => item.id === "@cf/test/chat-tools" && item.supportsTools && item.supportsVision));
-    assert.ok(catalog.models.some((item) => item.id === "qwen/qwen3.8-27b" && item.provider === "groq"));
+    assert.ok(catalog.models.some((item) => item.id === "qwen/qwen3.8-27b" && item.provider === "groq" && item.supportsVision && item.supportsTools));
     assert.ok(catalog.models.some((item) => item.id === "allam-2-7b" && !item.supportsTools));
     assert.ok(!catalog.models.some((item) => item.id === "whisper-large-v3"));
     assert.ok(!catalog.models.some((item) => item.id === "canopylabs/orpheus-v1-english"));
@@ -101,6 +152,143 @@ test("AI discovers active chat models only and records provider capabilities", a
     globalThis.fetch = original;
   }
 });
+test("OpenRouter discovery lists only free variants and marks image/tool support", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://openrouter.ai/api/v1/models");
+    assert.equal(options.headers.Authorization, "Bearer openrouter-test");
+    return Response.json({
+      data: [
+        {
+          id: "provider/vision-free:free",
+          name: "Vision Model Free",
+          architecture: { input_modalities: ["text", "image"] },
+          supported_parameters: ["tools", "tool_choice"],
+        },
+        {
+          id: "provider/text-free:free",
+          name: "Text Model Free",
+          architecture: { input_modalities: ["text"] },
+          supported_parameters: [],
+        },
+        {
+          id: "provider/paid-model",
+          name: "Paid Model",
+          architecture: { input_modalities: ["text", "image"] },
+          supported_parameters: ["tools"],
+        },
+      ],
+    });
+  };
+  try {
+    const catalog = await availableModels(
+      { OPENROUTER_API_KEY: "openrouter-test" },
+      { refresh: true },
+    );
+    assert.deepEqual(
+      catalog.models.map((item) => item.id),
+      ["provider/vision-free:free", "provider/text-free:free"],
+    );
+    assert.equal(catalog.models[0].supportsVision, true);
+    assert.equal(catalog.models[0].supportsTools, true);
+    assert.equal(catalog.models[1].supportsVision, false);
+    assert.match(catalog.models[0].name, /OpenRouter \(Free\)/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("OpenRouter sends selected free model with its server-side key", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(options.headers.Authorization, "Bearer openrouter-test");
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, "provider/vision-free:free");
+    assert.ok(body.messages.some((message) =>
+      Array.isArray(message.content) &&
+      message.content.some((part) => part.type === "image_url"),
+    ));
+    return Response.json({
+      choices: [{
+        message: { role: "assistant", content: "The screenshot shows a settings page." },
+      }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{
+        role: "user",
+        content: [
+          { type: "text", text: "Describe this screen." },
+          { type: "image_url", image_url: { url: "data:image/png;base64,YQ==" } },
+        ],
+      }],
+      "openrouter-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "openrouter", model: "provider/vision-free:free" },
+      [{
+        provider: "openrouter",
+        id: "provider/vision-free:free",
+        name: "Vision Model Free",
+        supportsTools: true,
+        supportsVision: true,
+      }],
+    );
+    assert.match(result.content, /settings page/);
+    assert.equal(result.provider, "openrouter");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("OpenRouter rate-limit errors include safe retry and upstream details", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(
+    JSON.stringify({
+      error: {
+        message: "Rate limit exceeded for Bearer openrouter-test",
+        metadata: { provider_name: "test-upstream" },
+      },
+    }),
+    { status: 429, headers: { "content-type": "application/json", "retry-after": "12" } },
+  );
+  try {
+    await assert.rejects(
+      () =>
+        answer(
+          [{ role: "user", content: "Hi" }],
+          "openrouter-test",
+          undefined,
+          "",
+          undefined,
+          undefined,
+          { provider: "openrouter", model: "provider/text-free:free" },
+          [{
+            provider: "openrouter",
+            id: "provider/text-free:free",
+            name: "Text Model Free",
+            supportsTools: false,
+            supportsVision: false,
+          }],
+        ),
+      (error) => {
+        assert.match(error.message, /model provider rate-limited/);
+        assert.match(error.message, /Rate limit exceeded for \*\*\*\*\*\*/);
+        assert.match(error.message, /test-upstream/);
+        assert.match(error.message, /Retry after 12 seconds/);
+        assert.doesNotMatch(error.message, /openrouter-test/);
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("AI omits tools for Groq Allam 2 7B", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async (_url, options) => {
@@ -109,34 +297,6 @@ test("AI omits tools for Groq Allam 2 7B", async () => {
     assert.equal(body.tool_choice, undefined);
     return Response.json({
       choices: [{ message: { role: "assistant", content: "Allam reply" } }],
-    });
-    test("AI identifies models that return HTTP 410", async () => {
-      const original = globalThis.fetch;
-      globalThis.fetch = async () => new Response(null, { status: 410 });
-      try {
-        await assert.rejects(
-          () =>
-            answer(
-              [{ role: "user", content: "Hi" }],
-              "cloudflare-test",
-              undefined,
-              "0123456789abcdef0123456789abcdef",
-              undefined,
-              undefined,
-              { provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct" },
-              [{
-                provider: "workers",
-                id: "@cf/meta/llama-3.1-8b-instruct",
-                name: "Llama 3.1 8B · Cloudflare Workers AI",
-                supportsTools: false,
-                supportsVision: false,
-              }],
-            ),
-          /Cloudflare Workers AI no longer has @cf\/meta\/llama-3\.1-8b-instruct available \(410\)/,
-        );
-      } finally {
-        globalThis.fetch = original;
-      }
     });
   };
   try {
@@ -161,6 +321,35 @@ test("AI omits tools for Groq Allam 2 7B", async () => {
     globalThis.fetch = original;
   }
 });
+test("AI identifies models that return HTTP 410", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, { status: 410 });
+  try {
+    await assert.rejects(
+      () =>
+        answer(
+          [{ role: "user", content: "Hi" }],
+          "cloudflare-test",
+          undefined,
+          "0123456789abcdef0123456789abcdef",
+          undefined,
+          undefined,
+          { provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct" },
+          [{
+            provider: "workers",
+            id: "@cf/meta/llama-3.1-8b-instruct",
+            name: "Llama 3.1 8B · Cloudflare Workers AI",
+            supportsTools: false,
+            supportsVision: false,
+          }],
+        ),
+      /Cloudflare Workers AI no longer has @cf\/meta\/llama-3\.1-8b-instruct available \(410\)/,
+    );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
 test("AI omits unsupported tools and rejects images for discovered text-only models", async () => {
   const original = globalThis.fetch;
   const selection = { provider: "workers", model: "@cf/test/text-only" };
@@ -275,7 +464,10 @@ test("AI sends Groq requests using the server-side key and selected model", asyn
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
     assert.equal(options.headers.Authorization, "Bearer groq-test");
-    assert.equal(JSON.parse(options.body).model, "openai/gpt-oss-120b");
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, "openai/gpt-oss-120b");
+    assert.match(body.messages[0].content, /Reply in the language of the user's latest message/);
+    assert.match(body.messages[0].content, /Never switch languages just because of the selected model/);
     return Response.json({
       choices: [{ message: { role: "assistant", content: "Groq reply" } }],
     });
@@ -317,6 +509,44 @@ test("AI explains that the selected Groq model cannot accept image attachments",
       ),
     /Groq model does not support image attachments/,
   );
+});
+test("Groq Qwen accepts screen images and returns visual guidance", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://api.groq.com/openai/v1/chat/completions");
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, "qwen/qwen3.8-27b");
+    assert.ok(body.messages.some((message) =>
+      Array.isArray(message.content) &&
+      message.content.some((part) => part.type === "image_url"),
+    ));
+    return Response.json({
+      choices: [{
+        message: { role: "assistant", content: "1. Select the visible Settings button." },
+      }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{
+        role: "user",
+        content: [
+          { type: "text", text: "Review this screen." },
+          { type: "image_url", image_url: { url: "data:image/png;base64,YQ==" } },
+        ],
+      }],
+      "groq-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "groq", model: "qwen/qwen3.8-27b" },
+    );
+    assert.match(result.content, /Settings button/);
+    assert.equal(result.provider, "groq");
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 test("AI explains Gateway model access failures without exposing provider details", async () => {
   const original = globalThis.fetch;

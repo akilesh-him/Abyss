@@ -121,6 +121,11 @@
         <div class="row-track" id="continue-track"></div>
       </section>
 
+      <section class="daily-portal" id="daily-portal" aria-labelledby="daily-portal-title">
+        <div class="daily-portal-copy"><p class="eyebrow">One world, one pick, every day</p><h2 id="daily-portal-title">Daily Portal</h2><p id="daily-portal-description">A fresh discovery from the Tardigrade game universe.</p></div>
+        <div class="daily-portal-pick"><span id="daily-portal-date"></span><strong id="daily-portal-game">Finding today's portal…</strong><button class="btn accent" id="daily-portal-play" type="button" disabled>Open today's portal</button></div>
+      </section>
+
       <section class="block">
         <div class="block-head"><h2>Featured games</h2><a class="more" href="#games">All games →</a></div>
         <div class="row-track" id="home-games"></div>
@@ -209,6 +214,11 @@
           <div class="wallpaper-grid" id="wallpaper-grid" aria-label="Background choices"></div>
         </section>
         <section class="card">
+          <h2>Layout</h2>
+          <p class="muted">Switch between the full dashboard, a Windows-inspired desktop with a Start menu and taskbar, or focused games and proxy views. Settings stay available in every layout.</p>
+          <label class="layout-select"><span>Workspace layout</span><select id="layout-select" aria-label="Workspace layout"></select></label>
+        </section>
+        <section class="card">
           <h2>Tab disguise</h2>
           <p class="muted">Change the name and icon shown on this browser tab.</p>
           <div class="icon-row" id="tab-icons"></div>
@@ -271,6 +281,27 @@
     <section class="view" id="v-ai" hidden>
       <div class="page-head ai-page-head"><label class="ai-model-picker"><span>Model</span><select id="ai-model" aria-describedby="ai-model-status" disabled><option>Loading models…</option></select></label><button class="btn outline" id="ai-clear" type="button">New chat</button></div>
       <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite">Loading available models…</p>
+      <div class="ai-page-layout">
+      <div class="ai-sidebar">
+        <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
+          <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
+          <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
+          <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used"></progress>
+          <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">20 prompts available today.</p>
+          <p class="ai-usage-note">Resets daily. This limit is saved on this device.</p>
+        </aside>
+        <section class="ai-screen-guide" aria-labelledby="ai-screen-guide-title">
+          <div><h3 id="ai-screen-guide-title">Live screen guide</h3><p>AI checks a still frame every 30 seconds while sharing.</p></div>
+          <label for="ai-screen-task">What are you trying to do? <span>(optional)</span></label>
+          <input id="ai-screen-task" type="text" maxlength="300" placeholder="Describe what you need help with">
+          <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite">Choose a vision-capable model to start.</p>
+          <p class="ai-screen-privacy">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</p>
+          <div class="ai-screen-preview" id="ai-screen-preview" hidden>
+            <img id="ai-screen-preview-image" alt="Latest captured screen frame">
+            <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
+          </div>
+        </section>
+      </div>
       <div class="ai-workspace"><div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/tardigrade.svg" width="64" height="64" alt=""/><h2>Start a conversation</h2></div></div>
       <form class="ai-compose" id="ai-form">
         <div class="ai-compose-heading">
@@ -284,18 +315,99 @@
         <div class="ai-compose-actions">
           <button type="button" id="ai-attach" class="ai-attach" aria-label="Attach files" title="Attach images or text files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Attach</span></button>
           <button type="button" id="ai-terminal-toggle" class="ai-attach" aria-controls="ai-terminal" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 6 6 6-6 6M14 18h5"/></svg><span>Terminal</span></button>
+          <div class="ai-screen-actions ai-compose-screen-actions">
+            <button type="button" class="ai-attach" id="ai-screen-start" title="Share a screen for visual AI guidance"><span aria-hidden="true">▣</span><span>Share screen</span></button>
+            <button type="button" class="ai-attach" id="ai-screen-stop" hidden><span aria-hidden="true">■</span><span>Stop sharing</span></button>
+          </div>
+          <button type="button" id="ai-voice-input" class="ai-attach ai-voice-button" aria-pressed="false" title="Dictate a message; review it before sending"><span aria-hidden="true">🎙</span><span>Speak</span></button>
+          <button type="button" id="ai-voice-output" class="ai-attach ai-voice-button" aria-pressed="false" title="Enable spoken AI replies"><span aria-hidden="true">🔈</span><span>Voice replies off</span></button>
           <span class="ai-compose-hint">Shift + Enter for a new line</span>
           <input id="ai-file-input" type="file" multiple hidden>
           <button class="btn accent" id="ai-send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
         </div>
+        <p id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite">Voice is optional. Dictation uses your browser's speech service; review the transcript before sending.</p>
       </form><section class="ai-terminal" id="ai-terminal" aria-label="Linux terminal" hidden><header><div><strong>Terminal</strong><span class="ai-terminal-status" role="status">Not started</span></div><button type="button" class="ai-terminal-stop">Stop command</button></header><div class="ai-terminal-screen"></div><footer><label>Import file<input class="ai-terminal-upload" type="file" hidden></label><input class="ai-terminal-path" aria-label="File path to download" placeholder="File path"><button type="button" class="ai-terminal-download">Download</button></footer></section><p class="ai-note">AI can make mistakes. Check important information. Messages are sent to the server-configured AI provider.</p></div>
+      </div>
     </section>
     <!-- Profile (built by js/profile.js) -->
     <section class="view" id="v-profile" hidden></section>
 
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
+
+    <!-- Community chat workspace (logic in js/chat.js keeps these ids) -->
+    <section class="view community-chat-page" id="v-chat" hidden aria-labelledby="community-chat-title">
+      <div class="community-chat-layout">
+        <aside class="community-chat-sidebar" aria-label="Community chat">
+          <a class="chat-server-brand" href="#home"><img src="img/tardigrade.svg" alt=""><span><b>Tardigrade</b><small>COMMUNITY</small></span></a>
+          <div class="chat-sidebar-section">
+            <p class="chat-sidebar-label">TEXT CHANNELS</p>
+            <div class="chat-room-current"><span aria-hidden="true">#</span><span>general</span></div>
+          </div>
+          <div id="community-chat-setup" class="community-chat-setup">
+            <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
+            <p class="community-chat-note">One public chat for everyone. Messages and your display name are visible to anyone visiting #general.</p>
+          </div>
+        </aside>
+        <main class="community-chat-main">
+          <header class="community-chat-header">
+            <div><p class="chat-channel-kicker">TARDIGRADE COMMUNITY</p><h1 id="community-chat-title"># general</h1><p id="community-chat-status">Connecting to the public chat…</p></div>
+            <a class="chat-home-link" href="#home" aria-label="Back to home">Home</a>
+          </header>
+          <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
+            <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
+            <form class="community-chat-compose" onsubmit="sendCommunityMessage(event)">
+              <input id="community-chat-input" maxlength="500" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
+              <button type="submit">Send</button>
+            </form>
+          </section>
+        </main>
+        <aside class="community-chat-members" aria-label="People in this room">
+          <h2>Registered members</h2>
+          <div id="community-chat-members-list"><p class="chat-member-empty">Loading members…</p></div>
+        </aside>
+      </div>
+    </section>
   </main>
+
+  <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
+    <button class="os-start-button" id="os-start-button" type="button" aria-label="Open Start menu" aria-expanded="false" aria-controls="os-start-menu">
+      <span class="os-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <a class="os-taskbar-app" href="#home" aria-label="Home" title="Home"><img src="img/tardigrade.svg" alt=""></a>
+    <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games">🎮</a>
+    <a class="os-taskbar-app" href="#apps" aria-label="Apps" title="Apps">▦</a>
+    <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser">🌐</a>
+    <a class="os-taskbar-app" href="#movies" aria-label="Movies" title="Movies">▣</a>
+    <span class="os-taskbar-spacer"></span>
+    <a class="os-taskbar-tray" href="#profile" aria-label="Profile" title="Profile">♙</a>
+    <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings">⚙</a>
+    <time class="os-clock" id="os-clock" aria-label="Current time"></time>
+  </nav>
+  <section class="os-start-menu" id="os-start-menu" aria-label="Start menu" hidden>
+    <form class="os-start-search" id="os-start-search" role="search">
+      <label class="sr-only" for="os-start-search-input">Search games and apps</label>
+      <input id="os-start-search-input" type="search" placeholder="Search games and apps">
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
+    <div class="os-start-heading"><b>Pinned</b><a href="#apps">All apps <span aria-hidden="true">›</span></a></div>
+    <div class="os-pinned">
+      <a href="#home"><img src="img/tardigrade.svg" alt=""><span>Tardigrade</span></a>
+      <a href="#games"><span class="os-pin-icon">🎮</span><span>Games</span></a>
+      <a href="#browser"><span class="os-pin-icon">🌐</span><span>Browser</span></a>
+      <a href="#apps"><span class="os-pin-icon">▦</span><span>Apps</span></a>
+      <a href="#movies"><span class="os-pin-icon">▣</span><span>Movies</span></a>
+      <a href="#chat"><span class="os-pin-icon">◌</span><span>Community</span></a>
+    </div>
+    <section class="os-workspace-actions" aria-label="Workspace">
+      <div><b>Workspace</b><small id="os-workspace-status">Save what you’re doing and pick it up later on this device.</small></div>
+      <div>
+        <button id="os-save-workspace" type="button">Save workspace</button>
+        <button id="os-resume-workspace" type="button" disabled>Resume saved</button>
+      </div>
+    </section>
+    <footer class="os-start-footer"><a href="#profile">Profile</a><a href="#settings">Settings</a></footer>
+  </section>
 
   <!-- App player -->
   <div class="player" id="v-player" hidden>
@@ -320,7 +432,7 @@
     <a data-nav="games" href="#games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/><path d="M17.3 5H6.7a4 4 0 00-3.9 3.2L1.5 15a3 3 0 005.2 2.4L8 16h8l1.3 1.4A3 3 0 0022.5 15l-1.3-6.8A4 4 0 0017.3 5z"/></svg><span>Games</span></a>
     <a data-nav="apps" href="#apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></a>
     <a data-nav="movies" href="#movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4M3 9h18m-18 6h18"/></svg><span>Movies</span></a>
-    <button data-open="chat" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span>Chat</span></button>
+    <a data-nav="chat" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span>Chat</span></a>
     <button data-open="sheet" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
   </nav>
   <div class="sheet-wrap" id="sheet" hidden>
@@ -333,7 +445,7 @@
       <a href="#links" data-close="sheet">Links</a>
       <a href="#profile" data-close="sheet">Profile</a>
       <a href="#account/signin" data-close="sheet">Sign in / Create account</a>
-      <button data-open="chat" data-close="sheet" type="button">Community chat</button>
+      <a href="#chat" data-close="sheet">Community chat</a>
       <a href="#settings" data-close="sheet">Settings</a>
       <a href="https://discord.gg/MTUV9d4GVS" target="_blank" rel="noopener noreferrer" data-close="sheet">Discord ↗</a>
       <div class="sheet-themes" id="sheet-themes"></div>
@@ -341,37 +453,6 @@
   </div>
 </div>
 
-<!-- Community chat (logic in js/chat.js keeps these ids) -->
-<div id="community-chat-modal" class="community-chat-modal hidden" aria-hidden="true">
-  <div class="community-chat-backdrop" onclick="closeCommunityChat()"></div>
-  <section class="community-chat-panel" role="dialog" aria-modal="true" aria-labelledby="community-chat-title">
-    <div class="community-chat-header">
-      <div>
-        <h2 id="community-chat-title">Community Chat</h2>
-        <p id="community-chat-status">Create or join a room to chat.</p>
-      </div>
-      <button class="community-chat-close" onclick="closeCommunityChat()" type="button" aria-label="Close chat">×</button>
-    </div>
-    <div id="community-chat-setup" class="community-chat-setup">
-      <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
-      <div class="community-chat-room-actions">
-        <button class="community-chat-primary" onclick="createCommunityRoom()" type="button">Create room</button>
-        <div class="community-chat-or">or</div>
-        <div class="community-chat-join-row"><input id="community-chat-room" maxlength="8" placeholder="Room code" autocomplete="off"><button class="community-chat-secondary" onclick="joinCommunityRoom()" type="button">Join</button></div>
-      </div>
-      <p class="community-chat-note">Messages are peer-to-peer and are not saved. The person who creates the room needs to stay connected for the room to remain active.</p>
-    </div>
-    <div id="community-chat-room-ui" class="community-chat-room-ui hidden">
-      <div class="community-chat-room-bar"><span>Room: <strong id="community-chat-room-code"></strong></span><button onclick="copyCommunityRoomCode()" type="button">Copy code</button></div>
-      <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
-      <form class="community-chat-compose" onsubmit="sendCommunityMessage(event)">
-        <input id="community-chat-input" maxlength="500" placeholder="Type a message..." autocomplete="off">
-        <button type="submit">Send</button>
-      </form>
-      <button class="community-chat-leave" onclick="leaveCommunityRoom()" type="button">Leave room</button>
-    </div>
-  </section>
-</div>
 <dialog id="age-dialog" aria-labelledby="age-title" data-text-cloak-control>
   <form id="age-form">
     <h2 id="age-title">Before entering Tardigrade</h2>
@@ -396,6 +477,7 @@
 <script src="js/games-data.js"></script>
 <script src="js/game-art.js"></script>
 <script src="js/games.js"></script>
+<script src="js/daily-portal.js"></script>
 <script src="js/leaderboard.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/web-apps.js"></script>

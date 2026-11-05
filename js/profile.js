@@ -109,7 +109,7 @@
         (accountAuthAvailable
           ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
         '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +
-        '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><button class="p-btn" id="p-account-create" type="button">Create account</button></div></form>' +
+        '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><a class="p-btn" href="#account/signup">Create account</a></div></form>' +
         '<div id="p-account-session" class="p-account-session" hidden><p>Signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>'
           : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
         '<p id="p-account-status" class="p-account-status" role="status">' + esc(accountSnapshot.status) + '</p>' +
@@ -356,7 +356,7 @@
       return { email: address, password: password.value };
     }
     function busy(value) {
-      el.querySelectorAll('#p-account-signin, #p-account-create').forEach(function (button) {
+      el.querySelectorAll('#p-account-signin').forEach(function (button) {
         button.disabled = value;
       });
     }
@@ -373,24 +373,6 @@
         show('Signed in. Loading your account data…');
       } catch (error) {
         show(error.message || 'Could not sign in.');
-      } finally {
-        busy(false);
-      }
-    };
-    el.querySelector('#p-account-create').onclick = async function () {
-      var details = credentials();
-      if (!details) return;
-      busy(true);
-      show('Creating account…');
-      try {
-        var result = await accountClient.auth.signUp(details);
-        if (result.error) throw result.error;
-        password.value = '';
-        show(result.data.session
-          ? 'Account created. Loading your account data…'
-          : 'Account created. Check your email to confirm it, then sign in.');
-      } catch (error) {
-        show(error.message || 'Could not create an account.');
       } finally {
         busy(false);
       }
@@ -431,6 +413,11 @@
           '</div>' +
           (accountAuthAvailable
             ? '<form id="account-page-form" class="account-page-form">' +
+                (creating
+                  ? '<label class="p-label" for="account-page-display-name">Display name</label>' +
+                    '<input class="input" id="account-page-display-name" type="text" name="display-name" autocomplete="nickname" minlength="2" maxlength="24" placeholder="How others will see you" required>' +
+                    '<p class="account-page-name-note">This becomes your permanent public chat name and cannot be changed later.</p>'
+                  : '') +
                 '<label class="p-label" for="account-page-email-input">Email address</label>' +
                 '<input class="input" id="account-page-email-input" type="email" name="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>' +
                 '<label class="p-label" for="account-page-password">Password</label>' +
@@ -452,21 +439,31 @@
     if (form) {
       var email = page.querySelector('#account-page-email-input');
       var password = page.querySelector('#account-page-password');
+      var displayName = creating ? page.querySelector('#account-page-display-name') : null;
       var submit = page.querySelector('#account-page-submit');
       var status = page.querySelector('#account-page-status');
       form.onsubmit = async function (event) {
         event.preventDefault();
         if (!form.reportValidity()) return;
         var credentials = { email: email.value.trim(), password: password.value };
+        var chosenDisplayName = displayName ? displayName.value.trim() : '';
         if (!credentials.email || credentials.password.length < 8) {
           status.textContent = 'Enter a valid email address and a password with at least 8 characters.';
           return;
         }
+        if (creating && (chosenDisplayName.length < 2 || chosenDisplayName.length > 24)) {
+          status.textContent = 'Choose a display name between 2 and 24 characters.';
+          return;
+        }
+        if (creating && !window.confirm('Your display name "' + chosenDisplayName + '" will be public in chat and cannot be changed later. Continue?')) return;
         submit.disabled = true;
         status.textContent = creating ? 'Creating your account…' : 'Signing in…';
         try {
           var result = creating
-            ? await accountClient.auth.signUp(credentials)
+            ? await accountClient.auth.signUp({
+                ...credentials,
+                options: { data: { display_name: chosenDisplayName } }
+              })
             : await accountClient.auth.signInWithPassword(credentials);
           if (result.error) throw result.error;
           password.value = '';

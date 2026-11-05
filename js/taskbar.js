@@ -1,5 +1,6 @@
 import { motionReduced, mountEffectsSetting } from "./ui-preferences.mjs";
 import { mountHomeMotion } from "./home-motion.mjs";
+import { createWorkspaceStore } from "./workspace-state.mjs";
 (function () {
   "use strict";
 
@@ -69,4 +70,110 @@ import { mountHomeMotion } from "./home-motion.mjs";
   });
   window.addEventListener("resize", moveSelection);
   document.addEventListener("DOMContentLoaded", moveSelection);
+
+  var startButton = document.getElementById("os-start-button");
+  var startMenu = document.getElementById("os-start-menu");
+  var resumeButton = document.getElementById("os-resume-workspace");
+  var workspaceStatus = document.getElementById("os-workspace-status");
+  var workspaceStore = createWorkspaceStore({
+    getItem: function (key) { return window.localStorage.getItem(key); },
+    setItem: function (key, value) { return window.localStorage.setItem(key, value); },
+  });
+
+  function setStartMenu(open) {
+    startMenu.hidden = !open;
+    startButton.setAttribute("aria-expanded", String(open));
+    if (open) document.getElementById("os-start-search-input").focus();
+  }
+
+  function updateWorkspaceStatus() {
+    try {
+      var saved = workspaceStore.load();
+      resumeButton.disabled = !saved;
+      workspaceStatus.textContent = saved
+        ? "Saved on this device" + (saved.savedAt ? " · " + new Date(saved.savedAt).toLocaleString() : "")
+        : "Save what you’re doing and pick it up later on this device.";
+    } catch (error) {
+      resumeButton.disabled = true;
+      workspaceStatus.textContent = "Saved workspaces are unavailable in this browser.";
+      console.error("Could not read the saved workspace:", error);
+    }
+  }
+
+  startButton.addEventListener("click", function () {
+    setStartMenu(startMenu.hidden);
+  });
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("#os-start-menu,#os-start-button")) setStartMenu(false);
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !startMenu.hidden) {
+      setStartMenu(false);
+      startButton.focus();
+    }
+  });
+  startMenu.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () { setStartMenu(false); });
+  });
+  document.getElementById("os-start-search").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var query = document.getElementById("os-start-search-input").value.trim();
+    if (!query) return;
+    setStartMenu(false);
+    location.hash = "search/" + encodeURIComponent(query);
+  });
+  document.getElementById("os-save-workspace").addEventListener("click", function () {
+    var gameId = window.UBGGames && window.UBGGames.activeGameId();
+    var currentRoute = location.hash || "#home";
+    var route = gameId ? "#games" : currentRoute;
+    var address = route === "#browser" && document.getElementById("browser-address");
+    try {
+      workspaceStore.save({
+        route: route,
+        gameId: gameId || "",
+        browserUrl: address ? address.value : "",
+      });
+      U.toast("Workspace saved on this device");
+      updateWorkspaceStatus();
+    } catch (error) {
+      console.error("Could not save the workspace:", error);
+      U.toast(error.message || "Could not save this workspace");
+    }
+  });
+  resumeButton.addEventListener("click", function () {
+    var saved;
+    try {
+      saved = workspaceStore.load();
+    } catch (error) {
+      console.error("Could not load the saved workspace:", error);
+      U.toast("Could not load the saved workspace");
+      return;
+    }
+    if (!saved) {
+      updateWorkspaceStatus();
+      U.toast("There is no saved workspace on this device");
+      return;
+    }
+    setStartMenu(false);
+    if (saved.gameId) {
+      location.hash = saved.route;
+      window.UBGGames.play(saved.gameId);
+    } else if (saved.route === "#browser" && saved.browserUrl) {
+      window.SlipstreamBrowser.go(saved.browserUrl);
+    } else {
+      location.hash = saved.route;
+    }
+    U.toast("Workspace resumed");
+  });
+  function updateClock() {
+    var now = new Date();
+    document.getElementById("os-clock").textContent =
+      now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "\n" +
+      now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+  }
+  updateClock();
+  setInterval(function () {
+    updateClock();
+  }, 15000);
+  updateWorkspaceStatus();
 })();

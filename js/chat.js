@@ -1,435 +1,302 @@
 (() => {
-  let peer = null;
-  let hostPeer = null;
-  let isHost = false;
-  let roomCode = '';
-  let connections = new Map();
-  let joined = false;
-  let lastSend = 0;
-
-  // Local-only identity: this survives page refreshes on the same browser.
+  const ROOM = 'GENERAL';
+  const POLL_MS = 4000;
+  const PRESENCE_MS = 20000;
   const STORAGE_NAME = 'ubg_chat_name';
   const STORAGE_ID = 'ubg_chat_user_id';
+  const $ = id => document.getElementById(id);
+  const seen = new Set();
+  let started = false;
+  let lifecycle = 0;
+  let pollTimer = null;
+  let presenceTimer = null;
+  let sending = false;
+  let presenceWarningShown = false;
+  let messageErrorShown = false;
+  let registeredUserId = null;
+  let registeredDisplayName = null;
+
   const getUserId = () => {
     let id = localStorage.getItem(STORAGE_ID);
     if (!id) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : 'user-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+      id = crypto.randomUUID ? crypto.randomUUID() : 'user-' + Math.random().toString(36).slice(2);
       localStorage.setItem(STORAGE_ID, id);
     }
     return id;
   };
-  const $ = id => document.getElementById(id);
-
-  // ---------- Saved chat history (stored only in this browser) ----------
-  const HIST_KEY = 'ubg_chat_history_v1';
-  const SAVE_ON_KEY = 'ubg_chat_save_enabled';
-  const MAX_PER_ROOM = 300, MAX_ROOMS = 25;
-  let historyShown = false;
-  const saveEnabled = () => localStorage.getItem(SAVE_ON_KEY) !== '0';
-  const readAll = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '{}') || {}; } catch { return {}; } };
-  const writeAll = db => {
-    try {
-      const codes = Object.keys(db).sort((a, b) => (db[b].updated || 0) - (db[a].updated || 0));
-      codes.slice(MAX_ROOMS).forEach(c => delete db[c]);
-      localStorage.setItem(HIST_KEY, JSON.stringify(db));
-    } catch {}
-  };
-  const saveMessage = msg => {
-    if (!roomCode || !saveEnabled()) return;
-    const db = readAll();
-    const room = db[roomCode] || (db[roomCode] = { created: Date.now(), msgs: [] });
-    room.msgs.push({ id: msg.id, userId: msg.userId, name: msg.name, text: String(msg.text || '').slice(0, 500), time: msg.time || Date.now() });
-    if (room.msgs.length > MAX_PER_ROOM) room.msgs = room.msgs.slice(-MAX_PER_ROOM);
-    room.updated = Date.now();
-    writeAll(db);
-    renderSavedList();
-  };
-  const getRoomHistory = code => (readAll()[code]?.msgs) || [];
-  const deleteRoomHistory = code => { const db = readAll(); delete db[code]; writeAll(db); renderSavedList(); };
-  const fmtLine = m => `[${new Date(m.time).toLocaleString()}] ${m.name || 'Guest'}: ${m.text}`;
-  const downloadRoom = async code => {
-    const msgs = await getMergedHistory(code);
-    if (!msgs.length) { setStatus('Nothing saved for that room yet.'); return; }
-    const text = `Tardigrade chat - room ${code}\nSaved ${new Date().toLocaleString()}\n\n` + msgs.map(fmtLine).join('\n') + '\n';
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `ubg-chat-${code}.txt`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  };
-  const escHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-  // ---------- Supabase (shared history) ----------
-  const seen = new Set();                       // message ids already on screen
-  let cloudWarned = false;
-  const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }));
-  const client = () => window.UBG_SUPABASE || null;
-  const cloudWarn = err => {
-    console.warn('Chat history (Supabase):', err);
-    if (cloudWarned) return; cloudWarned = true;
-    const missing = err && (err.code === 'PGRST202' || err.code === '42883' || /could not find the function/i.test(err.message || ''));
-    setStatus(missing ? 'Cloud history isn\u2019t set up yet (run supabase-chat.sql). Saving on this device only.' : 'Cloud history unavailable right now. Saving on this device only.');
-  };
-  async function cloudPost(msg) {
-    const c = client(); if (!c || !saveEnabled() || !roomCode || !msg.id) return;
-    try {
-      const { error } = await c.rpc('post_chat_message', { p_id: msg.id, p_room: roomCode, p_user: msg.userId, p_name: msg.name, p_body: String(msg.text).slice(0, 500) });
-      if (error) cloudWarn(error);
-    } catch (e) { cloudWarn(e); }
-  }
-  async function cloudFetch(code) {
-    const c = client(); if (!c) return [];
-    try {
-      const { data, error } = await c.rpc('get_chat_messages', { p_room: code, p_limit: 300 });
-      if (error) { cloudWarn(error); return []; }
-      return (data || []).map(r => ({ id: r.id, userId: r.user_id, name: r.name, text: r.body, time: new Date(r.created_at).getTime() }));
-    } catch (e) { cloudWarn(e); return []; }
-  }
-  // Local copy + shared copy, de-duplicated and in time order.
-  async function getMergedHistory(code) {
-    const all = [...getRoomHistory(code), ...(await cloudFetch(code))];
-    const byKey = new Map();
-    all.forEach(m => { const k = m.id || `${m.userId}|${m.time}|${m.text}`; if (!byKey.has(k) || m.id) byKey.set(k, m); });
-    return [...byKey.values()].sort((a, b) => a.time - b.time).slice(-300);
-  }
-
-  function renderSavedList() {
-    const box = $('community-chat-saved'); if (!box) return;
-    const db = readAll();
-    const codes = Object.keys(db).filter(c => db[c].msgs?.length).sort((a, b) => (db[b].updated || 0) - (db[a].updated || 0));
-    const on = saveEnabled();
-    box.innerHTML = `
-      <label class="ccs-toggle"><input type="checkbox" id="ccs-enable" ${on ? 'checked' : ''}> Save chat history (cloud + this device)</label>
-      <div class="ccs-title">Saved chats</div>` +
-      (codes.length ? codes.map(c => `
-        <div class="ccs-row" data-code="${escHtml(c)}">
-          <div class="ccs-info"><b>${escHtml(c)}</b><small>${db[c].msgs.length} message${db[c].msgs.length === 1 ? '' : 's'} · ${escHtml(new Date(db[c].updated || 0).toLocaleDateString())}</small></div>
-          <button type="button" data-act="view">View</button>
-          <button type="button" data-act="rejoin">Rejoin</button>
-          <button type="button" data-act="download">.txt</button>
-          <button type="button" data-act="delete" class="ccs-del" aria-label="Delete saved chat">✕</button>
-        </div>`).join('') : '<p class="ccs-empty">No saved chats yet. Messages you send or receive are saved here automatically.</p>');
-  }
-
-  async function showViewer(code) {
-    const box = $('community-chat-saved'); if (!box) return;
-    box.innerHTML = '<p class="ccs-empty">Loading…</p>';
-    const msgs = await getMergedHistory(code);
-    box.innerHTML = `
-      <div class="ccs-viewer-head"><button type="button" data-act="back">← Back</button><b>Room ${escHtml(code)}</b><button type="button" data-act="download-v" data-code="${escHtml(code)}">Download .txt</button></div>
-      <div class="ccs-viewer">${msgs.map(m => `<div class="ccs-msg"><div class="ccs-meta">${escHtml(m.name || 'Guest')} • ${escHtml(new Date(m.time).toLocaleString([], {dateStyle:'short', timeStyle:'short'}))}</div><div>${escHtml(m.text)}</div></div>`).join('')}</div>`;
-  }
-
-  async function loadHistoryOnce() {
-    if (historyShown || !roomCode) return;
-    historyShown = true;
-    const code = roomCode;
-    const msgs = (await getMergedHistory(code)).filter(m => !(m.id && seen.has(m.id)));
-    if (code !== roomCode || !msgs.length) return;     // user left / nothing to show
-    const box = $('community-chat-messages');
-    const first = box && box.firstChild;
-    const frag = document.createDocumentFragment();
-    const hold = document.createElement('div');
-    const sys = t => { const el = document.createElement('div'); el.className = 'community-chat-system'; el.textContent = t; return el; };
-    frag.appendChild(sys('Earlier messages in this room (saved history):'));
-    msgs.forEach(m => {
-      if (m.id) seen.add(m.id);
-      const wrap = document.createElement('div');
-      wrap.className = 'community-chat-message' + (m.userId === getUserId() ? ' mine' : '');
-      const meta = document.createElement('div'); meta.className = 'meta';
-      meta.textContent = `${m.name || 'Guest'} \u2022 ${new Date(m.time).toLocaleString([], {dateStyle:'short', timeStyle:'short'})}`;
-      const body = document.createElement('div'); body.className = 'body'; body.textContent = String(m.text || '').slice(0, 500);
-      wrap.append(meta, body); frag.appendChild(wrap);
-    });
-    frag.appendChild(sys('\u2014 end of saved history \u2014'));
-    if (box) { box.insertBefore(frag, first); box.scrollTop = box.scrollHeight; }
-  }
-
-  function wireSavedUi() {
-    const setup = $('community-chat-setup');
-    if (setup && !$('community-chat-saved')) {
-      const div = document.createElement('div');
-      div.id = 'community-chat-saved'; div.className = 'community-chat-saved';
-      setup.appendChild(div);
-      div.addEventListener('click', e => {
-        const btn = e.target.closest('button[data-act]'); if (!btn) return;
-        const act = btn.dataset.act, code = btn.closest('.ccs-row')?.dataset.code || btn.dataset.code;
-        if (act === 'view') showViewer(code);
-        else if (act === 'back') renderSavedList();
-        else if (act === 'download' || act === 'download-v') downloadRoom(code);
-        else if (act === 'delete') { if (confirm(`Remove room ${code} from this device? Cloud history is kept.`)) deleteRoomHistory(code); }
-        else if (act === 'rejoin') { if ($('community-chat-room')) $('community-chat-room').value = code; window.joinCommunityRoom(); }
-      });
-      div.addEventListener('change', e => {
-        if (e.target.id === 'ccs-enable') { localStorage.setItem(SAVE_ON_KEY, e.target.checked ? '1' : '0'); setStatus(e.target.checked ? 'Chat history will be saved.' : 'Chat saving is off.'); }
-      });
-    }
-    const bar = document.querySelector('.community-chat-room-bar');
-    if (bar && !$('ccs-bar-save')) {
-      const dl = document.createElement('button');
-      dl.type = 'button'; dl.id = 'ccs-bar-save'; dl.textContent = 'Save .txt';
-      dl.onclick = () => downloadRoom(roomCode);
-      const clr = document.createElement('button');
-      clr.type = 'button'; clr.textContent = 'Clear my copy'; clr.title = 'Removes the copy on this device. Cloud history is kept.';
-      clr.onclick = () => { if (roomCode && confirm('Delete this device\u2019s saved copy of the room? Cloud history is kept.')) { deleteRoomHistory(roomCode); setStatus('Local copy cleared. Cloud history is kept.'); } };
-      bar.append(dl, clr);
-    }
-    const note = document.querySelector('.community-chat-note');
-    if (note) note.textContent = 'Live messages go directly between browsers. When saving is on, messages are also stored in the site database under the room code, so anyone who has the code can load the room\u2019s history later. Don\u2019t share private info. The person who creates the room still needs to stay connected for it to stay live.';
-    renderSavedList();
-  }
-  const cleanName = () => {
-    const name = (($('community-chat-name')?.value || localStorage.getItem(STORAGE_NAME) || 'Guest').trim().slice(0, 24));
-    return name || 'Guest';
-  };
+  const cleanName = () => (registeredDisplayName || ($('community-chat-name')?.value || localStorage.getItem(STORAGE_NAME) || 'Guest').trim().slice(0, 24) || 'Guest');
   const saveIdentity = () => {
     const name = cleanName();
     localStorage.setItem(STORAGE_NAME, name);
-    getUserId();
-    if ($('community-chat-name')) $('community-chat-name').value = name;
+    if (!registeredUserId) getUserId();
     return name;
   };
-  const setStatus = text => { const el = $('community-chat-status'); if (el) el.textContent = text; };
-  const addSystem = text => {
-    const box = $('community-chat-messages'); if (!box) return;
-    const el = document.createElement('div');
-    el.className = 'community-chat-system';
-    el.textContent = text;
-    box.appendChild(el);
-    box.scrollTop = box.scrollHeight;
+  const applyRegisteredName = name => {
+    registeredDisplayName = String(name || '').trim().slice(0, 24) || 'Player';
+    const input = $('community-chat-name');
+    if (input) {
+      input.value = registeredDisplayName;
+      input.readOnly = true;
+      input.title = 'This is your permanent account display name.';
+    }
+    localStorage.setItem(STORAGE_NAME, registeredDisplayName);
   };
-  const addMessage = (msg, mine = false, persist = true) => {
-    const box = $('community-chat-messages'); if (!box) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'community-chat-message' + (mine ? ' mine' : '');
+  const client = () => window.UBG_SUPABASE || null;
+  const resolveIdentity = async c => {
+    const { data, error } = await c.auth.getSession();
+    if (error) throw error;
+    const user = data?.session?.user || null;
+    const userId = user?.id || null;
+    if (userId !== registeredUserId) registeredDisplayName = null;
+    registeredUserId = userId;
+    if (registeredUserId) {
+      if ($('community-chat-name')) {
+        $('community-chat-name').readOnly = true;
+        $('community-chat-name').title = 'This is your permanent account display name.';
+      }
+    } else {
+      registeredDisplayName = null;
+      const input = $('community-chat-name');
+      if (input) {
+        input.readOnly = false;
+        input.removeAttribute('title');
+      }
+    }
+    return user;
+  };
+  const setStatus = text => {
+    const el = $('community-chat-status');
+    if (el) el.textContent = text;
+  };
+  const errorMessage = (action, error) => {
+    const code = error && error.code;
+    if (['PGRST202', '42883', '42P01'].includes(code)) {
+      return 'Public chat is not set up in Supabase yet. Run supabase-chat.sql in the project SQL Editor, then reload.';
+    }
+    if (['42702', '42P13', 'PGRST203', 'PGRST204'].includes(code)) {
+      return 'The Supabase chat setup is outdated or has a database error. Run the latest supabase-chat.sql, then reload.';
+    }
+    if (code === '42501' || code === 'PGRST301') {
+      return 'Supabase denied public chat access. Check the chat RPC grants in supabase-chat.sql.';
+    }
+    if (code) return `Could not ${action} the public chat (Supabase error ${code}).`;
+    return `Could not ${action} the public chat. Check your connection and retry.`;
+  };
+  const addMessage = message => {
+    if (!message || typeof message.id !== 'string' || seen.has(message.id)) return;
+    seen.add(message.id);
+    if (seen.size > 600) seen.delete(seen.values().next().value);
+    const box = $('community-chat-messages');
+    if (!box) return;
+    const row = document.createElement('div');
+    row.className = 'community-chat-message' + (message.userId === (registeredUserId || getUserId()) ? ' mine' : '');
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = `${msg.name || 'Guest'} • ${new Date(msg.time || Date.now()).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}`;
+    const timestamp = Number(message.time);
+    meta.textContent = `${String(message.name || 'Guest').slice(0, 24)} • ${new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
     const body = document.createElement('div');
     body.className = 'body';
-    body.textContent = String(msg.text || '').slice(0, 500);
-    wrap.append(meta, body);
-    box.appendChild(wrap);
+    body.textContent = String(message.text || '').slice(0, 500);
+    row.append(meta, body);
+    box.appendChild(row);
     box.scrollTop = box.scrollHeight;
-    if (msg.id) seen.add(msg.id);
-    if (persist) saveMessage(msg);
   };
-  const showRoom = code => {
-    $('community-chat-setup')?.classList.add('hidden');
-    $('community-chat-room-ui')?.classList.remove('hidden');
-    if ($('community-chat-room-code')) $('community-chat-room-code').textContent = code;
-    loadHistoryOnce();
-  };
-
-  // The host acts as the lightweight relay. Any number of connected peers
-  // can use the same room (limited by the browser/network, not the UI).
-  const sendToAll = msg => connections.forEach(c => {
-    if (c && c.open) {
-      try { c.send({type:'message', ...msg}); } catch {}
+  const renderMembers = list => {
+    const target = $('community-chat-members-list');
+    if (!target) return;
+    target.replaceChildren();
+    if (!Array.isArray(list) || !list.length) {
+      const empty = document.createElement('p');
+      empty.className = 'chat-member-empty';
+      empty.textContent = 'No registered users yet.';
+      target.appendChild(empty);
+      return;
     }
-  });
-  const sendToAllExcept = (peerId, msg) => connections.forEach((c, id) => {
-    if (id !== peerId && c.open) {
-      try { c.send({type:'message', ...msg}); } catch {}
+    const members = list.filter(member => member && typeof member.display_name === 'string');
+    ['online', 'offline'].forEach(status => {
+      const group = members.filter(member => Boolean(member.online) === (status === 'online'));
+      if (!group.length) return;
+      const heading = document.createElement('h3');
+      heading.className = 'chat-member-group-title';
+      heading.textContent = `${status === 'online' ? 'Online' : 'Offline'} — ${group.length}`;
+      target.appendChild(heading);
+      group.forEach(member => {
+        const row = document.createElement('div');
+        row.className = 'chat-member';
+        const indicator = document.createElement('span');
+        indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
+        indicator.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'chat-member-name';
+        label.textContent = String(member.display_name || 'Player').slice(0, 40) + (member.is_you ? ' (you)' : '');
+        row.append(indicator, label);
+        target.appendChild(row);
+      });
+    });
+  };
+  const showError = (action, error) => {
+    console.error(`Public chat ${action} failed:`, error);
+    setStatus(errorMessage(action, error));
+  };
+
+  async function refreshMessages() {
+    const c = client();
+    if (!c) {
+      setStatus('Public chat is unavailable: the chat service is not configured.');
+      return;
     }
-  });
-
-  window.openCommunityChat = () => {
-    const modal = $('community-chat-modal'); if (!modal) return;
-    modal.classList.remove('hidden');
-    modal.setAttribute('aria-hidden', 'false');
-    const saved = localStorage.getItem(STORAGE_NAME);
-    if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
-    getUserId();
-    wireSavedUi();
-    setStatus('Create or join a room to chat.');
-    setTimeout(() => $('community-chat-name')?.focus(), 50);
-  };
-
-  window.closeCommunityChat = () => {
-    const modal = $('community-chat-modal');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.setAttribute('aria-hidden', 'true');
+    try {
+      const { data, error } = await c.rpc('get_chat_messages', { p_room: ROOM, p_limit: 300 });
+      if (error) throw error;
+      (data || []).forEach(message => addMessage({
+        id: message.id,
+        userId: message.user_id,
+        name: message.name,
+        text: message.body,
+        time: new Date(message.created_at).getTime(),
+      }));
+      messageErrorShown = false;
+      if (started && !presenceWarningShown) setStatus('Public chat • messages are visible to everyone.');
+    } catch (error) {
+      messageErrorShown = true;
+      showError('load', error);
     }
-  };
-
-  window.createCommunityRoom = () => {
-    if (!window.Peer) { setStatus('The peer connection library could not load.'); return; }
-    saveIdentity();
-    if (peer) { try { peer.destroy(); } catch {} }
-
-    // The first user is the room host/relay.
-    roomCode = Math.random().toString(36).slice(2, 8).toUpperCase();
-    isHost = true;
-    joined = false;
-    historyShown = false;
-    peer = new Peer('ubg-' + roomCode, {debug: 0});
-
-    peer.on('open', id => {
-      joined = true;
-      if ($('community-chat-room')) $('community-chat-room').value = roomCode;
-      showRoom(roomCode);
-      setStatus('Room is ready. Share the code with as many people as you want.');
-      addSystem('You created the room. Keep this tab open while the room is active.');
-    });
-
-    peer.on('connection', conn => setupConnection(conn, true));
-    peer.on('error', err => {
-      if (err?.type === 'unavailable-id') {
-        setStatus('That room code was already taken. Creating another…');
-        setTimeout(window.createCommunityRoom, 250);
-      } else {
-        setStatus('Connection error. Try creating a new room.');
-      }
-    });
-  };
-
-  window.joinCommunityRoom = () => {
-    if (!window.Peer) { setStatus('The peer connection library could not load.'); return; }
-    saveIdentity();
-    const code = (($('community-chat-room')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, ''));
-    if (code.length < 4) { setStatus('Enter a valid room code.'); return; }
-
-    if (peer) { try { peer.destroy(); } catch {} }
-    roomCode = code;
-    isHost = false;
-    joined = false;
-    historyShown = false;
-    hostPeer = 'ubg-' + code;
-    peer = new Peer(undefined, {debug: 0});
-
-    peer.on('open', () => {
-      const conn = peer.connect(hostPeer, {reliable: true});
-      setupConnection(conn, false);
-    });
-    peer.on('error', err => {
-      setStatus(err?.type === 'peer-unavailable'
-        ? 'Room not found. Check the code and try again.'
-        : 'Could not join the room.');
-    });
-  };
-
-  function setupConnection(conn, hostSide) {
-    if (!conn) return;
-    connections.set(conn.peer, conn);
-
-    conn.on('open', () => {
-      joined = true;
-      showRoom(roomCode);
-      setStatus(isHost
-        ? `${connections.size} user${connections.size === 1 ? '' : 's'} connected.`
-        : 'Connected to the room.');
-
-      if (hostSide) {
-        try {
-          conn.send({type:'welcome', users: connections.size});
-        } catch {}
-        addSystem('Someone joined the room.');
-      } else {
-        addSystem('Connected. Messages are sent directly between browsers.');
-      }
-    });
-
-    conn.on('data', data => {
-      if (!data || typeof data !== 'object') return;
-
-      if (data.type === 'message') {
-        if (data.id && seen.has(data.id)) return;   // already shown (e.g. loaded from history)
-        // Show once on the receiving browser.
-        addMessage(data, false);
-
-        // Host relays it to every other participant.
-        if (isHost) sendToAllExcept(conn.peer, data);
-      }
-    });
-
-    conn.on('close', () => {
-      connections.delete(conn.peer);
-      if (isHost) {
-        setStatus(`${connections.size} user${connections.size === 1 ? '' : 's'} connected.`);
-        addSystem('Someone left the room.');
-      }
-    });
-
-    conn.on('error', () => {
-      connections.delete(conn.peer);
-    });
   }
 
-  window.sendCommunityMessage = e => {
-    e.preventDefault();
-    if (!joined) { setStatus('Join a room first.'); return; }
-
-    const input = $('community-chat-input');
-    const text = (input?.value || '').trim();
-    if (!text) return;
-
-    const now = Date.now();
-    if (now - lastSend < 700) { setStatus('Slow down a little.'); return; }
-    lastSend = now;
-
-    const name = saveIdentity();
-    const msg = {
-      type: 'message',
-      id: uuid(),
-      userId: getUserId(),
-      name,
-      text: text.slice(0, 500),
-      time: now
-    };
-
-    addMessage(msg, true);
-    cloudPost(msg);
-
-    if (isHost) {
-      sendToAll(msg);
-    } else {
-      // Non-hosts have one connection: the host.
-      connections.forEach(c => {
-        if (c.open) {
-          try { c.send(msg); } catch {}
-        }
-      });
-    }
-
-    input.value = '';
-    input.focus();
-  };
-
-  window.copyCommunityRoomCode = async () => {
+  async function refreshPresence() {
+    const c = client();
+    if (!c) return;
     try {
-      await navigator.clipboard.writeText(roomCode);
-      setStatus('Room code copied.');
-    } catch {
-      setStatus(`Room code: ${roomCode}`);
+      await resolveIdentity(c);
+      const presenceUser = registeredUserId || getUserId();
+      const { error: presenceError } = await c.rpc('refresh_chat_presence', {
+        p_user: presenceUser,
+        p_name: saveIdentity(),
+      });
+      if (presenceError) throw presenceError;
+      const { data, error } = await c.rpc('get_registered_chat_users');
+      if (error) throw error;
+      const currentMember = (data || []).find(member => member?.is_you);
+      if (registeredUserId && currentMember?.display_name) applyRegisteredName(currentMember.display_name);
+      presenceWarningShown = false;
+      renderMembers(data || []);
+      if (started && !messageErrorShown) setStatus('Public chat • messages are visible to everyone.');
+    } catch (error) {
+      console.error('Public chat member roster refresh failed:', error);
+      if (!presenceWarningShown) {
+        presenceWarningShown = true;
+        setStatus(errorMessage('load the online member list', error));
+      }
     }
-  };
+  }
 
-  window.leaveCommunityRoom = () => {
-    connections.forEach(c => { try { c.close(); } catch {} });
-    connections.clear();
-    if (peer) { try { peer.destroy(); } catch {} }
-    peer = null;
-    joined = false;
-    isHost = false;
-    roomCode = '';
-    historyShown = false;
-    $('community-chat-room-ui')?.classList.add('hidden');
-    $('community-chat-setup')?.classList.remove('hidden');
-    if ($('community-chat-messages')) $('community-chat-messages').innerHTML = '';
-    setStatus('You left the room.');
-    renderSavedList();
-  };
+  async function start() {
+    if (started) return;
+    started = true;
+    const currentLifecycle = ++lifecycle;
+    getUserId();
+    const saved = localStorage.getItem(STORAGE_NAME);
+    if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
+    if (!client()) {
+      setStatus('Public chat is unavailable: the chat service is not configured.');
+      return;
+    }
+    saveIdentity();
+    setStatus('Connecting to #general…');
+    await Promise.all([refreshMessages(), refreshPresence()]);
+    if (!started || currentLifecycle !== lifecycle) return;
+    pollTimer = setInterval(refreshMessages, POLL_MS);
+    presenceTimer = setInterval(refreshPresence, PRESENCE_MS);
+  }
 
-  // Make sure the saved nickname is restored whenever the chat UI exists.
+  async function stop() {
+    if (!started) return;
+    started = false;
+    lifecycle++;
+    clearInterval(pollTimer);
+    clearInterval(presenceTimer);
+    pollTimer = null;
+    presenceTimer = null;
+    const c = client();
+    if (!c) return;
+    const presenceUser = registeredUserId || getUserId();
+    try {
+      const { error } = await c.rpc('leave_chat_presence', { p_user: presenceUser });
+      if (error) throw error;
+    } catch (error) {
+      console.error('Public chat presence cleanup failed:', error);
+    }
+    registeredUserId = null;
+    registeredDisplayName = null;
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    const input = $('community-chat-input');
+    const text = (input?.value || '').trim().slice(0, 500);
+    const c = client();
+    if (!text || !c || sending) return;
+    sending = true;
+    const button = input.form?.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      await resolveIdentity(c);
+      if (registeredUserId && !registeredDisplayName) {
+        const { data, error } = await c.rpc('get_registered_chat_users');
+        if (error) throw error;
+        const currentMember = (data || []).find(member => member?.is_you);
+        if (!currentMember?.display_name) throw new Error('Your permanent chat name is missing from the registered-user directory.');
+        applyRegisteredName(currentMember.display_name);
+      }
+      const message = {
+        id: crypto.randomUUID(),
+        userId: registeredUserId || getUserId(),
+        name: saveIdentity(),
+        text,
+        time: Date.now(),
+      };
+      const { error } = await c.rpc('post_chat_message', {
+        p_id: message.id,
+        p_room: ROOM,
+        p_user: message.userId,
+        p_name: message.name,
+        p_body: message.text,
+      });
+      if (error) throw error;
+      addMessage(message);
+      input.value = '';
+      if (!messageErrorShown && !presenceWarningShown) setStatus('Public chat • messages are visible to everyone.');
+    } catch (error) {
+      showError('send', error);
+    } finally {
+      sending = false;
+      if (button) button.disabled = false;
+      input?.focus();
+    }
+  }
+
+  window.openCommunityChat = () => {
+    if (location.hash !== '#chat') {
+      location.hash = 'chat';
+      return;
+    }
+    return start();
+  };
+  window.closeCommunityChat = () => { location.hash = 'home'; };
+  window.sendCommunityMessage = send;
+  window.UBGChat = { start, stop, refreshMessages, refreshPresence };
+
+  window.addEventListener('slipstreamnavigate', event => {
+    if (event.detail?.view === 'v-chat') start();
+    else stop();
+  });
   document.addEventListener('DOMContentLoaded', () => {
     getUserId();
     const saved = localStorage.getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
-    wireSavedUi();
+    $('community-chat-name')?.addEventListener('change', () => {
+      saveIdentity();
+      if (started) refreshPresence();
+    });
   });
-
-  // Small public API (handy for debugging / other scripts)
-  window.UBGChatSaved = { get: getRoomHistory, remove: deleteRoomHistory, download: downloadRoom, all: readAll };
 })();

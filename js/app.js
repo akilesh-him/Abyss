@@ -4,7 +4,7 @@
   var U = window.UBGUI, $ = U.$, $$ = U.$$, esc = U.escapeHtml, G = function () { return window.UBGGames; };
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'links-page-view': 'v-links', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-links': 'links', 'v-movies': 'movies', 'v-settings': '', 'v-profile': '', 'v-ai': 'ai' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-links': 'links', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-profile': '', 'v-ai': 'ai' };
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -25,8 +25,17 @@
 
   function route() {
     var h = decodeURIComponent((location.hash || '#account/signin').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
+    var layout = window.UBG.settings.layout;
+    if (layout === 'games' && (!['games', 'play', 'settings'].includes(a) || (a === 'play' && !byId(rest)))) {
+      location.hash = 'games';
+      return;
+    }
+    if (layout === 'proxy' && !['browser', 'settings'].includes(a)) {
+      location.hash = 'browser';
+      return;
+    }
     if (a === 'app' && rest) return openApp(rest, false);
-    if (a === 'play' && rest) { var ap = byId(rest); if (ap) { current = ap; return launchPlayer(false); } return showView('v-home'); }
+    if (a === 'play' && rest) { var ap = byId(rest); if (ap) { current = ap; return launchPlayer(false); } return showView(layout === 'games' ? 'v-games' : 'v-home'); }
     if (a === 'category') return showApps(rest || 'all');
     if (a === 'search') return runSearch(rest);
     if (a === 'games') { showView('v-games'); if (G()) G().openWith(rest || ''); return; }
@@ -36,6 +45,7 @@
     if (a === 'browser') return showView('v-browser');
     if (a === 'links') return showView('v-links');
     if (a === 'movies') return showView('v-movies');
+    if (a === 'chat') { showView('v-chat'); if (window.openCommunityChat) window.openCommunityChat(); return; }
     if (a === 'profile') return showView('v-profile');
     if (a === 'account') {
       showView('v-account');
@@ -86,11 +96,29 @@
     cont.hidden = !rec.length;
     $('#continue-track').innerHTML = rec.map(function (x) { return g.tileHtml(x); }).join('');
     $('#home-games').innerHTML = g ? g.featured(14).map(function (x) { return g.tileHtml(x); }).join('') : '';
+    renderDailyPortal(g);
     var top = apps.slice().sort(function (a, b) { return (b.downloads || 0) - (a.downloads || 0); }).slice(0, 6);
     $('#blk-trending').hidden = !top.length;
     $('#trending').innerHTML = top.map(function (a, i) {
       return '<li><a class="rank-item" href="#app/' + esc(a.id) + '"><span class="rank-n">' + (i + 1) + '</span>' + appIcon(a, 'rank-ph') + '<div><b>' + esc(a.name) + '</b><small>' + esc(a.category || 'App') + '</small></div></a></li>';
     }).join('');
+  }
+
+  function renderDailyPortal(games) {
+    var helper = window.SlipstreamDailyPortal, name = $('#daily-portal-game');
+    var button = $('#daily-portal-play'), date = $('#daily-portal-date');
+    if (!helper || !games || !name || !button) return;
+    var today = helper.dateKey(), game = helper.choose(games.dailyGames(), today);
+    date.textContent = 'Shared daily pick · ' + new Date(today + 'T00:00:00Z').toLocaleDateString(undefined, { month: 'long', day: 'numeric', timeZone: 'UTC' });
+    if (!game) {
+      name.textContent = 'No games are available yet';
+      button.disabled = true;
+      return;
+    }
+    name.textContent = game.name;
+    button.disabled = false;
+    button.setAttribute('data-game-id', game.id);
+    button.textContent = U.ls('tardigrade_daily_portal_completed', '') === today ? 'Portal visited today' : "Open today's portal";
   }
 
   /* ---------- apps page ---------- */
@@ -199,6 +227,7 @@
     var S = window.UBG.settings, T = window.UBG.themes;
     $('#theme-grid').innerHTML = Object.keys(T).map(function (k) { var t = T[k]; return '<button type="button" class="theme-card' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('');
     $('#wallpaper-grid').innerHTML = Object.keys(window.UBG.wallpapers).map(function (k) { var wallpaper = window.UBG.wallpapers[k]; return '<button type="button" class="wallpaper-card' + (S.wallpaper === k ? ' on' : '') + '" data-wallpaper-key="' + k + '" aria-pressed="' + (S.wallpaper === k) + '"><span class="wallpaper-preview wallpaper-' + k + '" aria-hidden="true"></span><b>' + wallpaper.name + '</b></button>'; }).join('');
+    $('#layout-select').innerHTML = Object.keys(window.UBG.layouts).map(function (k) { return '<option value="' + k + '"' + (S.layout === k ? ' selected' : '') + '>' + window.UBG.layouts[k].name + '</option>'; }).join('');
     $('#tab-icons').innerHTML = window.UBG.icons.map(function (i) { return '<button type="button" class="icon-pick' + (S.tabIcon === i[1] ? ' on' : '') + '" data-icon="' + esc(i[1]) + '" title="' + i[0] + '" aria-label="' + i[0] + '"><img src="' + esc(i[1]) + '" alt=""></button>'; }).join('');
     $('#tab-name-input').value = S.tabName === 'Tardigrade' ? '' : S.tabName;
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
@@ -244,6 +273,13 @@
     $('#hero-form').addEventListener('submit', function (e) { e.preventDefault(); goSearch($('#hero-input').value); });
     $('#hero-surprise').addEventListener('click', function () { G().surprise(); });
     $('#hero-shuffle').addEventListener('click', renderCollage);
+    $('#daily-portal-play').addEventListener('click', function () {
+      var id = this.getAttribute('data-game-id'), game = G();
+      if (!id || !game) return;
+      game.play(id);
+      U.lsSet('tardigrade_daily_portal_completed', window.SlipstreamDailyPortal.dateKey());
+      this.textContent = 'Portal visited today';
+    });
 
     // apps page
     $('#cat-chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; var c = b.getAttribute('data-cat'); location.hash = c === 'all' ? 'apps' : 'category/' + encodeURIComponent(c); });
@@ -275,6 +311,7 @@
     $('#tab-name-save').addEventListener('click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
     $('#toggle-ram-opt').addEventListener('change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); });
     $('#toggle-ult-opt').addEventListener('change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); });
+    $('#layout-select').addEventListener('change', function () { window.UBG.setLayout(this.value); });
 
     // theme popover + mobile sheet
     $('#btn-theme').addEventListener('click', function (e) { e.stopPropagation(); var p = $('#theme-pop'); p.hidden = !p.hidden; this.setAttribute('aria-expanded', String(!p.hidden)); });

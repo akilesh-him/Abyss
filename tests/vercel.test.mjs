@@ -5,6 +5,7 @@ import { createServer, Server } from 'node:http';
 import { createVercelServer } from '../vercel-server.mjs';
 import rootServer from '../server.mjs';
 import aiHandler from '../api/ai.mjs';
+import aiAccessHandler from '../api/ai/access.mjs';
 import gameProxyHandler from '../api/game-proxy.mjs';
 import wispServer from '../api/wisp.mjs';
 import vercelConfig from '../vercel.json' with { type: 'json' };
@@ -37,7 +38,7 @@ test('Vercel serves the static build without framework detection', () => {
 });
 
 test('Vercel API entry points export callable request handlers', () => {
-  for (const handler of [aiHandler, gameProxyHandler])
+  for (const handler of [aiHandler, aiAccessHandler, gameProxyHandler])
     assert.equal(typeof handler, 'function');
 });
 

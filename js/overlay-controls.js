@@ -1,12 +1,10 @@
 (function () {
   "use strict";
 
-  var modal = document.getElementById("community-chat-modal");
   var sheet = document.getElementById("sheet");
   var previousFocus;
 
   function visibleOverlay() {
-    if (!modal.classList.contains("hidden")) return modal;
     if (!sheet.hidden) return sheet;
     return null;
   }
@@ -34,10 +32,6 @@
     }
   }
 
-  new MutationObserver(trackOverlay).observe(modal, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
   new MutationObserver(trackOverlay).observe(sheet, {
     attributes: true,
     attributeFilter: ["hidden"],
@@ -46,7 +40,6 @@
   document.addEventListener("keydown", function (event) {
     var overlay = visibleOverlay();
     if (event.key === "Escape") {
-      if (overlay === modal) window.closeCommunityChat();
       if (overlay === sheet) sheet.hidden = true;
       var search = document.getElementById("top-search");
       if (!search.hidden) {

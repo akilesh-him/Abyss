@@ -11,6 +11,7 @@
   var PROXY = '/game-proxy';
   var PAGE = 120, FAV_KEY = 'ubg_game_favs', REC_KEY = 'ubg_game_recent';
   var CATALOG_TIMEOUT = 15000;
+  var FEATURED_GAME_IDS = ['clsubwaysurf', 'cldrivemad', 'clretrobowl', 'clslope', 'cl1v1lol', 'clminecraft', 'clgeometrydash', 'clbitlife', 'clbasketballstars', 'cltunnelrush', 'clcookieclicker', 'clrun3', 'cl2048', 'cl3dash'];
 
   var providerGames = [], bundledGames = [], providerFilter = 'ugs';
   var root = null;
@@ -361,10 +362,11 @@
   document.addEventListener('DOMContentLoaded', function () { mount(); });
   refreshLive();
   window.UBGGames = { play: play, close: closeGame, surprise: surprise, search: search, countMatches: countMatches, pick: pick, featured: function (n) {
-      var ids = ['clsubwaysurf' , 'cldrivemad', 'clretrobowl', 'clslope', 'cl1v1lol', 'clminecraft', 'clgeometrydash', 'clbitlife', 'clbasketballstars', 'cltunnelrush', 'clcookieclicker', 'clrun3', 'cl2048', 'cl3dash'];
-      var selected = ids.map(function (id) { return byId[id]; }).filter(function (g) { return g && (window.SlipstreamGameArt || {})[g.id]; });
-      return selected.concat(all.filter(function (g) { return (window.SlipstreamGameArt || {})[g.id] && !ids.includes(g.id); })).slice(0, n || 14);
-    }, recent: recentGames,
+      var selected = FEATURED_GAME_IDS.map(function (id) { return byId[id]; }).filter(function (g) { return g && (window.SlipstreamGameArt || {})[g.id]; });
+      return selected.concat(all.filter(function (g) { return (window.SlipstreamGameArt || {})[g.id] && !FEATURED_GAME_IDS.includes(g.id); })).slice(0, n || 14);
+    }, dailyGames: function () { return FEATURED_GAME_IDS.map(function (id) { return byId[id]; }).filter(Boolean); },
+    recent: recentGames,
     favorites: function () { return favs.map(function (id) { return byId[id]; }).filter(Boolean); },
-    tileHtml: tileHtml, coverHtml: coverHtml, openWith: openWith, total: function () { return all.length; }, refresh: refreshLive };
+    tileHtml: tileHtml, coverHtml: coverHtml, openWith: openWith, allGames: function () { return all.slice(); }, total: function () { return all.length; }, refresh: refreshLive,
+    activeGameId: function () { return activeId; } };
 })();

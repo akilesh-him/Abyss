@@ -30,12 +30,14 @@ The frontend uses plain JavaScript. Each new lifecycle has a specific owner rath
 ## Features and services
 
 - Original games catalog with local cover mappings and a local Wispcraft client.
+- Daily Portal: one UTC-day-shared game discovery, plus Desktop, Windows-inspired OS, Games-only and Proxy-only layouts. OS mode can save and resume the active game, app, or browser page locally on the device.
 - Curated apps in independent app-style windows, plus a local HTML editor.
 - Scramjet and BareMux/Epoxy through `/wisp/`, with Startpage search.
 - Movies page links to Internet Archive, Library of Congress, and Wikimedia Commons film collections through the built-in Browser. Check each item's rights record; collection access does not imply public-domain status.
-- AI page model picker with discoverable Cloudflare Workers AI and Groq models plus configured Vercel AI Gateway choices. Images and tools are sent only to models that support them; provider keys remain server-side.
+- AI page model picker with discoverable Cloudflare Workers AI and Groq models, free OpenRouter models, and configured Vercel AI Gateway choices. Images and tools are sent only to models that support them; provider keys remain server-side.
+- AI chat includes a 20-prompt daily device-local allowance in its own left-side card, separated from the screen guide card; it resets each day. The optional screen guide is started from the composer and uses browser-approved, silent still frames every 30 seconds with vision-capable models; if needed, starting the guide switches to the first available vision-capable model. Slow checks show progress and time out with a retry message; empty model responses are surfaced as errors instead of successful-looking answers. Suggested markers appear on the AI preview. Optional speech replies are off until enabled; microphone dictation is user-started, uses browser speech recognition, and leaves text in the composer for review before sending.
 - Email/password accounts sync profile, progress, cosmetics, favorites, collections, history and settings through Supabase; the avatar studio and cosmetic shop also work locally. No Google OAuth is used. See [account setup](docs/DEVELOPING.md#account-sync).
-- Existing community chat and optional opt-in top-ten leaderboard.
+- Full-page public `#general` chat with shared history and a roster of every registered account's public display name (online and offline). New signup names are confirmed once and stored as permanent chat identities. Apply `supabase-chat.sql` to enable it. Email addresses and account IDs are not shown in the roster.
 
 Leaderboard SQL is in `supabase-leaderboard.sql`. It is supplied for manual application to the partner project. Browser-local XP and cosmetic coins are not authenticated competitive scoring; coins have no cash value, and local profile uploads are not public avatar hosting. Third-party sign-in, streaming and DRM depend on the service.
 
@@ -53,6 +55,8 @@ For Vercel, use the checked-in `vercel.json` and [Vercel setup guide](docs/VERCE
 
 For Render, use a **Web Service** with the included `render.yaml`. See [Render setup](docs/RENDER.md). A Render Static Site cannot run Wisp or AI.
 
-Cloudflare AI requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; Groq models require the server-only `GROQ_API_KEY`; Gateway models require the server-only `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`). Each provider appears in the model picker only when configured. Keep provider keys server-side. See [AI setup](docs/WORKERS_AI.md).
+Cloudflare AI requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; Groq models require the server-only `GROQ_API_KEY`. Groq's Qwen 3.8 27B model supports screen images, and other active Groq chat models are discovered for the picker. OpenRouter requires the server-only `OPENROUTER_API_KEY`; the app only lists models with OpenRouter's `:free` model variant, including vision-capable options when offered. Gateway models require the server-only `AI_GATEWAY_API_KEY` (or `VERCEL_AI_GATEWAY_API_KEY`). Each provider appears in the model picker only when configured. Keep provider keys server-side. See [AI setup](docs/WORKERS_AI.md).
+
+An optional account-specific unlimited **daily AI prompt** allowance can be configured with the server-only `AI_UNLIMITED_EMAILS` comma-separated allowlist, `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The app checks the signed-in Supabase session with Supabase Auth and only exempts a confirmed matching email; it never uses or stores an account password. This bypasses the browser's daily prompt cap, not provider billing, provider limits, or the server's request-rate limit. Set these variables in the local `.env` and in the deployment environment where the app runs.
 
 The AI terminal runs Linux locally in the browser. See [AI terminal details](docs/AI_TERMINAL.md) for sandbox behavior, file handling and deployment requirements.

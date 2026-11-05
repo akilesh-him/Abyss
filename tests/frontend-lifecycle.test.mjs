@@ -45,6 +45,28 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
   context.window.UBG.setWallpaper("unrecognized");
   assert.equal(attributes["data-wallpaper"], "plain");
   assert.equal(saved.get("stash_wallpaper"), "plain");
+  context.window.UBG.setLayout("games");
+  assert.equal(attributes["data-layout"], "games");
+  assert.equal(saved.get("stash_layout"), "games");
+  context.window.UBG.setLayout("unrecognized");
+  assert.equal(attributes["data-layout"], "desktop");
+  assert.equal(saved.get("stash_layout"), "desktop");
+});
+
+test("daily portal pick is stable for the UTC day and handles an empty catalog", async () => {
+  const context = { window: {} };
+  vm.runInNewContext(await source("daily-portal.js"), context);
+  const games = Array.from({ length: 1000 }, (_, index) => ({ id: index }));
+  const pick = context.window.SlipstreamDailyPortal;
+  assert.deepEqual(
+    pick.choose(games, "2026-11-04"),
+    pick.choose(games, "2026-11-04"),
+  );
+  assert.notDeepEqual(
+    pick.choose(games, "2026-11-04"),
+    pick.choose(games, "2026-11-05"),
+  );
+  assert.equal(pick.choose([], "2026-11-04"), null);
 });
 
 test("attachment readiness waits for reads and preserves the image in the outgoing payload", async () => {

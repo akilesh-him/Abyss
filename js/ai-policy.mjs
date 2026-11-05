@@ -17,6 +17,13 @@ export const aiPolicy = Object.freeze({
     }),
     Object.freeze({
       provider: "groq",
+      id: "qwen/qwen3.8-27b",
+      name: "Qwen 3.8 27B · Groq",
+      supportsTools: true,
+      supportsVision: true,
+    }),
+    Object.freeze({
+      provider: "groq",
       id: "openai/gpt-oss-120b",
       name: "GPT-OSS 120B · Groq",
       supportsTools: true,
@@ -48,6 +55,7 @@ export const aiPolicy = Object.freeze({
       provider: "vercel",
       id: "google/gemini-3.8-flash",
       name: "Gemini 3.8 Flash · Vercel AI Gateway",
+      supportsVision: true,
     }),
     Object.freeze({
       provider: "vercel",
@@ -63,6 +71,7 @@ export const aiPolicy = Object.freeze({
       provider: "vercel",
       id: "anthropic/claude-sonnet-4",
       name: "Claude Sonnet 4 · Vercel AI Gateway",
+      supportsVision: true,
     }),
   ]),
   maxFiles: 4,
