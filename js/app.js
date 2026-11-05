@@ -12,6 +12,7 @@
     if (id === 'v-player') { $('#v-player').hidden = false; document.body.style.overflow = 'hidden'; return; }
     $('#v-player').hidden = true; document.body.style.overflow = '';
     document.body.classList.toggle('browser-active', id === 'v-browser');
+    document.body.classList.toggle('ai-active', id === 'v-ai');
     $$('.view').forEach(function (v) { v.hidden = v.id !== id; });
     window.dispatchEvent(new CustomEvent('slipstreamnavigate', { detail: { view: id } }));
     var key = NAV[id] || '';

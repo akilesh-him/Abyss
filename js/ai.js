@@ -1,4 +1,4 @@
-import { executeTerminalTools, toggleTerminal } from "./ai-terminal-ui.mjs";
+import { executeTerminalTools } from "./ai-terminal-ui.mjs";
 import { interrupt as interruptTerminal } from "./ai-terminal.mjs";
 import { readAIResponse } from "./ai-response.mjs";
 import { mountChatScroll } from "./ai-scroll.mjs";
@@ -6,6 +6,7 @@ import { createAttachmentQueue, messagePayload } from "./ai-attachments.mjs";
 import { aiPolicy } from "./ai-policy.mjs";
 import { createAIUsage } from "./ai-usage.mjs";
 import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
+import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
 (function () {
   "use strict";
 
@@ -14,14 +15,23 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
   var generation = 0;
   var request;
   var modelsAvailable = false;
+  var effortModels = [];
+  var selectedEffort = 1;
 
   document.addEventListener("DOMContentLoaded", function () {
     var form = document.getElementById("ai-form");
     var input = document.getElementById("ai-input");
     var log = document.getElementById("ai-messages");
+    var currentChatTitle = document.getElementById("ai-current-chat-title");
     var send = document.getElementById("ai-send");
     var modelSelect = document.getElementById("ai-model");
     var modelStatus = document.getElementById("ai-model-status");
+    var effortButton = document.getElementById("ai-effort-button");
+    var effortRange = document.getElementById("ai-effort-range");
+    var effortPopover = document.getElementById("ai-effort-popover");
+    var effortLabel = document.getElementById("ai-effort-label");
+    var effortDescription = document.getElementById("ai-effort-description");
+    var effortModelNote = document.getElementById("ai-effort-model-note");
     var usagePanel = document.querySelector(".ai-usage-panel");
     var usageProgress = document.getElementById("ai-usage-progress");
     var usagePercent = document.getElementById("ai-usage-percent");
@@ -33,7 +43,6 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
     var voiceOutput = document.getElementById("ai-voice-output");
     var voiceStatus = document.getElementById("ai-voice-status");
     var screenStatus = document.getElementById("ai-screen-status");
-    var screenTask = document.getElementById("ai-screen-task");
     var screenPreview = document.getElementById("ai-screen-preview");
     var screenPreviewImage = document.getElementById("ai-screen-preview-image");
     var screenMarkers = document.getElementById("ai-screen-markers");
@@ -173,7 +182,6 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
       });
     }
 
-    document.getElementById("ai-terminal-toggle").onclick = toggleTerminal;
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       voiceInput.disabled = true;
@@ -361,8 +369,7 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
         screenPreview.hidden = false;
         renderScreenTargets([]);
         pendingScreenFrame = frame;
-        input.value = screenTask.value.trim() ||
-          "Review this screen and proactively give me one useful next step.";
+        input.value = "Review this screen and proactively give me one useful next step.";
         form.requestSubmit();
         setScreenStatus("Checking a still frame with AI…");
       } catch (error) {
@@ -373,17 +380,15 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
 
     screenStart.onclick = async function () {
       if (!selectedModel?.supportsVision) {
-        var visionOption = Array.from(modelSelect.options).find(function (option) {
-          return option.dataset.supportsVision === "true";
+        var visionEffort = effortModels.findIndex(function (choice) {
+          return choice.model?.supportsVision === true;
         });
-        if (!visionOption) {
+        if (visionEffort < 0) {
           setScreenStatus("No vision-capable model is available. Configure one on the server, then reload.", true);
-          modelSelect.focus();
           return;
         }
-        modelSelect.value = visionOption.value;
-        modelSelect.dispatchEvent(new Event("change", { bubbles: true }));
-        setScreenStatus("Switched to " + visionOption.textContent + " for screen guidance.");
+        setEffort(visionEffort, true);
+        setScreenStatus("Switched to a response style that can view your screen.");
       }
       if (!navigator.mediaDevices?.getDisplayMedia) {
         setScreenStatus("Screen sharing is not available in this browser or page context.", true);
@@ -433,95 +438,138 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
         if (window.speechSynthesis) window.speechSynthesis.cancel();
       }
     });
+    function setSelectedModel() {
+      var option = modelSelect.selectedOptions[0];
+      selectedModel = option
+        ? {
+            provider: option.dataset.provider,
+            model: option.dataset.model,
+            supportsTools: option.dataset.supportsTools === "true",
+            supportsVision: option.dataset.supportsVision === "true",
+          }
+        : null;
+      modelStatus.textContent = selectedModel
+        ? ""
+        : "That response style isn't available right now. Please try another.";
+      var snapshot = refreshUsage();
+      updateSendAvailability(snapshot);
+      if (screenStream && !selectedModel?.supportsVision)
+        stopScreenGuide("Screen sharing stopped because the selected response style cannot view images.");
+      else if (selectedModel?.supportsVision && !screenStream)
+        setScreenStatus("");
+      else if (selectedModel && !selectedModel.supportsVision)
+        setScreenStatus("");
+    }
+    modelSelect.onchange = setSelectedModel;
+
+    function setEffort(index, persist) {
+      selectedEffort = Math.max(0, Math.min(AI_EFFORT_LEVELS.length - 1, Number(index) || 0));
+      var level = AI_EFFORT_LEVELS[selectedEffort];
+      var choice = effortModels[selectedEffort];
+      effortRange.value = String(selectedEffort);
+      effortRange.setAttribute("aria-valuetext", level.label);
+      effortLabel.textContent = level.label;
+      effortDescription.textContent = level.description;
+      effortButton.setAttribute("aria-label", "Response style: " + level.label);
+      effortModelNote.textContent = !choice?.model
+        ? "AI choices are unavailable right now. Please try again later."
+        : new Set(effortModels.map(function (item) {
+            return item.model && item.model.provider + ":" + item.model.id;
+          }).filter(Boolean)).size < AI_EFFORT_LEVELS.length
+          ? "Some response styles may use the same available AI."
+          : "";
+      if (choice?.model) {
+        modelSelect.value = choice.model.provider + ":" + choice.model.id;
+        setSelectedModel();
+      } else {
+        selectedModel = null;
+        updateSendAvailability(refreshUsage());
+      }
+      if (persist) {
+        try {
+          window.localStorage.setItem("tardigrade-ai-effort", level.id);
+        } catch (error) {
+          console.warn("Could not save the response style:", error);
+        }
+      }
+    }
+
+    function closeEffortPicker() {
+      effortPopover.hidden = true;
+      effortButton.setAttribute("aria-expanded", "false");
+    }
+
+    effortButton.addEventListener("click", function () {
+      effortPopover.hidden = !effortPopover.hidden;
+      effortButton.setAttribute("aria-expanded", String(!effortPopover.hidden));
+      if (!effortPopover.hidden) effortRange.focus();
+    });
+    document.getElementById("ai-effort-close").addEventListener("click", closeEffortPicker);
+    effortRange.addEventListener("input", function () {
+      setEffort(effortRange.value, true);
+    });
+    document.addEventListener("pointerdown", function (event) {
+      if (!event.target.closest(".ai-effort-control")) closeEffortPicker();
+    });
+    effortPopover.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeEffortPicker();
+        effortButton.focus();
+      }
+    });
+
     async function loadModels() {
       try {
         var response = await fetch("/api/ai/models", { cache: "no-store" });
         var data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not load AI models.");
-        if (!Array.isArray(data.models) || !data.models.length)
-          throw new Error("No AI models are configured on this server.");
-        var catalogWarning = Array.isArray(data.warnings)
-          ? data.warnings.filter(Boolean).join(" ")
-          : "";
+        if (!response.ok) throw new Error(data.error || "Could not load AI choices.");
+        if (!Array.isArray(data.models))
+          throw new Error("AI choices are unavailable right now.");
 
-        var savedSelection = "";
-        try {
-          savedSelection = window.localStorage.getItem("tardigrade-ai-model") || "";
-        } catch (_) {}
+        effortModels = assignEffortModels(data.models);
+        var available = new Map();
+        effortModels.forEach(function (choice) {
+          if (choice.model)
+            available.set(choice.model.provider + ":" + choice.model.id, choice.model);
+        });
+        if (!available.size)
+          throw new Error("No ready-to-use AI choices are available right now.");
+
         modelSelect.replaceChildren();
-        var groups = new Map();
-        data.models.forEach(function (item) {
-          var groupName = {
-            workers: "Cloudflare Workers AI",
-            groq: "Groq",
-            openrouter: "OpenRouter",
-            requesty: "Requesty",
-            vercel: "Vercel AI Gateway",
-          }[item.provider] || "AI Provider";
-          var group = groups.get(groupName);
-          if (!group) {
-            group = document.createElement("optgroup");
-            group.label = groupName;
-            groups.set(groupName, group);
-            modelSelect.appendChild(group);
-          }
+        available.forEach(function (item, value) {
           var option = document.createElement("option");
-          option.value = item.provider + ":" + item.id;
+          option.value = value;
           option.textContent = item.name;
           option.dataset.provider = item.provider;
           option.dataset.model = item.id;
+          option.dataset.supportsTools = String(item.supportsTools === true);
           option.dataset.supportsVision = String(item.supportsVision === true);
-          group.appendChild(option);
+          modelSelect.appendChild(option);
         });
-        var defaultValue = data.defaultModel
-          ? data.defaultModel.provider + ":" + data.defaultModel.id
-          : modelSelect.options[0].value;
-        modelSelect.value = Array.from(modelSelect.options).some(function (option) {
-          return option.value === savedSelection;
-        }) ? savedSelection : defaultValue;
+
         modelSelect.disabled = false;
         modelsAvailable = true;
-        function setSelectedModel() {
-          var option = modelSelect.selectedOptions[0];
-          selectedModel = option
-            ? {
-                provider: option.dataset.provider,
-                model: option.dataset.model,
-                supportsVision: option.dataset.supportsVision === "true",
-              }
-            : null;
-          modelStatus.textContent = option
-            ? "Using " +
-              option.textContent +
-              "." +
-              (catalogWarning ? " " + catalogWarning : "")
-            : "Select an available model." +
-              (catalogWarning ? " " + catalogWarning : "");
-          if (selectedModel) {
-            try {
-              window.localStorage.setItem("tardigrade-ai-model", modelSelect.value);
-            } catch (_) {}
-          }
-          var snapshot = refreshUsage();
-          updateSendAvailability(snapshot);
-          if (screenStream && !selectedModel?.supportsVision)
-            stopScreenGuide("Screen sharing stopped because the selected model cannot analyze images.");
-          else if (selectedModel?.supportsVision && !screenStream)
-            setScreenStatus("Vision model ready. Start screen sharing when you want guidance.");
-          else if (selectedModel && !selectedModel.supportsVision)
-            setScreenStatus("This model cannot analyze images. Choose a vision-capable model.");
+        effortButton.disabled = false;
+        effortRange.disabled = false;
+        var savedEffort = "";
+        try {
+          savedEffort = window.localStorage.getItem("tardigrade-ai-effort") || "";
+        } catch (error) {
+          console.warn("Could not read the saved response style:", error);
         }
-        modelSelect.onchange = setSelectedModel;
-        setSelectedModel();
+        var savedIndex = AI_EFFORT_LEVELS.findIndex(function (level) {
+          return level.id === savedEffort;
+        });
+        setEffort(savedIndex < 0 ? 1 : savedIndex, false);
       } catch (error) {
         modelSelect.replaceChildren();
-        var unavailable = document.createElement("option");
-        unavailable.textContent = "No models available";
-        modelSelect.appendChild(unavailable);
         modelSelect.disabled = true;
+        effortButton.disabled = true;
+        effortRange.disabled = true;
         modelsAvailable = false;
+        selectedModel = null;
         send.disabled = true;
-        modelStatus.textContent = error.message || "Could not load AI models.";
+        modelStatus.textContent = error.message || "AI choices are unavailable right now.";
       }
     }
     void loadModels();
@@ -532,6 +580,28 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
       input.style.height = Math.min(input.scrollHeight, 180) + "px";
     }
     input.addEventListener("input", resize);
+    document.getElementById("ai-sidebar-toggle").addEventListener("click", function (event) {
+      var expanded = event.currentTarget.getAttribute("aria-expanded") === "true";
+      document.getElementById("v-ai").classList.toggle("ai-sidebar-collapsed", expanded);
+      event.currentTarget.setAttribute("aria-expanded", String(!expanded));
+      event.currentTarget.setAttribute(
+        "aria-label",
+        expanded ? "Expand AI sidebar" : "Collapse AI sidebar",
+      );
+      event.currentTarget.title = expanded ? "Expand sidebar" : "Collapse sidebar";
+      event.currentTarget.textContent = expanded ? "›" : "‹";
+    });
+    document.getElementById("ai-current-chat").addEventListener("click", function () {
+      input.focus();
+    });
+    document.querySelectorAll("[data-ai-prompt]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        input.value = button.dataset.aiPrompt;
+        resize();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      });
+    });
     function showFiles(attachments) {
       hasQueuedAttachments = attachments.length > 0;
       files.replaceChildren();
@@ -563,6 +633,8 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
       updateSendAvailability(snapshot);
       attachButton.disabled = value;
       modelSelect.disabled = value || !modelsAvailable;
+      effortButton.disabled = value || !modelsAvailable;
+      effortRange.disabled = value || !modelsAvailable;
     }
     var attachmentQueue = createAttachmentQueue({
       onChange: showFiles,
@@ -620,7 +692,16 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
       var element = document.createElement("div");
       element.className = "ai-message " + role;
       var label = document.createElement("small");
-      label.textContent = role === "user" ? "YOU" : "TARDIGRADE AI";
+      label.textContent = role === "user" ? "You" : "Tardigrade AI";
+      if (role === "assistant") {
+        var avatar = document.createElement("img");
+        avatar.src = "img/tardigrade.svg";
+        avatar.alt = "";
+        avatar.width = 24;
+        avatar.height = 24;
+        avatar.className = "ai-message-avatar";
+        label.prepend(avatar);
+      }
       var body = document.createElement("div");
       body.className = "ai-message-body";
       body.textContent = String(text || "").trim();
@@ -713,6 +794,8 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
                 .join(", ")
             : ""),
       );
+      currentChatTitle.textContent = text.replace(/\s+/g, " ").trim().slice(0, 36) || "New conversation";
+      currentChatTitle.title = text;
       var userEntry = { role: "user", content: payload };
       history.push(userEntry);
       if (screenFrame) lastScreenHistoryEntry = userEntry;
@@ -886,6 +969,8 @@ import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
       stopVoiceInput();
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       history = [];
+      currentChatTitle.textContent = "New conversation";
+      currentChatTitle.removeAttribute("title");
       lastScreenHistoryEntry = null;
       setBusy(false);
       log.innerHTML = welcome;

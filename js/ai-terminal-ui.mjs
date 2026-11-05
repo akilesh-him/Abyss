@@ -1,7 +1,6 @@
 import { shell, start, interrupt, input, read, write, subscribe, resize as resizeGuest, complete } from './ai-terminal.mjs';
 
 let mountPromise;
-let opened = false;
 let terminal;
 let running = false;
 let manualCommand = null;
@@ -98,17 +97,8 @@ async function mount() {
 export async function openTerminal() {
   const panel = document.getElementById('ai-terminal');
   panel.hidden = false;
-  document.getElementById('ai-terminal-toggle').setAttribute('aria-expanded', 'true');
-  opened = true;
+  document.getElementById('ai-terminal-toggle')?.setAttribute('aria-expanded', 'true');
   await mount();
-}
-
-export function toggleTerminal() {
-  if (opened) {
-    opened = false;
-    document.getElementById('ai-terminal').hidden = true;
-    document.getElementById('ai-terminal-toggle').setAttribute('aria-expanded', 'false');
-  } else openTerminal().catch(error => { document.querySelector('.ai-terminal-status').textContent = error.message; });
 }
 
 async function saveFile(path) {
