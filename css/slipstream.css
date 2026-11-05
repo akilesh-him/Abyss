@@ -4299,3 +4299,39 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
     cursor: auto;
   }
 }
+
+
+/* Refined AI cursor: luminous glass orb with a crisp interactive state. */
+@media (hover: hover) and (pointer: fine) {
+  #v-ai {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3CradialGradient id='g' cx='35%25' cy='28%25'%3E%3Cstop stop-color='%23ffffff' stop-opacity='.92'/%3E%3Cstop offset='.28' stop-color='%23b8aaff' stop-opacity='.72'/%3E%3Cstop offset='1' stop-color='%237c63ff' stop-opacity='.18'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='-100%25' y='-100%25' width='300%25' height='300%25'%3E%3CfeGaussianBlur stdDeviation='2.4'/%3E%3C/filter%3E%3C/defs%3E%3Ccircle cx='17' cy='17' r='11' fill='%239b86ff' fill-opacity='.35' filter='url(%23f)'/%3E%3Ccircle cx='17' cy='17' r='8.5' fill='url(%23g)' stroke='%23f1edff' stroke-opacity='.95' stroke-width='1.35'/%3E%3Cpath d='M12 12.5a6.2 6.2 0 0 1 7-2.1' fill='none' stroke='%23ffffff' stroke-opacity='.9' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='17' cy='17' r='2' fill='%23ffffff'/%3E%3Cpath d='M24 24l7 7' stroke='%23cfc5ff' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='32.5' cy='32.5' r='1.5' fill='%23ffffff'/%3E%3C/svg%3E") 17 17, auto;
+  }
+
+  #v-ai button,
+  #v-ai a,
+  #v-ai [role="button"],
+  #v-ai input[type="range"],
+  #v-ai label {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='25%25'%3E%3Cstop stop-color='%23ffffff' stop-opacity='1'/%3E%3Cstop offset='.32' stop-color='%23d8d0ff' stop-opacity='.88'/%3E%3Cstop offset='1' stop-color='%238b72ff' stop-opacity='.35'/%3E%3C/radialGradient%3E%3Cfilter id='f' x='-100%25' y='-100%25' width='300%25' height='300%25'%3E%3CfeGaussianBlur stdDeviation='2.8'/%3E%3C/filter%3E%3C/defs%3E%3Ccircle cx='17' cy='17' r='12' fill='%238b72ff' fill-opacity='.5' filter='url(%23f)'/%3E%3Ccircle cx='17' cy='17' r='9.5' fill='url(%23g)' stroke='%23ffffff' stroke-width='1.5'/%3E%3Cpath d='M12 12a6.4 6.4 0 0 1 7.5-2' fill='none' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M17 12.5l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z' fill='%23ffffff'/%3E%3Cpath d='M25 25l6 6' stroke='%23ffffff' stroke-width='2.3' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='1.8' fill='%23ffffff'/%3E%3C/svg%3E") 17 17, pointer;
+  }
+
+  #v-ai input:not([type="range"]),
+  #v-ai textarea,
+  #v-ai [contenteditable="true"] {
+    cursor: text;
+  }
+
+  #v-ai button:disabled,
+  #v-ai [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  #v-ai,
+  #v-ai button,
+  #v-ai a,
+  #v-ai [role="button"] {
+    cursor: auto;
+  }
+}
