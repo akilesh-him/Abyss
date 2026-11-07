@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, cp, mkdir, rm, access } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
-for (const directory of ["js", "tools", "tests", "api", "browser-extension", "."]) {
+for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "."]) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !/\.(m?js|cjs)$/.test(entry.name)) continue;
     const result = spawnSync(
@@ -54,5 +54,5 @@ for (const [name, path] of Object.entries({
     recursive: true,
   });
 console.log(
-  "Build complete. Public assets validated and copied; AI and Wisp require npm start.",
+  "Build complete. Cloudflare Pages provides the AI API; Wisp requires a WebSocket-capable server.",
 );

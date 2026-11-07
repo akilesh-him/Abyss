@@ -549,6 +549,7 @@ export async function answer(
   results,
   requestedModel,
   catalog = aiPolicy.models,
+  env = process.env,
 ) {
   const selection = requestedModel || {
     provider: "workers",
@@ -558,7 +559,9 @@ export async function answer(
     CLOUDFLARE_API_TOKEN: apiKey,
     CLOUDFLARE_ACCOUNT_ID: accountId,
     AI_GATEWAY_API_KEY:
-      selection.provider === "vercel" ? apiKey : gatewayKey(),
+      selection.provider === "vercel"
+        ? apiKey
+        : env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY || gatewayKey(),
     GROQ_API_KEY: selection.provider === "groq" ? apiKey : "",
     OPENROUTER_API_KEY: selection.provider === "openrouter" ? apiKey : "",
     REQUESTY_API_KEY: selection.provider === "requesty" ? apiKey : "",
