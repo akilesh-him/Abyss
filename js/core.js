@@ -37,7 +37,7 @@
 
   /* ---------- themes ---------- */
   var THEMES = {
-    default:  { name: 'Tardigrade', bg: '#0b1020', bg2: '#111a2c', panel: '#19243a', panel2: '#24324c', text: '#f4f7ff', muted: '#b0bfd8', accent: '#4f8cf7', accent2: '#8162f5' },
+    default:  { name: 'Tardigrade', bg: '#080c0e', bg2: '#0d1316', panel: '#141d21', panel2: '#1c292e', text: '#f1f5f6', muted: '#9aaeb2', accent: '#168f86', accent2: '#54cfc0' },
     ocean:    { name: 'Ocean',    bg: '#06121a', bg2: '#0a1a24', panel: '#10242f', panel2: '#17323f', text: '#f2fbff', muted: '#8fb0c0', accent: '#0284c7', accent2: '#38d0ff' },
     midnight: { name: 'Midnight', bg: '#0a0b18', bg2: '#10122a', panel: '#171a38', panel2: '#1f2347', text: '#f4f5ff', muted: '#9a9fc8', accent: '#4f46e5', accent2: '#a5b4fc' },
     violet:   { name: 'Violet',   bg: '#0f0a18', bg2: '#160f24', panel: '#1f1632', panel2: '#291d42', text: '#faf5ff', muted: '#a99bc4', accent: '#7c3aed', accent2: '#e879f9' },

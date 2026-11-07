@@ -51,7 +51,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
     }
     old.hidden = !selected;
     if (selected) {
-      old.style.transform = "translateX(" + selected.offsetLeft + "px)";
+      old.style.transform = "translateY(" + selected.offsetTop + "px)";
       old.style.width = selected.offsetWidth + "px";
     }
   }

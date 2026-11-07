@@ -1338,6 +1338,9 @@ body {
   display: flex;
   flex-direction: column;
   isolation: isolate;
+  border-color: color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 72%, var(--panel));
 }
 
 .ubgb-win #ubgb-frame {
@@ -1351,14 +1354,62 @@ body {
   z-index: 0;
 }
 
+.browser-tabstrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 38px;
+  padding: 4px 10px 0;
+  background: color-mix(in srgb, var(--panel2) 84%, var(--bg));
+}
+
+.browser-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(220px, 42vw);
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  border-bottom-color: var(--bg);
+  border-radius: 10px 10px 0 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 11px;
+}
+
+.browser-tab > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.browser-tab-mark {
+  color: var(--accent2);
+}
+
+.browser-tabstrip > button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.browser-tabstrip > button:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
+}
+
 .browser-toolbar {
   position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   z-index: 2;
-  min-height: 60px;
-  background: rgba(43, 32, 43, 0.95);
+  min-height: 52px;
+  background: color-mix(in srgb, var(--panel2) 76%, var(--bg));
 }
 
 .browser-exit {
@@ -1387,6 +1438,188 @@ body {
 
 .browser-status {
   flex: none;
+}
+
+.browser-welcome {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 50% 16%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 46%),
+    color-mix(in srgb, var(--bg) 88%, var(--panel));
+}
+
+.browser-startpage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100% - 32px, 620px);
+  margin: clamp(72px, 15vh, 132px) auto 48px;
+  text-align: center;
+}
+
+.browser-wordmark {
+  margin: 0 0 28px;
+  color: color-mix(in srgb, var(--accent2) 78%, var(--text));
+  font: 600 clamp(42px, 6vw, 64px)/1.05 var(--display);
+  letter-spacing: -0.065em;
+}
+
+.browser-start-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 5px 8px 5px 17px;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 94%, var(--panel));
+  color: #242a33;
+  box-shadow: 0 8px 24px #0002;
+  text-align: left;
+  transition: box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.browser-start-form:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--text));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 10px 28px #0003;
+}
+
+.browser-start-search-icon {
+  flex: none;
+  color: #69727f;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.browser-start-form input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #20242b;
+  font-size: 13px;
+}
+
+.browser-start-form input::placeholder {
+  color: #77808c;
+}
+
+.browser-start-form button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 14%, var(--text));
+  color: color-mix(in srgb, var(--bg) 86%, #000);
+  font-size: 18px;
+}
+
+.browser-start-form button:hover {
+  background: color-mix(in srgb, var(--accent) 30%, var(--text));
+}
+
+.browser-prompt-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.browser-prompt-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--text) 5%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 35%, var(--panel2));
+  color: var(--text);
+  font-size: 11px;
+}
+
+.browser-prompt-chips button:hover,
+.browser-shortcuts a:hover,
+.browser-shortcuts button:hover {
+  background: color-mix(in srgb, var(--text) 12%, var(--panel2));
+}
+
+.browser-prompt-chips button > span {
+  color: color-mix(in srgb, var(--text) 82%, var(--muted));
+}
+
+.browser-shortcuts {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 36px;
+}
+
+.browser-shortcuts a,
+.browser-shortcuts button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 76px;
+  padding: 8px;
+  border-radius: 14px;
+  color: var(--text);
+}
+
+.browser-shortcuts a > span,
+.browser-shortcuts button > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--panel2) 85%, var(--bg));
+  font-size: 20px;
+}
+
+.browser-shortcuts small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+@media (max-width: 700px) {
+  .browser-tabstrip {
+    flex-basis: 34px;
+    padding-inline: 6px;
+  }
+
+  .browser-tab {
+    height: 30px;
+  }
+
+  .browser-startpage {
+    margin-top: clamp(64px, 12vh, 100px);
+  }
+
+  .browser-wordmark {
+    margin-bottom: 22px;
+  }
+
+  .browser-start-form {
+    min-height: 50px;
+  }
+
+  .browser-prompt-chips {
+    gap: 7px;
+  }
+
+  .browser-prompt-chips button {
+    min-height: 34px;
+    padding-inline: 11px;
+  }
 }
 
 .ai-workspace {
@@ -2777,6 +3010,168 @@ body.effects-reduced .topbar,
   }
 }
 
+/* Keep the glass navigation as a compact vertical dock on the left. */
+.topbar {
+  position: fixed;
+  inset: 50% auto auto 16px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 92px;
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  height: auto;
+  margin: 0;
+  padding: 14px 10px;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.topbar::-webkit-scrollbar {
+  display: none;
+}
+
+.brand img {
+  width: 38px;
+  height: 38px;
+}
+
+.topnav {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  height: auto;
+  gap: 3px;
+}
+
+.topnav a {
+  width: 100%;
+  height: 54px;
+  flex: none;
+}
+
+.dock-selection {
+  left: 0;
+  top: 0;
+  height: 54px;
+}
+
+.top-actions {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 10px 0 0;
+  border-left: 0;
+  border-top: 1px solid #ffffff16;
+}
+
+.top-search {
+  inset: 0 auto auto calc(100% + 12px);
+}
+
+.pop {
+  top: 0;
+  right: auto;
+  bottom: auto;
+  left: calc(100% + 12px);
+}
+
+#app {
+  width: calc(100% - 116px);
+  max-width: none;
+  margin: 0 0 0 116px;
+}
+
+body.browser-active #app {
+  width: calc(100% - 116px);
+  margin-left: 116px;
+  padding: 16px 20px 20px;
+}
+
+body.browser-active .ubgb-win {
+  height: calc(100dvh - 36px);
+}
+
+body.ai-active #app,
+body[data-layout="os"].ai-active #app {
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 104px;
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    inset: 50% auto auto 8px;
+    width: 72px;
+    max-height: calc(100dvh - 20px);
+    padding: 10px 6px;
+    gap: 8px;
+    border-radius: 26px;
+  }
+
+  .brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .topnav {
+    display: flex;
+    gap: 2px;
+  }
+
+  .topnav a {
+    min-width: 0;
+    width: 58px;
+    height: 50px;
+    font-size: 9px;
+  }
+
+  .dock-selection {
+    height: 50px;
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 2px;
+    padding-top: 8px;
+  }
+
+  #app {
+    width: calc(100% - 88px);
+    margin-left: 88px;
+    padding: 24px 12px 40px;
+  }
+
+  body.browser-active #app {
+    width: calc(100% - 88px);
+    margin-left: 88px;
+    padding: 10px 8px;
+  }
+
+  body.browser-active .ubgb-win {
+    height: calc(100dvh - 20px);
+  }
+
+  body.ai-active #app,
+  body[data-layout="os"].ai-active #app {
+    width: 100%;
+    margin: 0;
+    padding: 0 0 0 80px;
+  }
+}
+
+body[data-layout="os"] #app {
+  width: auto;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 18px 12px 100px;
+}
+
 .ai-thinking {
   display: inline-flex;
   white-space: nowrap;
@@ -3998,6 +4393,152 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
   display: none;
 }
 
+body.browser-active #app {
+  width: calc(100% - 116px);
+  margin-left: 116px;
+  padding: 16px 20px 20px;
+}
+
+body.browser-active .ubgb-win {
+  height: calc(100dvh - 36px);
+}
+
+body.ai-active #app,
+body[data-layout="os"].ai-active #app {
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 104px;
+}
+
+body[data-layout="os"] #app {
+  width: auto;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 18px 12px 100px;
+}
+
+body.browser-active #v-browser {
+  position: fixed;
+  inset: 0 0 0 112px;
+  z-index: 1;
+  width: auto;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
+body.browser-active #browser-root,
+body.browser-active .ubgb-win {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+@media (max-width: 760px) {
+  .topnav {
+    display: flex;
+  }
+}
+
+@media (max-width: 650px) {
+  .brand {
+    display: flex;
+  }
+
+  .dock-mobile-settings {
+    display: none;
+  }
+
+  body.browser-active #app {
+    width: calc(100% - 88px);
+    margin-left: 88px;
+    padding: 10px 8px;
+  }
+
+  body.browser-active .ubgb-win {
+    height: calc(100dvh - 20px);
+  }
+
+  body.ai-active #app,
+  body[data-layout="os"].ai-active #app {
+    width: 100%;
+    margin: 0;
+    padding: 0 0 0 80px;
+  }
+}
+
+body {
+  isolation: isolate;
+}
+
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  inset: -14%;
+  background:
+    radial-gradient(ellipse at 18% 24%, var(--wallpaper-glow-1, rgba(38, 151, 255, 0.24)) 0, transparent 34%),
+    radial-gradient(ellipse at 78% 18%, var(--wallpaper-glow-2, rgba(133, 76, 255, 0.21)) 0, transparent 32%),
+    radial-gradient(ellipse at 56% 84%, var(--wallpaper-glow-3, rgba(40, 220, 195, 0.12)) 0, transparent 38%);
+  filter: blur(28px);
+  opacity: 0.9;
+  animation: wallpaper-drift 32s ease-in-out infinite alternate;
+}
+
+body::after {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #ffffffd9 50%, transparent 100%),
+    radial-gradient(1px 1px at 66% 12%, #ffffffaa 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 38% 62%, #ffffffc7 50%, transparent 100%),
+    radial-gradient(1px 1px at 86% 76%, #ffffffb8 50%, transparent 100%),
+    radial-gradient(1px 1px at 24% 88%, #ffffff99 50%, transparent 100%);
+  opacity: var(--wallpaper-stars, 0);
+}
+
+body[data-wallpaper="grid"]::after {
+  background-image:
+    linear-gradient(#ffffff0a 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff0a 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: 0.45;
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 0, transparent 78%);
+}
+
+body[data-layout="os"]::before,
+body[data-layout="os"]::after {
+  display: none;
+}
+
+@keyframes wallpaper-drift {
+  from {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(1.5%, 1%, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+}
+
+body.effects-reduced::before,
+.reduce-motion body::before {
+  animation: none;
+}
+
 #v-ai .ai-effort-popover-heading {
   display: flex;
   align-items: flex-start;
@@ -4264,6 +4805,167 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
 @media(prefers-reduced-motion:reduce){#v-ai .ai-effort-popover{animation:none}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){#v-ai .ai-effort-button,#v-ai .ai-effort-popover,#v-ai .ai-compose{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}}
 
+/* Minimal search-first home while leaving the glass navigation dock untouched. */
+body:has(#v-home:not([hidden])) {
+  overflow: hidden;
+}
+
+#v-home > :not(.hero) {
+  display: none !important;
+}
+
+#v-home .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  min-height: max(440px, calc(100svh - 126px));
+  margin: 0;
+  padding: 32px 20px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+}
+
+#v-home .hero::before {
+  inset: -40px -48px;
+  z-index: 0;
+  background:
+    radial-gradient(1px 1px at 12% 22%, color-mix(in srgb, var(--text) 32%, transparent) 50%, transparent 100%),
+    radial-gradient(1px 1px at 68% 12%, color-mix(in srgb, var(--text) 24%, transparent) 50%, transparent 100%),
+    radial-gradient(1px 1px at 42% 58%, color-mix(in srgb, var(--text) 20%, transparent) 50%, transparent 100%),
+    radial-gradient(1px 1px at 88% 74%, color-mix(in srgb, var(--text) 26%, transparent) 50%, transparent 100%),
+    radial-gradient(1px 1px at 20% 82%, color-mix(in srgb, var(--text) 22%, transparent) 50%, transparent 100%);
+  background-size: 340px 280px, 430px 340px, 510px 390px, 390px 320px, 470px 360px;
+  opacity: 0.6;
+}
+
+#v-home .hero-copy {
+  display: grid;
+  justify-items: center;
+  width: min(100%, 560px);
+  text-align: center;
+}
+
+#v-home .hero .eyebrow {
+  display: none;
+}
+
+#v-home .hero-identity {
+  justify-content: center;
+  margin: 0 0 18px;
+}
+
+#v-home .hero-logo {
+  display: none;
+}
+
+#v-home .hero h1 {
+  color: var(--text);
+  font-size: clamp(38px, 5vw, 56px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+
+#v-home .hero-sub {
+  max-width: none;
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#v-home .hero-sub b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+#v-home .hero-search {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(100%, 460px);
+  max-width: none;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px 8px 4px 14px;
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  box-shadow: 0 8px 28px #0002, inset 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent);
+}
+
+#v-home .hero-search:focus-within {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--glass-edge));
+  background: color-mix(in srgb, var(--panel2) 88%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+#v-home .hero-search-icon {
+  flex: none;
+  color: var(--muted);
+}
+
+#v-home .hero-search input {
+  height: 38px;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+#v-home .hero-search input::placeholder {
+  color: var(--muted);
+}
+
+#v-home .hero-search input:focus {
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+#v-home .hero-search button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+}
+
+#v-home .hero-search button:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+#v-home .hero-actions,
+#v-home .hero-art {
+  display: none;
+}
+
+#v-home .daily-portal {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+  box-shadow: none;
+}
+
+@media (max-width: 700px) {
+  #v-home .hero {
+    min-height: max(360px, calc(100svh - 170px));
+    padding-inline: 8px;
+  }
+
+  #v-home .hero h1 {
+    font-size: clamp(36px, 10vw, 48px);
+  }
+}
+
 
 /* AI page: subtle custom cursor that follows the site's accent palette. */
 @media (hover: hover) and (pointer: fine) {
@@ -4297,5 +4999,114 @@ body.ai-active #v-ai .ai-conversation:has(.ai-welcome) {
   #v-ai a,
   #v-ai [role="button"] {
     cursor: auto;
+  }
+}
+
+body.ai-active #v-ai {
+  position: fixed;
+  inset: 0 0 0 112px;
+  z-index: 1;
+  width: auto;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body.browser-active #v-browser {
+  inset: 0;
+  z-index: 1;
+}
+
+body.ai-active,
+body.browser-active {
+  background-color: #050607;
+  background-image: none;
+}
+
+body.ai-active::before,
+body.ai-active::after,
+body.browser-active::before,
+body.browser-active::after {
+  display: none;
+}
+
+body.ai-active #v-ai,
+body.browser-active #browser-root {
+  --bg: #050607;
+  --bg2: #090b0c;
+  --panel: #0d1011;
+  --panel2: #141819;
+  --text: #f4f7f7;
+  --muted: #9aa6a6;
+  --accent: #008f83;
+  --accent2: #25cbb8;
+  --on-accent: #ffffff;
+  --line: #ffffff18;
+  --glass-edge: #ffffff22;
+  --glass-fill: #0b1010;
+  color: var(--text);
+  color-scheme: dark;
+}
+
+body.browser-active #browser-root,
+body.browser-active .ubgb-win,
+body.browser-active .browser-welcome {
+  background-color: #050607;
+}
+
+body.ai-active #v-ai .ai-page-layout {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+@media (max-width: 650px) {
+  body.ai-active #v-ai {
+    inset-inline-start: 88px;
+  }
+}
+
+.topbar {
+  overflow: visible;
+}
+
+.top-actions {
+  overflow: visible;
+}
+
+.top-search,
+.top-search:focus-within {
+  position: fixed;
+  inset: 50% auto auto calc(100% + 12px);
+  transform: translateY(-50%);
+  width: min(390px, calc(100vw - 132px));
+  max-width: none;
+}
+
+@media (max-width: 650px) {
+  .top-search,
+  .top-search:focus-within {
+    inset-inline-start: calc(100% + 10px);
+    width: min(320px, calc(100vw - 106px));
+  }
+
+  .theme-wrap .pop {
+    position: fixed;
+    inset: auto;
+    width: min(244px, calc(100vw - 132px));
+    max-height: min(80dvh, 420px);
+    overflow: auto;
+  }
+
+  @media (max-width: 650px) {
+    .theme-wrap .pop {
+      width: min(244px, calc(100vw - 106px));
+    }
   }
 }

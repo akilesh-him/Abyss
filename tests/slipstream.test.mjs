@@ -925,7 +925,7 @@ test("HTTP serves proxy runtime and denies private paths and traversal", async (
     await new Promise((resolve) => server.close(resolve));
   }
 });
-test("Browser defaults to Startpage and encodes search without allowing script URLs", async () => {
+test("Browser defaults to Google and encodes search without allowing script URLs", async () => {
   const context = { window: {}, document: {}, URL };
   vm.runInNewContext(
     await readFile(new URL("../js/frame-history.js", import.meta.url), "utf8"),
@@ -936,13 +936,99 @@ test("Browser defaults to Startpage and encodes search without allowing script U
     context,
   );
   const to = context.window.SlipstreamBrowser.destination;
-  assert.equal(to(""), "https://www.startpage.com/");
+  assert.equal(to(""), "https://www.google.com/");
   assert.equal(to("example.com"), "https://example.com");
   assert.equal(
     to("liquid glass"),
-    "https://www.startpage.com/sp/search?query=liquid%20glass",
+    "https://www.google.com/search?q=liquid%20glass",
   );
-  assert.ok(to("javascript:alert(1)").startsWith("https://www.startpage.com/"));
+  assert.ok(to("javascript:alert(1)").startsWith("https://www.google.com/search?q="));
+});
+test("home web searches open in Browser after its route is initialized", async () => {
+  const elements = new Map();
+  for (const id of [
+    "browser-root",
+    "browser-form",
+    "browser-start-form",
+    "browser-start-input",
+    "browser-address",
+    "browser-status",
+    "browser-back",
+    "browser-forward",
+    "browser-reload",
+    "browser-new-tab",
+    "browser-add-shortcut",
+    "browser-welcome",
+    "ubgb-frame",
+  ]) {
+    elements.set(id, { disabled: false, hidden: false, focus() {} });
+  }
+  const navigated = [];
+  const context = {
+    window: {
+      SlipstreamProxy: {
+        createFrame: async () => ({
+          addEventListener() {},
+          go(url) {
+            navigated.push(url);
+          },
+        }),
+      },
+    },
+    document: {
+      getElementById: (id) => elements.get(id),
+      querySelectorAll: () => [],
+    },
+    location: { hash: "#home" },
+    URL,
+  };
+  vm.runInNewContext(
+    await readFile(new URL("../js/frame-history.js", import.meta.url), "utf8"),
+    context,
+  );
+  vm.runInNewContext(
+    await readFile(new URL("../js/browser.js", import.meta.url), "utf8"),
+    context,
+  );
+  await context.window.UBGBrowserInit();
+  assert.deepEqual(navigated, []);
+  assert.equal(elements.get("browser-welcome").hidden, false);
+  assert.equal(elements.get("ubgb-frame").hidden, true);
+  context.window.SlipstreamBrowser.open("meteor shower");
+  assert.equal(context.location.hash, "browser");
+  assert.deepEqual(navigated, []);
+  await context.window.UBGBrowserInit();
+  assert.deepEqual(navigated, [
+    "https://www.google.com/search?q=meteor%20shower",
+  ]);
+  assert.equal(elements.get("browser-welcome").hidden, true);
+  assert.equal(elements.get("ubgb-frame").hidden, false);
+});
+test("site asks for confirmation before the browser closes or reloads the page", async () => {
+  const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.match(
+    app,
+    /window\.addEventListener\('beforeunload', function \(event\) \{\s*event\.preventDefault\(\);\s*event\.returnValue = '';\s*\}\)/,
+  );
+});
+test("home uses a centered search-first landing without changing the glass navigation", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../css/slipstream.css", import.meta.url), "utf8");
+  assert.match(html, /<section class="view" id="v-home">[\s\S]*?<form class="hero-search" id="hero-form"/);
+  assert.match(html, /class="hero-search-icon"/);
+  assert.match(html, /<button type="submit" aria-label="Search"><svg/);
+  assert.match(html, /placeholder="Search the web or enter a website"/);
+  assert.match(
+    await readFile(new URL("../js/app.js", import.meta.url), "utf8"),
+    /window\.SlipstreamBrowser\.open\(\$\('#hero-input'\)\.value\)/,
+  );
+  assert.match(styles, /#v-home > :not\(\.hero\) \{\s*display: none !important;/);
+  assert.match(styles, /body:has\(#v-home:not\(\[hidden\]\)\) \{\s*overflow: hidden;/);
+  assert.match(styles, /#v-home \.hero \{[\s\S]*?align-content: center/);
+  assert.match(styles, /#v-home \.hero-search \{[\s\S]*?border-radius: 12px/);
+  assert.match(styles, /#v-home \.hero-search:focus-within \{\s*outline: none;/);
+  assert.match(styles, /#v-home \.hero-search input:focus \{\s*outline: none;/);
+  assert.match(styles, /\.topbar \{[\s\S]*?backdrop-filter: url\("#dock-lens"\)/);
 });
 test("proxy worker shares initialization and leaves normal app requests native", async () => {
   const events = {},

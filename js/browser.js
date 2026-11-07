@@ -5,19 +5,18 @@
   var mounted = false;
   var history = new window.SlipstreamFrameHistory();
   var initializing;
+  var pendingDestination = null;
   var $ = function (id) {
     return document.getElementById(id);
   };
 
   function destination(value) {
     var query = String(value || "").trim();
-    if (!query) return "https://www.startpage.com/";
+    if (!query) return "https://www.google.com/";
     if (/^https?:\/\//i.test(query)) return new URL(query).href;
     if (/^[\w-]+(?:\.[\w-]+)+(?:[:/].*)?$/.test(query))
       return "https://" + query;
-    return (
-      "https://www.startpage.com/sp/search?query=" + encodeURIComponent(query)
-    );
+    return "https://www.google.com/search?q=" + encodeURIComponent(query);
   }
 
   function status(text) {
@@ -43,6 +42,8 @@
         frame.addEventListener("urlchange", function (event) {
           if (!event.url) return;
           $("browser-address").value = String(event.url);
+          $("browser-welcome").hidden = true;
+          $("ubgb-frame").hidden = false;
           record(String(event.url));
         });
         $("ubgb-frame").onload = function () {
@@ -74,10 +75,32 @@
     }
   }
 
+  function showNewTab() {
+    $("browser-address").value = "";
+    $("browser-status").textContent = "";
+    $("browser-welcome").hidden = false;
+    $("ubgb-frame").hidden = true;
+    updateNavigation();
+    $("browser-start-input").focus();
+  }
+
+  function open(value) {
+    var query = String(value || "").trim();
+    if (location.hash === "#browser") {
+      if (query) go(query);
+      else showNewTab();
+      return;
+    }
+    pendingDestination = query;
+    location.hash = "browser";
+  }
+
   function step(direction) {
     var url = history.move(direction);
     if (!frame || !url) return;
     $("browser-address").value = url;
+    $("browser-welcome").hidden = true;
+    $("ubgb-frame").hidden = false;
     frame.go(url);
     updateNavigation();
   }
@@ -87,24 +110,59 @@
     mounted = true;
     $("browser-root").innerHTML = `
       <div class="ubgb-win">
+        <div class="browser-tabstrip">
+          <div class="browser-tab" aria-current="page"><span class="browser-tab-mark" aria-hidden="true">◉</span><span>New Tab</span></div>
+          <button id="browser-new-tab" type="button" aria-label="New tab" title="New tab">+</button>
+        </div>
         <div class="browser-toolbar">
           <a class="browser-exit" href="#home" aria-label="Exit Browser">×</a>
           <button id="browser-back" aria-label="Back" disabled>←</button>
           <button id="browser-forward" aria-label="Forward" disabled>→</button>
           <button id="browser-reload" aria-label="Reload page">↻</button>
           <form id="browser-form">
-            <input id="browser-address" aria-label="Search or enter a URL" placeholder="Search Startpage or enter a URL" autocomplete="off"/>
+            <input id="browser-address" aria-label="Search Google or enter a URL" placeholder="Search Google or enter a URL" autocomplete="off"/>
             <button type="submit" aria-label="Go">↗</button>
           </form>
         </div>
         <div class="browser-status" id="browser-status" role="status"></div>
-        <div class="browser-welcome" id="browser-welcome"></div>
+        <div class="browser-welcome" id="browser-welcome">
+          <div class="browser-startpage">
+            <h1 class="browser-wordmark" aria-label="Tardigrade Search">Tardigrade</h1>
+            <form class="browser-start-form" id="browser-start-form" role="search">
+              <span class="browser-start-search-icon" aria-hidden="true">⌕</span>
+              <input id="browser-start-input" type="search" aria-label="Search Google or enter a website" placeholder="Search Google or enter a website" autocomplete="off">
+              <button type="submit" aria-label="Search">↵</button>
+            </form>
+            <div class="browser-prompt-chips" aria-label="Suggested searches">
+              <button type="button" data-browser-query="latest technology news">◎ <span>Explore what's new</span></button>
+              <button type="button" data-browser-query="learn something interesting">◇ <span>Help me learn</span></button>
+              <button type="button" data-browser-query="creative ideas">✎ <span>Brainstorm</span></button>
+            </div>
+            <div class="browser-shortcuts">
+              <a href="#home"><span aria-hidden="true">✦</span><small>Webdesk</small></a>
+              <button id="browser-add-shortcut" type="button" aria-label="Focus search"><span aria-hidden="true">+</span><small>Add shortcut</small></button>
+            </div>
+          </div>
+        </div>
         <iframe id="ubgb-frame" title="Tardigrade Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
       </div>`;
     $("browser-form").onsubmit = function (event) {
       event.preventDefault();
       go($("browser-address").value);
     };
+    $("browser-start-form").onsubmit = function (event) {
+      event.preventDefault();
+      go($("browser-start-input").value);
+    };
+    $("browser-new-tab").onclick = showNewTab;
+    $("browser-add-shortcut").onclick = function () {
+      $("browser-start-input").focus();
+    };
+    document.querySelectorAll("[data-browser-query]").forEach(function (button) {
+      button.onclick = function () {
+        go(button.dataset.browserQuery);
+      };
+    });
     $("browser-back").onclick = function () {
       step(-1);
     };
@@ -119,10 +177,16 @@
 
   window.UBGBrowserInit = function () {
     mount();
-    go("");
+    var query = pendingDestination;
+    pendingDestination = null;
+    if (query === null || !query) {
+      showNewTab();
+      return Promise.resolve();
+    }
+    return go(query);
   };
   window.openBrowserPage = function () {
     location.hash = "browser";
   };
-  window.SlipstreamBrowser = { go: go, destination: destination };
+  window.SlipstreamBrowser = { go: go, open: open, destination: destination };
 })();

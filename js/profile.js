@@ -1,4 +1,4 @@
-/* UBGForever profile: level, library, friends, challenges, customization and tools. */
+/* UBGForever profile and account settings. */
 (function () {
   'use strict';
   var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;
@@ -26,12 +26,14 @@
             accountSnapshot = next;
             updateAccountPanel();
             updateAccountPage();
+            updateSettingsAccount();
           }
         });
       }).catch(function (error) {
         accountSnapshot = { status: 'Account sync could not start: ' + error.message, user: null };
         updateAccountPanel();
         updateAccountPage();
+        updateSettingsAccount();
         return null;
       })
     : Promise.resolve(null);
@@ -77,6 +79,14 @@
     if (session) session.hidden = !accountSnapshot.user;
     if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
     if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';
+  }
+  function updateSettingsAccount() {
+    var status = document.getElementById('settings-account-status');
+    var link = document.getElementById('settings-account-link');
+    if (status) status.textContent = accountSnapshot.user
+      ? 'Signed in as ' + (accountSnapshot.user.email || 'your account') + '.'
+      : accountSnapshot.status;
+    if (link) link.textContent = accountSnapshot.user ? 'Manage account' : 'Sign in or create an account';
   }
 
   var panels = {
@@ -152,7 +162,7 @@
         '<label class="p-label">Background<select class="input" id="p-avatar-background"></select></label>' +
         '<label class="p-label">Frame<select class="input" id="p-avatar-frame"></select></label>' +
         '<label class="p-label">Accessory<select class="input" id="p-avatar-accessory"></select></label>' +
-        '<div class="p-actions"><button class="p-btn primary" id="p-avatar-save" type="button">Save avatar</button><button class="p-btn" id="p-avatar-shop" type="button">Browse cosmetics</button></div></div></div></div>' +
+        '<div class="p-actions"><button class="p-btn primary" id="p-avatar-save" type="button">Save avatar</button></div></div></div></div>' +
         '<div class="p-card"><h3>Made for your profile</h3><p>Avatars are generated in your browser. Uploaded pictures are cropped locally and are not sent to a server.</p></div></div>';
     },
     shop: function () {
@@ -188,9 +198,10 @@
     profile.avatarUrl = image;
     if (!store.save()) {
       restoreProfile(profile, previous);
-      render();
+      renderSettingsProfile();
       throw new Error('Browser storage is full or unavailable. Your avatar could not be saved.');
     }
+    renderSettingsProfile();
     toast('Avatar saved on this browser');
   }
   function fillCosmeticSelect(select, category, selected, settings, tools) {
@@ -280,6 +291,88 @@
       }
     };
     updatePreview();
+  }
+  function renderSettingsProfile() {
+    var target = document.getElementById('settings-profile');
+    if (!target) return;
+    var profile = state().profile;
+    var avatar = /^(https:\/\/|data:image\/(webp|png|jpeg);base64,)/i.test(profile.avatarUrl || '')
+      ? '<img src="' + esc(profile.avatarUrl) + '" alt="" referrerpolicy="no-referrer">'
+      : esc((profile.name || 'P').charAt(0).toUpperCase());
+    target.innerHTML =
+      '<h2>Profile</h2><p class="muted">Update the name and avatar saved with your progress.</p>' +
+      '<div class="settings-profile-row"><div class="p-avatar">' + avatar + '</div>' +
+        '<label class="p-label" for="settings-profile-name">Player name<input class="input" id="settings-profile-name" maxlength="40" value="' + esc(profile.name) + '"></label></div>' +
+      '<div class="p-actions"><button class="btn accent" id="settings-profile-save" type="button">Save profile</button>' +
+        '<button class="btn outline" id="settings-avatar-toggle" type="button" aria-expanded="false" aria-controls="settings-avatar-editor">Edit avatar</button></div>' +
+      '<div id="settings-avatar-editor" hidden>' + panels.avatar() + '</div>' +
+      '<hr><h3 class="settings-subhead">Account</h3><p class="muted" id="settings-account-status"></p>' +
+      '<a class="btn outline" id="settings-account-link" href="#account/signin">Sign in or create an account</a>' +
+      '<hr><h3 class="settings-subhead">Back up your data</h3><p class="muted">Export or restore your profile, progress, favorites, and settings on this device.</p>' +
+      '<div class="p-actions"><button class="btn outline" id="settings-data-export" type="button">Export data</button>' +
+        '<button class="btn outline" id="settings-data-import" type="button">Import data</button></div>' +
+      '<input type="file" id="settings-data-file" accept="application/json" hidden>' +
+      '<p class="muted" id="settings-profile-status" role="status" aria-live="polite"></p>';
+
+    updateSettingsAccount();
+    target.querySelector('#settings-profile-save').onclick = function () {
+      var previous = profile.name;
+      profile.name = target.querySelector('#settings-profile-name').value.trim() || 'Player';
+      if (!store.save()) {
+        profile.name = previous;
+        renderSettingsProfile();
+        toast('Browser storage is full or unavailable. Your profile could not be saved.');
+        return;
+      }
+      toast('Profile saved');
+    };
+    var avatarToggle = target.querySelector('#settings-avatar-toggle');
+    var avatarEditor = target.querySelector('#settings-avatar-editor');
+    avatarToggle.onclick = function () {
+      avatarEditor.hidden = !avatarEditor.hidden;
+      avatarToggle.setAttribute('aria-expanded', String(!avatarEditor.hidden));
+      avatarToggle.textContent = avatarEditor.hidden ? 'Edit avatar' : 'Hide avatar editor';
+      if (avatarEditor.hidden || avatarEditor.dataset.ready) return;
+      avatarEditor.dataset.ready = 'true';
+      avatarToolsPromise.then(function (tools) {
+        if (avatarEditor.isConnected) wireAvatarStudio(avatarEditor, tools);
+      }).catch(function (error) {
+        var status = avatarEditor.querySelector('#p-avatar-status');
+        if (status) status.textContent = error.message || 'Avatar features are unavailable.';
+      });
+    };
+    target.querySelector('#settings-data-export').onclick = function () {
+      download('tardigrade-profile.json', store.export(), 'application/json');
+    };
+    var file = target.querySelector('#settings-data-file');
+    target.querySelector('#settings-data-import').onclick = function () { file.click(); };
+    file.onchange = function () {
+      var selected = file.files[0];
+      if (!selected) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var previous = store.export();
+          store.import(reader.result);
+          if (!store.save()) {
+            store.import(previous);
+            throw new Error('Browser storage is full or unavailable.');
+          }
+          toast('Profile data imported');
+        } catch (error) {
+          var status = document.getElementById('settings-profile-status');
+          if (status) status.textContent = error.message === 'Browser storage is full or unavailable.'
+            ? 'Browser storage is full or unavailable. Your previous data was restored.'
+            : 'Could not import this file. Choose a valid Tardigrade backup.';
+        }
+      };
+      reader.onerror = function () {
+        var status = document.getElementById('settings-profile-status');
+        if (status) status.textContent = 'Could not read the selected backup file.';
+      };
+      reader.readAsText(selected);
+      file.value = '';
+    };
   }
   function cosmeticEquipped(settings, item) {
     return item.category === 'avatar'
@@ -587,10 +680,15 @@
   }
 
   window.addEventListener('ubgstatechange', function () { if (root && !root.hidden) render(); });
+  window.addEventListener('ubgstatechange', function () {
+    var settingsView = document.getElementById('v-settings');
+    if (settingsView && !settingsView.hidden) renderSettingsProfile();
+  });
   window.addEventListener('ubgtheme', function () { if (root && !root.hidden && tab === 'customize') render(); });
   document.addEventListener('DOMContentLoaded', applySettings);
   window.UBGProfile = {
     render: render,
+    renderSettings: renderSettingsProfile,
     renderAccount: renderAccountPage,
     applySettings: applySettings
   };

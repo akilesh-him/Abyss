@@ -13,6 +13,33 @@ import { HomeRow } from "../js/home-motion.mjs";
 const source = (name) =>
   readFile(new URL("../js/" + name, import.meta.url), "utf8");
 
+test("profile essentials live in Settings and legacy profile links redirect there", async () => {
+  const [html, app, profile] = await Promise.all([
+    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    source("app.js"),
+    source("profile.js"),
+  ]);
+  const topActions = html.match(/<div class="top-actions">([\s\S]*?)<\/div>\s*<button class="dock-mobile-settings"/)?.[1];
+  assert.doesNotMatch(html, /id="v-profile"/);
+  assert.doesNotMatch(html, /href="#profile"/);
+  assert.doesNotMatch(html, /class="account-nav"/);
+  assert.ok(topActions);
+  assert.doesNotMatch(topActions, /Profile settings/);
+  assert.doesNotMatch(html, /data-nav="links"/);
+  assert.doesNotMatch(html, /href="#links"/);
+  assert.doesNotMatch(html, /id="v-links"/);
+  assert.match(html, /id="settings-profile"/);
+  assert.match(html, /id="v-account"/);
+  assert.match(app, /if \(a === 'profile'\) \{ location\.hash = 'settings'; return; \}/);
+  assert.match(app, /window\.UBGProfile\.renderSettings\(\)/);
+  assert.match(profile, /id="settings-profile-name"/);
+  assert.match(profile, /id="settings-avatar-toggle"/);
+  assert.match(profile, /id="settings-account-link"/);
+  assert.match(profile, /id="settings-data-export"/);
+  assert.match(profile, /id="settings-data-import"/);
+  assert.match(profile, /renderSettings: renderSettingsProfile/);
+});
+
 test("wallpaper choices persist and invalid choices reset to plain", async () => {
   const saved = new Map();
   const attributes = {};

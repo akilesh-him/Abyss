@@ -64,7 +64,6 @@
       <a data-nav="apps" href="#apps">Apps</a>
       <a data-nav="movies" href="#movies">Movies</a>
       <a data-nav="browser" href="#browser">Browser</a>
-      <a data-nav="links" href="#links">Links</a>
       <a data-nav="ai" href="#ai" class="ai-nav">AI <span class="nav-new">↗</span></a>
     </nav>
 
@@ -83,10 +82,6 @@
         <button class="icon-btn" id="btn-theme" type="button" aria-label="Choose theme" aria-expanded="false" title="Theme"><span class="swatch" id="theme-swatch"></span></button>
         <div class="pop" id="theme-pop" hidden></div>
       </div>
-      <a class="icon-btn" href="#profile" aria-label="Profile" title="Profile">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
-      </a>
-      <a class="account-nav" href="#account/signin">Sign in</a>
       <a class="icon-btn" href="#settings" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
       </a>
@@ -104,8 +99,9 @@
           <div class="hero-identity"><img class="hero-logo" src="img/tardigrade.svg" alt="Tardigrade logo" width="180" height="180"/><h1>Tardigrade</h1></div>
           <p class="hero-sub"><b id="hx-count">2,800+</b> games · <b id="hx-apps">0</b> apps</p>
           <form class="hero-search" id="hero-form" role="search" autocomplete="off">
-            <input id="hero-input" type="search" placeholder="Try “mario”, “chess”, “notes”…" aria-label="Search games and apps" spellcheck="false"/>
-            <button type="submit">Search</button>
+            <svg class="hero-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input id="hero-input" type="search" placeholder="Search the web or enter a website" aria-label="Search the web or enter a website" spellcheck="false"/>
+            <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
           </form>
           <div class="hero-actions">
             <button class="btn dark" id="hero-surprise" type="button">Surprise me</button>
@@ -207,6 +203,7 @@
     <section class="view" id="v-settings" hidden>
       <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
       <div class="settings">
+        <section class="card" id="settings-profile"></section>
         <section class="card">
           <h2>Appearance</h2>
           <p class="muted">Pick a color theme. It applies everywhere and is saved on this device.</p>
@@ -246,12 +243,6 @@
         </section>
         <p class="muted center">Tardigrade · v2.0</p>
       </div>
-    </section>
-
-    <!-- Links (built by js/links.js) -->
-    <section class="view" id="v-links" hidden>
-      <div class="page-head"><div><p class="eyebrow">Directory</p><h1>Links</h1><p class="muted">Browse saved link collections.</p></div></div>
-      <div id="links-groups"></div>
     </section>
 
     <section class="view movies-view" id="v-movies" hidden>
@@ -344,9 +335,6 @@
       </div>
       </div>
     </section>
-    <!-- Profile (built by js/profile.js) -->
-    <section class="view" id="v-profile" hidden></section>
-
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
 
@@ -395,7 +383,7 @@
     <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser">🌐</a>
     <a class="os-taskbar-app" href="#movies" aria-label="Movies" title="Movies">▣</a>
     <span class="os-taskbar-spacer"></span>
-    <a class="os-taskbar-tray" href="#profile" aria-label="Profile" title="Profile">♙</a>
+    <a class="os-taskbar-tray" href="#settings" aria-label="Profile settings" title="Profile settings">♙</a>
     <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings">⚙</a>
     <time class="os-clock" id="os-clock" aria-label="Current time"></time>
   </nav>
@@ -421,7 +409,7 @@
         <button id="os-resume-workspace" type="button" disabled>Resume saved</button>
       </div>
     </section>
-    <footer class="os-start-footer"><a href="#profile">Profile</a><a href="#settings">Settings</a></footer>
+    <footer class="os-start-footer"><a href="#settings">Settings</a></footer>
   </section>
 
   <!-- App player -->
@@ -457,8 +445,6 @@
       <a href="#ai" data-close="sheet">AI assistant</a>
       <a href="#movies" data-close="sheet">Movies</a>
       <a href="#browser" data-close="sheet">Browser</a>
-      <a href="#links" data-close="sheet">Links</a>
-      <a href="#profile" data-close="sheet">Profile</a>
       <a href="#account/signin" data-close="sheet">Sign in / Create account</a>
       <a href="#chat" data-close="sheet">Community chat</a>
       <a href="#settings" data-close="sheet">Settings</a>
@@ -480,7 +466,6 @@
 <script src="js/storage.js"></script>
 <script src="js/core.js"></script>
 <script src="js/links-data.js"></script>
-<script src="js/links.js"></script>
 <script src="js/proxy-config.js"></script>
 <script src="js/proxy-runtime.js"></script>
 <script src="js/frame-history.js"></script>

@@ -6,8 +6,8 @@
    --accent2 --on-accent --line).
    ========================================================================== */
 :root{
-  --bg:#0e0f10;--bg2:#141516;--panel:#1c1d1f;--panel2:#262729;--text:#ffffff;--muted:#a3a6ab;
-  --accent:#107c10;--accent2:#9bf00b;--on-accent:#ffffff;--line:rgba(255,255,255,.12);
+  --bg:#080c0e;--bg2:#0d1316;--panel:#141d21;--panel2:#1c292e;--text:#f1f5f6;--muted:#9aaeb2;
+  --accent:#168f86;--accent2:#54cfc0;--on-accent:#ffffff;--line:rgba(255,255,255,.09);
   --font:"Segoe UI Variable Text","Segoe UI","Selawik","Inter",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --display:"Segoe UI Variable Display","Segoe UI Semibold","Segoe UI","Inter",system-ui,sans-serif;
   --r:8px;--r2:12px;
@@ -16,11 +16,14 @@
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
-body[data-wallpaper="aurora"]{background-image:radial-gradient(ellipse at 16% 4%,rgba(0,190,170,.25),transparent 46%),radial-gradient(ellipse at 86% 20%,rgba(115,72,225,.25),transparent 44%)}
-body[data-wallpaper="sunset"]{background-image:radial-gradient(ellipse at 80% 0%,rgba(255,111,76,.28),transparent 48%),radial-gradient(ellipse at 8% 35%,rgba(179,72,145,.2),transparent 42%)}
-body[data-wallpaper="ocean"]{background-image:radial-gradient(ellipse at 12% 0%,rgba(29,159,213,.27),transparent 48%),radial-gradient(ellipse at 92% 38%,rgba(22,111,135,.2),transparent 44%)}
-body[data-wallpaper="starlight"]{background-image:radial-gradient(1px 1px at 12% 22%,rgba(255,255,255,.55) 50%,transparent 100%),radial-gradient(1px 1px at 68% 12%,rgba(255,255,255,.4) 50%,transparent 100%),radial-gradient(2px 2px at 42% 58%,rgba(255,255,255,.35) 50%,transparent 100%),radial-gradient(1px 1px at 88% 74%,rgba(255,255,255,.45) 50%,transparent 100%),radial-gradient(ellipse at 50% 0%,rgba(87,101,180,.19),transparent 62%)}
-body[data-wallpaper="grid"]{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(79,140,247,.16),transparent 65%);background-size:36px 36px,36px 36px,auto}
+body[data-wallpaper]{background-image:linear-gradient(180deg,rgba(8,12,24,.02),rgba(8,12,24,.28));background-attachment:fixed}
+body[data-wallpaper="plain"]{--wallpaper-glow-1:rgba(38,151,255,.24);--wallpaper-glow-2:rgba(133,76,255,.21);--wallpaper-glow-3:rgba(40,220,195,.12)}
+body[data-wallpaper="aurora"]{--wallpaper-glow-1:rgba(30,239,197,.32);--wallpaper-glow-2:rgba(133,76,255,.34);--wallpaper-glow-3:rgba(32,117,255,.23)}
+body[data-wallpaper="sunset"]{--wallpaper-glow-1:rgba(255,117,67,.34);--wallpaper-glow-2:rgba(234,67,156,.29);--wallpaper-glow-3:rgba(255,191,74,.19)}
+body[data-wallpaper="ocean"]{--wallpaper-glow-1:rgba(0,190,255,.32);--wallpaper-glow-2:rgba(43,102,255,.30);--wallpaper-glow-3:rgba(0,239,202,.17)}
+body[data-wallpaper="starlight"]{--wallpaper-glow-1:rgba(84,98,220,.25);--wallpaper-glow-2:rgba(130,72,235,.22);--wallpaper-glow-3:rgba(24,92,190,.16);--wallpaper-stars:.76}
+body[data-wallpaper="grid"]{--wallpaper-glow-1:rgba(32,135,255,.27);--wallpaper-glow-2:rgba(0,218,191,.2);--wallpaper-glow-3:rgba(109,79,255,.18);--wallpaper-grid:.25}
+body[data-wallpaper="plain"],body[data-wallpaper="aurora"],body[data-wallpaper="sunset"],body[data-wallpaper="ocean"],body[data-wallpaper="grid"]{--wallpaper-stars:0}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
@@ -328,6 +331,11 @@ body:not(.landing) #landing{display:none}
 
 /* ---------------------------------------------------------------- settings */
 .settings{display:grid;gap:16px;max-width:820px}
+.settings-profile-row{display:flex;align-items:center;gap:18px;margin-top:16px}
+.settings-profile-row .p-label{flex:1}
+#settings-profile hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
+#settings-profile .settings-subhead{margin-top:0}
+#settings-profile .settings-subhead~.muted{margin:8px 0}
 .theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:16px}
 .theme-card{display:grid;gap:10px;padding:10px;border-radius:var(--r);background:var(--panel2);text-align:left;transition:transform .15s}
 .theme-card:hover{transform:scale(1.03)}
@@ -341,12 +349,12 @@ body:not(.landing) #landing{display:none}
 .wallpaper-card:hover{transform:translateY(-2px)}
 .wallpaper-card.on{box-shadow:0 0 0 2px var(--accent2)}
 .wallpaper-card b{font-size:13px}
-.wallpaper-preview{height:64px;border-radius:6px;background:var(--bg)}
-.wallpaper-aurora{background:radial-gradient(ellipse at 18% 0%,#00bea0 0,transparent 62%),radial-gradient(ellipse at 86% 30%,#7348e1 0,transparent 60%),#101426}
-.wallpaper-sunset{background:radial-gradient(ellipse at 80% 0%,#ff6f4c 0,transparent 62%),radial-gradient(ellipse at 8% 50%,#b34891 0,transparent 60%),#20101c}
-.wallpaper-ocean{background:radial-gradient(ellipse at 12% 0%,#1d9fd5 0,transparent 64%),radial-gradient(ellipse at 92% 65%,#166f87 0,transparent 58%),#081722}
-.wallpaper-starlight{background:radial-gradient(1px 1px at 18% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 62% 18%,#fff 50%,transparent),radial-gradient(2px 2px at 78% 72%,#fff 50%,transparent),radial-gradient(ellipse at 50% 0%,#515e9b 0,transparent 75%),#090b16}
-.wallpaper-grid{background-image:linear-gradient(#ffffff16 1px,transparent 1px),linear-gradient(90deg,#ffffff16 1px,transparent 1px),linear-gradient(135deg,#10264a,#101426);background-size:18px 18px,18px 18px,auto}
+.wallpaper-preview{height:76px;border-radius:8px;background:radial-gradient(ellipse at 18% 15%,rgba(38,151,255,.55),transparent 48%),radial-gradient(ellipse at 84% 78%,rgba(133,76,255,.45),transparent 52%),linear-gradient(140deg,#101827,#080c14)}
+.wallpaper-aurora{background:radial-gradient(ellipse at 18% 10%,#1eebc5 0,transparent 48%),radial-gradient(ellipse at 82% 25%,#8650ff 0,transparent 52%),radial-gradient(ellipse at 65% 100%,#1e75ff 0,transparent 55%),#08121c}
+.wallpaper-sunset{background:radial-gradient(ellipse at 80% 0%,#ff854c 0,transparent 52%),radial-gradient(ellipse at 12% 72%,#e7439c 0,transparent 53%),radial-gradient(ellipse at 60% 100%,#ffc05a 0,transparent 45%),#190c1c}
+.wallpaper-ocean{background:radial-gradient(ellipse at 12% 10%,#00c7ff 0,transparent 52%),radial-gradient(ellipse at 86% 38%,#326bff 0,transparent 56%),radial-gradient(ellipse at 55% 100%,#00e7c6 0,transparent 45%),#061321}
+.wallpaper-starlight{background:radial-gradient(1px 1px at 18% 28%,#fff 50%,transparent),radial-gradient(1px 1px at 62% 18%,#fff 50%,transparent),radial-gradient(2px 2px at 78% 72%,#fff 50%,transparent),radial-gradient(1px 1px at 36% 80%,#fff 50%,transparent),radial-gradient(ellipse at 50% 0%,#515e9b 0,transparent 75%),linear-gradient(135deg,#090b18,#100d21)}
+.wallpaper-grid{background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px),radial-gradient(ellipse at 20% 5%,#2087ff80,transparent 62%),radial-gradient(ellipse at 90% 95%,#00dabf60,transparent 58%),linear-gradient(135deg,#0b1425,#080d19);background-size:18px 18px,18px 18px,auto,auto,auto}
 .icon-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
 .icon-pick{width:56px;height:56px;border-radius:12px;background:var(--panel2);display:grid;place-items:center;overflow:hidden}
 .icon-pick img{width:34px;height:34px;object-fit:contain}
@@ -604,8 +612,6 @@ body[data-layout="games"] #btn-chat,
 body[data-layout="proxy"] #btn-chat,
 body[data-layout="games"] .theme-wrap,
 body[data-layout="proxy"] .theme-wrap,
-body[data-layout="games"] a[href="#profile"],
-body[data-layout="proxy"] a[href="#profile"],
 body[data-layout="games"] .account-nav,
 body[data-layout="proxy"] .account-nav{display:none!important}
 body[data-layout="games"] #topnav,
