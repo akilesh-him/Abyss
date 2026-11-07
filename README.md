@@ -60,3 +60,6 @@ Cloudflare Pages runs the AI API through the checked-in Pages Function and `wran
 An optional account-specific unlimited **daily AI prompt** allowance can be configured with the server-only `AI_UNLIMITED_EMAILS` comma-separated allowlist, `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. The app checks the signed-in Supabase session with Supabase Auth and only exempts a confirmed matching email; it never uses or stores an account password. This bypasses the browser's daily prompt cap, not provider billing, provider limits, or the server's request-rate limit. Set these variables in the local `.env` and in the deployment environment where the app runs.
 
 The AI terminal runs Linux locally in the browser. See [AI terminal details](docs/AI_TERMINAL.md) for sandbox behavior, file handling and deployment requirements.
+
+
+This stuff is very cool btw
