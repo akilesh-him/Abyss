@@ -40,6 +40,48 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
+test("ad scripts are installed and the popunder opens every third trusted click", async () => {
+  const [html, ads] = await Promise.all([
+    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    source("ads.js"),
+  ]);
+  assert.match(html, /<script data-cfasync="false" src="https:\/\/bauval\.org\/14\/70cf0ad227e7812c02c46f0b308cab49"><\/script>/);
+  assert.match(html, /<script src="js\/ads\.js"><\/script>/);
+
+  const listeners = new Map();
+  const opened = [];
+  const context = {
+    window: {
+      addEventListener: (type, listener) => listeners.set(type, listener),
+      removeEventListener: (type, listener) => {
+        if (listeners.get(type) === listener) listeners.delete(type);
+      },
+      open: (...args) => opened.push(args),
+    },
+  };
+  vm.runInNewContext(ads, context);
+
+  const click = listeners.get("click");
+  click({ isTrusted: false });
+  assert.equal(opened.length, 0);
+
+  click({ isTrusted: true });
+  click({ isTrusted: true });
+  assert.equal(opened.length, 0);
+
+  click({ isTrusted: true });
+  assert.deepEqual(opened, [[
+    "https://araplhn.org/4/4/efcbf1fe8f5022bbde698258ef3a8aa",
+    "_blank",
+    "noopener,noreferrer",
+  ]]);
+
+  click({ isTrusted: true });
+  click({ isTrusted: true });
+  click({ isTrusted: true });
+  assert.equal(opened.length, 2);
+});
+
 test("wallpaper choices persist and invalid choices reset to plain", async () => {
   const saved = new Map();
   const attributes = {};
