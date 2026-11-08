@@ -1,6 +1,6 @@
 # Developing Tardigrade
 
-Tardigrade is plain HTML, CSS and JavaScript served by Node 22. There is no frontend framework, bundler or generated application source. The four direct runtime packages provide the proxy stack. Do not add a framework to make a small feature change.
+Tardigrade is plain HTML, CSS and JavaScript served by Node 22. There is no frontend framework, bundler or generated application source. The direct runtime dependencies provide the proxy stack. Do not add a framework to make a small feature change.
 
 ## Run and verify
 
@@ -21,7 +21,7 @@ The preview is http://localhost:5186/. Set the server-only provider credentials 
 | Add a web app | `js/web-apps.js` |
 | App window, loading, Close | `js/app-player.js` |
 | Frame navigation history | `js/frame-history.js` |
-| Scramjet and transport initialization | `js/proxy-runtime.js` |
+| Scramjet v1/v2 initialization and fallback | `js/proxy-runtime.js`, `proxy-v2/sw.js` |
 | Browser toolbar and address/search | `js/browser.js` |
 | Existing game catalog and player | `js/games.js` |
 | Game title snapshot | `js/games-data.js` |
@@ -113,4 +113,6 @@ For UI changes also review desktop and a narrow phone layout. Exercise failure/r
 
 Use readable multiline source and descriptive ownership. Default to no comments. Keep only short lowercase explanations of a non-obvious constraint or workaround, without semicolons or em dashes. Preserve original/vendor comments and attribution. Avoid generic emoji icons, decorative slogans, fake statistics and arbitrary gradients. A handoff must describe current behavior, not ask the next developer to reconstruct previous implementations.
 
-Browser engine assets in `scramjet/`, `baremux/` and `epoxy/` are checked in so static deployments that publish the repository root can load them. Their versions match `package-lock.json`. After updating the Mercury Workshop packages, run `npm run sync:proxy-assets` and commit the generated files. Scramjet and BareMux licenses are included in their folders. Epoxy Transport is AGPL-3.0-only; its source is available at https://github.com/MercuryWorkshop/epoxy-transport. The default Wisp endpoint is in `js/proxy-config.js`. The build-time `WISP_URL` variable overrides it for `dist/`.
+Browser engine assets in `scramjet/`, `scramjet-v2/`, `controller-v2/`, `baremux/` and `epoxy/` are checked in so static deployments that publish the repository root can load them. Their versions match `package-lock.json`. After updating the Mercury Workshop packages, run `npm run sync:proxy-assets` and commit the generated files. Scramjet v1 remains installed and is used automatically if v2 initialization or frame creation fails. V2 is currently an alpha release; its Scramjet core and controller are AGPL-3.0-only. Epoxy Transport is also AGPL-3.0-only. Review those licenses when distributing or hosting changes. The default Wisp endpoint is in `js/proxy-config.js`. The build-time `WISP_URL` variable overrides it for `dist/`.
+
+The Browser toolbar's proxy selector switches between Scramjet v2 alpha and stable v1. The preference is saved on the device. Switching engines recreates the current Browser frame and reopens its address; on a new tab, it only changes which engine the next page uses. If v2 fails during setup or frame creation, the Browser falls back to v1.

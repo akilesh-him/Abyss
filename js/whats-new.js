@@ -3,6 +3,12 @@
 
   var updates = [
     {
+      id: "smartlink-updated",
+      date: "2026-11-08",
+      title: "Updated the ad smartlink",
+      message: "The popunder ad now uses the new smartlink.",
+    },
+    {
       id: "whats-new-feed",
       date: "2026-11-08",
       title: "Meet What’s new",

@@ -253,9 +253,10 @@ test("frame history preserves forward navigation and drops it on a new destinati
   assert.equal(history.move(-1), "one");
 });
 
-test("proxy initialization is shared without mounting either interface", async () => {
+test("proxy falls back to v1 when the v2 bundle is unavailable", async () => {
   let initialized = 0,
-    created = 0;
+    created = 0,
+    registrations = [];
   class Controller {
     async init() {
       initialized++;
@@ -266,6 +267,7 @@ test("proxy initialization is shared without mounting either interface", async (
     }
   }
   const context = {
+    console: { warn() {} },
     setTimeout,
     clearTimeout,
     WebSocket: class {
@@ -282,12 +284,20 @@ test("proxy initialization is shared without mounting either interface", async (
     navigator: {
       serviceWorker: {
         controller: { scriptURL: "http://localhost/sw.js" },
-        async register() {},
+        async register(path) {
+          registrations.push(path);
+          return {};
+        },
       },
     },
     document: {
-      getElementById() {
-        throw new Error("Proxy must not access interface elements");
+      createElement() {
+        return { remove() {} };
+      },
+      head: {
+        appendChild(script) {
+          queueMicrotask(script.onerror);
+        },
       },
     },
     location: { protocol: "http:", host: "localhost" },
@@ -304,6 +314,86 @@ test("proxy initialization is shared without mounting either interface", async (
   ]);
   assert.equal(initialized, 1);
   assert.equal(created, 2);
+  assert.deepEqual(registrations, ["/sw.js"]);
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "v1");
+});
+
+test("proxy can initialize v2 and adapts its frame methods", async () => {
+  let configuration;
+  let frameCalls = 0;
+  class Controller {
+    constructor(options) {
+      configuration = options;
+    }
+    async wait() {}
+    createFrame(element, options) {
+      frameCalls++;
+      assert.equal(element, "browser");
+      assert.equal(options.plugins.length, 1);
+      return {
+        go: (url) => url,
+        back: () => "back",
+        forward: () => "forward",
+        reload: () => "reload",
+      };
+    }
+  }
+  class ManagedPlugin {
+    constructor(name, dependencies) {
+      this.name = name;
+      this.dependencies = dependencies;
+    }
+    tap() {}
+  }
+  const context = {
+    setTimeout,
+    clearTimeout,
+    WebSocket: class {
+      constructor(url) {
+        assert.equal(url, "ws://localhost/wisp");
+        queueMicrotask(() => this.onmessage({ data: new ArrayBuffer(9) }));
+      }
+      close() {}
+    },
+    window: {
+      $scramjet: {},
+      $scramjetController: { Controller, ManagedPlugin },
+      SlipstreamV2TransportReady: Promise.resolve(class Transport {
+        constructor(options) {
+          assert.equal(options.wisp, "ws://localhost/wisp");
+        }
+      }),
+    },
+    navigator: {
+      serviceWorker: {
+        async register(path, options) {
+          assert.equal(path, "/proxy-v2/sw.js");
+          assert.equal(options.scope, "/proxy-v2/");
+          return { active: { state: "activated" } };
+        },
+      },
+    },
+    document: {
+      getElementById() {
+        throw new Error("Proxy must not access interface elements");
+      },
+    },
+    location: { protocol: "http:", host: "localhost" },
+  };
+  vm.runInNewContext(await source("proxy-runtime.js"), context);
+  const client = await context.window.SlipstreamProxy.createFrame("browser");
+  assert.equal(configuration.config.prefix, "/proxy-v2/");
+  assert.equal(configuration.config.injectPath, "/controller-v2/controller.inject.js");
+  assert.equal(client.go("https://example.com"), "https://example.com");
+  assert.equal(client.back(), "back");
+  assert.equal(client.forward(), "forward");
+  assert.equal(client.reload(), "reload");
+  assert.equal(frameCalls, 1);
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "v2");
+  context.window.SlipstreamProxy.setEngine("v1");
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "v1");
+  context.window.SlipstreamProxy.setEngine("v2");
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "v2");
 });
 
 function rowFixture() {

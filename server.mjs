@@ -28,6 +28,8 @@ const mime = {
 };
 const routes = {
   "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
+  "/scramjet-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
+  "/controller-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
   "/baremux/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
   "/epoxy/": resolve(
     root,
@@ -76,6 +78,10 @@ export function createSlipstreamServer() {
           await Promise.all([
             stat(resolve(routes["/scramjet/"], "scramjet.all.js")),
             stat(resolve(routes["/scramjet/"], "scramjet.wasm.wasm")),
+            stat(resolve(routes["/scramjet-v2/"], "scramjet_bundled.js")),
+            stat(resolve(routes["/scramjet-v2/"], "scramjet.wasm")),
+            stat(resolve(routes["/controller-v2/"], "controller.api.js")),
+            stat(resolve(root, "proxy-v2/sw.js")),
             stat(resolve(routes["/baremux/"], "index.js")),
             stat(resolve(routes["/epoxy/"], "index.mjs")),
           ]);
@@ -215,7 +221,7 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           /^(index\.html|sw\.js)$/.test(relative) ||
-          /^(css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
+          /^(proxy-v2|css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });
@@ -237,7 +243,7 @@ export function createSlipstreamServer() {
       res.setHeader("Content-Length", info.size);
       res.setHeader(
         "Cache-Control",
-        pathname === "/sw.js" ? "no-store" : "no-cache",
+        pathname === "/sw.js" || pathname === "/proxy-v2/sw.js" ? "no-store" : "no-cache",
       );
       if (pathname === "/sw.js") res.setHeader("Service-Worker-Allowed", "/");
       if (req.method === "HEAD") return res.end();

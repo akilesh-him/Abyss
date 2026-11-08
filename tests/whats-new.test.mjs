@@ -71,15 +71,16 @@ test("What’s new feed opens, marks updates read, and closes with Escape", () =
   const unread = elements.get("whats-new-unread");
   const list = elements.get("whats-new-list");
   assert.equal(unread.hidden, false);
-  assert.equal(unread.textContent, "1");
-  assert.equal(list.children.length, 1);
-  assert.equal(list.children[0].children[1].textContent, "Meet What’s new");
+  assert.equal(unread.textContent, "2");
+  assert.equal(list.children.length, 2);
+  assert.equal(list.children[0].children[1].textContent, "Updated the ad smartlink");
+  assert.equal(list.children[1].children[1].textContent, "Meet What’s new");
 
   toggle.fire("click");
   assert.equal(panel.hidden, false);
   assert.equal(toggle.attributes["aria-expanded"], "true");
   assert.equal(unread.hidden, true);
-  assert.equal(storage.get("tardigrade_whats_new_seen"), "whats-new-feed");
+  assert.equal(storage.get("tardigrade_whats_new_seen"), "smartlink-updated");
 
   keydown({ key: "Escape" });
   assert.equal(panel.hidden, true);

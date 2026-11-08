@@ -32,7 +32,7 @@ The frontend uses plain JavaScript. Each new lifecycle has a specific owner rath
 - Original games catalog with local cover mappings and a local Wispcraft client.
 - Daily Portal: one UTC-day-shared game discovery, plus Desktop, Windows-inspired OS, Games-only and Proxy-only layouts. OS mode can save and resume the active game, app, or browser page locally on the device.
 - Curated apps in independent app-style windows, plus a local HTML editor.
-- Scramjet and BareMux/Epoxy through `/wisp/`, with Startpage search.
+- Scramjet v2 alpha by default with a Browser-toolbar switch to stable v1 and automatic fallback, plus BareMux/Epoxy through `/wisp/`, with Startpage search.
 - Movies page links to Internet Archive, Library of Congress, and Wikimedia Commons film collections through the built-in Browser. Check each item's rights record; collection access does not imply public-domain status.
 - AI chat offers four plain-language response styles (Instant, Medium, High, and Ultrathink), mapped to configured models that support tools. Web research and the isolated browser workspace are available to those models; provider keys remain server-side.
 - AI chat includes a 20-prompt daily device-local allowance and an optional screen guide that uses browser-approved, silent still frames every 30 seconds with vision-capable models. Code and file tasks can use the offline, isolated browser workspace automatically; ordinary conversation and research do not need a terminal. Optional speech replies are off until enabled; microphone dictation is user-started and leaves text in the composer for review before sending.

@@ -946,6 +946,22 @@ test("Browser defaults to Google and encodes search without allowing script URLs
 });
 test("home web searches open in Browser after its route is initialized", async () => {
   const elements = new Map();
+  const browserRoot = { innerHTML: "" };
+  const browserEngine = { value: "v2" };
+  function makeFrame() {
+    return {
+      disabled: false,
+      hidden: false,
+      focus() {},
+      cloneNode() {
+        return makeFrame();
+      },
+      removeAttribute() {},
+      replaceWith(replacement) {
+        elements.set("ubgb-frame", replacement);
+      },
+    };
+  }
   for (const id of [
     "browser-root",
     "browser-form",
@@ -963,14 +979,22 @@ test("home web searches open in Browser after its route is initialized", async (
   ]) {
     elements.set(id, { disabled: false, hidden: false, focus() {} });
   }
+  elements.set("browser-root", browserRoot);
+  elements.set("browser-engine-select", browserEngine);
+  elements.set("ubgb-frame", makeFrame());
+  let selectedEngine = "v2";
   const navigated = [];
   const context = {
     window: {
       SlipstreamProxy: {
+        getEngine: () => selectedEngine,
+        setEngine: (engine) => {
+          selectedEngine = engine;
+        },
         createFrame: async () => ({
           addEventListener() {},
           go(url) {
-            navigated.push(url);
+            navigated.push({ engine: selectedEngine, url });
           },
         }),
       },
@@ -991,6 +1015,7 @@ test("home web searches open in Browser after its route is initialized", async (
     context,
   );
   await context.window.UBGBrowserInit();
+  assert.match(browserRoot.innerHTML, /id="browser-engine-select"/);
   assert.deepEqual(navigated, []);
   assert.equal(elements.get("browser-welcome").hidden, false);
   assert.equal(elements.get("ubgb-frame").hidden, true);
@@ -999,10 +1024,41 @@ test("home web searches open in Browser after its route is initialized", async (
   assert.deepEqual(navigated, []);
   await context.window.UBGBrowserInit();
   assert.deepEqual(navigated, [
-    "https://www.google.com/search?q=meteor%20shower",
+    {
+      engine: "v2",
+      url: "https://www.google.com/search?q=meteor%20shower",
+    },
   ]);
   assert.equal(elements.get("browser-welcome").hidden, true);
   assert.equal(elements.get("ubgb-frame").hidden, false);
+
+  browserEngine.value = "v1";
+  await browserEngine.onchange.call(browserEngine);
+  assert.equal(selectedEngine, "v1");
+  assert.deepEqual(navigated[1], {
+    engine: "v1",
+    url: "https://www.google.com/search?q=meteor%20shower",
+  });
+  assert.equal(browserEngine.value, "v1");
+
+  browserEngine.value = "v2";
+  await browserEngine.onchange.call(browserEngine);
+  assert.equal(selectedEngine, "v2");
+  assert.deepEqual(navigated[2], {
+    engine: "v2",
+    url: "https://www.google.com/search?q=meteor%20shower",
+  });
+
+  elements.get("browser-new-tab").onclick();
+  browserEngine.value = "v1";
+  await browserEngine.onchange.call(browserEngine);
+  assert.equal(selectedEngine, "v1");
+  assert.equal(navigated.length, 3);
+  await context.window.SlipstreamBrowser.go("example.com");
+  assert.deepEqual(navigated[3], {
+    engine: "v1",
+    url: "https://example.com",
+  });
 });
 test("site asks for confirmation before the browser closes or reloads the page", async () => {
   const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");

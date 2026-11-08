@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, cp, mkdir, rm, access } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
-for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "."]) {
+for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "proxy-v2", "."]) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !/\.(m?js|cjs)$/.test(entry.name)) continue;
     const result = spawnSync(
@@ -30,6 +30,7 @@ await mkdir("dist");
 for (const entry of [
   "index.html",
   "sw.js",
+  "proxy-v2",
   "css",
   "js",
   "img",
@@ -47,6 +48,8 @@ if (process.env.WISP_URL) {
 }
 for (const [name, path] of Object.entries({
   scramjet: "scramjet",
+  "scramjet-v2": "scramjet-v2",
+  "controller-v2": "scramjet-controller",
   baremux: "bare-mux",
   epoxy: "epoxy-transport",
 }))

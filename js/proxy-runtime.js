@@ -1,7 +1,15 @@
 (function () {
   "use strict";
-  var ready;
-  var controller;
+  var v1Ready;
+  var v1Controller;
+  var v2Ready;
+  var v2Controller;
+  var activeEngine;
+  var preferredEngine = window.UBGUI
+    ? window.UBGUI.ls("tardigrade_proxy_engine", "v2")
+    : "v2";
+  if (preferredEngine !== "v1" && preferredEngine !== "v2") preferredEngine = "v2";
+
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement("script");
@@ -15,6 +23,11 @@
       };
       document.head.appendChild(script);
     });
+  }
+
+  function wispURL() {
+    return window.SlipstreamProxyConfig?.wispURL ||
+      (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
   }
 
   function checkWisp(url) {
@@ -38,15 +51,41 @@
     });
   }
 
-  async function initialize() {
-    if (ready) return ready;
-    ready = (async function () {
+  async function waitForWorker(registration) {
+    var worker = registration.active || registration.installing || registration.waiting;
+    if (!worker) throw new Error("Scramjet v2 did not register a service worker.");
+    if (worker.state === "activated") return worker;
+
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        worker.removeEventListener("statechange", changed);
+        reject(new Error("Scramjet v2 service worker activation timed out."));
+      }, 12000);
+      function changed() {
+        if (worker.state === "activated") {
+          clearTimeout(timer);
+          worker.removeEventListener("statechange", changed);
+          resolve(registration.active || worker);
+        } else if (worker.state === "redundant") {
+          clearTimeout(timer);
+          worker.removeEventListener("statechange", changed);
+          reject(new Error("Scramjet v2 service worker became redundant."));
+        }
+      }
+      worker.addEventListener("statechange", changed);
+      changed();
+    });
+  }
+
+  function initializeV1() {
+    if (v1Ready) return v1Ready;
+    v1Ready = (async function () {
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$scramjetLoadController)
         await loadScript("/scramjet/scramjet.all.js");
       if (!window.BareMux) await loadScript("/baremux/index.js");
-      controller = new (window.$scramjetLoadController().ScramjetController)({
+      v1Controller = new (window.$scramjetLoadController().ScramjetController)({
         prefix: "/proxy/",
         files: {
           all: "/scramjet/scramjet.all.js",
@@ -54,7 +93,7 @@
           wasm: "/scramjet/scramjet.wasm.wasm",
         },
       });
-      await controller.init();
+      await v1Controller.init();
       await navigator.serviceWorker.register("/sw.js", {
         scope: "/",
         updateViaCache: "none",
@@ -78,10 +117,7 @@
               navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js")
             ) {
               clearTimeout(timer);
-              navigator.serviceWorker.removeEventListener(
-                "controllerchange",
-                changed,
-              );
+              navigator.serviceWorker.removeEventListener("controllerchange", changed);
               resolve();
             }
           }
@@ -89,26 +125,153 @@
           changed();
         });
       }
-      var wispURL = window.SlipstreamProxyConfig?.wispURL ||
-        (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
-      await checkWisp(wispURL);
+      var url = wispURL();
+      await checkWisp(url);
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/js/transport.mjs", [
-        {
-          wisp: wispURL,
-        },
-      ]);
+      await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
+      return v1Controller;
     })().catch(function (error) {
-      ready = null;
+      v1Ready = null;
       throw error;
     });
-    return ready;
+    return v1Ready;
+  }
+
+  function initializeV2() {
+    if (v2Ready) return v2Ready;
+    v2Ready = (async function () {
+      if (!navigator.serviceWorker)
+        throw new Error("Use localhost or HTTPS to open this page.");
+      if (!window.$scramjet)
+        await loadScript("/scramjet-v2/scramjet_bundled.js");
+      if (!window.$scramjetController)
+        await loadScript("/controller-v2/controller.api.js");
+      var url = wispURL();
+      await checkWisp(url);
+      var Transport = await window.SlipstreamV2TransportReady;
+      if (!Transport) throw new Error("Scramjet v2 transport is unavailable.");
+      var transport = new Transport({ wisp: url });
+      var registration = await navigator.serviceWorker.register("/proxy-v2/sw.js", {
+        scope: "/proxy-v2/",
+        updateViaCache: "none",
+      });
+      var serviceworker = await waitForWorker(registration);
+      v2Controller = new window.$scramjetController.Controller({
+        serviceworker: serviceworker,
+        transport: transport,
+        config: {
+          prefix: "/proxy-v2/",
+          scramjetPath: "/scramjet-v2/scramjet_bundled.js",
+          injectPath: "/controller-v2/controller.inject.js",
+          wasmPath: "/scramjet-v2/scramjet.wasm",
+        },
+      });
+      await v2Controller.wait();
+      return v2Controller;
+    })().catch(function (error) {
+      v2Ready = null;
+      throw error;
+    });
+    return v2Ready;
+  }
+
+  async function initialize() {
+    var requestedEngine = activeEngine || preferredEngine;
+    if (requestedEngine === "v1") {
+      activeEngine = "v1";
+      return initializeV1();
+    }
+    try {
+      var controller = await initializeV2();
+      activeEngine = "v2";
+      return controller;
+    } catch (v2Error) {
+      console.warn("Scramjet v2 failed to initialize; trying the v1 backup.", v2Error);
+      activeEngine = "v1";
+      try {
+        return await initializeV1();
+      } catch (v1Error) {
+        activeEngine = null;
+        throw new Error(
+          "Scramjet v2 failed (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
+          { cause: v1Error },
+        );
+      }
+    }
+  }
+
+  function createV2Frame(element) {
+    var listeners = [];
+    var ManagedPlugin = window.$scramjetController.ManagedPlugin;
+    class UrlWatcher extends ManagedPlugin {
+      constructor() {
+        super("tardigrade-url-watcher", []);
+      }
+      install(frame) {
+        this.frame = frame;
+        this.tap(frame.hooks.init.post, (context) => {
+          if (!context.isTopLevel) return;
+          var notify = () => {
+            listeners.slice().forEach(function (listener) {
+              listener({ url: context.client.url.href });
+            });
+          };
+          notify();
+          this.tap(context.client.hooks.lifecycle.navigate, (_, props) => {
+            listeners.slice().forEach(function (listener) {
+              listener({ url: props.url });
+            });
+          });
+          context.window.addEventListener("hashchange", notify, { capture: true });
+        });
+      }
+    }
+
+    var frame = v2Controller.createFrame(element, {
+      plugins: [new UrlWatcher()],
+    });
+    return {
+      go: function (url) { return frame.go(url); },
+      back: function () { return frame.back(); },
+      forward: function () { return frame.forward(); },
+      reload: function () { return frame.reload(); },
+      addEventListener: function (type, listener) {
+        if (type === "urlchange") listeners.push(listener);
+        else element.addEventListener(type, listener);
+      },
+    };
   }
 
   window.SlipstreamProxy = {
+    getEngine: function () {
+      return activeEngine || preferredEngine;
+    },
+    setEngine: function (engine) {
+      if (engine !== "v1" && engine !== "v2")
+        throw new Error("Choose Scramjet v1 or v2.");
+      preferredEngine = engine;
+      activeEngine = null;
+      window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
+    },
     createFrame: async function (element) {
       await initialize();
-      return controller.createFrame(element);
+      if (activeEngine === "v1") return v1Controller.createFrame(element);
+      try {
+        return createV2Frame(element);
+      } catch (v2Error) {
+        console.warn("Scramjet v2 could not create a frame; trying the v1 backup.", v2Error);
+        activeEngine = "v1";
+        try {
+          await initializeV1();
+          return v1Controller.createFrame(element);
+        } catch (v1Error) {
+          activeEngine = null;
+          throw new Error(
+            "Scramjet v2 could not create a frame (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
+            { cause: v1Error },
+          );
+        }
+      }
     },
   };
 })();

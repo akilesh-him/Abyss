@@ -5,6 +5,7 @@
   var mounted = false;
   var history = new window.SlipstreamFrameHistory();
   var initializing;
+  var frameGeneration = 0;
   var pendingDestination = null;
   var $ = function (id) {
     return document.getElementById(id);
@@ -33,26 +34,41 @@
     $("browser-forward").disabled = !history.canForward;
   }
 
+  function updateProxyEngine() {
+    var select = $("browser-engine-select");
+    if (select && window.SlipstreamProxy.getEngine)
+      select.value = window.SlipstreamProxy.getEngine();
+  }
+
   async function initializeFrame() {
     if (frame) return frame;
     if (initializing) return initializing;
-    initializing = window.SlipstreamProxy.createFrame($("ubgb-frame"))
+    var generation = frameGeneration;
+    var element = $("ubgb-frame");
+    initializing = window.SlipstreamProxy.createFrame(element)
       .then(function (client) {
+        if (generation !== frameGeneration) return null;
         frame = client;
         frame.addEventListener("urlchange", function (event) {
+          if (generation !== frameGeneration) return;
           if (!event.url) return;
           $("browser-address").value = String(event.url);
           $("browser-welcome").hidden = true;
           $("ubgb-frame").hidden = false;
           record(String(event.url));
         });
-        $("ubgb-frame").onload = function () {
+        element.onload = function () {
+          if (generation !== frameGeneration) return;
           status("");
         };
+        updateProxyEngine();
         return frame;
       })
       .catch(function (error) {
-        initializing = null;
+        if (generation === frameGeneration) {
+          initializing = null;
+          updateProxyEngine();
+        }
         throw error;
       });
     return initializing;
@@ -60,19 +76,51 @@
 
   async function go(value) {
     mount();
+    var generation = frameGeneration;
     location.hash = "browser";
     try {
       var url = destination(value);
       $("browser-address").value = url;
       status("Connecting…");
-      await initializeFrame();
+      var client = await initializeFrame();
+      if (!client || generation !== frameGeneration) return;
       $("browser-welcome").hidden = true;
       $("ubgb-frame").hidden = false;
       record(url);
-      frame.go(url);
+      client.go(url);
     } catch (error) {
+      if (generation !== frameGeneration) return;
       status(error.message);
     }
+  }
+
+  async function switchProxyEngine(engine) {
+    try {
+      window.SlipstreamProxy.setEngine(engine);
+    } catch (error) {
+      status(error.message);
+      updateProxyEngine();
+      return;
+    }
+    updateProxyEngine();
+    var url = $("browser-address").value.trim();
+    frameGeneration++;
+    frame = null;
+    initializing = null;
+    var previous = $("ubgb-frame");
+    var replacement = previous.cloneNode(false);
+    replacement.removeAttribute("src");
+    previous.replaceWith(replacement);
+    if (!url) {
+      replacement.hidden = true;
+      $("browser-welcome").hidden = false;
+      status("Selected Scramjet " + engine + ".");
+      return;
+    }
+    replacement.hidden = false;
+    $("browser-welcome").hidden = true;
+    status("Switching to Scramjet " + engine + "…");
+    await go(url);
   }
 
   function showNewTab() {
@@ -123,6 +171,13 @@
             <input id="browser-address" aria-label="Search Google or enter a URL" placeholder="Search Google or enter a URL" autocomplete="off"/>
             <button type="submit" aria-label="Go">↗</button>
           </form>
+          <label class="browser-engine-select" title="Choose the Browser proxy engine">
+            <span class="sr-only">Browser proxy engine</span>
+            <select id="browser-engine-select" aria-label="Browser proxy engine">
+              <option value="v2">V2 alpha</option>
+              <option value="v1">V1 stable</option>
+            </select>
+          </label>
         </div>
         <div class="browser-status" id="browser-status" role="status"></div>
         <div class="browser-welcome" id="browser-welcome">
@@ -173,6 +228,12 @@
       if (frame) frame.reload();
       else go($("browser-address").value);
     };
+    $("browser-engine-select").value = window.SlipstreamProxy.getEngine
+      ? window.SlipstreamProxy.getEngine()
+      : "v2";
+    $("browser-engine-select").onchange = function () {
+      return switchProxyEngine(this.value);
+    };
   }
 
   window.UBGBrowserInit = function () {
@@ -188,5 +249,10 @@
   window.openBrowserPage = function () {
     location.hash = "browser";
   };
-  window.SlipstreamBrowser = { go: go, open: open, destination: destination };
+  window.SlipstreamBrowser = {
+    go: go,
+    open: open,
+    destination: destination,
+    switchProxyEngine: switchProxyEngine,
+  };
 })();

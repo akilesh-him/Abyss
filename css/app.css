@@ -161,6 +161,8 @@ body:not(.landing) #landing{display:none}
 .hero-search input:focus{box-shadow:0 0 0 3px #fff;background:rgba(0,0,0,.6)}
 .hero-search button{height:50px;padding:0 24px;border-radius:var(--r);background:#fff;color:#000;font-weight:800}
 .hero-search button:hover{background:var(--accent2)}
+.home-online{display:flex;align-items:center;justify-content:center;max-width:500px;margin:24px 0 0;color:rgba(255,255,255,.68);font-size:12px;line-height:1.4}
+.home-online.unavailable{color:rgba(255,255,255,.52)}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .hero .btn.dark{background:rgba(0,0,0,.55)}.hero .btn.dark:hover{background:#000}
 .hero .btn.outline-dark{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);color:#fff}
