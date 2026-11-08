@@ -19,7 +19,7 @@
     side.className = 'ivy-sidebar';
     side.setAttribute('aria-label', 'Main navigation');
     side.innerHTML =
-      '<div class="ivy-side-brand"><img src="img/tardigrade.svg" alt=""><span>Tardigrade</span></div>' +
+      '<div class="ivy-side-brand"><img src="img/tardigrade-icon.svg" alt=""><span>Tardigrade</span></div>' +
       '<nav class="ivy-side-nav">' +
       '<a href="#home"><span class="ivy-side-icon">⌂</span>Home</a>' +
       '<a href="#games"><span class="ivy-side-icon">▣</span>Games</a>' +

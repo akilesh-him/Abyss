@@ -6,19 +6,30 @@ import {
   validateMessages,
 } from "../../../ai-service.mjs";
 import { getAIAccountAccess } from "../../../ai-account-access.mjs";
+import { isAllowedAIOrigin } from "../../../js/ai-api-config.mjs";
 
 const rates = new Map();
 
-function json(data, status = 200) {
+function json(data, status = 200, origin) {
+  const headers = {
+    "Cache-Control": "no-store",
+    Vary: "Origin",
+  };
+  if (origin) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
+    headers["Access-Control-Max-Age"] = "600";
+  }
   return Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" },
+    headers,
   });
 }
 
 function allowedOrigin(request, url) {
   const origin = request.headers.get("Origin");
-  return !origin || origin === url.origin;
+  return !origin || origin === url.origin || isAllowedAIOrigin(origin);
 }
 
 function rateLimited(request) {
@@ -38,51 +49,65 @@ function rateLimited(request) {
 async function handleRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const origin = request.headers.get("Origin");
+  const corsOrigin = allowedOrigin(request, url) ? origin : undefined;
   if (!["/api/ai", "/api/ai/models", "/api/ai/access"].includes(path))
-    return json({ error: "Not found." }, 404);
+    return json({ error: "Not found." }, 404, corsOrigin);
   if (!allowedOrigin(request, url))
     return json({ error: "Origin not allowed." }, 403);
+  if (request.method === "OPTIONS")
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": origin || url.origin,
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Authorization, Content-Type",
+        "Access-Control-Max-Age": "600",
+        "Cache-Control": "no-store",
+        Vary: "Origin",
+      },
+    });
 
   if (path === "/api/ai/models") {
     if (request.method !== "GET")
-      return json({ error: "Use GET." }, 405);
+      return json({ error: "Use GET." }, 405, origin);
     const catalog = await availableModels(env);
     const models = catalog.models.filter((item) => item.supportsTools === true);
     return json({
       models,
       warnings: catalog.warnings,
       defaultModel: models[0] || null,
-    });
+    }, 200, origin);
   }
 
   if (path === "/api/ai/access") {
     if (request.method !== "GET")
-      return json({ error: "Use GET." }, 405);
+      return json({ error: "Use GET." }, 405, origin);
     const authorization = request.headers.get("Authorization") || "";
     const match = /^Bearer\s+(.+)$/i.exec(authorization);
     try {
-      return json(await getAIAccountAccess(match?.[1] || "", env));
+      return json(await getAIAccountAccess(match?.[1] || "", env), 200, origin);
     } catch (error) {
       console.error("Could not verify the AI account allowance:", error);
       return json({
         error: "Could not verify account access. The standard daily allowance remains in effect.",
-      }, 503);
+      }, 503, origin);
     }
   }
 
   if (request.method !== "POST")
-    return json({ error: "Use POST." }, 405);
+    return json({ error: "Use POST." }, 405, origin);
   if (rateLimited(request))
-    return json({ error: "Please wait a minute before trying again." }, 429);
+    return json({ error: "Please wait a minute before trying again." }, 429, origin);
 
   let body;
   try {
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength > aiPolicy.maxRequestBytes)
-      return json({ error: "Message is too large." }, 413);
+      return json({ error: "Message is too large." }, 413, origin);
     body = JSON.parse(new TextDecoder().decode(bytes));
   } catch (error) {
-    return json({ error: error.message || "Invalid request." }, 400);
+    return json({ error: error.message || "Invalid request." }, 400, origin);
   }
 
   let messages;
@@ -93,7 +118,7 @@ async function handleRequest({ request, env }) {
       : { provider: "workers", model: aiPolicy.model };
     messages = body.continuation ? [] : validateMessages(body.messages);
   } catch (error) {
-    return json({ error: error.message }, /not configured/i.test(error.message) ? 503 : 400);
+    return json({ error: error.message }, /not configured/i.test(error.message) ? 503 : 400, origin);
   }
 
   let catalog;
@@ -102,7 +127,7 @@ async function handleRequest({ request, env }) {
     catalog = await availableModels(env);
     provider = resolveModel(selection, env, catalog.models);
   } catch (error) {
-    return json({ error: error.message }, /not configured/i.test(error.message) ? 503 : 400);
+    return json({ error: error.message }, /not configured/i.test(error.message) ? 503 : 400, origin);
   }
 
   try {
@@ -116,19 +141,19 @@ async function handleRequest({ request, env }) {
       selection,
       catalog.models,
       env,
-    ));
+    ), 200, origin);
   } catch (error) {
     return json({
       error: error.name === "TimeoutError"
         ? "The AI timed out. Please retry."
         : error.message,
-    }, 502);
+    }, 502, origin);
   }
 }
 
 export function onRequest(context) {
   return handleRequest(context).catch((error) => {
     console.error("Cloudflare Pages AI request failed:", error);
-    return json({ error: "The AI service is temporarily unavailable." }, 500);
+    return json({ error: "The AI service is temporarily unavailable." }, 500, context.request.headers.get("Origin"));
   });
 }

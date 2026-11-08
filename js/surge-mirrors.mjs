@@ -1,0 +1,17 @@
+export const SURGE_MIRROR_HOSTS = Object.freeze([
+  "tardigrade-cobalt-meadow.surge.sh",
+  "tardigrade-velvet-comet.surge.sh",
+  "tardigrade-amber-otter.surge.sh",
+  "tardigrade-mint-orbit.surge.sh",
+  "tardigrade-silent-panda.surge.sh",
+  "tardigrade-ivory-planet.surge.sh",
+  "tardigrade-foxglove-river.surge.sh",
+  "tardigrade-copper-moon.surge.sh",
+  "tardigrade-lucky-thunder.surge.sh",
+  "tardigrade-crystal-mango.surge.sh",
+  "tardigrade-indigo-bison.surge.sh",
+  "tardigrade-pebble-rocket.surge.sh",
+  "tardigrade-solar-badger.surge.sh",
+  "tardigrade-marble-falcon.surge.sh",
+  "tardigrade-willow-dragon.surge.sh",
+]);

@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/ai/[[path]].js";
+import {
+  AI_PAGES_ORIGIN,
+  SURGE_MIRROR_HOSTS,
+  getAIAPIURL,
+} from "../js/ai-api-config.mjs";
+import { createRandomMirrorHosts } from "../tools/add-surge-mirrors.mjs";
 
 test("Cloudflare Pages AI model route always responds with JSON", async () => {
   const response = await onRequest({
@@ -33,4 +39,60 @@ test("Cloudflare Pages AI routes reject other origins and unknown paths as JSON"
   });
   assert.equal(unknown.status, 404);
   assert.match(unknown.headers.get("content-type"), /application\/json/);
+});
+
+test("Surge mirrors use the Pages AI API and pass CORS preflight", async () => {
+  assert.equal(SURGE_MIRROR_HOSTS.length, new Set(SURGE_MIRROR_HOSTS).size);
+  assert.ok(SURGE_MIRROR_HOSTS.length >= 15);
+  assert.ok(SURGE_MIRROR_HOSTS.every((host) => /^tardigrade-[a-z]+-[a-z]+(?:-[a-z]+-[a-z]+)?\.surge\.sh$/.test(host)));
+  assert.equal(
+    getAIAPIURL("/api/ai/models", SURGE_MIRROR_HOSTS[0]),
+    `${AI_PAGES_ORIGIN}/api/ai/models`,
+  );
+  assert.equal(getAIAPIURL("/api/ai/models", "tardigrade-fr.pages.dev"), "/api/ai/models");
+
+  const origin = `https://${SURGE_MIRROR_HOSTS[0]}`;
+  const preflight = await onRequest({
+    request: new Request(`${AI_PAGES_ORIGIN}/api/ai`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    }),
+    env: {},
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.match(preflight.headers.get("Access-Control-Allow-Headers"), /Content-Type/i);
+
+  const models = await onRequest({
+    request: new Request(`${AI_PAGES_ORIGIN}/api/ai/models`, {
+      headers: { Origin: origin },
+    }),
+    env: {},
+  });
+  assert.equal(models.status, 200);
+  assert.equal(models.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.match(models.headers.get("content-type"), /application\/json/);
+});
+
+test("random mirror generation adds unique four-word domains", () => {
+  const hosts = createRandomMirrorHosts(SURGE_MIRROR_HOSTS, 5);
+  assert.equal(hosts.length, SURGE_MIRROR_HOSTS.length + 5);
+  assert.equal(hosts.length, new Set(hosts).size);
+  assert.ok(hosts.slice(-5).every((host) => /^tardigrade-[a-z]+-[a-z]+-[a-z]+-[a-z]+\.surge\.sh$/.test(host)));
+});
+
+test("Cloudflare Pages AI preflight rejects origins outside the approved mirrors", async () => {
+  const response = await onRequest({
+    request: new Request(`${AI_PAGES_ORIGIN}/api/ai`, {
+      method: "OPTIONS",
+      headers: { Origin: "https://not-a-mirror.surge.sh" },
+    }),
+    env: {},
+  });
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });

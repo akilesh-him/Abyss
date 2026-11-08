@@ -496,7 +496,7 @@
       '<div class="account-page">' +
         '<a class="account-back" href="#home">← Back to Tardigrade</a>' +
         '<section class="account-page-card" aria-labelledby="account-page-title">' +
-          '<a class="account-page-brand" href="#home"><img src="img/tardigrade.svg" alt="" width="44" height="44"><span>Tardigrade</span></a>' +
+          '<a class="account-page-brand" href="#home"><img src="img/tardigrade-icon.svg" alt="" width="44" height="44"><span>Tardigrade</span></a>' +
           '<p class="eyebrow">Your account</p>' +
           '<h1 id="account-page-title">' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
           '<p class="account-page-intro">Sign in with email and password to keep your profile and progress synced across devices. No Google sign-in required.</p>' +

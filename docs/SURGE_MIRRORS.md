@@ -1,6 +1,6 @@
 # Surge mirrors
 
-The `Deploy Surge mirrors` GitHub Actions workflow builds `dist/` and deploys it to these 15 Surge domains whenever `main` is updated. It can also be started manually from the repository's Actions tab.
+The `Deploy Surge mirrors` GitHub Actions workflow builds `dist/` and deploys it to every domain listed below whenever `main` is updated. It can also be started manually from the repository's Actions tab.
 
 - https://tardigrade-cobalt-meadow.surge.sh
 - https://tardigrade-velvet-comet.surge.sh
@@ -24,6 +24,10 @@ The `Deploy Surge mirrors` GitHub Actions workflow builds `dist/` and deploys it
 2. In GitHub, open **Settings → Secrets and variables → Actions** and add repository secrets named `SURGE_LOGIN` (the Surge account email) and `SURGE_TOKEN` (the CLI token).
 3. Run **Actions → Deploy Surge mirrors → Run workflow**, or push a change to `main`.
 
-The workflow requires both secrets and reports an error if either is missing. Surge domains must be available to the account; if a generated name is already claimed, change that domain in `.github/workflows/deploy-surge-mirrors.yml` and this list, then rerun the workflow.
+The workflow requires both secrets and reports an error if either is missing.
 
-Surge hosts the built static files. Cloudflare Pages Functions are not deployed to Surge, so features that depend on those server-side endpoints (including the AI API) still need the primary Cloudflare Pages deployment.
+## Add randomized mirror names
+
+Run `npm run surge:add -- 5` to add five new domains made from randomized words. The count is optional (defaults to one; maximum 50). The command updates the shared mirror list and this document, so the AI API allowlist stays in sync. Commit and push the changes to `main` to deploy all mirrors. New names use four randomized words to make collisions unlikely; if Surge reports that a name is already claimed, remove that host from `js/surge-mirrors.mjs` and this list, then run the command again.
+
+Surge hosts the built static files. AI requests from these approved mirror domains use the `tardigrade-fr.pages.dev` Pages Function as their API; the Pages project must have the AI provider secrets configured. Other Cloudflare Pages Functions are not deployed to Surge.

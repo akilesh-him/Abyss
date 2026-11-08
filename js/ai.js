@@ -8,6 +8,7 @@ import { aiPolicy } from "./ai-policy.mjs";
 import { createAIUsage } from "./ai-usage.mjs";
 import { createScreenFrame, parseScreenGuidance } from "./ai-screen-guide.mjs";
 import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
+import { getAIAPIURL } from "./ai-api-config.mjs";
 (function () {
   "use strict";
 
@@ -137,7 +138,7 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
         return;
       }
       try {
-        var response = await fetch("/api/ai/access", {
+        var response = await fetch(getAIAPIURL("/api/ai/access"), {
           cache: "no-store",
           headers: { Authorization: "Bearer " + session.access_token },
         });
@@ -521,7 +522,7 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
 
     async function loadModels() {
       try {
-        var response = await fetch("/api/ai/models", { cache: "no-store" });
+        var response = await fetch(getAIAPIURL("/api/ai/models"), { cache: "no-store" });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load AI choices.");
         if (!Array.isArray(data.models))
@@ -696,7 +697,7 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
       label.textContent = role === "user" ? "You" : "Tardigrade AI";
       if (role === "assistant") {
         var avatar = document.createElement("img");
-        avatar.src = "img/tardigrade.svg";
+        avatar.src = "img/tardigrade-icon.svg";
         avatar.alt = "";
         avatar.width = 24;
         avatar.height = 24;
@@ -872,7 +873,7 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
           model: activeModel.model,
         };
         for (var round = 0; round < 8; round++) {
-          var response = await fetch("/api/ai", {
+          var response = await fetch(getAIAPIURL("/api/ai"), {
             method: "POST",
             signal: request.signal,
             headers: { "Content-Type": "application/json" },

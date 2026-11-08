@@ -91,11 +91,11 @@ body {
   margin: 20px 0;
 }
 .hero-logo {
-  width: 132px;
-  height: 132px;
+  width: 190px;
+  height: auto;
   flex: none;
-  border-radius: 50%;
-  object-fit: cover;
+  border-radius: 12px;
+  object-fit: contain;
   filter: drop-shadow(0 12px 22px #0004);
 }
 .hero h1 {
@@ -778,8 +778,7 @@ body.effects-reduced .suggest {
     padding: 32px;
   }
   .hero-logo {
-    width: 100px;
-    height: 100px;
+    width: 150px;
   }
   .hero h1 {
     font-size: 38px;
@@ -796,8 +795,7 @@ body.effects-reduced .suggest {
     grid-template-columns: 1fr 1fr;
   }
   .hero-logo {
-    width: 76px;
-    height: 76px;
+    width: 112px;
   }
   .hero-identity {
     gap: 10px;
@@ -853,8 +851,7 @@ body.effects-reduced .suggest {
     margin: 20px 0;
   }
   .hero-logo {
-    width: 96px;
-    height: 96px;
+    width: 140px;
   }
   .hero h1 {
     font-size: 38px;

@@ -15,6 +15,8 @@ The token needs Workers AI Run permission for inference and Workers AI Read perm
 
 The picker discovers non-experimental text-generation models from Cloudflare and labels tool and vision support where the catalog reports it. The retired Llama 3.1 8B option is excluded; Gemma 4 is the default known model and supports vision and function calls. Workers AI's daily free Neurons are shared across your account's models; larger models can consume the allowance more quickly. Web and Wikipedia tools execute on the Tardigrade backend.
 
+The 15 Surge mirrors send AI API requests to `https://tardigrade-fr.pages.dev`. Their exact origins are allowlisted for CORS by `js/ai-api-config.mjs`; do not replace this with a wildcard origin. Keep the Cloudflare Pages AI provider secrets configured for the Pages project.
+
 ## Groq
 
 Set the server-only `GROQ_API_KEY` environment variable to enable Groq models:

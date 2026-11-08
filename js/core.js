@@ -77,14 +77,14 @@
     wallpaper: ls('stash_wallpaper', 'plain'),
     layout: ls('stash_layout', 'desktop'),
     tabName: ls('stash_tab_name', 'Tardigrade'),
-    tabIcon: ls('stash_tab_icon', 'img/tardigrade.svg')
+    tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg')
   };
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
     settings.tabName = 'Tardigrade';
     lsSet('stash_tab_name', settings.tabName);
   }
-  if (settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp') {
-    settings.tabIcon = 'img/tardigrade.svg';
+  if (settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp' || settings.tabIcon === 'img/tardigrade.svg') {
+    settings.tabIcon = 'img/tardigrade-icon.svg';
     lsSet('stash_tab_icon', settings.tabIcon);
   }
 
@@ -129,9 +129,9 @@
     ['Docs', 'img/disguises/docs.svg'],
     ['IXL', 'img/disguises/ixl.svg'],
     ['PowerSchool', 'img/disguises/powerschool.svg'],
-    ['Tardigrade', 'img/tardigrade.svg']
+    ['Tardigrade', 'img/tardigrade-icon.svg']
   ];
-  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade.svg';
+  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade-icon.svg';
 
   function setTabIcon(url, save) {
     settings.tabIcon = url;

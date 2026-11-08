@@ -35,26 +35,5 @@ jobs:
           fi
       - name: Install Surge CLI
         run: npm install --global surge@0.24.6
-      - name: Deploy all 15 mirrors
-        run: |
-          set -e
-          for domain in \
-            tardigrade-cobalt-meadow.surge.sh \
-            tardigrade-velvet-comet.surge.sh \
-            tardigrade-amber-otter.surge.sh \
-            tardigrade-mint-orbit.surge.sh \
-            tardigrade-silent-panda.surge.sh \
-            tardigrade-ivory-planet.surge.sh \
-            tardigrade-foxglove-river.surge.sh \
-            tardigrade-copper-moon.surge.sh \
-            tardigrade-lucky-thunder.surge.sh \
-            tardigrade-crystal-mango.surge.sh \
-            tardigrade-indigo-bison.surge.sh \
-            tardigrade-pebble-rocket.surge.sh \
-            tardigrade-solar-badger.surge.sh \
-            tardigrade-marble-falcon.surge.sh \
-            tardigrade-willow-dragon.surge.sh
-          do
-            echo "Deploying https://$domain"
-            surge ./dist "$domain"
-          done
+      - name: Deploy all mirrors
+        run: node tools/deploy-surge-mirrors.mjs
