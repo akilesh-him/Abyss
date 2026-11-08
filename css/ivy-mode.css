@@ -81,3 +81,142 @@ body.ivy-mode .ivy-mode-settings button[aria-pressed="true"] { background:#0d684
   body.ivy-mode #v-home .hero { min-height:calc(100svh - 110px);padding:60px 0 30px; }
   body.ivy-mode .ivy-online { top:10px;right:10px; }
 }
+
+
+/* Ivy design system — shared by every route, not only the homepage. */
+body.ivy-mode,
+body.ivy-mode #shell {
+  background-color:#00150f;
+  background-image:
+    radial-gradient(ellipse at 54% 28%,rgba(0,105,67,.22),transparent 43%),
+    repeating-linear-gradient(158deg,transparent 0 105px,rgba(27,111,76,.075) 108px 130px,transparent 136px 245px),
+    linear-gradient(135deg,#00130d 0%,#002519 48%,#000d09 100%);
+  background-attachment:fixed;
+  color:#eafff2;
+}
+body.ivy-mode #app,
+body.ivy-mode .view,
+body.ivy-mode #v-home,
+body.ivy-mode #v-games,
+body.ivy-mode #v-apps,
+body.ivy-mode #v-search,
+body.ivy-mode #v-app,
+body.ivy-mode #v-movies,
+body.ivy-mode #v-browser,
+body.ivy-mode #v-ai,
+body.ivy-mode #v-chat,
+body.ivy-mode #v-settings {
+  background:transparent;
+  color:#eafff2;
+}
+body.ivy-mode .view { min-height:calc(100vh - 110px); }
+body.ivy-mode .page-head h1,
+body.ivy-mode .g-head h1,
+body.ivy-mode .block-head h2,
+body.ivy-mode .sub,
+body.ivy-mode .card h2,
+body.ivy-mode .app-hero h1,
+body.ivy-mode .browser-welcome h2,
+body.ivy-mode .daily-portal h2 { color:#f0fff6; }
+body.ivy-mode .eyebrow,
+body.ivy-mode .muted,
+body.ivy-mode .page-head .muted,
+body.ivy-mode .more,
+body.ivy-mode .app-by,
+body.ivy-mode .browser-status { color:rgba(225,245,233,.62); }
+body.ivy-mode .card,
+body.ivy-mode .app-tile,
+body.ivy-mode .app-hero,
+body.ivy-mode .stats,
+body.ivy-mode .profile-card,
+body.ivy-mode .rank-item,
+body.ivy-mode .daily-portal,
+body.ivy-mode .ubgb-win,
+body.ivy-mode .community-chat-layout,
+body.ivy-mode .settings .card {
+  background:linear-gradient(145deg,rgba(7,39,27,.82),rgba(2,19,13,.82));
+  border:1px solid rgba(196,255,220,.13);
+  box-shadow:0 14px 38px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025);
+  color:#eafff2;
+}
+body.ivy-mode .card:hover,
+body.ivy-mode .app-tile:hover,
+body.ivy-mode .rank-item:hover {
+  border-color:rgba(110,230,165,.32);
+  box-shadow:0 18px 44px rgba(0,0,0,.24);
+}
+body.ivy-mode .input,
+body.ivy-mode input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body.ivy-mode textarea,
+body.ivy-mode select,
+body.ivy-mode .g-search,
+body.ivy-mode .browser-toolbar input {
+  background:rgba(1,14,10,.78);
+  border:1px solid rgba(205,255,225,.16);
+  color:#effff5;
+}
+body.ivy-mode input::placeholder,
+body.ivy-mode textarea::placeholder { color:rgba(225,245,233,.42); }
+body.ivy-mode .btn,
+body.ivy-mode button.btn,
+body.ivy-mode .chip,
+body.ivy-mode .browser-toolbar button { border-color:rgba(205,255,225,.17); }
+body.ivy-mode .btn.accent,
+body.ivy-mode .browser-toolbar form button { background:linear-gradient(135deg,#08734d,#0b9a68);color:#f2fff7; }
+body.ivy-mode .btn.dark,
+body.ivy-mode .btn.outline,
+body.ivy-mode .btn.outline-dark,
+body.ivy-mode .chip,
+body.ivy-mode .browser-toolbar button {
+  background:rgba(220,255,235,.055);color:#eafff2;border:1px solid rgba(205,255,225,.15);box-shadow:none;
+}
+body.ivy-mode .chip.on,
+body.ivy-mode .chip:hover,
+body.ivy-mode .btn.outline:hover,
+body.ivy-mode .btn.outline-dark:hover { background:rgba(65,190,125,.17);color:#fff; }
+body.ivy-mode .browser-toolbar { background:rgba(3,27,19,.92);border-bottom:1px solid rgba(205,255,225,.12); }
+body.ivy-mode #ubgb-frame { background:#00150f; }
+body.ivy-mode .ai-page-layout {
+  width:100%;max-width:none;min-width:0;
+  grid-template-columns:minmax(210px,260px) minmax(0,1fr);
+  justify-content:stretch;gap:clamp(16px,2.4vw,30px);align-items:stretch;
+}
+body.ivy-mode .ai-sidebar {
+  min-width:0;padding:18px;border:1px solid rgba(196,255,220,.12);border-radius:16px;
+  background:linear-gradient(180deg,rgba(4,37,25,.94),rgba(1,17,12,.94));color:#eafff2;
+}
+body.ivy-mode .ai-sidebar h1,
+body.ivy-mode .ai-sidebar h2,
+body.ivy-mode .ai-sidebar h3,
+body.ivy-mode .ai-sidebar p,
+body.ivy-mode .ai-sidebar span { color:inherit; }
+body.ivy-mode .ai-usage-panel { background:rgba(220,255,235,.045);border:1px solid rgba(196,255,220,.13);box-shadow:none; }
+body.ivy-mode .ai-main,
+body.ivy-mode .ai-workspace,
+body.ivy-mode .ai-conversation { min-width:0;background:transparent;color:#eafff2; }
+body.ivy-mode .ai-welcome,
+body.ivy-mode .ai-welcome h2 { color:#eafff2; }
+body.ivy-mode .ai-message { background:rgba(5,35,24,.82);border-color:rgba(196,255,220,.14);color:#eafff2; }
+body.ivy-mode .ai-compose { background:rgba(3,20,14,.92);border:1px solid rgba(196,255,220,.2);border-radius:18px;color:#effff5; }
+body.ivy-mode .ai-compose textarea { color:#effff5;background:transparent; }
+body.ivy-mode .ai-compose button { color:#eafff2; }
+body.ivy-mode .ai-screen-privacy { background:rgba(220,255,235,.06); }
+body.ivy-mode .pop,
+body.ivy-mode .suggest,
+body.ivy-mode .sheet { background:rgba(2,24,16,.96);border-color:rgba(196,255,220,.15);color:#eafff2; }
+body.ivy-mode a { color:#a7e9c4; }
+body.ivy-mode a:hover { color:#eafff2; }
+body.ivy-mode .back,
+body.ivy-mode .link-btn { color:#a7e9c4; }
+body.ivy-mode .browser-welcome { color:rgba(225,245,233,.62); }
+body.ivy-mode .browser-welcome h2 { color:#effff5; }
+body.ivy-mode .stats dt,
+body.ivy-mode .stats dd,
+body.ivy-mode .app-tile,
+body.ivy-mode .rank-item { color:#eafff2; }
+body.ivy-mode hr,
+body.ivy-mode .divider { border-color:rgba(205,255,225,.12); }
+@media(max-width:900px) {
+  body.ivy-mode .ai-page-layout { grid-template-columns:minmax(0,1fr); }
+  body.ivy-mode .ai-sidebar { position:relative;top:auto; }
+}
