@@ -182,6 +182,10 @@ test("Codespaces mode keeps editable files local and retains the AI chat", async
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../css/slipstream.css", import.meta.url), "utf8"),
   ]);
+  const [scroll, terminalUi] = await Promise.all([
+    readFile(new URL("../js/ai-scroll.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../js/ai-terminal-ui.mjs", import.meta.url), "utf8"),
+  ]);
   assert.match(html, /id="ai-mode-code"/);
   assert.match(html, /id="ai-code-source"/);
   assert.match(html, /id="ai-terminal-start"/);
@@ -194,4 +198,7 @@ test("Codespaces mode keeps editable files local and retains the AI chat", async
   assert.match(css, /body\.ai-active #v-ai\.ai-code-mode \.ai-main \.ai-workspace\s*\{[^}]*width: 100%;\s*max-width: none/);
   assert.match(css, /#v-ai\.ai-code-mode \.ai-workspace\s*\{[^}]*grid-template-rows: minmax\(0, 1fr\) clamp\(190px, 29vh, 320px\)/);
   assert.match(css, /#v-ai\.ai-code-mode \.ai-terminal-screen \.xterm\s*\{\s*height: 100%/);
+  assert.match(scroll, /log\.scrollHeight - log\.clientHeight - log\.scrollTop <= 90/);
+  assert.match(scroll, /log\.scrollTo\(\{\s*top: log\.scrollHeight/);
+  assert.match(terminalUi, /terminal\.write\(text, \(\) => terminal\.scrollToBottom\(\)\)/);
 });

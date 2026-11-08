@@ -24,6 +24,10 @@ function element(tag, attrs = {}) {
   return node;
 }
 
+function writeTerminal(text) {
+  terminal.write(text, () => terminal.scrollToBottom());
+}
+
 async function mount() {
   if (mountPromise) return mountPromise;
   mountPromise = (async () => {
@@ -63,19 +67,19 @@ async function mount() {
     const stopButton = panel.querySelector('.ai-terminal-stop');
     stopButton.hidden = true;
     subscribe(event => {
-      if (event.type === 'serial') terminal.write(event.text);
+      if (event.type === 'serial') writeTerminal(event.text);
       if (event.type === 'status') panel.querySelector('.ai-terminal-status').textContent = event.text;
-      if (event.type === 'ready') { panel.querySelector('.ai-terminal-status').textContent = 'Ready'; terminal.write('\r\n$ '); }
+      if (event.type === 'ready') { panel.querySelector('.ai-terminal-status').textContent = 'Ready'; writeTerminal('\r\n$ '); }
       if (event.type === 'command') {
         running = true;
         stopButton.hidden = false;
-        if (manualCommand === event.command) { terminal.write('\r\n'); manualCommand = null; }
-        else terminal.write('\r\n$ ' + event.command + '\r\n');
+        if (manualCommand === event.command) { writeTerminal('\r\n'); manualCommand = null; }
+        else writeTerminal('\r\n$ ' + event.command + '\r\n');
       }
       if ((event.type === 'result' || event.type === 'error') && running) {
         running = false;
         stopButton.hidden = true;
-        terminal.write('\r\n$ ');
+        writeTerminal('\r\n$ ');
       }
     });
     terminal.onData(data => {
@@ -86,37 +90,37 @@ async function mount() {
           if (!matches.length) return;
           let common = matches[0];
           for (const match of matches) while (!match.startsWith(common)) common = common.slice(0, -1);
-          if (common.length > prefix.length) { const suffix = common.slice(prefix.length) + (matches.length === 1 && !common.endsWith('/') ? ' ' : ''); command += suffix; terminal.write(suffix); }
-          else { terminal.writeln('\r\n' + matches.join('  ')); terminal.write('$ ' + command); }
+          if (common.length > prefix.length) { const suffix = common.slice(prefix.length) + (matches.length === 1 && !common.endsWith('/') ? ' ' : ''); command += suffix; writeTerminal(suffix); }
+          else { writeTerminal('\r\n' + matches.join('  ') + '\r\n$ ' + command); }
         }).catch(() => {});
       } else if (data === '\x1b[A' || data === '\x1b[B') {
         if (!history.length) return;
         historyIndex = data === '\x1b[A' ? Math.max(0, historyIndex < 0 ? history.length - 1 : historyIndex - 1) : Math.min(history.length, historyIndex + 1);
-        while (command.length) { command = command.slice(0, -1); terminal.write('\b \b'); }
-        command = history[historyIndex] || ''; terminal.write(command);
+        while (command.length) { command = command.slice(0, -1); writeTerminal('\b \b'); }
+        command = history[historyIndex] || ''; writeTerminal(command);
       } else if (data === '\r') {
         const value = command.trim(); command = '';
-        if (!value) { terminal.write('\r\n$ '); return; }
+        if (!value) { writeTerminal('\r\n$ '); return; }
         history.push(value); historyIndex = -1; manualCommand = value;
-        shell(value, undefined, true).catch(error => terminal.writeln('\r\n' + error.message));
+        shell(value, undefined, true).catch(error => writeTerminal('\r\n' + error.message + '\r\n'));
       } else if (data === '\x7f') {
-        if (command) { command = command.slice(0, -1); terminal.write('\b \b'); }
-      } else if (data === '\x03') { command = ''; terminal.write('^C\r\n$ '); }
-      else if (data >= ' ' && !data.startsWith('\x1b')) { command += data; terminal.write(data); }
+        if (command) { command = command.slice(0, -1); writeTerminal('\b \b'); }
+      } else if (data === '\x03') { command = ''; writeTerminal('^C\r\n$ '); }
+      else if (data >= ' ' && !data.startsWith('\x1b')) { command += data; writeTerminal(data); }
     });
     panel.querySelector('.ai-terminal-stop').onclick = interrupt;
     const picker = panel.querySelector('.ai-terminal-upload');
     picker.onchange = async () => {
       const file = picker.files[0];
       if (!file) return;
-      try { await write(file.name, new Uint8Array(await file.arrayBuffer())); terminal.writeln('\r\nImported ' + file.name); }
-      catch (error) { terminal.writeln('\r\n' + error.message); }
+      try { await write(file.name, new Uint8Array(await file.arrayBuffer())); writeTerminal('\r\nImported ' + file.name + '\r\n'); }
+      catch (error) { writeTerminal('\r\n' + error.message + '\r\n'); }
       picker.value = '';
     };
     panel.querySelector('.ai-terminal-download').onclick = async () => {
       const path = panel.querySelector('.ai-terminal-path').value;
       try { const file = await saveFile(path); download(file.id); }
-      catch (error) { terminal.writeln('\r\n' + error.message); }
+      catch (error) { writeTerminal('\r\n' + error.message + '\r\n'); }
     };
     await start();
     resize();

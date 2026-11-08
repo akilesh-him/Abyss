@@ -72,6 +72,7 @@ export function mountCodespace(document, storage) {
 
   function showChatMode() {
     app.classList.remove("ai-code-mode");
+    globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
     modeChat.setAttribute("aria-pressed", "true");
     modeCode.setAttribute("aria-pressed", "false");
     editor.hidden = true;
@@ -87,6 +88,7 @@ export function mountCodespace(document, storage) {
 
   function showCodeMode() {
     app.classList.add("ai-code-mode");
+    globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
     modeChat.setAttribute("aria-pressed", "false");
     modeCode.setAttribute("aria-pressed", "true");
     editor.hidden = false;

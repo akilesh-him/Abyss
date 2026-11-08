@@ -48,13 +48,24 @@ export function mountChatScroll(log, hasMessages) {
     isActive: () =>
       !document.getElementById("v-ai").hidden &&
       !document.body.classList.contains("landing"),
-    isAtBottom: () =>
-      document.documentElement.scrollHeight - innerHeight - scrollY <= 90,
+    isAtBottom: () => {
+      if (document.getElementById("v-ai").classList.contains("ai-code-mode")) {
+        return log.scrollHeight - log.clientHeight - log.scrollTop <= 90;
+      }
+      return document.documentElement.scrollHeight - innerHeight - scrollY <= 90;
+    },
     showButton: (visible) => {
       button.hidden = !visible || !hasMessages();
     },
     scrollToBottom: (smooth) => {
       const reduced = motionReduced();
+      if (document.getElementById("v-ai").classList.contains("ai-code-mode")) {
+        log.scrollTo({
+          top: log.scrollHeight,
+          behavior: smooth && !reduced ? "smooth" : "instant",
+        });
+        return;
+      }
       window.scrollTo({
         top: document.documentElement.scrollHeight,
         behavior: smooth && !reduced ? "smooth" : "instant",
@@ -63,9 +74,15 @@ export function mountChatScroll(log, hasMessages) {
   });
   button.onclick = follower.jump;
   window.addEventListener("scroll", follower.userScrolled, { passive: true });
-  window.addEventListener("slipstreamnavigate", () =>
-    requestAnimationFrame(follower.update),
-  );
+  log.addEventListener("scroll", follower.userScrolled, { passive: true });
+  window.addEventListener("slipstreamnavigate", () => {
+    follower.reset();
+    follower.contentChanged();
+  });
+  window.addEventListener("aicodemodechange", () => {
+    follower.reset();
+    follower.contentChanged();
+  });
   document.addEventListener("visibilitychange", follower.update);
   new MutationObserver(follower.contentChanged).observe(log, {
     childList: true,
