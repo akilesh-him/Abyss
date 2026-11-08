@@ -3,6 +3,12 @@
 
   var updates = [
     {
+      id: "no-nsfw-ads-setting",
+      date: "2026-11-08",
+      title: "No NSFW content setting",
+      message: "The No NSFW content setting keeps the homepage banner and Smartlink popup while other ad formats stay disabled.",
+    },
+    {
       id: "browser-page-interaction",
       date: "2026-11-08",
       title: "More room in Browser",
@@ -18,7 +24,7 @@
       id: "adsterra-placements",
       date: "2026-11-08",
       title: "Adsterra placements",
-      message: "Adsterra banner, popunder, Social Bar, and Smartlink placements are now on the homepage. The Smartlink opens on every third trusted click.",
+      message: "An Adsterra banner is shown on the homepage. Click-triggered Smartlinks, popunders, and Social Bar ads have been removed.",
     },
     {
       id: "sherpa-proxy-engine",

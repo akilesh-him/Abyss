@@ -230,6 +230,8 @@
     $('#tab-icons').innerHTML = window.UBG.icons.map(function (i) { return '<button type="button" class="icon-pick' + (S.tabIcon === i[1] ? ' on' : '') + '" data-icon="' + esc(i[1]) + '" title="' + i[0] + '" aria-label="' + i[0] + '"><img src="' + esc(i[1]) + '" alt=""></button>'; }).join('');
     $('#tab-name-input').value = S.tabName === 'Tardigrade' ? '' : S.tabName;
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
+    var contentSettings = window.UBGStore.get().settings || {};
+    $('#toggle-no-nsfw').checked = contentSettings.noNsfwContent === true;
     window.UBG.paintPlaytime();
     if (window.UBGProfile) window.UBGProfile.renderSettings();
   }
@@ -306,6 +308,17 @@
     $('#tab-name-save').addEventListener('click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
     $('#toggle-ram-opt').addEventListener('change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); });
     $('#toggle-ult-opt').addEventListener('change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); });
+    $('#toggle-no-nsfw').addEventListener('change', function (e) {
+      var state = window.UBGStore.get();
+      var settings = state.settings || (state.settings = {});
+      var previous = settings.noNsfwContent === true;
+      settings.noNsfwContent = e.target.checked;
+      if (!window.UBGStore.save()) {
+        settings.noNsfwContent = previous;
+        e.target.checked = previous;
+        U.toast('Browser storage is unavailable. This setting could not be saved.');
+      }
+    });
     $('#layout-select').addEventListener('change', function () { window.UBG.setLayout(this.value); });
 
     // theme popover + mobile sheet

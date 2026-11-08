@@ -6,14 +6,14 @@ const schoolEmit = (type, data = {}) => postMessage({type, ...data});
 const schoolDb = () => new Promise((resolve,reject) => { const r=indexedDB.open('slipstream-shell-v1',1); r.onupgradeneeded=()=>r.result.createObjectStore('states'); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
 async function schoolState(value) {
  const db=await schoolDb();
- try { return await new Promise((resolve,reject)=>{const tx=db.transaction('states',value?'readwrite':'readonly');const r=value?tx.objectStore('states').put(value,'ready-tools-2221d5441b94'):tx.objectStore('states').get('ready-tools-2221d5441b94');tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);}); } finally {db.close();}
+ try { return await new Promise((resolve,reject)=>{const tx=db.transaction('states',value?'readwrite':'readonly');const r=value?tx.objectStore('states').put(value,'ready-tools-9fac5456543a'):tx.objectStore('states').get('ready-tools-9fac5456543a');tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);}); } finally {db.close();}
 }
 async function schoolAsset(name) {
  const url=schoolBase+name; let cache;
  try { cache=await caches.open('slipstream-shell-v1');const hit=await cache.match(url);if(hit)return hit.arrayBuffer(); }catch{/* Private modes may disable persistent caching. */}
- schoolEmit('status',{text:'Downloading Linux…'});
+ schoolEmit('status',{text:name==='school-tools-9fac5456543a.tar.gz'?'Downloading Node.js and terminal tools (first launch)…':'Downloading Linux assets…'});
  let bytes;
- if(typeof DecompressionStream==='function' && /^(buildroot\.bin|school-tools-2221d5441b94\.tar|v86(?:-fallback)?\.wasm)$/.test(name)) {
+ if(typeof DecompressionStream==='function' && /^(buildroot\.bin|v86(?:-fallback)?\.wasm)$/.test(name)) {
   try {
    const compressed=await fetch(url+'.gz');
    if(compressed.ok)bytes=await new Response(compressed.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
@@ -79,33 +79,37 @@ async function schoolInterrupt(code=130) {
 }
 async function schoolBoot() {
  schoolBootText='';schoolVisible=false;schoolSerial='';clearTimeout(schoolFlush);schoolFlush=null;
- const [lib,wasm,bios,vga,kernel,startup,tools]=await Promise.all(['libv86.js','v86.wasm','seabios.bin','vgabios.bin','buildroot.bin','school-startup.sh','school-tools-2221d5441b94.tar'].map(schoolAsset));
+ schoolEmit('status',{text:'Loading terminal runtime…'});
+ const [lib,wasm,bios,vga,kernel,startup,tools]=await Promise.all(['libv86.js','v86.wasm','seabios.bin','vgabios.bin','buildroot.bin','school-startup.sh','school-tools-9fac5456543a.tar.gz'].map(schoolAsset));
  const script=URL.createObjectURL(new Blob([lib],{type:'text/javascript'}));importScripts(script);URL.revokeObjectURL(script);
  schoolEmit('status',{text:'Starting Linux…'});
  let runtimeWasm=wasm;try{await WebAssembly.compile(runtimeWasm);}catch{runtimeWasm=await schoolAsset('v86-fallback.wasm');await WebAssembly.compile(runtimeWasm);}
  const wasmUrl=URL.createObjectURL(new Blob([runtimeWasm],{type:'application/wasm'}));
  const createVm=async()=>{
-  schoolVm=new V86({wasm_path:wasmUrl,memory_size:64*1024*1024,vga_memory_size:1024*1024,bios:{buffer:bios},vga_bios:{buffer:vga},bzimage:{buffer:kernel},filesystem:{},cmdline:'console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on',autostart:false,disable_keyboard:true,disable_mouse:true,disable_speaker:true});
+  schoolVm=new V86({wasm_path:wasmUrl,memory_size:128*1024*1024,vga_memory_size:1024*1024,bios:{buffer:bios},vga_bios:{buffer:vga},bzimage:{buffer:kernel},filesystem:{},cmdline:'console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on',autostart:false,disable_keyboard:true,disable_mouse:true,disable_speaker:true});
   schoolVm.add_listener('serial0-output-byte',schoolOutput);
-  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Linux emulator initialization timed out.')),90000);schoolVm.add_listener('emulator-loaded',()=>{clearTimeout(timer);resolve();});});
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Linux emulator initialization timed out.')),180000);schoolVm.add_listener('emulator-loaded',()=>{clearTimeout(timer);resolve();});});
  };
  await createVm();
  let restored=false;
  try{restored=await schoolRestore();}catch{
   schoolCleanState=null;
-  try{const db=await schoolDb();db.transaction('states','readwrite').objectStore('states').delete('ready-tools-2221d5441b94');db.close();}catch{/* Storage may be disabled. */}
+  try{const db=await schoolDb();db.transaction('states','readwrite').objectStore('states').delete('ready-tools-9fac5456543a');db.close();}catch{/* Storage may be disabled. */}
   await schoolVm.destroy();await createVm();
  }
  URL.revokeObjectURL(wasmUrl);
  if(!restored) {
+  schoolEmit('status',{text:'Booting Linux…'});
   schoolVm.run();const start=Date.now();
-  await new Promise((resolve,reject)=>{const poll=setInterval(()=>{if(/(?:~% |~# |\/ # |login: )$/.test(schoolBootText)){clearInterval(poll);resolve();}else if(Date.now()-start>90000){clearInterval(poll);reject(Error('Linux boot timed out.'));}},50);});
+  await new Promise((resolve,reject)=>{const poll=setInterval(()=>{if(/(?:~% |~# |\/ # |login: )$/.test(schoolBootText)){clearInterval(poll);resolve();}else if(Date.now()-start>180000){clearInterval(poll);reject(Error('Linux boot timed out.'));}},50);});
   if(schoolBootText.endsWith('login: ')){schoolVm.serial0_send('root\n');await new Promise(resolve=>setTimeout(resolve,1000));}
   const init=await schoolSend("stty -echo; export PS1=''; { grep -q ' /mnt 9p ' /proc/mounts || mount -t 9p -o trans=virtio,version=9p2000.L host9p /mnt; } && mkdir -p /mnt/slipstream && cd /mnt/slipstream",15000);
   if(init.exit_code!==0)throw Error('Linux 9p mount failed: '+init.stdout);
-  await schoolVm.create_file('.slipstream-tools.tar',new Uint8Array(tools));
-  const install=await schoolSend("mkdir -p /mnt/.slipstream-tools && tar -xf /mnt/.slipstream-tools.tar -C /mnt/.slipstream-tools && rm /mnt/.slipstream-tools.tar && ln -sf /mnt/.slipstream-tools/lib/ld-musl-i386.so.1 /lib/ld-musl-i386.so.1 && printf '%s\\n' '/mnt/.slipstream-tools/lib:/mnt/.slipstream-tools/usr/lib' > /etc/ld-musl-i386.path && ln -sf /mnt/.slipstream-tools/bin/bash /bin/bash; export PATH=/mnt/.slipstream-tools/usr/bin:/mnt/.slipstream-tools/bin:$PATH TERM=xterm-256color TERMINFO=/mnt/.slipstream-tools/etc/terminfo MAGIC=/mnt/.slipstream-tools/usr/share/misc/magic.mgc; bash --noprofile --norc -c 'jq --version && nano --version | head -1 && stat --help >/dev/null'",60000);
+  schoolEmit('status',{text:'Installing Node.js and terminal tools (first launch; this may take a few minutes)…'});
+  await schoolVm.create_file('slipstream/.slipstream-tools.tar.gz',new Uint8Array(tools));
+  const install=await schoolSend("set -e; mkdir -p /mnt/.slipstream-tools; gzip -dc /mnt/slipstream/.slipstream-tools.tar.gz | tar -xf - -C /mnt/.slipstream-tools; rm /mnt/slipstream/.slipstream-tools.tar.gz; ln -sf /mnt/.slipstream-tools/lib/ld-musl-i386.so.1 /lib/ld-musl-i386.so.1; printf '%s\\n' '/mnt/.slipstream-tools/lib:/mnt/.slipstream-tools/usr/lib' > /etc/ld-musl-i386.path; ln -sf /mnt/.slipstream-tools/bin/bash /bin/bash; export PATH=/mnt/.slipstream-tools/usr/bin:/mnt/.slipstream-tools/bin:$PATH TERM=xterm-256color TERMINFO=/mnt/.slipstream-tools/etc/terminfo MAGIC=/mnt/.slipstream-tools/usr/share/misc/magic.mgc; bash --noprofile --norc -c 'jq --version && nano --version | head -1 && node --version && npm --version && stat --help >/dev/null'",300000);
   if(install.exit_code!==0)throw Error('Linux tool installation failed: '+install.stdout);
+  schoolEmit('status',{text:'Saving terminal startup snapshot…'});
   await schoolVm.stop();const state=await schoolVm.save_state();
   try { const compressed=await new Response(new Blob([state]).stream().pipeThrough(new CompressionStream('gzip'))).blob();schoolCleanState=compressed;await schoolState(compressed); } catch { schoolEmit('status',{text:'Linux ready (snapshot storage unavailable)'}); }
   schoolVm.run();

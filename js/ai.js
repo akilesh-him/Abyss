@@ -1,6 +1,7 @@
 import { executeTerminalTools } from "./ai-terminal-ui.mjs";
 import { interrupt as interruptTerminal } from "./ai-terminal.mjs";
 import { readAIResponse } from "./ai-response.mjs";
+import { renderMarkdown } from "./ai-markdown.mjs";
 import { mountChatScroll } from "./ai-scroll.mjs";
 import { createAttachmentQueue, messagePayload } from "./ai-attachments.mjs";
 import { aiPolicy } from "./ai-policy.mjs";
@@ -704,7 +705,8 @@ import { AI_EFFORT_LEVELS, assignEffortModels } from "./ai-effort.mjs";
       }
       var body = document.createElement("div");
       body.className = "ai-message-body";
-      body.textContent = String(text || "").trim();
+      if (role === "assistant") renderMarkdown(document, body, String(text || "").trim());
+      else body.textContent = String(text || "").trim();
       element.append(label, body);
       log.appendChild(element);
       return element;

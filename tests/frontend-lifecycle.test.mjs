@@ -40,49 +40,73 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("Adsterra placements and third-click Smartlink popunder are installed", async () => {
-  const [html, ads] = await Promise.all([
+test("No NSFW setting retains the banner and Smartlink, without other ad formats", async () => {
+  const [html, ads, app] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     source("ads.js"),
+    source("app.js"),
   ]);
   const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
   assert.ok(home);
   assert.match(home, /class="adsterra-banner"/);
-  assert.match(html, /atOptions = \{[\s\S]*?63c40e04242fcc7869c6471a420648eb[\s\S]*?width: 468/);
-  assert.match(html, /https:\/\/bauval\.org\/22\/63c40e04242fcc7869c6471a420648eb/);
-  assert.match(html, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
-  assert.match(html, /https:\/\/abscloud\.org\/1\/efe30146e99ef9c281a3548c245350ec/);
-  assert.match(html, /https:\/\/bauval\.org\/14\/70cf0ad227e7812c02c46f0b308cab49/);
-  assert.match(html, /<script src="js\/ads\.js"><\/script>/);
+  assert.match(home, /<script src="js\/ads\.js"><\/script>/);
+  assert.match(ads, /if \(noNsfwContent\)/);
+  assert.match(ads, /https:\/\/bauval\.org\/22\/63c40e04242fcc7869c6471a420648eb/);
+  assert.match(ads, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
+  assert.match(html, /id="toggle-no-nsfw"/);
+  assert.match(app, /contentSettings\.noNsfwContent === true/);
+  assert.match(ads, /window\.location\.reload\(\)/);
+  assert.doesNotMatch(html, /araplhn\.org|abscloud\.org|bauval\.org\/14\//);
   assert.doesNotMatch(home, />\s*Sponsored\s*</);
-  assert.match(home, /<a class="sr-only" href="https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa"/);
   assert.doesNotMatch(html, /googlesyndication|asiafilm\.org/i);
 
-  const listeners = new Map();
-  const opened = [];
-  const context = {
-    window: {
-      addEventListener: (type, listener) => listeners.set(type, listener),
-      open: (...args) => opened.push(args),
-    },
-  };
-  vm.runInNewContext(ads, context);
-
-  const click = listeners.get("click");
-  click({ isTrusted: false });
-  click({ isTrusted: true });
-  click({ isTrusted: true });
-  assert.equal(opened.length, 0);
-  click({ isTrusted: true });
-  assert.deepEqual(opened, [[
-    "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa",
-    "_blank",
-    "noopener,noreferrer",
-  ]]);
-  click({ isTrusted: true });
-  click({ isTrusted: true });
-  click({ isTrusted: true });
-  assert.equal(opened.length, 2);
+  function runAds(noNsfwContent) {
+    const written = [];
+    const listeners = {};
+    let saved = { settings: { noNsfwContent } };
+    let reloads = 0;
+    const context = {
+      localStorage: { getItem: () => JSON.stringify(saved) },
+      window: {
+        addEventListener: (type, listener, capture) => { listeners[type] = { listener, capture }; },
+        location: { reload: () => { reloads += 1; } },
+        open: (...args) => written.push(args),
+      },
+      document: { write: (html) => written.push(html) },
+    };
+    vm.runInNewContext(ads, context);
+    return {
+      context,
+      written,
+      changeSetting(value) {
+        saved = { settings: { noNsfwContent: value } };
+        listeners.ubgstatechange.listener({ detail: saved });
+      },
+      click(isTrusted) { listeners.click.listener({ isTrusted }); },
+      clickCapture: () => listeners.click?.capture,
+      clickCount: () => written.filter(Array.isArray).length,
+      reloadCount: () => reloads,
+    };
+  }
+  const enabled = runAds(true);
+  assert.equal(enabled.written.length, 1);
+  assert.equal(enabled.clickCapture(), true);
+  enabled.click(false);
+  enabled.click(true);
+  enabled.click(true);
+  assert.equal(enabled.clickCount(), 0);
+  enabled.click(true);
+  assert.equal(enabled.clickCount(), 1);
+  assert.match(enabled.written.find(Array.isArray)[0], /araplhn\.org/);
+  enabled.changeSetting(false);
+  assert.equal(enabled.reloadCount(), 1);
+  const disabled = runAds(false);
+  assert.equal(disabled.written.length, 1);
+  assert.match(disabled.written[0], /bauval\.org\/22\//);
+  assert.equal(disabled.context.window.atOptions.width, 468);
+  assert.equal(disabled.clickCount(), 0);
+  disabled.changeSetting(true);
+  assert.equal(disabled.reloadCount(), 1);
 });
 
 test("tardigrades swim continuously behind the existing wallpaper", async () => {

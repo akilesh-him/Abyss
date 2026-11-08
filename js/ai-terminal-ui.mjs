@@ -9,6 +9,12 @@ const history = [];
 let historyIndex = -1;
 const files = new Map();
 
+export function getTerminalDimensions(width, height) {
+  const cols = Math.max(20, Math.min(240, Math.floor((Math.max(0, width) - 24) / 7.8)));
+  const rows = Math.max(8, Math.min(80, Math.floor(Math.max(0, height) / 17)));
+  return { cols, rows };
+}
+
 function element(tag, attrs = {}) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -30,23 +36,47 @@ async function mount() {
       document.head.appendChild(script);
     });
     const panel = document.getElementById('ai-terminal');
-    terminal = new window.Terminal({ cols: 80, rows: 12, fontSize: 12, convertEol: true, cursorBlink: true, theme: { background: '#111a2c', foreground: '#f4f7ff', cursor: '#4f8cf7' } });
+    terminal = new window.Terminal({
+      cols: 80,
+      rows: 12,
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      fontSize: 13,
+      lineHeight: 1.25,
+      convertEol: true,
+      cursorBlink: true,
+      theme: {
+        background: '#0d1117',
+        foreground: '#e6edf3',
+        cursor: '#e6edf3',
+        selectionBackground: '#264f78',
+      },
+    });
     terminal.open(panel.querySelector('.ai-terminal-screen'));
     const resize = () => {
-      const width = panel.querySelector('.ai-terminal-screen').clientWidth;
-      if (width) { const cols = Math.max(20, Math.min(104, Math.floor((width - 20) / 7.4))); terminal.resize(cols, 12); resizeGuest(cols, 12); }
+      const screen = panel.querySelector('.ai-terminal-screen');
+      if (!screen.clientWidth || !screen.clientHeight) return;
+      const { cols, rows } = getTerminalDimensions(screen.clientWidth, screen.clientHeight);
+      terminal.resize(cols, rows);
+      resizeGuest(cols, rows);
     };
     new ResizeObserver(resize).observe(panel);
+    const stopButton = panel.querySelector('.ai-terminal-stop');
+    stopButton.hidden = true;
     subscribe(event => {
       if (event.type === 'serial') terminal.write(event.text);
       if (event.type === 'status') panel.querySelector('.ai-terminal-status').textContent = event.text;
       if (event.type === 'ready') { panel.querySelector('.ai-terminal-status').textContent = 'Ready'; terminal.write('\r\n$ '); }
       if (event.type === 'command') {
         running = true;
+        stopButton.hidden = false;
         if (manualCommand === event.command) { terminal.write('\r\n'); manualCommand = null; }
         else terminal.write('\r\n$ ' + event.command + '\r\n');
       }
-      if ((event.type === 'result' || event.type === 'error') && running) { running = false; terminal.write('\r\n$ '); }
+      if ((event.type === 'result' || event.type === 'error') && running) {
+        running = false;
+        stopButton.hidden = true;
+        terminal.write('\r\n$ ');
+      }
     });
     terminal.onData(data => {
       if (running) { if (data === '\x03') interrupt(); else input(data); return; }
@@ -96,9 +126,25 @@ async function mount() {
 
 export async function openTerminal() {
   const panel = document.getElementById('ai-terminal');
+  const startButton = document.getElementById('ai-terminal-start');
   panel.hidden = false;
   document.getElementById('ai-terminal-toggle')?.setAttribute('aria-expanded', 'true');
-  await mount();
+  if (startButton) {
+    startButton.disabled = true;
+    startButton.textContent = 'Starting…';
+  }
+  try {
+    await mount();
+    panel.dataset.started = 'true';
+    if (startButton) startButton.hidden = true;
+  } catch (error) {
+    if (startButton) {
+      startButton.disabled = false;
+      startButton.textContent = 'Retry terminal';
+    }
+    panel.querySelector('.ai-terminal-status').textContent = error.message || 'Terminal could not start.';
+    throw error;
+  }
 }
 
 async function saveFile(path) {

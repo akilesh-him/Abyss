@@ -3,14 +3,25 @@
   "architecture": "x86 (i686 guest)",
   "requested": [
     "bash",
-    "nano",
-    "jq",
+    "busybox",
     "file",
-    "grep",
     "findutils",
-    "busybox"
+    "grep",
+    "jq",
+    "nano",
+    "nodejs",
+    "npm"
   ],
   "packages": [
+    {
+      "name": "ada-libs",
+      "version": "2.9.2-r4",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/ada-libs-2.9.2-r4.apk",
+      "sha256": "c779862a644ef722e1ca5ba9a64fcc648e68e80374f1d6a33b81d33fe464c2b2",
+      "license": "( Apache-2.0 OR MIT ) AND MPL-2.0",
+      "source": "https://ada-url.github.io/ada",
+      "installedBytes": 502216
+    },
     {
       "name": "bash",
       "version": "5.2.37-r0",
@@ -21,6 +32,15 @@
       "installedBytes": 1268911
     },
     {
+      "name": "brotli-libs",
+      "version": "1.1.1-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/brotli-libs-1.1.1-r0.apk",
+      "sha256": "b8b0e6b2d791334efb7d6b6682c08d46ec1960da24a3d0341024a08b24f8628a",
+      "license": "MIT",
+      "source": "https://github.com/google/brotli",
+      "installedBytes": 934128
+    },
+    {
       "name": "busybox",
       "version": "1.37.0-r20",
       "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/busybox-1.37.0-r20.apk",
@@ -28,6 +48,33 @@
       "license": "GPL-2.0-only",
       "source": "https://busybox.net/",
       "installedBytes": 829168
+    },
+    {
+      "name": "c-ares",
+      "version": "1.34.9-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/c-ares-1.34.9-r0.apk",
+      "sha256": "0aa3a2be13864b8d7877cd0d690be742a3d1735e7b44a9cce3cc6040e0d2337a",
+      "license": "MIT",
+      "source": "https://c-ares.org/",
+      "installedBytes": 259360
+    },
+    {
+      "name": "ca-certificates",
+      "version": "20261020-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/ca-certificates-20261020-r0.apk",
+      "sha256": "37be6f4877b12f46445ddb7e925bfd9e4e39e5ac348c8cfe709c5828d219f0f9",
+      "license": "MPL-2.0 AND MIT",
+      "source": "https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/",
+      "installedBytes": 215141
+    },
+    {
+      "name": "ca-certificates-bundle",
+      "version": "20261020-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/ca-certificates-bundle-20261020-r0.apk",
+      "sha256": "4c986cc1dcd0aa2a1f5c72c867b5cbf10015b8b0e9b2b470dca9aab4c24e8263",
+      "license": "MPL-2.0 AND MIT",
+      "source": "https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/",
+      "installedBytes": 178791
     },
     {
       "name": "file",
@@ -57,6 +104,24 @@
       "installedBytes": 161452
     },
     {
+      "name": "icu-data-en",
+      "version": "76.1-r1",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/icu-data-en-76.1-r1.apk",
+      "sha256": "75ff8210622b992668338c3430826a8a3cd94a43c54c8bae5cefa609198d08d2",
+      "license": "ICU",
+      "source": "https://icu.unicode.org/",
+      "installedBytes": 3008672
+    },
+    {
+      "name": "icu-libs",
+      "version": "76.1-r1",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/icu-libs-76.1-r1.apk",
+      "sha256": "62fd66a367b1e9abad6dffa90604b638354018389068d62fe601ee2436a9dcbc",
+      "license": "ICU",
+      "source": "https://icu.unicode.org/",
+      "installedBytes": 4981976
+    },
+    {
       "name": "jq",
       "version": "1.8.2-r0",
       "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/jq-1.8.2-r0.apk",
@@ -64,6 +129,24 @@
       "license": "MIT",
       "source": "https://jqlang.github.io/jq/",
       "installedBytes": 387728
+    },
+    {
+      "name": "libcrypto3",
+      "version": "3.5.9-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libcrypto3-3.5.9-r0.apk",
+      "sha256": "5e89b3fcf9ed3aa5ef64f8bf84088fd924ca2c18c591c9a5b67292574003a22e",
+      "license": "Apache-2.0",
+      "source": "https://www.openssl.org/",
+      "installedBytes": 3979898
+    },
+    {
+      "name": "libgcc",
+      "version": "14.2.0-r6",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libgcc-14.2.0-r6.apk",
+      "sha256": "a34b11774b5129374540676551071c60486a40ff507812d001a144ae44ffd7ea",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "source": "https://gcc.gnu.org",
+      "installedBytes": 210312
     },
     {
       "name": "libmagic",
@@ -82,6 +165,24 @@
       "license": "X11",
       "source": "https://invisible-island.net/ncurses/",
       "installedBytes": 333768
+    },
+    {
+      "name": "libssl3",
+      "version": "3.5.9-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libssl3-3.5.9-r0.apk",
+      "sha256": "4453763aa62fab2370ade9799c0026136a2c0371e5b51a882088ac55476a7bb3",
+      "license": "Apache-2.0",
+      "source": "https://www.openssl.org/",
+      "installedBytes": 860736
+    },
+    {
+      "name": "libstdc++",
+      "version": "14.2.0-r6",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/libstdc++-14.2.0-r6.apk",
+      "sha256": "009297e8c8a9a9ed12518cce15fe07d0274de7146bf20e363b2f132e083c6ec6",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+      "source": "https://gcc.gnu.org",
+      "installedBytes": 2807492
     },
     {
       "name": "musl",
@@ -111,6 +212,42 @@
       "installedBytes": 101107
     },
     {
+      "name": "nghttp2-libs",
+      "version": "1.69.0-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/nghttp2-libs-1.69.0-r0.apk",
+      "sha256": "70c16aa0bf0ace08427e546a8c5966a1059794f629fad8fe9bf945af187ee810",
+      "license": "MIT",
+      "source": "https://nghttp2.org",
+      "installedBytes": 132408
+    },
+    {
+      "name": "nodejs",
+      "version": "22.23.4-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/nodejs-22.23.4-r0.apk",
+      "sha256": "b65bf97d6a050c4e61f879ac0b4b689ad9c59334d5cc16b964d50cac556fedbc",
+      "license": "MIT",
+      "source": "https://nodejs.org/",
+      "installedBytes": 51814484
+    },
+    {
+      "name": "nodejs-libs",
+      "version": "22.23.4-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/nodejs-libs-22.23.4-r0.apk",
+      "sha256": "f73f679f90957c6c03f672387908706eec5c46b5fecba3cbd26e560f3ebe4c54",
+      "license": "MIT",
+      "source": "https://nodejs.org/",
+      "installedBytes": 63938596
+    },
+    {
+      "name": "npm",
+      "version": "11.6.4-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/community/x86/npm-11.6.4-r0.apk",
+      "sha256": "d147106272fe7f0eb4404ef968df750a122a434a71eaf6f211f2881e14d82a70",
+      "license": "Artistic-2.0",
+      "source": "https://www.npmjs.com/",
+      "installedBytes": 6917082
+    },
+    {
       "name": "oniguruma",
       "version": "6.9.10-r0",
       "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/oniguruma-6.9.10-r0.apk",
@@ -136,6 +273,51 @@
       "license": "GPL-3.0-or-later",
       "source": "https://tiswww.cwru.edu/php/chet/readline/rltop.html",
       "installedBytes": 255652
+    },
+    {
+      "name": "simdjson",
+      "version": "3.12.0-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/simdjson-3.12.0-r0.apk",
+      "sha256": "eced8abb65dab728a3a35560f340a1cee6e77b60154c00195b66ea41640fc527",
+      "license": "Apache-2.0 OR MIT",
+      "source": "https://simdjson.org/",
+      "installedBytes": 104676
+    },
+    {
+      "name": "simdutf",
+      "version": "7.2.1-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/simdutf-7.2.1-r0.apk",
+      "sha256": "680932d50ec9f50d4b788275f1f26a22ee079721e69c4dad8b507f18d59aa68b",
+      "license": "Apache-2.0 OR MIT",
+      "source": "https://simdutf.github.io/simdutf/",
+      "installedBytes": 157128
+    },
+    {
+      "name": "sqlite-libs",
+      "version": "3.49.2-r1",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/sqlite-libs-3.49.2-r1.apk",
+      "sha256": "8f02658fa7fb60a4d25b8a167fbd140bd58ea26d2d56f8ef15d8c16b3d1e6447",
+      "license": "blessing",
+      "source": "https://www.sqlite.org/",
+      "installedBytes": 1738604
+    },
+    {
+      "name": "zlib",
+      "version": "1.4-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/zlib-1.4-r0.apk",
+      "sha256": "3187c43aff6b53707f57a3f377763ff1ab2884b8cc7c3c02f0a517b2406e39a9",
+      "license": "Zlib",
+      "source": "https://zlib.net/",
+      "installedBytes": 103808
+    },
+    {
+      "name": "zstd-libs",
+      "version": "1.5.7-r0",
+      "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/x86/zstd-libs-1.5.7-r0.apk",
+      "sha256": "af64af859e619af891546e18f1c5bb22f1d9c05fa7b74aef6579b253c3be62a1",
+      "license": "BSD-3-Clause OR GPL-2.0-or-later",
+      "source": "https://facebook.github.io/zstd/",
+      "installedBytes": 738580
     }
   ]
 }
