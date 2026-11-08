@@ -3,6 +3,12 @@
 
   var updates = [
     {
+      id: "live-count-glass-navigation",
+      date: "2026-11-08",
+      title: "Live player count and glass navigation",
+      message: "See how many people are on Tardigrade from the homepage, and enjoy the refreshed glass navigation dock.",
+    },
+    {
       id: "smartlink-updated",
       date: "2026-11-08",
       title: "Updated the ad smartlink",
