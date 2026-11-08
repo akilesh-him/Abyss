@@ -1,5 +1,5 @@
 (() => {
-  const smartlink = "https://araplhn.org/4/4/efcbf1fe8f5022bbde698258ef3a8aa";
+  const smartlink = "https://asiafilm.org/4/4fd4732f7de64a9d4a4b77501471f1b7";
   let trustedClicks = 0;
 
   const openPopunder = (event) => {

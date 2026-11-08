@@ -71,7 +71,7 @@ test("ad scripts are installed and the popunder opens every third trusted click"
 
   click({ isTrusted: true });
   assert.deepEqual(opened, [[
-    "https://araplhn.org/4/4/efcbf1fe8f5022bbde698258ef3a8aa",
+    "https://asiafilm.org/4/4fd4732f7de64a9d4a4b77501471f1b7",
     "_blank",
     "noopener,noreferrer",
   ]]);

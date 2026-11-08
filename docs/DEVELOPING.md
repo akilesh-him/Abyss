@@ -39,12 +39,15 @@ The preview is http://localhost:5186/. Set the server-only provider credentials 
 | Profile and settings panels | `js/profile.js`, `js/core.js` |
 | Modal/search keyboard handling | `js/overlay-controls.js` |
 | Startup screen | `js/entrance.js`, `css/entrance.css` |
+| What's new feed | `js/whats-new.js`, `css/slipstream.css` |
 | Partner UI styles | `css/slipstream.css` |
 | HTTP, public-file routing, Wisp | `server.mjs` |
 
 `js/app.js` retains the original application routing, catalog rendering and detail pages. New feature lifecycles should live with the owning component instead of expanding that controller. Browser and app windows share the proxy runtime but do not mount each other's interfaces.
 
 The Avatar Studio builds portraits locally from built-in designs or cropped uploads. Cosmetic ownership and earned coins are stored only in the local profile; each game launch awards 15 coins. They have no cash value and are not shared by the leaderboard.
+
+When shipping a site update, add a concise, visitor-friendly entry at the top of the `updates` array in `js/whats-new.js` with a unique ID, ISO date, title and summary. The feed is bundled with the site and appears after deployment; it does not monitor GitHub pushes or send external notifications.
 
 ## Account sync
 

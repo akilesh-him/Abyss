@@ -1,0 +1,82 @@
+(function () {
+  "use strict";
+
+  var updates = [
+    {
+      id: "whats-new-feed",
+      date: "2026-11-08",
+      title: "Meet What’s new",
+      message: "Site updates now have a home. Open this button to catch up on what’s been added to Tardigrade.",
+    },
+  ];
+  var toggle = document.getElementById("whats-new-toggle");
+  var panel = document.getElementById("whats-new-panel");
+  var close = document.getElementById("whats-new-close");
+  var list = document.getElementById("whats-new-list");
+  var unread = document.getElementById("whats-new-unread");
+  var storageKey = "tardigrade_whats_new_seen";
+  var ui = window.UBGUI;
+
+  function unreadCount() {
+    var seen = ui.ls(storageKey, "");
+    if (!seen) return updates.length;
+    var seenIndex = updates.findIndex(function (update) {
+      return update.id === seen;
+    });
+    return seenIndex < 0 ? updates.length : seenIndex;
+  }
+
+  function renderUnread() {
+    var count = unreadCount();
+    unread.hidden = count === 0;
+    unread.textContent = count > 9 ? "9+" : String(count);
+    unread.setAttribute("aria-label", count + " unread updates");
+  }
+
+  function renderUpdates() {
+    list.replaceChildren();
+    updates.forEach(function (update) {
+      var article = document.createElement("article");
+      article.className = "whats-new-item";
+      var time = document.createElement("time");
+      time.dateTime = update.date;
+      time.textContent = new Date(update.date + "T00:00:00Z").toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      });
+      var title = document.createElement("h3");
+      title.textContent = update.title;
+      var message = document.createElement("p");
+      message.textContent = update.message;
+      article.append(time, title, message);
+      list.appendChild(article);
+    });
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open && updates.length) {
+      ui.lsSet(storageKey, updates[0].id);
+      renderUnread();
+    }
+  }
+
+  renderUpdates();
+  renderUnread();
+  toggle.addEventListener("click", function () {
+    setOpen(panel.hidden);
+  });
+  close.addEventListener("click", function () {
+    setOpen(false);
+    toggle.focus();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !panel.hidden) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+})();
