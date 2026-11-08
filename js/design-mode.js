@@ -25,6 +25,7 @@
       '<a href="#games"><span class="ivy-side-icon">▣</span>Games</a>' +
       '<a href="#apps"><span class="ivy-side-icon">▦</span>Apps</a>' +
       '<a href="#movies"><span class="ivy-side-icon">▤</span>Movies</a>' +
+      '<a href="#browser"><span class="ivy-side-icon">◎</span>Browser</a>' +
       '<a href="#ai"><span class="ivy-side-icon">✧</span>AI</a>' +
       '<a href="#chat"><span class="ivy-side-icon">▢</span>Chat</a>' +
       '</nav><div class="ivy-side-spacer"></div><div class="ivy-side-bottom">' +
