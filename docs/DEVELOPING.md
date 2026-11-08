@@ -14,6 +14,8 @@ npm run build
 
 The preview is http://localhost:5186/. Set the server-only provider credentials documented in [AI setup](./WORKERS_AI.md) to enable AI models. Never put them in a public script. The build validates JavaScript syntax, checks local entry assets and module paths, and copies public assets to `dist/`. It does not replace the Node server needed for AI and Wisp. Reload the page after frontend edits. Restart Node after backend or shared AI policy changes.
 
+The [Surge mirrors](./SURGE_MIRRORS.md) workflow deploys the static build to 15 Surge domains when `main` is updated. It requires the `SURGE_LOGIN` and `SURGE_TOKEN` GitHub Actions secrets; Cloudflare Pages Functions are not included in those mirrors.
+
 ## Ownership
 
 | Change | Owner |
