@@ -1,6 +1,7 @@
 let schoolVm, schoolReady, schoolPending, schoolCleanState, schoolBootText = '', schoolSerial = '', schoolFlush;
 let schoolVisible=false,schoolColumns=104,schoolRows=14;
 const schoolBase = '/terminal/v1/';
+const schoolToolParts = ['school-tools-9fac5456543a.tar.gz.part-00','school-tools-9fac5456543a.tar.gz.part-01','school-tools-9fac5456543a.tar.gz.part-02'];
 const schoolDecode=text=>new TextDecoder().decode(Uint8Array.from(text,c=>c.charCodeAt(0)));
 const schoolEmit = (type, data = {}) => postMessage({type, ...data});
 const schoolDb = () => new Promise((resolve,reject) => { const r=indexedDB.open('slipstream-shell-v1',1); r.onupgradeneeded=()=>r.result.createObjectStore('states'); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
@@ -11,7 +12,7 @@ async function schoolState(value) {
 async function schoolAsset(name) {
  const url=schoolBase+name; let cache;
  try { cache=await caches.open('slipstream-shell-v1');const hit=await cache.match(url);if(hit)return hit.arrayBuffer(); }catch{/* Private modes may disable persistent caching. */}
- schoolEmit('status',{text:name==='school-tools-9fac5456543a.tar.gz'?'Downloading Node.js and terminal tools (first launch)…':'Downloading Linux assets…'});
+ schoolEmit('status',{text:name.startsWith('school-tools-9fac5456543a.tar.gz.part-')?'Downloading Node.js and terminal tools (first launch)…':'Downloading Linux assets…'});
  let bytes;
  if(typeof DecompressionStream==='function' && /^(buildroot\.bin|v86(?:-fallback)?\.wasm)$/.test(name)) {
   try {
@@ -80,7 +81,7 @@ async function schoolInterrupt(code=130) {
 async function schoolBoot() {
  schoolBootText='';schoolVisible=false;schoolSerial='';clearTimeout(schoolFlush);schoolFlush=null;
  schoolEmit('status',{text:'Loading terminal runtime…'});
- const [lib,wasm,bios,vga,kernel,startup,tools]=await Promise.all(['libv86.js','v86.wasm','seabios.bin','vgabios.bin','buildroot.bin','school-startup.sh','school-tools-9fac5456543a.tar.gz'].map(schoolAsset));
+ const [lib,wasm,bios,vga,kernel,startup,...toolParts]=await Promise.all(['libv86.js','v86.wasm','seabios.bin','vgabios.bin','buildroot.bin','school-startup.sh',...schoolToolParts].map(schoolAsset));
  const script=URL.createObjectURL(new Blob([lib],{type:'text/javascript'}));importScripts(script);URL.revokeObjectURL(script);
  schoolEmit('status',{text:'Starting Linux…'});
  let runtimeWasm=wasm;try{await WebAssembly.compile(runtimeWasm);}catch{runtimeWasm=await schoolAsset('v86-fallback.wasm');await WebAssembly.compile(runtimeWasm);}
@@ -106,8 +107,8 @@ async function schoolBoot() {
   const init=await schoolSend("stty -echo; export PS1=''; { grep -q ' /mnt 9p ' /proc/mounts || mount -t 9p -o trans=virtio,version=9p2000.L host9p /mnt; } && mkdir -p /mnt/slipstream && cd /mnt/slipstream",15000);
   if(init.exit_code!==0)throw Error('Linux 9p mount failed: '+init.stdout);
   schoolEmit('status',{text:'Installing Node.js and terminal tools (first launch; this may take a few minutes)…'});
-  await schoolVm.create_file('slipstream/.slipstream-tools.tar.gz',new Uint8Array(tools));
-  const install=await schoolSend("set -e; mkdir -p /mnt/.slipstream-tools; gzip -dc /mnt/slipstream/.slipstream-tools.tar.gz | tar -xf - -C /mnt/.slipstream-tools; rm /mnt/slipstream/.slipstream-tools.tar.gz; ln -sf /mnt/.slipstream-tools/lib/ld-musl-i386.so.1 /lib/ld-musl-i386.so.1; printf '%s\\n' '/mnt/.slipstream-tools/lib:/mnt/.slipstream-tools/usr/lib' > /etc/ld-musl-i386.path; ln -sf /mnt/.slipstream-tools/bin/bash /bin/bash; export PATH=/mnt/.slipstream-tools/usr/bin:/mnt/.slipstream-tools/bin:$PATH TERM=xterm-256color TERMINFO=/mnt/.slipstream-tools/etc/terminfo MAGIC=/mnt/.slipstream-tools/usr/share/misc/magic.mgc; bash --noprofile --norc -c 'jq --version && nano --version | head -1 && node --version && npm --version && stat --help >/dev/null'",300000);
+  for(let i=0;i<toolParts.length;i++){await schoolVm.create_file('slipstream/.slipstream-tools.tar.gz.part-'+String(i).padStart(2,'0'),new Uint8Array(toolParts[i]));toolParts[i]=null;}
+  const install=await schoolSend("set -e; cat /mnt/slipstream/.slipstream-tools.tar.gz.part-* > /mnt/slipstream/.slipstream-tools.tar.gz; gzip -t /mnt/slipstream/.slipstream-tools.tar.gz; mkdir -p /mnt/.slipstream-tools; gzip -dc /mnt/slipstream/.slipstream-tools.tar.gz | tar -xf - -C /mnt/.slipstream-tools; rm /mnt/slipstream/.slipstream-tools.tar.gz /mnt/slipstream/.slipstream-tools.tar.gz.part-*; ln -sf /mnt/.slipstream-tools/lib/ld-musl-i386.so.1 /lib/ld-musl-i386.so.1; printf '%s\\n' '/mnt/.slipstream-tools/lib:/mnt/.slipstream-tools/usr/lib' > /etc/ld-musl-i386.path; ln -sf /mnt/.slipstream-tools/bin/bash /bin/bash; export PATH=/mnt/.slipstream-tools/usr/bin:/mnt/.slipstream-tools/bin:$PATH TERM=xterm-256color TERMINFO=/mnt/.slipstream-tools/etc/terminfo MAGIC=/mnt/.slipstream-tools/usr/share/misc/magic.mgc; bash --noprofile --norc -c 'jq --version && nano --version | head -1 && node --version && npm --version && stat --help >/dev/null'",300000);
   if(install.exit_code!==0)throw Error('Linux tool installation failed: '+install.stdout);
   schoolEmit('status',{text:'Saving terminal startup snapshot…'});
   await schoolVm.stop();const state=await schoolVm.save_state();
