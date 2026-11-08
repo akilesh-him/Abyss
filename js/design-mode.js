@@ -53,7 +53,7 @@
     });
   }
   function addSettingsControl() {
-    var appearance = document.querySelector('#v-settings .settings .card');
+    var appearance = document.querySelector('#v-settings .settings > .card:nth-child(2)');
     if (!appearance || appearance.querySelector('.ivy-mode-settings')) return;
     var heading = document.createElement('h3');
     heading.className = 'settings-subhead';
