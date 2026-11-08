@@ -40,6 +40,11 @@
       select.value = window.SlipstreamProxy.getEngine();
   }
 
+  function proxyEngineLabel(engine) {
+    if (engine === "sherpa") return "Sherpa";
+    return engine === "v1" ? "Scramjet v1 stable" : "Scramjet v2 alpha";
+  }
+
   async function initializeFrame() {
     if (frame) return frame;
     if (initializing) return initializing;
@@ -114,12 +119,12 @@
     if (!url) {
       replacement.hidden = true;
       $("browser-welcome").hidden = false;
-      status("Selected Scramjet " + engine + ".");
+      status("Selected " + proxyEngineLabel(engine) + ".");
       return;
     }
     replacement.hidden = false;
     $("browser-welcome").hidden = true;
-    status("Switching to Scramjet " + engine + "…");
+    status("Switching to " + proxyEngineLabel(engine) + "…");
     await go(url);
   }
 
@@ -174,8 +179,9 @@
           <label class="browser-engine-select" title="Choose the Browser proxy engine">
             <span class="sr-only">Browser proxy engine</span>
             <select id="browser-engine-select" aria-label="Browser proxy engine">
-              <option value="v2">V2 alpha</option>
-              <option value="v1">V1 stable</option>
+              <option value="v2">Scramjet v2 alpha</option>
+              <option value="v1">Scramjet v1 stable</option>
+              <option value="sherpa">Sherpa</option>
             </select>
           </label>
         </div>

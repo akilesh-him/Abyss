@@ -3,16 +3,34 @@
 
   var updates = [
     {
+      id: "browser-page-interaction",
+      date: "2026-11-08",
+      title: "More room in Browser",
+      message: "The site navigation now hides while Browser is open, giving web pages more room and keeping controls like CAPTCHAs clickable. Use the Browser toolbar’s × button to return.",
+    },
+    {
+      id: "swimming-tardigrade-background",
+      date: "2026-11-08",
+      title: "Tardigrades are swimming",
+      message: "Meet animated tardigrades drifting across the site. The existing background now carries through to AI and Browser, and the animation respects reduced-motion settings.",
+    },
+    {
+      id: "adsterra-placements",
+      date: "2026-11-08",
+      title: "Adsterra placements",
+      message: "Adsterra banner, popunder, Social Bar, and Smartlink placements are now on the homepage. The Smartlink opens on every third trusted click.",
+    },
+    {
+      id: "sherpa-proxy-engine",
+      date: "2026-11-08",
+      title: "Sherpa browser engine",
+      message: "Sherpa is now available as a Browser proxy option alongside Scramjet v1 and v2.",
+    },
+    {
       id: "live-count-glass-navigation",
       date: "2026-11-08",
       title: "Live player count and glass navigation",
       message: "See how many people are on Tardigrade from the homepage, and enjoy the refreshed glass navigation dock.",
-    },
-    {
-      id: "smartlink-updated",
-      date: "2026-11-08",
-      title: "Updated the ad smartlink",
-      message: "The popunder ad now uses the new smartlink.",
     },
     {
       id: "whats-new-feed",

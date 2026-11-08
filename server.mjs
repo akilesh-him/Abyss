@@ -82,6 +82,9 @@ export function createSlipstreamServer() {
             stat(resolve(routes["/scramjet-v2/"], "scramjet.wasm")),
             stat(resolve(routes["/controller-v2/"], "controller.api.js")),
             stat(resolve(root, "proxy-v2/sw.js")),
+            stat(resolve(root, "proxy-sherpa/sw.js")),
+            stat(resolve(root, "sherpa/sherpa.all.js")),
+            stat(resolve(root, "sherpa/sherpa.wasm.wasm")),
             stat(resolve(routes["/baremux/"], "index.js")),
             stat(resolve(routes["/epoxy/"], "index.mjs")),
           ]);
@@ -221,7 +224,7 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           /^(index\.html|sw\.js)$/.test(relative) ||
-          /^(proxy-v2|css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
+          /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });
@@ -243,7 +246,7 @@ export function createSlipstreamServer() {
       res.setHeader("Content-Length", info.size);
       res.setHeader(
         "Cache-Control",
-        pathname === "/sw.js" || pathname === "/proxy-v2/sw.js" ? "no-store" : "no-cache",
+        pathname === "/sw.js" || pathname === "/proxy-v2/sw.js" || pathname === "/proxy-sherpa/sw.js" ? "no-store" : "no-cache",
       );
       if (pathname === "/sw.js") res.setHeader("Service-Worker-Allowed", "/");
       if (req.method === "HEAD") return res.end();

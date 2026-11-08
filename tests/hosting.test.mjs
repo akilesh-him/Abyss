@@ -22,6 +22,11 @@ test('hosted Node service serves browser engine assets with executable MIME type
     ['/controller-v2/controller.inject.js', 'text/javascript'],
     ['/controller-v2/controller.sw.js', 'text/javascript'],
     ['/proxy-v2/sw.js', 'text/javascript'],
+    ['/proxy-sherpa/sw.js', 'text/javascript'],
+    ['/sherpa/sherpa.all.js', 'text/javascript'],
+    ['/sherpa/sherpa.bundle.js', 'text/javascript'],
+    ['/sherpa/sherpa.sync.js', 'text/javascript'],
+    ['/sherpa/sherpa.wasm.wasm', 'application/wasm'],
     ['/baremux/index.js', 'text/javascript'],
     ['/baremux/worker.js', 'text/javascript'],
     ['/epoxy/index.mjs', 'text/javascript'],
@@ -55,5 +60,17 @@ test('checked-in engine assets match installed locked dependencies', async () =>
       readFile(new URL('../node_modules/@mercuryworkshop/' + source, import.meta.url)),
     ]);
     assert.deepEqual(checkedIn, installed, target + ' differs from package-lock.json');
+  }
+  for (const file of [
+    'sherpa.all.js',
+    'sherpa.bundle.js',
+    'sherpa.sync.js',
+    'sherpa.wasm.wasm',
+  ]) {
+    const [checkedIn, installed] = await Promise.all([
+      readFile(new URL('../sherpa/' + file, import.meta.url)),
+      readFile(new URL('../node_modules/sherpa/dist/' + file, import.meta.url)),
+    ]);
+    assert.deepEqual(checkedIn, installed, 'sherpa/' + file + ' differs from the pinned release');
   }
 });

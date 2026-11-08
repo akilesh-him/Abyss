@@ -4,11 +4,13 @@
   var v1Controller;
   var v2Ready;
   var v2Controller;
+  var sherpaReady;
+  var sherpaController;
   var activeEngine;
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("tardigrade_proxy_engine", "v2")
     : "v2";
-  if (preferredEngine !== "v1" && preferredEngine !== "v2") preferredEngine = "v2";
+  if (!["v1", "v2", "sherpa"].includes(preferredEngine)) preferredEngine = "v2";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -51,15 +53,16 @@
     });
   }
 
-  async function waitForWorker(registration) {
+  async function waitForWorker(registration, engineName) {
+    engineName = engineName || "Scramjet v2";
     var worker = registration.active || registration.installing || registration.waiting;
-    if (!worker) throw new Error("Scramjet v2 did not register a service worker.");
+    if (!worker) throw new Error(engineName + " did not register a service worker.");
     if (worker.state === "activated") return worker;
 
     return new Promise(function (resolve, reject) {
       var timer = setTimeout(function () {
         worker.removeEventListener("statechange", changed);
-        reject(new Error("Scramjet v2 service worker activation timed out."));
+        reject(new Error(engineName + " service worker activation timed out."));
       }, 12000);
       function changed() {
         if (worker.state === "activated") {
@@ -69,7 +72,7 @@
         } else if (worker.state === "redundant") {
           clearTimeout(timer);
           worker.removeEventListener("statechange", changed);
-          reject(new Error("Scramjet v2 service worker became redundant."));
+          reject(new Error(engineName + " service worker became redundant."));
         }
       }
       worker.addEventListener("statechange", changed);
@@ -175,11 +178,68 @@
     return v2Ready;
   }
 
+  function initializeSherpa() {
+    if (sherpaReady) return sherpaReady;
+    sherpaReady = (async function () {
+      if (!navigator.serviceWorker)
+        throw new Error("Use localhost or HTTPS to open this page.");
+      if (!window.$sherpaLoadController)
+        await loadScript("/sherpa/sherpa.all.js");
+      if (!window.BareMux) await loadScript("/baremux/index.js");
+      var url = wispURL();
+      await checkWisp(url);
+      var registration = await navigator.serviceWorker.register(
+        "/proxy-sherpa/sw.js",
+        {
+          scope: "/proxy-sherpa/",
+          updateViaCache: "none",
+        },
+      );
+      await waitForWorker(registration, "Sherpa");
+      var SherpaController = window.$sherpaLoadController().SherpaController;
+      sherpaController = new SherpaController({
+        prefix: "/proxy-sherpa/",
+        files: {
+          all: "/sherpa/sherpa.all.js",
+          sync: "/sherpa/sherpa.sync.js",
+          wasm: "/sherpa/sherpa.wasm.wasm",
+        },
+      });
+      await sherpaController.init();
+      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+      await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
+      return sherpaController;
+    })().catch(function (error) {
+      sherpaReady = null;
+      throw error;
+    });
+    return sherpaReady;
+  }
+
   async function initialize() {
     var requestedEngine = activeEngine || preferredEngine;
     if (requestedEngine === "v1") {
       activeEngine = "v1";
       return initializeV1();
+    }
+    if (requestedEngine === "sherpa") {
+      try {
+        var sherpa = await initializeSherpa();
+        activeEngine = "sherpa";
+        return sherpa;
+      } catch (sherpaError) {
+        console.warn("Sherpa failed to initialize; trying the v1 backup.", sherpaError);
+        activeEngine = "v1";
+        try {
+          return await initializeV1();
+        } catch (v1Error) {
+          activeEngine = null;
+          throw new Error(
+            "Sherpa failed (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").",
+            { cause: v1Error },
+          );
+        }
+      }
     }
     try {
       var controller = await initializeV2();
@@ -247,8 +307,8 @@
       return activeEngine || preferredEngine;
     },
     setEngine: function (engine) {
-      if (engine !== "v1" && engine !== "v2")
-        throw new Error("Choose Scramjet v1 or v2.");
+      if (!["v1", "v2", "sherpa"].includes(engine))
+        throw new Error("Choose Scramjet v1, Scramjet v2, or Sherpa.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
@@ -256,6 +316,24 @@
     createFrame: async function (element) {
       await initialize();
       if (activeEngine === "v1") return v1Controller.createFrame(element);
+      if (activeEngine === "sherpa") {
+        try {
+          return sherpaController.createFrame(element);
+        } catch (sherpaError) {
+          console.warn("Sherpa could not create a frame; trying the v1 backup.", sherpaError);
+          activeEngine = "v1";
+          try {
+            await initializeV1();
+            return v1Controller.createFrame(element);
+          } catch (v1Error) {
+            activeEngine = null;
+            throw new Error(
+              "Sherpa could not create a frame (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").",
+              { cause: v1Error },
+            );
+          }
+        }
+      }
       try {
         return createV2Frame(element);
       } catch (v2Error) {

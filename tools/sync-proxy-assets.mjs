@@ -12,6 +12,10 @@ for (const [directory, { source, files }] of Object.entries(packages)) {
   for (const file of files)
     await copyFile(`node_modules/@mercuryworkshop/${source}/dist/${file}`, `${directory}/${file}`);
 }
+await mkdir('sherpa', { recursive: true });
+for (const file of ['sherpa.all.js', 'sherpa.bundle.js', 'sherpa.sync.js', 'sherpa.wasm.wasm'])
+  await copyFile(`node_modules/sherpa/dist/${file}`, `sherpa/${file}`);
+await copyFile('node_modules/sherpa/LICENSE', 'sherpa/LICENSE');
 await mkdir('controller-v2', { recursive: true });
 for (const file of ['controller.api.js', 'controller.inject.js', 'controller.sw.js'])
   await copyFile(`node_modules/@mercuryworkshop/scramjet-controller/dist/${file}`, `controller-v2/${file}`);

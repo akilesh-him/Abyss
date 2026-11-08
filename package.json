@@ -18,6 +18,7 @@
     "@mercuryworkshop/scramjet-controller": "0.0.14",
     "@mercuryworkshop/scramjet-v2": "npm:@mercuryworkshop/scramjet@2.0.67-alpha.2",
     "@mercuryworkshop/wisp-js": "0.4.1",
-    "ai": "^7.0.162"
+    "ai": "^7.0.162",
+    "sherpa": "https://github.com/bitball41/sherpa/releases/download/v1.1.0/sherpa-1.1.0.tgz"
   }
 }

@@ -40,22 +40,29 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("ad scripts are installed and the popunder opens every third trusted click", async () => {
+test("Adsterra placements and third-click Smartlink popunder are installed", async () => {
   const [html, ads] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     source("ads.js"),
   ]);
-  assert.match(html, /<script data-cfasync="false" src="https:\/\/bauval\.org\/14\/70cf0ad227e7812c02c46f0b308cab49"><\/script>/);
+  const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
+  assert.ok(home);
+  assert.match(home, /class="adsterra-banner"/);
+  assert.match(html, /atOptions = \{[\s\S]*?63c40e04242fcc7869c6471a420648eb[\s\S]*?width: 468/);
+  assert.match(html, /https:\/\/bauval\.org\/22\/63c40e04242fcc7869c6471a420648eb/);
+  assert.match(html, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
+  assert.match(html, /https:\/\/abscloud\.org\/1\/efe30146e99ef9c281a3548c245350ec/);
+  assert.match(html, /https:\/\/bauval\.org\/14\/70cf0ad227e7812c02c46f0b308cab49/);
   assert.match(html, /<script src="js\/ads\.js"><\/script>/);
+  assert.doesNotMatch(home, />\s*Sponsored\s*</);
+  assert.match(home, /<a class="sr-only" href="https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa"/);
+  assert.doesNotMatch(html, /googlesyndication|asiafilm\.org/i);
 
   const listeners = new Map();
   const opened = [];
   const context = {
     window: {
       addEventListener: (type, listener) => listeners.set(type, listener),
-      removeEventListener: (type, listener) => {
-        if (listeners.get(type) === listener) listeners.delete(type);
-      },
       open: (...args) => opened.push(args),
     },
   };
@@ -63,23 +70,43 @@ test("ad scripts are installed and the popunder opens every third trusted click"
 
   const click = listeners.get("click");
   click({ isTrusted: false });
-  assert.equal(opened.length, 0);
-
   click({ isTrusted: true });
   click({ isTrusted: true });
   assert.equal(opened.length, 0);
-
   click({ isTrusted: true });
   assert.deepEqual(opened, [[
-    "https://asiafilm.org/4/4fd4732f7de64a9d4a4b77501471f1b7",
+    "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa",
     "_blank",
     "noopener,noreferrer",
   ]]);
-
   click({ isTrusted: true });
   click({ isTrusted: true });
   click({ isTrusted: true });
   assert.equal(opened.length, 2);
+});
+
+test("tardigrades swim continuously behind the existing wallpaper", async () => {
+  const [html, styles] = await Promise.all([
+    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    readFile(new URL("../css/slipstream.css", import.meta.url), "utf8"),
+  ]);
+  assert.match(html, /<div class="tardigrade-school" aria-hidden="true">/);
+  assert.equal((html.match(/class="tardigrade-swimmer swimmer-/g) || []).length, 6);
+  assert.match(html, /img\/tardigrade-swimmer\.svg/);
+  assert.match(styles, /@keyframes tardigrade-swim-right/);
+  assert.match(styles, /@keyframes tardigrade-swim-left/);
+  assert.match(styles, /@keyframes tardigrade-swim-right[\s\S]*?scaleX\(-1\)/);
+  assert.doesNotMatch(styles, /rotate\((?:17[0-9]|18[0-9])deg\)/);
+  assert.match(styles, /translate3d\(50vw, -1\.5vh, 0\) rotate\(2deg\)/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.tardigrade-school\s*\{\s*display: none/);
+  assert.match(styles, /body\.effects-reduced \.tardigrade-school/);
+  assert.match(styles, /\.tardigrade-school\s*\{[^}]*z-index: 0/);
+  assert.match(styles, /#shell\s*\{[^}]*z-index: 1/);
+  assert.match(styles, /body\.ai-active #v-ai \.ai-page-layout\s*\{[^}]*background: transparent/);
+  assert.match(styles, /body\.browser-active #browser-root,[\s\S]*?background: transparent/);
+  assert.match(styles, /body\.browser-active \.topbar\s*\{\s*display: none/);
+  assert.doesNotMatch(styles, /body\.(?:ai|browser)-active\s*\{[^}]*background-color:\s*#050607/);
+  assert.doesNotMatch(styles, /body\.(?:ai|browser)-active::before/);
 });
 
 test("wallpaper choices persist and invalid choices reset to plain", async () => {
@@ -394,6 +421,87 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
   assert.equal(context.window.SlipstreamProxy.getEngine(), "v1");
   context.window.SlipstreamProxy.setEngine("v2");
   assert.equal(context.window.SlipstreamProxy.getEngine(), "v2");
+});
+
+test("proxy can initialize Sherpa and create a compatible frame", async () => {
+  let configuration;
+  let initialized = 0;
+  let registered;
+  let transport;
+  class SherpaController {
+    constructor(options) {
+      configuration = options;
+    }
+    async init() {
+      initialized++;
+    }
+    createFrame(element) {
+      return {
+        element,
+        go: (url) => url,
+        back: () => "back",
+        forward: () => "forward",
+        reload: () => "reload",
+        addEventListener() {},
+      };
+    }
+  }
+  const context = {
+    setTimeout,
+    clearTimeout,
+    WebSocket: class {
+      constructor(url) {
+        assert.equal(url, "ws://localhost/wisp");
+        queueMicrotask(() => this.onmessage({ data: new ArrayBuffer(9) }));
+      }
+      close() {}
+    },
+    window: {
+      $sherpaLoadController: () => ({ SherpaController }),
+      BareMux: {},
+    },
+    navigator: {
+      serviceWorker: {
+        async register(path, options) {
+          registered = { path, options };
+          return { active: { state: "activated" } };
+        },
+      },
+    },
+    location: { protocol: "http:", host: "localhost" },
+    BareMux: {
+      BareMuxConnection: class {
+        constructor(workerPath) {
+          assert.equal(workerPath, "/baremux/worker.js");
+        }
+        async setTransport(path, options) {
+          transport = { path, options };
+        }
+      },
+    },
+  };
+  vm.runInNewContext(await source("proxy-runtime.js"), context);
+  context.window.SlipstreamProxy.setEngine("sherpa");
+  const frame = await context.window.SlipstreamProxy.createFrame("browser");
+  assert.equal(registered.path, "/proxy-sherpa/sw.js");
+  assert.equal(registered.options.scope, "/proxy-sherpa/");
+  assert.equal(configuration.prefix, "/proxy-sherpa/");
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(configuration.files)),
+    {
+      all: "/sherpa/sherpa.all.js",
+      sync: "/sherpa/sherpa.sync.js",
+      wasm: "/sherpa/sherpa.wasm.wasm",
+    },
+  );
+  assert.equal(initialized, 1);
+  assert.equal(transport.path, "/js/transport.mjs");
+  assert.equal(transport.options[0].wisp, "ws://localhost/wisp");
+  assert.equal(frame.go("https://example.com"), "https://example.com");
+  assert.equal(frame.back(), "back");
+  assert.equal(frame.forward(), "forward");
+  assert.equal(frame.reload(), "reload");
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "sherpa");
 });
 
 function rowFixture() {
