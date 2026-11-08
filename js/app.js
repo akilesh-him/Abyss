@@ -45,7 +45,11 @@
     if (a === 'browser') return showView('v-browser');
     if (a === 'movies') return showView('v-movies');
     if (a === 'chat') { showView('v-chat'); if (window.openCommunityChat) window.openCommunityChat(); return; }
-    if (a === 'profile') { location.hash = 'settings'; return; }
+    if (a === 'profile') {
+      showView('v-profile');
+      if (window.UBGProfile) window.UBGProfile.render();
+      return;
+    }
     if (a === 'account') {
       showView('v-account');
       if (window.UBGProfile) window.UBGProfile.renderAccount(rest || 'signin');
@@ -231,7 +235,16 @@
     $('#tab-name-input').value = S.tabName === 'Tardigrade' ? '' : S.tabName;
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
     var contentSettings = window.UBGStore.get().settings || {};
-    $('#toggle-no-nsfw').checked = contentSettings.noNsfwContent === true;
+    $('#toggle-no-nsfw').checked = contentSettings.noNsfwContent !== false;
+    if ($('#panic-key-btn')) $('#panic-key-btn').textContent = S.panicKey || '`';
+    if ($('#panic-mode-select')) $('#panic-mode-select').value = S.panicMode || 'mask';
+    if ($('#panic-url-input')) $('#panic-url-input').value = S.panicUrl || 'https://classroom.google.com';
+    if ($('#toggle-panic-enabled')) $('#toggle-panic-enabled').checked = S.panicEnabled !== false;
+    if ($('#tab-presets-grid') && window.UBG.tabPresets) {
+      $('#tab-presets-grid').innerHTML = window.UBG.tabPresets.map(function (p) {
+        return '<button type="button" class="preset-chip" data-preset="' + esc(p.id) + '"><img src="' + esc(p.icon) + '" alt="" onerror="this.style.display=\'none\'"><span>' + esc(p.name) + '</span></button>';
+      }).join('');
+    }
     window.UBG.paintPlaytime();
     if (window.UBGProfile) window.UBGProfile.renderSettings();
   }
@@ -311,7 +324,7 @@
     $('#toggle-no-nsfw').addEventListener('change', function (e) {
       var state = window.UBGStore.get();
       var settings = state.settings || (state.settings = {});
-      var previous = settings.noNsfwContent === true;
+      var previous = settings.noNsfwContent !== false;
       settings.noNsfwContent = e.target.checked;
       if (!window.UBGStore.save()) {
         settings.noNsfwContent = previous;
@@ -320,6 +333,80 @@
       }
     });
     $('#layout-select').addEventListener('change', function () { window.UBG.setLayout(this.value); });
+
+    // panic & stealth handlers
+    if ($('#btn-panic')) $('#btn-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
+    if ($('#gc-uncloak-btn')) $('#gc-uncloak-btn').addEventListener('click', function () { window.UBG.toggleStealthMask(false); });
+    if ($('#btn-test-panic')) $('#btn-test-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
+    if ($('#btn-open-about-blank')) $('#btn-open-about-blank').addEventListener('click', function () { window.UBG.openAboutBlank(); });
+
+    if ($('#panic-key-btn')) {
+      $('#panic-key-btn').addEventListener('click', function () {
+        var btn = this;
+        btn.textContent = 'Press any key…';
+        function onKey(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var key = e.key === ' ' ? 'Space' : e.key;
+          window.UBG.setPanicKey(key);
+          btn.textContent = key;
+          window.removeEventListener('keydown', onKey, true);
+          U.toast('Panic key set to "' + key + '"');
+        }
+        window.addEventListener('keydown', onKey, true);
+      });
+    }
+
+    if ($('#panic-mode-select')) {
+      $('#panic-mode-select').addEventListener('change', function () {
+        window.UBG.setPanicMode(this.value);
+        U.toast('Panic action updated');
+      });
+    }
+    if ($('#panic-url-save')) {
+      $('#panic-url-save').addEventListener('click', function () {
+        var url = ($('#panic-url-input').value || '').trim() || 'https://classroom.google.com';
+        window.UBG.setPanicUrl(url);
+        U.toast('Panic URL saved');
+      });
+    }
+    if ($('#toggle-panic-enabled')) {
+      $('#toggle-panic-enabled').addEventListener('change', function (e) {
+        window.UBG.setPanicEnabled(e.target.checked);
+        U.toast('Panic key ' + (e.target.checked ? 'enabled' : 'disabled'));
+      });
+    }
+
+    if ($('#tab-presets-grid')) {
+      $('#tab-presets-grid').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-preset]');
+        if (!btn) return;
+        window.UBG.applyTabPreset(btn.getAttribute('data-preset'));
+      });
+    }
+
+    if ($('#custom-wallpaper-url-btn')) {
+      $('#custom-wallpaper-url-btn').addEventListener('click', function () {
+        var url = ($('#custom-wallpaper-url-input').value || '').trim();
+        if (!url) return U.toast('Enter an image URL first');
+        window.UBG.setWallpaper('custom', true, url);
+        U.toast('Custom wallpaper URL applied');
+      });
+    }
+
+    if ($('#custom-wallpaper-file-input')) {
+      $('#custom-wallpaper-file-input').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (file.size > 8 * 1024 * 1024) return U.toast('File is too large (max 8 MB)');
+        var reader = new FileReader();
+        reader.onload = function (evt) {
+          window.UBG.setWallpaper('custom', true, evt.target.result);
+          U.toast('Custom wallpaper file applied');
+        };
+        reader.readAsDataURL(file);
+      });
+    }
 
     // theme popover + mobile sheet
     function positionThemePopover() {

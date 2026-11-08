@@ -168,13 +168,89 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
   });
   function updateClock() {
     var now = new Date();
-    document.getElementById("os-clock").textContent =
-      now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "\n" +
-      now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+    var clockEl = document.getElementById("os-clock");
+    if (clockEl) {
+      clockEl.textContent =
+        now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "\n" +
+        now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+    }
   }
   updateClock();
   setInterval(function () {
     updateClock();
   }, 15000);
+
+  function updateDesktopWidgets() {
+    var now = new Date();
+    var timeEl = document.getElementById("os-desktop-time");
+    var dateEl = document.getElementById("os-desktop-date");
+    if (timeEl) timeEl.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (dateEl) dateEl.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  }
+  updateDesktopWidgets();
+  setInterval(updateDesktopWidgets, 10000);
+
+  var weatherForm = document.getElementById("os-weather-form");
+  var weatherInput = document.getElementById("os-weather-input");
+  var weatherResult = document.getElementById("os-weather-result");
+  var cityLabel = document.getElementById("os-weather-city-label");
+
+  async function fetchWeather(city) {
+    try {
+      weatherResult.hidden = false;
+      weatherResult.textContent = "Loading weather…";
+      var geoRes = await fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1");
+      var geoData = await geoRes.json();
+      if (!geoData.results || !geoData.results.length) {
+        weatherResult.textContent = "City not found.";
+        return;
+      }
+      var loc = geoData.results[0];
+      cityLabel.textContent = loc.name + (loc.country ? ", " + loc.country : "");
+      var wxRes = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + loc.latitude + "&longitude=" + loc.longitude + "&current=temperature_2m,relative_humidity_2m");
+      var wxData = await wxRes.json();
+      var temp = wxData.current.temperature_2m;
+      var unit = wxData.current_units?.temperature_2m || "°C";
+      weatherResult.textContent = "Temperature: " + temp + " " + unit;
+      localStorage.setItem("tardigrade_weather_city", loc.name);
+    } catch {
+      weatherResult.textContent = "Could not fetch weather.";
+    }
+  }
+
+  if (weatherForm) {
+    weatherForm.onsubmit = function (e) {
+      e.preventDefault();
+      var val = (weatherInput.value || "").trim();
+      if (val) fetchWeather(val);
+    };
+  }
+  var gpsBtn = document.getElementById("os-weather-gps");
+  if (gpsBtn) {
+    gpsBtn.onclick = function () {
+      if (!navigator.geolocation) return U.toast("Geolocation not supported");
+      U.toast("Locating…");
+      navigator.geolocation.getCurrentPosition(async function (pos) {
+        try {
+          var lat = pos.coords.latitude, lon = pos.coords.longitude;
+          var res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m");
+          var data = await res.json();
+          cityLabel.textContent = "Current Location";
+          weatherResult.hidden = false;
+          weatherResult.textContent = "Temperature: " + data.current.temperature_2m + " " + (data.current_units?.temperature_2m || "°C");
+        } catch {
+          U.toast("Could not fetch weather for coordinates");
+        }
+      }, function () {
+        U.toast("Location access denied");
+      });
+    };
+  }
+  var savedCity = localStorage.getItem("tardigrade_weather_city");
+  if (savedCity) {
+    cityLabel.textContent = savedCity;
+    fetchWeather(savedCity);
+  }
+
   updateWorkspaceStatus();
 })();

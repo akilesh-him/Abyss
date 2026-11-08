@@ -3,7 +3,7 @@
   'use strict';
   var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;
   var root = null, tab = 'overview';
-  var TABS = ['Overview', 'Profile', 'Account', 'Avatar', 'Shop', 'Library', 'Social', 'Challenges', 'Customize', 'Tools', 'Updates'];
+  var TABS = ['Overview', 'Profile & Account', 'Avatar', 'Shop', 'Social', 'Challenges', 'Updates'];
   var accountClient = window.UBG_SUPABASE;
   var accountAuthAvailable = accountClient && accountClient.auth &&
     typeof accountClient.auth.signInWithPassword === 'function' &&
@@ -56,7 +56,7 @@
   function row(left, right) { return '<div class="p-row"><span>' + left + '</span>' + (right || '') + '</div>'; }
   function empty(t) { return '<p>' + t + '</p>'; }
   function updateAccountPanel() {
-    if (!root || root.hidden || tab !== 'account') return;
+    if (!root || root.hidden || tab !== 'profile & account') return;
     var status = root.querySelector('#p-account-status');
     var form = root.querySelector('#p-account-form');
     var session = root.querySelector('#p-account-session');
@@ -104,38 +104,34 @@
         '<div class="p-card"><h3>Top game</h3><p>' + (top ? esc(top) + ': ' + counts[top] + ' play' + (counts[top] === 1 ? '' : 's') + '.' : 'Start playing to build mastery.') + '</p></div>' +
         '<div class="p-card"><h3>Daily challenge</h3><p>Play 3 different games today: ' + Math.min(uniqueToday(), 3) + '/3</p></div></div>';
     },
-    profile: function () {
+    'profile & account': function () {
       var s = state();
-      return '<div class="p-grid"><div class="p-card wide"><h3>Player profile</h3>' +
+      return '<div class="p-grid">' +
+        '<div class="p-card wide"><h3>Player profile</h3>' +
         '<label class="p-label">Name<input class="input" id="p-name" maxlength="40" value="' + esc(s.profile.name) + '"></label>' +
         '<div class="p-picture-field"><span class="p-label">Profile picture</span><button class="p-btn p-picture-upload" id="p-open-avatar" type="button">Open Avatar Studio</button><p class="muted">Build a portrait, add cosmetics and save it on this browser.</p></div>' +
         '<label class="p-label">Bio<input class="input" id="p-bio" value="' + esc(s.profile.bio) + '"></label>' +
         '<div class="p-actions"><button class="p-btn primary" id="p-save" type="button">Save profile</button><button class="p-btn" id="p-export" type="button">Export profile</button></div></div>' +
-        '<div class="p-card"><h3>Streak</h3><div class="p-stat">' + (s.profile.streak || 0) + ' days</div><p>Your local play streak.</p></div>' +
-        '<div class="p-card"><h3>Achievements</h3><div class="p-stat">' + achievements().length + '</div><p>Milestones unlock automatically.</p></div></div>';
-    },
-    account: function () {
-      return '<div class="p-grid"><div class="p-card wide"><h3>Tardigrade account</h3><p>Create an account or sign in with email and password to keep your profile data across devices. This does not use Google sign-in.</p><p><a class="p-account-link" href="#account/signin">Open the sign-in page →</a></p>' +
+        '<div class="p-card wide"><h3>Tardigrade account & Cloud Sync</h3><p>Sign in with email and password to keep your profile data synced across devices.</p>' +
         (accountAuthAvailable
           ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
         '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +
         '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><a class="p-btn" href="#account/signup">Create account</a></div></form>' +
         '<div id="p-account-session" class="p-account-session" hidden><p>Signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>'
           : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
-        '<p id="p-account-status" class="p-account-status" role="status">' + esc(accountSnapshot.status) + '</p>' +
-        '<p class="p-account-note">Your profile, progress, cosmetics, favorites, collections, history and settings sync to your account. Email verification may be required by the Supabase project settings. A project admin must run <code>supabase-account-data.sql</code> before cloud sync works. Account data is private and is not public leaderboard data.</p></div></div>';
-    },
-    library: function () {
-      var s = state();
-      return '<div class="p-grid">' +
-        '<div class="p-card wide"><h3>Favorites</h3><div class="p-list">' + (s.favorites.map(function (n) { return row(esc(n), '<button class="p-btn" data-remove="' + esc(n) + '" type="button">Remove</button>'); }).join('') || empty('No favorites yet. Tap the star on any game.')) + '</div></div>' +
-        '<div class="p-card wide"><h3>Recent history</h3><div class="p-list">' + (s.history.slice(0, 12).map(function (x) { return row(esc(x.name), '<small>' + fmt(x.time) + '</small>'); }).join('') || empty('No play history yet.')) + '</div></div>' +
-        '<div class="p-card"><h3>Collections</h3><input class="input" id="p-coll" placeholder="New collection"><div class="p-actions"><button class="p-btn primary" id="p-coll-add" type="button">Create</button></div>' +
-        '<div class="p-list">' + (s.collections.map(function (c) { return row(esc(c)); }).join('') || empty('No collections yet.')) + '</div></div></div>';
+        '<p id="p-account-status" class="p-account-status" role="status">' + esc(accountSnapshot.status) + '</p></div>' +
+        '<div class="p-card"><h3>Streak</h3><div class="p-stat">' + (s.profile.streak || 0) + ' days</div><p>Your local play streak.</p></div>' +
+        '<div class="p-card"><h3>Achievements</h3><div class="p-stat">' + achievements().length + '</div><p>Milestones unlock automatically.</p></div></div>';
     },
     social: function () {
       var s = state();
       return '<div class="p-grid">' +
+        '<div class="p-card wide"><h3>Directory & People</h3><p>Select any user from the global roster to call or interact with.</p>' +
+          '<div class="field-row" style="margin-top:12px;gap:8px;">' +
+            '<select class="input" id="p-social-people-select" style="flex:1;"><option value="">Loading people…</option></select>' +
+            '<button class="p-btn primary" id="p-social-call-btn" type="button">📞 Call User</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="p-card"><h3>Friends</h3><input class="input" id="p-friend" placeholder="Friend name"><div class="p-actions"><button class="p-btn primary" id="p-friend-add" type="button">Add friend</button></div><div class="p-list">' + (s.friends.map(function (x) { return row(esc(x)); }).join('') || empty('Your friend list is empty.')) + '</div></div>' +
         '<div class="p-card"><h3>Leaderboard</h3><div class="p-actions"><button class="p-btn" id="p-leaderboard" type="button">View top ten</button></div></div>' +
         '<div class="p-card"><h3>Activity</h3><div class="p-list">' + (s.activity.slice(0, 8).map(function (x) { return row(esc(x.text), '<small>' + fmt(x.time) + '</small>'); }).join('') || empty('No activity yet.')) + '</div></div></div>';
@@ -145,13 +141,6 @@
       return '<div class="p-grid"><div class="p-card wide"><h3>Challenges</h3><div class="p-list">' +
         row('Play 3 different games today', '<b>' + Math.min(uniqueToday(), 3) + '/3</b>') + row('Reach 50 XP', '<b>' + Math.min(s.profile.xp, 50) + '/50</b>') + '</div></div>' +
         window.SlipstreamLeaderboard.panel() + '<div class="p-card wide"><h3>Achievements</h3><div class="p-list">' + (ach.map(function (a) { return row(esc(a), '<span class="p-pill">Unlocked</span>'); }).join('') || empty('Keep playing to unlock achievements.')) + '</div></div></div>';
-    },
-    customize: function () {
-      var s = state(), st = s.settings || {};
-      return '<div class="p-grid"><div class="p-card wide"><h3>Theme</h3><p>Choose a color theme for the whole site.</p><div class="theme-grid">' +
-        Object.keys(window.UBG.themes).map(function (k) { var t = window.UBG.themes[k]; return '<button type="button" class="theme-card' + (window.UBG.settings.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('') + '</div></div>' +
-        '<div class="p-card"><h3>Interface</h3><label class="p-check"><input type="checkbox" id="p-compact" ' + (st.compact ? 'checked' : '') + '> Compact layout</label><label class="p-check"><input type="checkbox" id="p-motion" ' + (st.reducedMotion ? 'checked' : '') + '> Reduced motion</label></div>' +
-        '<div class="p-card"><h3>Share your setup</h3><p>Export your interface settings, or import a file from another install.</p><div class="p-actions"><button class="p-btn" id="p-theme-export" type="button">Export</button><button class="p-btn" id="p-theme-import" type="button">Import</button></div><input type="file" id="p-theme-file" accept="application/json" hidden></div></div>';
     },
     avatar: function () {
       return '<div class="p-grid"><div class="p-card wide"><h3>Avatar Studio</h3><p>Build a portrait and layer on the cosmetics you have unlocked.</p><div class="p-avatar-studio">' +
@@ -168,14 +157,6 @@
     shop: function () {
       return '<div class="p-grid"><div class="p-card wide"><div class="p-shop-heading"><div><h3>Cosmetic Shop</h3><p>Unlock portraits, backgrounds, frames and accessories with play coins.</p></div><div class="p-shop-balance"><strong id="p-shop-coins">0</strong><span>coins</span></div></div>' +
         '<p class="p-shop-earn">Earn 15 coins each time you launch a game. Coins and cosmetics stay on this browser; they have no cash value.</p><div class="p-shop-grid" id="p-shop-items"></div></div></div>';
-    },
-    tools: function () {
-      var used = 0; try { used = JSON.stringify(localStorage).length; } catch (e) {}
-      return '<div class="p-grid">' +
-        '<div class="p-card"><h3>Diagnostics</h3><p>Viewport: ' + innerWidth + ' × ' + innerHeight + '</p><p>Storage: ' + (used / 1024).toFixed(1) + ' KB used on this device.</p><div class="p-actions"><button class="p-btn" id="p-diag" type="button">Run check</button></div></div>' +
-        '<div class="p-card"><h3>Performance</h3><p>Run a short device computation check.</p><div class="p-actions"><button class="p-btn" id="p-perf" type="button">Run test</button></div><p id="p-perf-out"></p></div>' +
-        '<div class="p-card"><h3>Data</h3><p>Back up or restore your local profile.</p><div class="p-actions"><button class="p-btn" id="p-data-export" type="button">Export</button><button class="p-btn" id="p-data-import" type="button">Import</button><button class="p-btn" id="p-data-reset" type="button">Reset</button></div><input type="file" id="p-data-file" accept="application/json" hidden></div>' +
-        '<div class="p-card wide"><h3>Request a game</h3><input class="input" id="p-request" placeholder="Name of a game you want added"><div class="p-actions"><button class="p-btn primary" id="p-request-send" type="button">Submit request</button></div></div></div>';
     },
     updates: function () {
       return '<div class="p-grid"><div class="p-card wide"><h3>Tardigrade</h3><div class="p-list">' +
@@ -258,342 +239,108 @@
     [source, template, background, frame, accessory].forEach(function (control) {
       control.onchange = updatePreview;
     });
-    choose.onclick = function () { file.click(); };
-    file.onchange = async function () {
-      var selected = file.files[0];
-      if (!selected) return;
-      choose.disabled = true;
-      status.textContent = 'Preparing picture…';
-      try {
-        settings.upload = await tools.prepareProfilePicture(selected);
-        source.value = 'upload';
-        updatePreview();
-      } catch (error) {
-        status.textContent = error.message || 'Could not load this picture.';
-      } finally {
-        choose.disabled = false;
-        file.value = '';
-      }
+    var uploadReader = new FileReader();
+    uploadReader.onload = function (event) {
+      settings.upload = String(event.target.result || '');
+      updatePreview();
     };
-    save.onclick = async function () {
-      syncSettings();
-      if (settings.source === 'upload' && !settings.upload) {
-        status.textContent = 'Choose a picture before saving this portrait.';
+    if (file) file.onchange = function (event) {
+      var f = event.target.files[0];
+      if (!f) return;
+      if (f.size > 8 * 1024 * 1024) {
+        status.textContent = 'Pictures must be smaller than 8 MB.';
         return;
       }
+      uploadReader.readAsDataURL(f);
+    };
+    if (choose) choose.onclick = function () { file.click(); };
+    if (save) save.onclick = async function () {
       save.disabled = true;
+      status.textContent = 'Rendering portrait…';
       try {
         await commitAvatar(profile, settings, tools);
+        status.textContent = 'Avatar saved on this browser.';
       } catch (error) {
-        toast(error.message);
+        status.textContent = error.message;
       } finally {
-        if (save.isConnected) save.disabled = false;
+        save.disabled = false;
       }
     };
-    updatePreview();
-  }
-  function renderSettingsProfile() {
-    var target = document.getElementById('settings-profile');
-    if (!target) return;
-    var profile = state().profile;
-    var avatar = /^(https:\/\/|data:image\/(webp|png|jpeg);base64,)/i.test(profile.avatarUrl || '')
-      ? '<img src="' + esc(profile.avatarUrl) + '" alt="" referrerpolicy="no-referrer">'
-      : esc((profile.name || 'P').charAt(0).toUpperCase());
-    target.innerHTML =
-      '<h2>Profile</h2><p class="muted">Update the name and avatar saved with your progress.</p>' +
-      '<div class="settings-profile-row"><div class="p-avatar">' + avatar + '</div>' +
-        '<label class="p-label" for="settings-profile-name">Player name<input class="input" id="settings-profile-name" maxlength="40" value="' + esc(profile.name) + '"></label></div>' +
-      '<div class="p-actions"><button class="btn accent" id="settings-profile-save" type="button">Save profile</button>' +
-        '<button class="btn outline" id="settings-avatar-toggle" type="button" aria-expanded="false" aria-controls="settings-avatar-editor">Edit avatar</button></div>' +
-      '<div id="settings-avatar-editor" hidden>' + panels.avatar() + '</div>' +
-      '<hr><h3 class="settings-subhead">Account</h3><p class="muted" id="settings-account-status"></p>' +
-      '<a class="btn outline" id="settings-account-link" href="#account/signin">Sign in or create an account</a>' +
-      '<hr><h3 class="settings-subhead">Back up your data</h3><p class="muted">Export or restore your profile, progress, favorites, and settings on this device.</p>' +
-      '<div class="p-actions"><button class="btn outline" id="settings-data-export" type="button">Export data</button>' +
-        '<button class="btn outline" id="settings-data-import" type="button">Import data</button></div>' +
-      '<input type="file" id="settings-data-file" accept="application/json" hidden>' +
-      '<p class="muted" id="settings-profile-status" role="status" aria-live="polite"></p>';
-
-    updateSettingsAccount();
-    target.querySelector('#settings-profile-save').onclick = function () {
-      var previous = profile.name;
-      profile.name = target.querySelector('#settings-profile-name').value.trim() || 'Player';
-      if (!store.save()) {
-        profile.name = previous;
-        renderSettingsProfile();
-        toast('Browser storage is full or unavailable. Your profile could not be saved.');
-        return;
-      }
-      toast('Profile saved');
-    };
-    var avatarToggle = target.querySelector('#settings-avatar-toggle');
-    var avatarEditor = target.querySelector('#settings-avatar-editor');
-    avatarToggle.onclick = function () {
-      avatarEditor.hidden = !avatarEditor.hidden;
-      avatarToggle.setAttribute('aria-expanded', String(!avatarEditor.hidden));
-      avatarToggle.textContent = avatarEditor.hidden ? 'Edit avatar' : 'Hide avatar editor';
-      if (avatarEditor.hidden || avatarEditor.dataset.ready) return;
-      avatarEditor.dataset.ready = 'true';
-      avatarToolsPromise.then(function (tools) {
-        if (avatarEditor.isConnected) wireAvatarStudio(avatarEditor, tools);
-      }).catch(function (error) {
-        var status = avatarEditor.querySelector('#p-avatar-status');
-        if (status) status.textContent = error.message || 'Avatar features are unavailable.';
-      });
-    };
-    target.querySelector('#settings-data-export').onclick = function () {
-      download('tardigrade-profile.json', store.export(), 'application/json');
-    };
-    var file = target.querySelector('#settings-data-file');
-    target.querySelector('#settings-data-import').onclick = function () { file.click(); };
-    file.onchange = function () {
-      var selected = file.files[0];
-      if (!selected) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        try {
-          var previous = store.export();
-          store.import(reader.result);
-          if (!store.save()) {
-            store.import(previous);
-            throw new Error('Browser storage is full or unavailable.');
-          }
-          toast('Profile data imported');
-        } catch (error) {
-          var status = document.getElementById('settings-profile-status');
-          if (status) status.textContent = error.message === 'Browser storage is full or unavailable.'
-            ? 'Browser storage is full or unavailable. Your previous data was restored.'
-            : 'Could not import this file. Choose a valid Tardigrade backup.';
-        }
-      };
-      reader.onerror = function () {
-        var status = document.getElementById('settings-profile-status');
-        if (status) status.textContent = 'Could not read the selected backup file.';
-      };
-      reader.readAsText(selected);
-      file.value = '';
-    };
-  }
-  function cosmeticEquipped(settings, item) {
-    return item.category === 'avatar'
-      ? settings.source === 'built-in' && settings.template === item.id
-      : settings[item.category] === item.id;
   }
   function wireAvatarShop(el, tools) {
-    var profile = state().profile;
-    var settings = tools.createAvatarSettings(profile);
     var balance = el.querySelector('#p-shop-coins');
     var items = el.querySelector('#p-shop-items');
-    var coinBalance = Math.max(0, Math.floor(Number(profile.coins) || 0));
-    balance.textContent = String(coinBalance);
+    if (!balance || !items) return;
+    var profile = state().profile;
+    var settings = tools.createAvatarSettings(profile);
+    balance.textContent = String(profile.coins || 0);
     items.innerHTML = tools.avatarCosmetics.map(function (item) {
       var owned = settings.owned.includes(item.id);
-      var equipped = owned && cosmeticEquipped(settings, item);
-      var swatchStyle = item.colors
-        ? 'background:linear-gradient(135deg,' + item.colors[0] + ',' + item.colors[1] + ')'
-        : '';
-      var action = owned
-        ? '<button class="p-btn' + (equipped ? ' primary' : '') + '" data-equip-cosmetic="' + item.id + '" type="button"' + (equipped ? ' disabled' : '') + '>' + (equipped ? 'Equipped' : 'Equip') + '</button>'
-        : '<button class="p-btn primary" data-buy-cosmetic="' + item.id + '" type="button"' + (coinBalance < item.price ? ' disabled' : '') + '>Unlock · ' + item.price + ' coins</button>';
-      return '<article class="p-shop-item"><div class="p-shop-swatch p-shop-' + item.category + ' p-shop-' + item.id + '" style="' + swatchStyle + '"></div><div class="p-shop-copy"><span class="p-shop-category">' + esc(item.category) + '</span><h4>' + esc(item.label) + '</h4><p>' + esc(item.description) + '</p><div class="p-actions">' + action + '</div></div></article>';
+      var active = settings.template === item.id || settings.background === item.id || settings.frame === item.id || settings.accessory === item.id;
+      return '<div class="p-shop-card">' +
+        '<div class="p-shop-swatch p-shop-' + item.category + '" style="background:' + (item.colors ? item.colors[0] : (item.color || item.skin || '#333')) + '"></div>' +
+        '<h4>' + esc(item.label) + '</h4><p class="muted">' + esc(item.description) + '</p>' +
+        '<div class="p-shop-actions">' +
+        (owned
+          ? '<span class="p-pill">Owned</span>'
+          : '<button class="p-btn primary p-shop-buy" data-buy="' + item.id + '" type="button">' + item.price + ' coins</button>') +
+        '</div></div>';
     }).join('');
-    items.querySelectorAll('[data-buy-cosmetic]').forEach(function (button) {
-      button.onclick = function () {
-        var previous = JSON.parse(JSON.stringify(profile));
-        var result = tools.purchaseCosmetic(profile, button.getAttribute('data-buy-cosmetic'));
-        if (!result.ok) {
-          toast(result.reason === 'insufficient' ? 'Play games to earn more coins.' : 'That cosmetic is already unlocked.');
+    items.querySelectorAll('[data-buy]').forEach(function (btn) {
+      btn.onclick = function () {
+        var id = btn.getAttribute('data-buy');
+        var item = tools.avatarCosmetics.find(function (x) { return x.id === id; });
+        if (!item) return;
+        if ((profile.coins || 0) < item.price) {
+          toast('Not enough coins! Launch games to earn more.');
           return;
         }
-        if (!store.save()) {
-          restoreProfile(profile, previous);
-          render();
-          toast('Browser storage is full or unavailable. This cosmetic could not be unlocked.');
-          return;
-        }
-        toast(result.item.label + ' unlocked');
-      };
-    });
-    items.querySelectorAll('[data-equip-cosmetic]').forEach(function (button) {
-      button.onclick = async function () {
-        var draft = tools.createAvatarSettings(profile);
-        try {
-          tools.equipCosmetic(draft, button.getAttribute('data-equip-cosmetic'));
-          await commitAvatar(profile, draft, tools);
-        } catch (error) {
-          toast(error.message);
-        }
+        profile.coins = (profile.coins || 0) - item.price;
+        settings.owned.push(id);
+        profile.avatarSettings = settings;
+        store.save();
+        toast('Unlocked ' + item.label + '!');
+        wireAvatarShop(el, tools);
       };
     });
   }
-  function wireAccount(el) {
-    var form = el.querySelector('#p-account-form');
-    var email = el.querySelector('#p-account-email-input');
-    var password = el.querySelector('#p-account-password');
-    var status = el.querySelector('#p-account-status');
-    function show(message) {
-      accountSnapshot = { status: message, user: accountSnapshot.user };
-      if (status) status.textContent = message;
-    }
-    function credentials() {
-      if (!form.reportValidity()) return null;
-      var address = email.value.trim();
-      if (!address || !password.value) {
-        show('Enter your email and password.');
-        return null;
-      }
-      if (password.value.length < 8) {
-        show('Use a password with at least 8 characters.');
-        return null;
-      }
-      return { email: address, password: password.value };
-    }
-    function busy(value) {
-      el.querySelectorAll('#p-account-signin').forEach(function (button) {
-        button.disabled = value;
-      });
-    }
-    form.onsubmit = async function (event) {
-      event.preventDefault();
-      var details = credentials();
-      if (!details) return;
-      busy(true);
-      show('Signing in…');
-      try {
-        var result = await accountClient.auth.signInWithPassword(details);
-        if (result.error) throw result.error;
-        password.value = '';
-        show('Signed in. Loading your account data…');
-      } catch (error) {
-        show(error.message || 'Could not sign in.');
-      } finally {
-        busy(false);
-      }
-    };
-    el.querySelector('#p-account-signout').onclick = async function (event) {
-      event.currentTarget.disabled = true;
-      show('Signing out…');
-      try {
-        var result = await accountClient.auth.signOut();
-        if (result.error) throw result.error;
-        show('Signed out. This device keeps its local profile.');
-      } catch (error) {
-        show(error.message || 'Could not sign out.');
-      } finally {
-        event.currentTarget.disabled = false;
-      }
-    };
-    accountSyncPromise.then(function () {
-      updateAccountPanel();
-    });
-  }
-  function renderAccountPage(mode) {
-    var page = document.getElementById('v-account');
-    if (!page) return;
-    mode = mode === 'signup' ? 'signup' : 'signin';
-    var creating = mode === 'signup';
-    page.innerHTML =
-      '<div class="account-page">' +
-        '<a class="account-back" href="#home">← Back to Tardigrade</a>' +
-        '<section class="account-page-card" aria-labelledby="account-page-title">' +
-          '<a class="account-page-brand" href="#home"><img src="img/tardigrade-icon.svg" alt="" width="44" height="44"><span>Tardigrade</span></a>' +
-          '<p class="eyebrow">Your account</p>' +
-          '<h1 id="account-page-title">' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
-          '<p class="account-page-intro">Sign in with email and password to keep your profile and progress synced across devices. No Google sign-in required.</p>' +
-          '<div class="account-page-switch" aria-label="Account action">' +
-            '<a href="#account/signin" class="' + (!creating ? 'on' : '') + '"' + (!creating ? ' aria-current="page"' : '') + '>Sign in</a>' +
-            '<a href="#account/signup" class="' + (creating ? 'on' : '') + '"' + (creating ? ' aria-current="page"' : '') + '>Create account</a>' +
-          '</div>' +
-          (accountAuthAvailable
-            ? '<form id="account-page-form" class="account-page-form">' +
-                (creating
-                  ? '<label class="p-label" for="account-page-display-name">Display name</label>' +
-                    '<input class="input" id="account-page-display-name" type="text" name="display-name" autocomplete="nickname" minlength="2" maxlength="24" placeholder="How others will see you" required>' +
-                    '<p class="account-page-name-note">This becomes your permanent public chat name and cannot be changed later.</p>'
-                  : '') +
-                '<label class="p-label" for="account-page-email-input">Email address</label>' +
-                '<input class="input" id="account-page-email-input" type="email" name="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>' +
-                '<label class="p-label" for="account-page-password">Password</label>' +
-                '<input class="input" id="account-page-password" type="password" name="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" placeholder="At least 8 characters" required>' +
-                '<button class="btn accent account-page-submit" id="account-page-submit" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button>' +
-              '</form>' +
-            '<div id="account-page-session" class="account-page-session" hidden><p>You are signed in as <strong id="account-page-email"></strong>.</p><button class="btn outline" id="account-page-signout" type="button">Sign out</button></div>'
-            : '<p class="account-page-unavailable" role="alert">Account sign-in is unavailable because the Supabase client did not load. Refresh the page and try again.</p>') +
-          '<p id="account-page-status" class="account-page-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
-          '<p class="account-page-note">Your account keeps private profile, progress, cosmetics, favorites, collections, history and settings data. Email confirmation may be required by the project settings. A project admin must apply the account-data migration before cloud sync is available.</p>' +
-        '</section>' +
-      '</div>';
-    wireAccountPage(page, creating);
-    updateAccountPage();
-    accountSyncPromise.then(updateAccountPage);
-  }
-  function wireAccountPage(page, creating) {
-    var form = page.querySelector('#account-page-form');
-    if (form) {
-      var email = page.querySelector('#account-page-email-input');
-      var password = page.querySelector('#account-page-password');
-      var displayName = creating ? page.querySelector('#account-page-display-name') : null;
-      var submit = page.querySelector('#account-page-submit');
-      var status = page.querySelector('#account-page-status');
-      form.onsubmit = async function (event) {
-        event.preventDefault();
-        if (!form.reportValidity()) return;
-        var credentials = { email: email.value.trim(), password: password.value };
-        var chosenDisplayName = displayName ? displayName.value.trim() : '';
-        if (!credentials.email || credentials.password.length < 8) {
-          status.textContent = 'Enter a valid email address and a password with at least 8 characters.';
-          return;
-        }
-        if (creating && (chosenDisplayName.length < 2 || chosenDisplayName.length > 24)) {
-          status.textContent = 'Choose a display name between 2 and 24 characters.';
-          return;
-        }
-        if (creating && !window.confirm('Your display name "' + chosenDisplayName + '" will be public in chat and cannot be changed later. Continue?')) return;
-        submit.disabled = true;
-        status.textContent = creating ? 'Creating your account…' : 'Signing in…';
-        try {
-          var result = creating
-            ? await accountClient.auth.signUp({
-                ...credentials,
-                options: { data: { display_name: chosenDisplayName } }
-              })
-            : await accountClient.auth.signInWithPassword(credentials);
-          if (result.error) throw result.error;
-          password.value = '';
-          status.textContent = creating
-            ? (result.data.session
-              ? 'Account created. Loading your account data…'
-              : 'Account created. Check your email to confirm it, then sign in.')
-            : 'Signed in. Loading your account data…';
-        } catch (error) {
-          status.textContent = error.message || (creating ? 'Could not create your account.' : 'Could not sign in.');
-        } finally {
-          submit.disabled = false;
-        }
-      };
-    }
-    var signout = page.querySelector('#account-page-signout');
-    if (signout) signout.onclick = async function () {
-      signout.disabled = true;
-      var status = page.querySelector('#account-page-status');
-      status.textContent = 'Signing out…';
-      try {
-        var result = await accountClient.auth.signOut();
-        if (result.error) throw result.error;
-        status.textContent = 'Signed out. Your local profile remains on this device.';
-      } catch (error) {
-        status.textContent = error.message || 'Could not sign out.';
-      } finally {
-        signout.disabled = false;
-      }
-    };
-  }
+
   function wire(el) {
     var s = state(), q = function (id) { return el.querySelector('#' + id); };
     var on = function (id, fn) { var n = q(id); if (n) n.onclick = fn; };
     on('p-save', function () { s.profile.name = q('p-name').value.trim() || 'Player'; s.profile.bio = q('p-bio').value.trim();  store.save(); toast('Profile saved'); render(); });
     on('p-open-avatar', function () { tab = 'avatar'; render(); });
-    if (tab === 'account' && accountAuthAvailable) wireAccount(el);
+    if (tab === 'profile & account' && accountAuthAvailable) wireAccount(el);
+    if (tab === 'social') {
+      var select = q('p-social-people-select');
+      var callBtn = q('p-social-call-btn');
+      if (select && window.UBG_SUPABASE) {
+        window.UBG_SUPABASE.rpc('get_registered_chat_users').then(function(res) {
+          if (res.data) {
+            select.innerHTML = '<option value="">Select a person…</option>';
+            res.data.forEach(function(u) {
+              if (u && u.display_name) {
+                var opt = document.createElement('option');
+                opt.value = u.user_id || u.id || u.display_name;
+                opt.textContent = u.display_name + (u.online ? ' (Online)' : ' (Offline)');
+                select.appendChild(opt);
+              }
+            });
+          }
+        }).catch(function() {
+          select.innerHTML = '<option value="">No users found</option>';
+        });
+      }
+      if (callBtn && select) {
+        callBtn.onclick = function() {
+          var val = select.value;
+          if (!val) return toast('Select a person from the dropdown first');
+          var name = select.options[select.selectedIndex].textContent.split(' (')[0];
+          if (window.startDiscordCall) window.startDiscordCall(name, val);
+          else toast('Calling ' + name + '…');
+        };
+      }
+    }
     if (tab === 'avatar' || tab === 'shop') {
       avatarToolsPromise.then(function (tools) {
         if (!el.isConnected) return;
@@ -612,13 +359,6 @@
     el.querySelectorAll('[data-remove]').forEach(function (b) { b.onclick = function () { store.toggleFavorite(b.getAttribute('data-remove')); render(); }; });
     on('p-coll-add', function () { var v = q('p-coll').value.trim(); if (v) { store.addCollection(v); toast('Collection created'); render(); } });
     on('p-friend-add', function () { var v = q('p-friend').value.trim(); if (v && s.friends.indexOf(v) === -1) { s.friends.push(v); store.addActivity('Added ' + v + ' as a friend'); store.save(); toast('Friend added'); render(); } });
-    el.querySelectorAll('[data-theme-key]').forEach(function (b) { b.onclick = function () { window.UBG.setSiteTheme(b.getAttribute('data-theme-key')); }; });
-    var c = q('p-compact'), m = q('p-motion');
-    if (c) c.onchange = function (e) { s.settings.compact = e.target.checked; store.save(); applySettings(); };
-    if (m) m.onchange = function (e) { s.settings.reducedMotion = e.target.checked; store.save(); applySettings(); };
-    on('p-theme-export', function () { download('ubg-settings.json', JSON.stringify(s.settings, null, 2), 'application/json'); });
-    on('p-theme-import', function () { q('p-theme-file').click(); });
-    var tf = q('p-theme-file'); if (tf) tf.onchange = function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { try { s.settings = Object.assign(s.settings, JSON.parse(r.result)); store.save(); applySettings(); render(); toast('Settings imported'); } catch (_) { toast('Invalid settings file'); } }; r.readAsText(f); };
     on('p-diag', function () {
       var unavailable = [];
       if (!navigator.serviceWorker) unavailable.push('Browser needs localhost or HTTPS');

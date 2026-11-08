@@ -55,7 +55,7 @@ test("No NSFW setting retains the banner and Smartlink, without other ad formats
   assert.match(ads, /https:\/\/asiafilm\.org\/4\/ab12a830a3d0659c09731b983d60e416/);
   assert.match(ads, /placement_sub_id/);
   assert.match(html, /id="toggle-no-nsfw"/);
-  assert.match(app, /contentSettings\.noNsfwContent === true/);
+  assert.match(app, /contentSettings\.noNsfwContent !== false/);
   assert.match(ads, /window\.location\.reload\(\)/);
   assert.doesNotMatch(html, /abscloud\.org|bauval\.org\/14\//);
   assert.doesNotMatch(home, />\s*Sponsored\s*</);

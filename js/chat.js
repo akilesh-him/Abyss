@@ -130,10 +130,266 @@
         label.className = 'chat-member-name';
         label.textContent = String(member.display_name || 'Player').slice(0, 40) + (member.is_you ? ' (you)' : '');
         row.append(indicator, label);
+        if (!member.is_you) {
+          const callBtn = document.createElement('button');
+          callBtn.type = 'button';
+          callBtn.className = 'chat-member-call-btn';
+          callBtn.textContent = '📞 Call';
+          callBtn.title = `Call ${member.display_name}`;
+          callBtn.onclick = () => {
+            startDiscordCall(member.display_name, member.user_id || member.id);
+          };
+          row.append(callBtn);
+        }
         target.appendChild(row);
       });
     });
   };
+
+  let pc = null;
+  let localStream = null;
+  let callChannel = null;
+
+  async function initCallSignaling() {
+    const c = client();
+    if (!c || callChannel) return;
+    const myId = registeredUserId || getUserId();
+
+    callChannel = c.channel('tardigrade-webrtc-calls', {
+      config: { broadcast: { self: false } }
+    });
+
+    callChannel.on('broadcast', { event: 'call-signal' }, async ({ payload }) => {
+      if (payload.to !== myId) return;
+      if (payload.type === 'offer') {
+        showIncomingCallModal(payload.fromName, payload.offer, payload.fromId);
+      } else if (payload.type === 'answer' && pc) {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
+        const statusEl = document.getElementById('call-status');
+        if (statusEl) statusEl.textContent = 'Connected • P2P Audio/Video';
+      } else if (payload.type === 'candidate' && pc && payload.candidate) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
+      } else if (payload.type === 'hangup') {
+        endCallClean();
+        alert('Call ended by peer.');
+      }
+    });
+
+    callChannel.subscribe();
+  }
+
+  async function startDiscordCall(username, targetId) {
+    window.startDiscordCall = startDiscordCall;
+    await initCallSignaling();
+    let modal = document.getElementById('discord-call-modal');
+    if (!modal) modal = createCallModal();
+
+    modal.querySelector('#call-username').textContent = `Calling ${username}…`;
+    modal.querySelector('#remote-user-label').textContent = username;
+    modal.hidden = false;
+
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      setupLocalVideo(localStream);
+
+      pc = createPeerConnection(targetId);
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      const c = client();
+      const myId = registeredUserId || getUserId();
+      c.channel('tardigrade-webrtc-calls').send({
+        type: 'broadcast',
+        event: 'call-signal',
+        payload: {
+          type: 'offer',
+          to: targetId,
+          fromId: myId,
+          fromName: cleanName(),
+          offer: offer
+        }
+      });
+    } catch (err) {
+      console.error('Could not start call:', err);
+      alert('Camera/Microphone permission denied or unavailable.');
+      modal.hidden = true;
+    }
+  }
+
+  function showIncomingCallModal(callerName, offer, callerId) {
+    let modal = document.getElementById('discord-call-modal');
+    if (!modal) modal = createCallModal();
+
+    modal.querySelector('#call-username').textContent = `Incoming call from ${callerName}!`;
+    modal.querySelector('#remote-user-label').textContent = callerName;
+    modal.hidden = false;
+
+    let acceptBtn = modal.querySelector('#call-accept');
+    if (!acceptBtn) {
+      acceptBtn = document.createElement('button');
+      acceptBtn.id = 'call-accept';
+      acceptBtn.className = 'call-btn';
+      acceptBtn.style.background = '#10b981';
+      acceptBtn.textContent = '📞';
+      acceptBtn.title = 'Accept Call';
+      acceptBtn.onclick = async () => {
+        try {
+          await initCallSignaling();
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+          setupLocalVideo(localStream);
+
+          pc = createPeerConnection(callerId);
+          localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+          await pc.setRemoteDescription(new RTCSessionDescription(offer));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+
+          const c = client();
+          const myId = registeredUserId || getUserId();
+          c.channel('tardigrade-webrtc-calls').send({
+            type: 'broadcast',
+            event: 'call-signal',
+            payload: {
+              type: 'answer',
+              to: callerId,
+              fromId: myId,
+              answer: answer
+            }
+          });
+          modal.querySelector('#call-username').textContent = `Connected with ${callerName}`;
+          modal.querySelector('#call-status').textContent = 'Connected • P2P Audio/Video';
+          acceptBtn.remove();
+        } catch (err) {
+          console.error('Answer failed:', err);
+        }
+      };
+      modal.querySelector('.call-controls').prepend(acceptBtn);
+    }
+  }
+
+  function createCallModal() {
+    const modal = document.createElement('div');
+    modal.id = 'discord-call-modal';
+    modal.className = 'discord-call-modal';
+    modal.innerHTML = `
+      <div class="call-backdrop"></div>
+      <div class="call-dialog" role="dialog" aria-modal="true" aria-label="Voice call">
+        <div class="call-header">
+          <div class="call-avatar-ring">🎙️</div>
+          <h2 id="call-username">Calling…</h2>
+          <p id="call-status">Ringing • P2P Secure Connection</p>
+        </div>
+        <div class="call-video-grid">
+          <div class="call-video-box local"><span>You</span></div>
+          <div class="call-video-box remote"><span id="remote-user-label">Peer</span></div>
+        </div>
+        <div class="call-controls">
+          <button type="button" class="call-btn" id="call-mute-mic" title="Mute Mic">🎤</button>
+          <button type="button" class="call-btn" id="call-toggle-cam" title="Toggle Camera">📹</button>
+          <button type="button" class="call-btn danger" id="call-end" title="End Call">📞</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.querySelector('#call-end').onclick = () => {
+      endCallClean();
+    };
+    let muted = false;
+    modal.querySelector('#call-mute-mic').onclick = function() {
+      muted = !muted;
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => t.enabled = !muted);
+      }
+      this.style.background = muted ? '#ef4444' : '';
+      this.textContent = muted ? '🔇' : '🎤';
+    };
+    let camOn = true;
+    modal.querySelector('#call-toggle-cam').onclick = function() {
+      camOn = !camOn;
+      if (localStream) {
+        localStream.getVideoTracks().forEach(t => t.enabled = camOn);
+      }
+      this.style.background = camOn ? '' : '#ef4444';
+      this.textContent = camOn ? '📹' : '📵';
+    };
+    return modal;
+  }
+
+  function createPeerConnection(peerId) {
+    const peer = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+    const c = client();
+    const myId = registeredUserId || getUserId();
+
+    peer.onicecandidate = event => {
+      if (event.candidate && c) {
+        c.channel('tardigrade-webrtc-calls').send({
+          type: 'broadcast',
+          event: 'call-signal',
+          payload: {
+            type: 'candidate',
+            to: peerId,
+            fromId: myId,
+            candidate: event.candidate
+          }
+        });
+      }
+    };
+
+    peer.ontrack = event => {
+      setupRemoteVideo(event.streams[0]);
+    };
+
+    return peer;
+  }
+
+  function setupLocalVideo(stream) {
+    const box = document.querySelector('.call-video-box.local');
+    if (!box) return;
+    box.replaceChildren();
+    const video = document.createElement('video');
+    video.autoplay = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    video.style.width = '100%';
+    video.style.height = '100%';
+    video.style.objectFit = 'cover';
+    box.appendChild(video);
+  }
+
+  function setupRemoteVideo(stream) {
+    const box = document.querySelector('.call-video-box.remote');
+    if (!box) return;
+    box.replaceChildren();
+    const video = document.createElement('video');
+    video.autoplay = true;
+    video.playsInline = true;
+    video.srcObject = stream;
+    video.style.width = '100%';
+    video.style.height = '100%';
+    video.style.objectFit = 'cover';
+    box.appendChild(video);
+  }
+
+  function endCallClean() {
+    if (localStream) {
+      localStream.getTracks().forEach(t => t.stop());
+      localStream = null;
+    }
+    if (pc) {
+      pc.close();
+      pc = null;
+    }
+    const modal = document.getElementById('discord-call-modal');
+    if (modal) modal.hidden = true;
+  }
+
   const showError = (action, error) => {
     console.error(`Public chat ${action} failed:`, error);
     setStatus(errorMessage(action, error));

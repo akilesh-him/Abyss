@@ -1,21 +1,14 @@
 (() => {
-  let state;
-  try {
-    state = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}");
-  } catch {
-    return;
-  }
-  const noNsfwContent = state.settings?.noNsfwContent === true;
   let reloadRequested = false;
   window.addEventListener("ubgstatechange", (event) => {
-    const next = event.detail?.settings?.noNsfwContent === true;
-    if (next === noNsfwContent || reloadRequested) return;
+    let state;
     try {
-      const saved = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}");
-      if ((saved.settings?.noNsfwContent === true) !== next) return;
+      state = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}");
     } catch {
       return;
     }
+    const next = state.settings?.noNsfwContent !== false;
+    if (reloadRequested) return;
     reloadRequested = true;
     window.location.reload();
   });
@@ -34,9 +27,21 @@
   let trustedClicks = 0;
   window.addEventListener("click", (event) => {
     if (!event.isTrusted) return;
+
+    // If playing a game (player view is open), ignore all clicks so ads never pop up during gameplay
+    const player = document.getElementById('v-player');
+    if (player && !player.hidden) return;
+
+    // Check live setting on every click
+    let liveState = {};
+    try {
+      liveState = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}");
+    } catch {}
+    const currentNoNsfw = liveState.settings?.noNsfwContent !== false;
+
     trustedClicks += 1;
     if (trustedClicks % 3 === 0) {
-      const smartlink = new URL(noNsfwContent
+      const smartlink = new URL(currentNoNsfw
         ? "https://asiafilm.org/4/ab12a830a3d0659c09731b983d60e416"
         : "https://auctionr.org/4/7df7ad959179ff2434e3819daa4e6d42");
       smartlink.searchParams.set("placement_sub_id", window.location.hostname);

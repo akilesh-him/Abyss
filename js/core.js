@@ -52,7 +52,8 @@
     sunset: { name: 'Sunset' },
     ocean: { name: 'Ocean' },
     starlight: { name: 'Starlight' },
-    grid: { name: 'Grid' }
+    grid: { name: 'Grid' },
+    custom: { name: 'Custom' }
   };
   var LAYOUTS = {
     desktop: { name: 'Desktop' },
@@ -75,9 +76,14 @@
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
     wallpaper: ls('stash_wallpaper', 'plain'),
+    customWallpaper: ls('stash_custom_wallpaper', ''),
     layout: ls('stash_layout', 'desktop'),
     tabName: ls('stash_tab_name', 'Tardigrade'),
-    tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg')
+    tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg'),
+    panicKey: ls('stash_panic_key', '`'),
+    panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
+    panicMode: ls('stash_panic_mode', 'mask'),
+    panicEnabled: ls('stash_panic_enabled', 'true') !== 'false'
   };
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
     settings.tabName = 'Tardigrade';
@@ -103,10 +109,20 @@
     window.dispatchEvent(new CustomEvent('ubgtheme', { detail: key }));
   }
 
-  function setWallpaper(key, save) {
+  function setWallpaper(key, save, customUrl) {
     if (!WALLPAPERS[key]) key = 'plain';
     settings.wallpaper = key;
     if (save !== false) lsSet('stash_wallpaper', key);
+    if (key === 'custom') {
+      var src = customUrl || settings.customWallpaper || ls('stash_custom_wallpaper', '');
+      if (src) {
+        settings.customWallpaper = src;
+        if (save !== false) lsSet('stash_custom_wallpaper', src);
+        document.body.style.setProperty('--custom-bg-image', 'url("' + src.replace(/"/g, '\\"') + '")');
+      }
+    } else {
+      document.body.style.removeProperty('--custom-bg-image');
+    }
     document.body.setAttribute('data-wallpaper', key);
     $$('[data-wallpaper-key]').forEach(function (el) {
       var selected = el.getAttribute('data-wallpaper-key') === key;
@@ -133,6 +149,19 @@
   ];
   if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade-icon.svg';
 
+  var TAB_PRESETS = [
+    { id: 'classroom', name: 'Google Classroom', title: 'Classes', icon: 'img/disguises/classroom.svg' },
+    { id: 'docs', name: 'Google Docs', title: 'Google Docs', icon: 'img/disguises/docs.svg' },
+    { id: 'drive', name: 'Google Drive', title: 'My Drive - Google Drive', icon: 'https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png' },
+    { id: 'canvas', name: 'Canvas LMS', title: 'Dashboard', icon: 'https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico' },
+    { id: 'schoology', name: 'Schoology', title: 'Home | Schoology', icon: 'https://asset-cdn.schoology.com/sites/all/themes/schoology_theme/favicon.ico' },
+    { id: 'powerschool', name: 'PowerSchool', title: 'PowerSchool Sign In', icon: 'img/disguises/powerschool.svg' },
+    { id: 'ixl', name: 'IXL', title: 'IXL | Dashboard', icon: 'img/disguises/ixl.svg' },
+    { id: 'khan', name: 'Khan Academy', title: 'Dashboard | Khan Academy', icon: 'https://www.khanacademy.org/favicon.ico' },
+    { id: 'wikipedia', name: 'Wikipedia', title: 'Wikipedia, the free encyclopedia', icon: 'img/apps/wikipedia.svg' },
+    { id: 'tardigrade', name: 'Reset (Tardigrade)', title: 'Tardigrade', icon: 'img/tardigrade-icon.svg' }
+  ];
+
   function setTabIcon(url, save) {
     settings.tabIcon = url;
     if (save !== false) lsSet('stash_tab_icon', url);
@@ -147,6 +176,89 @@
     document.title = v;
     var el = document.getElementById('site-tab-title'); if (el) el.textContent = v;
   }
+  function applyTabPreset(presetId) {
+    var p = TAB_PRESETS.find(function (x) { return x.id === presetId; });
+    if (!p) return;
+    saveTabName(p.title);
+    setTabIcon(p.icon, true);
+    toast('Tab cloaked as ' + p.name);
+  }
+
+  /* ---------- panic & stealth ---------- */
+  function triggerPanic() {
+    var mode = settings.panicMode || 'mask';
+    var url = settings.panicUrl || 'https://classroom.google.com';
+    if (mode === 'redirect') {
+      window.location.href = url;
+    } else {
+      toggleStealthMask();
+    }
+  }
+
+  function toggleStealthMask(show) {
+    var mask = document.getElementById('gc-stealth-mask');
+    if (!mask) return;
+    var visible = typeof show === 'boolean' ? show : mask.hidden;
+    mask.hidden = !visible;
+    if (visible) {
+      document.title = 'Classes';
+      var f = document.getElementById('site-favicon');
+      if (f) f.href = 'img/disguises/classroom.svg';
+    } else {
+      document.title = settings.tabName || 'Tardigrade';
+      setTabIcon(settings.tabIcon, false);
+    }
+  }
+
+  function openAboutBlank() {
+    var win = window.open('about:blank', '_blank');
+    if (!win) {
+      toast('Popups blocked! Please allow popups for about:blank stealth.');
+      return;
+    }
+    var doc = win.document;
+    doc.open();
+    doc.write('<!DOCTYPE html><html><head><title>Google Classroom</title><link rel="icon" href="' + location.origin + '/img/disguises/classroom.svg"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{width:100%;height:100%;border:none}</style></head><body><iframe src="' + location.href + '"></iframe></body></html>');
+    doc.close();
+    var dest = settings.panicUrl || 'https://classroom.google.com';
+    window.location.href = dest;
+  }
+
+  function setPanicKey(key) {
+    settings.panicKey = key;
+    lsSet('stash_panic_key', key);
+  }
+  function setPanicUrl(url) {
+    settings.panicUrl = url;
+    lsSet('stash_panic_url', url);
+  }
+  function setPanicMode(mode) {
+    settings.panicMode = mode;
+    lsSet('stash_panic_mode', mode);
+  }
+  function setPanicEnabled(enabled) {
+    settings.panicEnabled = !!enabled;
+    lsSet('stash_panic_enabled', String(!!enabled));
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!settings.panicEnabled) return;
+    var activeKey = settings.panicKey || '`';
+    var isMatch = false;
+    if (activeKey === '`') {
+      isMatch = e.key === '`' || e.code === 'Backquote';
+    } else if (activeKey === 'Escape' || activeKey === 'Esc') {
+      isMatch = e.key === 'Escape';
+    } else {
+      isMatch = e.key.toLowerCase() === activeKey.toLowerCase();
+    }
+    if (isMatch) {
+      var tag = (e.target || {}).tagName || '';
+      if (/INPUT|TEXTAREA|SELECT/.test(tag) && e.key !== 'Escape' && activeKey !== '`') return;
+      e.preventDefault();
+      triggerPanic();
+    }
+  });
 
   /* ---------- time on site ---------- */
   var playSeconds = parseInt(ls('stash_playtime_seconds', '0'), 10) || 0;
@@ -163,7 +275,8 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, icons: ICONS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, setTabIcon: setTabIcon, saveTabName: saveTabName, paintPlaytime: paintPlaytime, tick: tick };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, icons: ICONS, tabPresets: TAB_PRESETS, applyTabPreset: applyTabPreset, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, setTabIcon: setTabIcon, saveTabName: saveTabName, triggerPanic: triggerPanic, toggleStealthMask: toggleStealthMask, openAboutBlank: openAboutBlank, setPanicKey: setPanicKey, setPanicUrl: setPanicUrl, setPanicMode: setPanicMode, setPanicEnabled: setPanicEnabled, paintPlaytime: paintPlaytime, tick: tick };
+
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);
   setLayout(settings.layout, false);

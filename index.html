@@ -83,6 +83,9 @@
         <div class="suggest" id="suggest" hidden></div>
       </form>
       <time class="clock" id="clock" aria-label="Current time"></time>
+      <button class="icon-btn btn-panic" id="btn-panic" type="button" aria-label="Panic / Stealth mode" title="Panic / Stealth mode (Press `)">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4m0 4h.01"/></svg>
+      </button>
       <button class="icon-btn" id="btn-chat" type="button" aria-label="Community chat" title="Community chat">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
       </button>
@@ -101,6 +104,23 @@
 
     <!-- Home -->
     <section class="view" id="v-home">
+      <div class="os-desktop-widgets" id="os-desktop-widgets">
+        <div class="os-widget os-clock-widget">
+          <small>Clock</small>
+          <strong id="os-desktop-time">4:32 PM</strong>
+          <span id="os-desktop-date">Sunday, November 8</span>
+        </div>
+        <div class="os-widget os-weather-widget">
+          <small>Weather</small>
+          <span id="os-weather-city-label">Set your city</span>
+          <div class="os-weather-form" id="os-weather-form">
+            <input type="text" id="os-weather-input" placeholder="City" aria-label="City" autocomplete="off"/>
+            <button type="button" id="os-weather-go">Go</button>
+          </div>
+          <button type="button" class="btn outline" id="os-weather-gps" style="width:100%;margin-top:6px;font-size:11px;padding:4px;">Use my location</button>
+          <div id="os-weather-result" style="margin-top:6px;font-size:12px;color:rgba(255,255,255,.8);" hidden></div>
+        </div>
+      </div>
       <div class="hero" id="hero">
         <div class="hero-copy">
           <p class="eyebrow" id="hero-eyebrow"></p>
@@ -136,6 +156,18 @@
       <section class="daily-portal" id="daily-portal" aria-labelledby="daily-portal-title">
         <div class="daily-portal-copy"><p class="eyebrow">One world, one pick, every day</p><h2 id="daily-portal-title">Daily Portal</h2><p id="daily-portal-description">A fresh discovery from the Tardigrade game universe.</p></div>
         <div class="daily-portal-pick"><span id="daily-portal-date"></span><strong id="daily-portal-game">Finding today's portal…</strong><button class="btn accent" id="daily-portal-play" type="button" disabled>Open today's portal</button></div>
+      </section>
+
+      <section class="account-perks-banner" id="account-perks-banner" aria-label="Account benefits">
+        <div class="account-perks-copy">
+          <p class="eyebrow">Unlock Tardigrade Cloud</p>
+          <h2>Save progress & earn daily rewards</h2>
+          <p>Create a free account to sync your game saves, unlock custom avatars in the shop, keep your play streaks, and get a verified chat badge.</p>
+        </div>
+        <div class="account-perks-actions">
+          <a class="btn accent" href="#account/signup">Create free account</a>
+          <a class="btn outline-dark" href="#account/signin">Sign in</a>
+        </div>
       </section>
 
       <section class="block">
@@ -218,6 +250,13 @@
     <section class="view" id="v-settings" hidden>
       <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
       <div class="settings">
+        <section class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(22,143,134,0.15)); border-color:rgba(88,101,242,0.35);">
+          <h2>Profile, Avatar & Shop</h2>
+          <p class="muted">Customize your portrait, equip Discord Nitro cosmetics, check your level & XP, and manage your account.</p>
+          <div class="field-row" style="margin-top:14px;">
+            <a class="btn accent" href="#profile">Open Profile & Shop Hub</a>
+          </div>
+        </section>
         <section class="card" id="settings-profile"></section>
         <section class="card">
           <h2>Appearance</h2>
@@ -226,6 +265,14 @@
           <h3 class="settings-subhead">Background</h3>
           <p class="muted">Choose a subtle backdrop for the app. Your selection is saved on this device.</p>
           <div class="wallpaper-grid" id="wallpaper-grid" aria-label="Background choices"></div>
+          <div class="field-row" style="margin-top:14px;">
+            <input class="input" id="custom-wallpaper-url-input" placeholder="Custom image URL (e.g. https://...)" aria-label="Custom image URL"/>
+            <button class="btn accent" id="custom-wallpaper-url-btn" type="button">Set Image URL</button>
+            <label class="btn outline" style="cursor:pointer;display:inline-flex;align-items:center;">
+              Upload File
+              <input type="file" id="custom-wallpaper-file-input" accept="image/*" hidden/>
+            </label>
+          </div>
         </section>
         <section class="card">
           <h2>Layout</h2>
@@ -240,10 +287,36 @@
             <input class="input" id="tab-name-input" maxlength="40" placeholder="Tab name" aria-label="Tab name"/>
             <button class="btn accent" id="tab-name-save" type="button">Save name</button>
           </div>
+          <h3 class="settings-subhead" style="margin-top:14px;">1-Click Cloak Presets</h3>
+          <p class="muted">Click any preset to instantly disguise this tab as a trusted educational service.</p>
+          <div class="preset-chips-grid" id="tab-presets-grid"></div>
+        </section>
+        <section class="card">
+          <h2>Panic & Stealth</h2>
+          <p class="muted">Press your Panic Key to immediately cloak the site or redirect to a safe page.</p>
+          <label class="toggle"><input id="toggle-panic-enabled" type="checkbox" checked/><span class="tg"></span><span><b>Enable Panic Key</b><small>Pressing the key instantly triggers panic mode anywhere on Tardigrade.</small></span></label>
+          <div class="field-row" style="margin-top:12px;">
+            <span style="font-size:13px;font-weight:500;">Panic key:</span>
+            <button class="btn outline" id="panic-key-btn" type="button" title="Click to change panic key">`</button>
+          </div>
+          <label class="layout-select" style="margin-top:12px;"><span>Panic action</span>
+            <select id="panic-mode-select" aria-label="Panic action mode">
+              <option value="mask">Google Classroom Stealth Mask (Overlay)</option>
+              <option value="redirect">Redirect to Panic URL</option>
+            </select>
+          </label>
+          <div class="field-row" style="margin-top:12px;">
+            <input class="input" id="panic-url-input" placeholder="Panic redirect URL (e.g. https://classroom.google.com)" aria-label="Panic redirect URL"/>
+            <button class="btn accent" id="panic-url-save" type="button">Save URL</button>
+          </div>
+          <div class="field-row" style="margin-top:16px;">
+            <button class="btn outline" id="btn-test-panic" type="button">Test Panic Action</button>
+            <button class="btn accent" id="btn-open-about-blank" type="button">Open in about:blank</button>
+          </div>
         </section>
         <section class="card">
           <h2>Content</h2>
-          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox"/><span class="tg"></span><span><b>No NSFW content</b><small>The homepage banner remains on. The Smartlink popup uses the link for this setting; other ad formats stay disabled. Third-party ad content cannot be guaranteed NSFW-free.</small></span></label>
+          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox" checked/><span class="tg"></span><span><b>No NSFW content</b><small>The homepage banner remains on. The Smartlink popup uses the link for this setting; other ad formats stay disabled. Third-party ad content cannot be guaranteed NSFW-free.</small></span></label>
         </section>
         <section class="card" data-text-cloak-control>
           <h2>Text cloaking</h2>
@@ -375,6 +448,8 @@
       </div>
       </div>
     </section>
+    <!-- Profile dashboard and shop (built by js/profile.js) -->
+    <section class="view" id="v-profile" hidden></section>
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
 
@@ -417,14 +492,13 @@
     <button class="os-start-button" id="os-start-button" type="button" aria-label="Open Start menu" aria-expanded="false" aria-controls="os-start-menu">
       <span class="os-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </button>
-    <a class="os-taskbar-app" href="#home" aria-label="Home" title="Home"><img src="img/tardigrade-icon.svg" alt=""></a>
-    <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games">🎮</a>
-    <a class="os-taskbar-app" href="#apps" aria-label="Apps" title="Apps">▦</a>
-    <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser">🌐</a>
-    <a class="os-taskbar-app" href="#movies" aria-label="Movies" title="Movies">▣</a>
-    <span class="os-taskbar-spacer"></span>
-    <a class="os-taskbar-tray" href="#settings" aria-label="Profile settings" title="Profile settings">♙</a>
-    <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings">⚙</a>
+    <a class="os-taskbar-app" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></a>
+    <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"/></svg></a>
+    <a class="os-taskbar-app" href="#apps" aria-label="Apps" title="Apps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+    <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg></a>
+    <a class="os-taskbar-app" href="#movies" aria-label="Movies" title="Movies"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg></a>
+    <a class="os-taskbar-app" href="#chat" aria-label="Community" title="Community chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></a>
+    <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l-.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a>
     <time class="os-clock" id="os-clock" aria-label="Current time"></time>
   </nav>
   <section class="os-start-menu" id="os-start-menu" aria-label="Start menu" hidden>
@@ -436,11 +510,11 @@
     <div class="os-start-heading"><b>Pinned</b><a href="#apps">All apps <span aria-hidden="true">›</span></a></div>
     <div class="os-pinned">
       <a href="#home"><img src="img/tardigrade-icon.svg" alt=""><span>Tardigrade</span></a>
-      <a href="#games"><span class="os-pin-icon">🎮</span><span>Games</span></a>
-      <a href="#browser"><span class="os-pin-icon">🌐</span><span>Browser</span></a>
-      <a href="#apps"><span class="os-pin-icon">▦</span><span>Apps</span></a>
-      <a href="#movies"><span class="os-pin-icon">▣</span><span>Movies</span></a>
-      <a href="#chat"><span class="os-pin-icon">◌</span><span>Community</span></a>
+      <a href="#games"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"/></svg></span><span>Games</span></a>
+      <a href="#browser"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg></span><span>Browser</span></a>
+      <a href="#apps"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Apps</span></a>
+      <a href="#movies"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg></span><span>Movies</span></a>
+      <a href="#chat"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span><span>Community</span></a>
     </div>
     <section class="os-workspace-actions" aria-label="Workspace">
       <div><b>Workspace</b><small id="os-workspace-status">Save what you’re doing and pick it up later on this device.</small></div>
@@ -550,5 +624,138 @@
   import { mountTextCloaking } from './js/text-cloaking.mjs';
   mountTextCloaking(document.body, document.getElementById('toggle-text-cloaking'));
 </script>
+
+<!-- ==================== Google Classroom Stealth Mask ==================== -->
+<div id="gc-stealth-mask" class="gc-stealth-mask" hidden>
+  <header class="gc-header">
+    <div class="gc-header-left">
+      <button type="button" class="gc-icon-btn" id="gc-menu-toggle" aria-label="Main menu">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+      </button>
+      <div class="gc-logo-wrap">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="4" fill="#0F9D58"/><path d="M12 7c-1.66 0-3 1.34-3 3 0 .7.24 1.34.65 1.85L5.4 16.1C5.15 16.35 5 16.68 5 17.04V19h14v-1.96c0-.36-.15-.69-.4-.94l-4.25-4.25c.41-.51.65-1.15.65-1.85 0-1.66-1.34-3-3-3z" fill="#FFF"/></svg>
+        <span class="gc-wordmark">Google Classroom</span>
+      </div>
+    </div>
+    <div class="gc-header-right">
+      <button type="button" class="gc-icon-btn" title="Create or join a class" aria-label="Create or join a class">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      </button>
+      <button type="button" class="gc-icon-btn" title="Google apps" aria-label="Google apps">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 14c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 20c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+      </button>
+      <div class="gc-user-avatar" title="Google Account">J</div>
+      <button type="button" class="gc-uncloak-btn" id="gc-uncloak-btn" title="Exit Classroom stealth mode (or press Panic Key)">Uncloak</button>
+    </div>
+  </header>
+
+  <div class="gc-body">
+    <aside class="gc-sidebar" id="gc-sidebar">
+      <a class="gc-nav-item active" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Classes</span></a>
+      <a class="gc-nav-item" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg><span>Calendar</span></a>
+      <div class="gc-nav-divider"></div>
+      <div class="gc-nav-section-title">Enrolled</div>
+      <a class="gc-nav-item" href="#"><span class="gc-class-dot dot-blue"></span><span>Period 1 - AP Physics 1</span></a>
+      <a class="gc-nav-item" href="#"><span class="gc-class-dot dot-teal"></span><span>Period 2 - Algebra II</span></a>
+      <a class="gc-nav-item" href="#"><span class="gc-class-dot dot-orange"></span><span>Period 3 - US History</span></a>
+      <a class="gc-nav-item" href="#"><span class="gc-class-dot dot-purple"></span><span>Period 4 - English Lang</span></a>
+      <div class="gc-nav-divider"></div>
+      <a class="gc-nav-item" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM6.24 5h11.52l.83 1H5.41l.83-1zM5 19V8h14v11H5z"/></svg><span>Archived classes</span></a>
+      <a class="gc-nav-item" href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z"/></svg><span>Settings</span></a>
+    </aside>
+
+    <main class="gc-content">
+      <div class="gc-grid">
+        <!-- Class Card 1 -->
+        <article class="gc-card">
+          <header class="gc-card-head bg-blue">
+            <div class="gc-card-title">
+              <a href="#">Period 1 - AP Physics 1</a>
+              <p>Physics 2025-2026</p>
+            </div>
+            <p class="gc-card-teacher">Dr. Smith</p>
+            <div class="gc-avatar-circle">S</div>
+          </header>
+          <div class="gc-card-body">
+            <div class="gc-assignment">
+              <p class="gc-due">Due tomorrow, 11:59 PM</p>
+              <p class="gc-task-title">Lab Report #3: Simple Harmonic Motion</p>
+            </div>
+          </div>
+          <footer class="gc-card-foot">
+            <button type="button" class="gc-foot-btn" title="Open folder"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
+            <button type="button" class="gc-foot-btn" title="Your work"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg></button>
+          </footer>
+        </article>
+
+        <!-- Class Card 2 -->
+        <article class="gc-card">
+          <header class="gc-card-head bg-teal">
+            <div class="gc-card-title">
+              <a href="#">Period 2 - Algebra II</a>
+              <p>Math 802-4</p>
+            </div>
+            <p class="gc-card-teacher">Mrs. Johnson</p>
+            <div class="gc-avatar-circle">J</div>
+          </header>
+          <div class="gc-card-body">
+            <div class="gc-assignment">
+              <p class="gc-due">Due Friday, 3:00 PM</p>
+              <p class="gc-task-title">Chapter 5 Review Worksheet: Quadratic Functions</p>
+            </div>
+          </div>
+          <footer class="gc-card-foot">
+            <button type="button" class="gc-foot-btn" title="Open folder"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
+            <button type="button" class="gc-foot-btn" title="Your work"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg></button>
+          </footer>
+        </article>
+
+        <!-- Class Card 3 -->
+        <article class="gc-card">
+          <header class="gc-card-head bg-orange">
+            <div class="gc-card-title">
+              <a href="#">Period 3 - US History</a>
+              <p>Social Studies 2025</p>
+            </div>
+            <p class="gc-card-teacher">Mr. Davis</p>
+            <div class="gc-avatar-circle">D</div>
+          </header>
+          <div class="gc-card-body">
+            <div class="gc-assignment">
+              <p class="gc-due">Due Monday, 11:59 PM</p>
+              <p class="gc-task-title">DBQ Essay: Industrialization & Reform Movement</p>
+            </div>
+          </div>
+          <footer class="gc-card-foot">
+            <button type="button" class="gc-foot-btn" title="Open folder"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
+            <button type="button" class="gc-foot-btn" title="Your work"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg></button>
+          </footer>
+        </article>
+
+        <!-- Class Card 4 -->
+        <article class="gc-card">
+          <header class="gc-card-head bg-purple">
+            <div class="gc-card-title">
+              <a href="#">Period 4 - English Language</a>
+              <p>English 11-B</p>
+            </div>
+            <p class="gc-card-teacher">Ms. Martinez</p>
+            <div class="gc-avatar-circle">M</div>
+          </header>
+          <div class="gc-card-body">
+            <div class="gc-assignment">
+              <p class="gc-due">Due tomorrow, 8:00 AM</p>
+              <p class="gc-task-title">Rhetorical Analysis Draft 2</p>
+            </div>
+          </div>
+          <footer class="gc-card-foot">
+            <button type="button" class="gc-foot-btn" title="Open folder"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg></button>
+            <button type="button" class="gc-foot-btn" title="Your work"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 10h2v7H7zm4-3h2v10h-2zm4 6h2v4h-2z"/></svg></button>
+          </footer>
+        </article>
+      </div>
+    </main>
+  </div>
+</div>
 </body>
 </html>

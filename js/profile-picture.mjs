@@ -149,6 +149,30 @@ export const avatarCosmetics = [
     price: 90,
     color: "#ffd568",
   },
+  {
+    id: "frame-nitro-gold",
+    category: "frame",
+    label: "Nitro Sparkle Frame",
+    description: "An animated gold gradient ring for premium members.",
+    price: 200,
+    color: "#ffc837",
+  },
+  {
+    id: "frame-cyber-neon",
+    category: "frame",
+    label: "Cyber Neon Glow",
+    description: "Pulsing cyan and magenta electric border.",
+    price: 250,
+    color: "#00f2fe",
+  },
+  {
+    id: "badge-nitro",
+    category: "accessory",
+    label: "Discord Nitro Badge",
+    description: "Show off your elite status with the Nitro booster badge.",
+    price: 300,
+    color: "#ff73fa",
+  },
 ];
 
 const cosmeticById = new Map(avatarCosmetics.map((item) => [item.id, item]));
