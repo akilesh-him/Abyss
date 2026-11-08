@@ -31,18 +31,20 @@
     '<script src="https://bauval.org/22/63c40e04242fcc7869c6471a420648eb"><\/script>',
   );
 
-  if (noNsfwContent) {
-    let trustedClicks = 0;
-    window.addEventListener("click", (event) => {
-      if (!event.isTrusted) return;
-      trustedClicks += 1;
-      if (trustedClicks % 3 === 0) {
-        window.open(
-          "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa",
-          "_blank",
-          "noopener,noreferrer",
-        );
-      }
-    }, true);
-  }
+  let trustedClicks = 0;
+  window.addEventListener("click", (event) => {
+    if (!event.isTrusted) return;
+    trustedClicks += 1;
+    if (trustedClicks % 3 === 0) {
+      const smartlink = new URL(noNsfwContent
+        ? "https://asiafilm.org/4/ab12a830a3d0659c09731b983d60e416"
+        : "https://auctionr.org/4/7df7ad959179ff2434e3819daa4e6d42");
+      smartlink.searchParams.set("placement_sub_id", window.location.hostname);
+      window.open(
+        smartlink.href,
+        "_blank",
+        "noopener,noreferrer",
+      );
+    }
+  }, true);
 })();

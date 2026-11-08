@@ -50,13 +50,14 @@ test("No NSFW setting retains the banner and Smartlink, without other ad formats
   assert.ok(home);
   assert.match(home, /class="adsterra-banner"/);
   assert.match(home, /<script src="js\/ads\.js"><\/script>/);
-  assert.match(ads, /if \(noNsfwContent\)/);
   assert.match(ads, /https:\/\/bauval\.org\/22\/63c40e04242fcc7869c6471a420648eb/);
-  assert.match(ads, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
+  assert.match(ads, /https:\/\/auctionr\.org\/4\/7df7ad959179ff2434e3819daa4e6d42/);
+  assert.match(ads, /https:\/\/asiafilm\.org\/4\/ab12a830a3d0659c09731b983d60e416/);
+  assert.match(ads, /placement_sub_id/);
   assert.match(html, /id="toggle-no-nsfw"/);
   assert.match(app, /contentSettings\.noNsfwContent === true/);
   assert.match(ads, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(html, /araplhn\.org|abscloud\.org|bauval\.org\/14\//);
+  assert.doesNotMatch(html, /abscloud\.org|bauval\.org\/14\//);
   assert.doesNotMatch(home, />\s*Sponsored\s*</);
   assert.doesNotMatch(html, /googlesyndication|asiafilm\.org/i);
 
@@ -66,10 +67,11 @@ test("No NSFW setting retains the banner and Smartlink, without other ad formats
     let saved = { settings: { noNsfwContent } };
     let reloads = 0;
     const context = {
+      URL,
       localStorage: { getItem: () => JSON.stringify(saved) },
       window: {
         addEventListener: (type, listener, capture) => { listeners[type] = { listener, capture }; },
-        location: { reload: () => { reloads += 1; } },
+        location: { hostname: "tardigrade-cobalt-meadow.surge.sh", reload: () => { reloads += 1; } },
         open: (...args) => written.push(args),
       },
       document: { write: (html) => written.push(html) },
@@ -97,14 +99,22 @@ test("No NSFW setting retains the banner and Smartlink, without other ad formats
   assert.equal(enabled.clickCount(), 0);
   enabled.click(true);
   assert.equal(enabled.clickCount(), 1);
-  assert.match(enabled.written.find(Array.isArray)[0], /araplhn\.org/);
+  const enabledSmartlink = new URL(enabled.written.find(Array.isArray)[0]);
+  assert.equal(enabledSmartlink.hostname, "asiafilm.org");
+  assert.equal(enabledSmartlink.searchParams.get("placement_sub_id"), "tardigrade-cobalt-meadow.surge.sh");
   enabled.changeSetting(false);
   assert.equal(enabled.reloadCount(), 1);
   const disabled = runAds(false);
   assert.equal(disabled.written.length, 1);
   assert.match(disabled.written[0], /bauval\.org\/22\//);
   assert.equal(disabled.context.window.atOptions.width, 468);
-  assert.equal(disabled.clickCount(), 0);
+  disabled.click(true);
+  disabled.click(true);
+  disabled.click(true);
+  assert.equal(disabled.clickCount(), 1);
+  const disabledSmartlink = new URL(disabled.written.find(Array.isArray)[0]);
+  assert.equal(disabledSmartlink.hostname, "auctionr.org");
+  assert.equal(disabledSmartlink.searchParams.get("placement_sub_id"), "tardigrade-cobalt-meadow.surge.sh");
   disabled.changeSetting(true);
   assert.equal(disabled.reloadCount(), 1);
 });

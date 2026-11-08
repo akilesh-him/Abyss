@@ -10,7 +10,8 @@
     "ai:example": "node --env-file=.env index.ts",
     "config:azion": "node tools/configure-azion.mjs",
     "sync:proxy-assets": "node tools/sync-proxy-assets.mjs",
-    "surge:add": "node tools/add-surge-mirrors.mjs"
+    "surge:add": "node tools/add-surge-mirrors.mjs",
+    "adsterra": "node tools/adsterra-automation.mjs"
   },
   "dependencies": {
     "@mercuryworkshop/bare-mux": "2.1.9",
@@ -21,5 +22,8 @@
     "@mercuryworkshop/wisp-js": "0.4.1",
     "ai": "^7.0.162",
     "sherpa": "https://github.com/bitball41/sherpa/releases/download/v1.1.0/sherpa-1.1.0.tgz"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.0"
   }
 }

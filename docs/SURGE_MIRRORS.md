@@ -31,3 +31,5 @@ The workflow requires both secrets and reports an error if either is missing.
 Run `npm run surge:add -- 5` to add five new domains made from randomized words. The count is optional (defaults to one; maximum 50). The command updates the shared mirror list and this document, so the AI API allowlist stays in sync. Commit and push the changes to `main` to deploy all mirrors. New names use four randomized words to make collisions unlikely; if Surge reports that a name is already claimed, remove that host from `js/surge-mirrors.mjs` and this list, then run the command again.
 
 Surge hosts the built static files. AI requests from these approved mirror domains use the `tardigrade-fr.pages.dev` Pages Function as their API; the Pages project must have the AI provider secrets configured. Other Cloudflare Pages Functions are not deployed to Surge.
+
+The Adsterra Smartlink popup uses the configured link for the current "No NSFW content" setting and appends the current hostname as `placement_sub_id`, allowing traffic from each mirror to be distinguished in Adsterra reports when that parameter is supported by the Smartlink.
