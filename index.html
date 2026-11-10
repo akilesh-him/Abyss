@@ -15,6 +15,7 @@
 <link href="css/movies.css" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="js/ads.js" defer></script>
 </head>
 <body class="landing">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -131,9 +132,6 @@
             <input id="hero-input" type="search" placeholder="Search the web or enter a website" aria-label="Search the web or enter a website" spellcheck="false"/>
             <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
           </form>
-          <aside class="adsterra-banner" aria-label="Sponsored">
-            <script src="js/ads.js"></script>
-          </aside>
           <p class="home-online" id="home-online" aria-live="polite" aria-atomic="true">
             <span id="home-online-count">Connecting to live count…</span>
           </p>
