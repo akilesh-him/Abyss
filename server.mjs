@@ -139,6 +139,32 @@ export function createSlipstreamServer() {
           !allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
         )
           return json(res, 403, { error: "Origin not allowed." });
+        const authorization = req.headers.authorization || "";
+        const tokenMatch = /^Bearer ([^\\s]{1,8192})$/.exec(authorization);
+        if (!tokenMatch)
+          return json(res, 401, { error: "Sign in to a Tardigrade account to use AI." });
+        const supabaseUrl = process.env.SUPABASE_URL;
+        const supabaseKey = process.env.SUPABASE_ANON_KEY;
+        if (!supabaseUrl || !supabaseKey)
+          return json(res, 503, { error: "Account verification is not configured." });
+        let accountResponse;
+        try {
+          const accountBase = new URL(supabaseUrl);
+          if (accountBase.protocol !== "https:" || accountBase.username || accountBase.password)
+            throw new Error("Invalid account verification URL.");
+          accountResponse = await fetch(new URL("/auth/v1/user", accountBase), {
+            headers: {
+              apikey: supabaseKey,
+              Authorization: "Bearer " + tokenMatch[1],
+            },
+            signal: AbortSignal.timeout(5000),
+          });
+        } catch (error) {
+          console.error("AI account verification failed:", error);
+          return json(res, 503, { error: "Could not verify your account. Try again." });
+        }
+        if (!accountResponse.ok)
+          return json(res, 401, { error: "Sign in to a Tardigrade account to use AI." });
         const ip = req.socket.remoteAddress,
           now = Date.now(),
           record = rates.get(ip);
