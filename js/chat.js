@@ -770,8 +770,19 @@
     if (document.documentElement.dataset.chatSubmitBound === 'true') return;
     document.documentElement.dataset.chatSubmitBound = 'true';
     document.addEventListener('submit', event => {
-      const form = event.target;
-      if (!form || form.id !== 'community-chat-compose') return;
+      if (event.target?.id !== 'community-chat-compose') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    document.addEventListener('click', event => {
+      const button = event.target?.closest?.('#community-chat-send');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void send(event);
+    }, true);
+    document.addEventListener('keydown', event => {
+      if (event.target?.id !== 'community-chat-input' || event.key !== 'Enter' || event.shiftKey) return;
       event.preventDefault();
       event.stopPropagation();
       void send(event);
