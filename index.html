@@ -452,39 +452,67 @@
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
 
-    <!-- Community chat workspace (logic in js/chat.js keeps these ids) -->
+    <!-- Community chat workspace -->
     <section class="view community-chat-page" id="v-chat" hidden aria-labelledby="community-chat-title">
       <div class="community-chat-layout">
-        <aside class="community-chat-sidebar" aria-label="Community chat">
-          <a class="chat-server-brand" href="#home"><img src="img/tardigrade-icon.svg" alt=""><span><b>Tardigrade</b><small>COMMUNITY</small></span></a>
+        <nav class="chat-server-rail" aria-label="Chat spaces">
+          <a class="chat-rail-home active" href="#chat" title="Direct messages" aria-label="Direct messages">✦</a>
+          <span class="chat-rail-divider"></span>
+          <button class="chat-rail-server selected" type="button" title="Tardigrade Community" aria-label="Tardigrade Community">🐻</button>
+          <button class="chat-rail-add" type="button" title="Explore servers" aria-label="Explore servers">＋</button>
+        </nav>
+        <aside class="community-chat-sidebar" aria-label="Chat navigation">
+          <div class="chat-sidebar-search"><span>⌕</span><input type="search" placeholder="Find or start a conversation" aria-label="Find or start a conversation"></div>
+          <div class="chat-primary-nav">
+            <button class="chat-primary-item" type="button" data-chat-view="friends"><span>♙</span> Friends</button>
+            <button class="chat-primary-item active" type="button" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count">2</span></button>
+          </div>
+          <div class="chat-sidebar-divider"></div>
           <div class="chat-sidebar-section">
+            <div class="chat-section-heading"><span>DIRECT MESSAGES</span><button type="button" title="New message" aria-label="New message">＋</button></div>
+            <div class="chat-dm-list" id="chat-dm-list">
+              <button class="chat-dm-item active" type="button" data-chat-dm="general"><span class="chat-dm-avatar">T</span><span class="chat-dm-copy"><b>Tardigrade Community</b><small># general · Public room</small></span><i class="chat-online-dot"></i></button>
+              <button class="chat-dm-item" type="button" data-chat-dm="members"><span class="chat-dm-avatar purple">C</span><span class="chat-dm-copy"><b>Community members</b><small>Start a conversation</small></span></button>
+            </div>
+          </div>
+          <div class="chat-server-section">
+            <div class="chat-server-title"><span>⌄</span> TARDIGRADE COMMUNITY</div>
             <p class="chat-sidebar-label">TEXT CHANNELS</p>
-            <div class="chat-room-current"><span aria-hidden="true">#</span><span>general</span></div>
+            <button class="chat-room-current" type="button"><span>#</span><span>general</span><i>●</i></button>
+            <button class="chat-room-link" type="button"><span>#</span> introductions</button>
+            <button class="chat-room-link" type="button"><span>#</span> gaming</button>
+            <button class="chat-room-link" type="button"><span>#</span> help-and-support</button>
+            <p class="chat-sidebar-label chat-voice-label">VOICE CHANNELS</p>
+            <div class="chat-room-link"><span>◖))</span> Lounge</div>
           </div>
           <div id="community-chat-setup" class="community-chat-setup">
+            <div class="chat-current-user"><span class="chat-user-avatar">Y</span><span><b id="chat-user-label">You</b><small>Online</small></span><button type="button" title="User settings">⚙</button></div>
             <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
-            <p class="community-chat-note">One public chat for everyone. Messages and your display name are visible to anyone visiting #general.</p>
+            <p class="community-chat-note">Your name is visible to people in public chat.</p>
           </div>
         </aside>
         <main class="community-chat-main">
           <header class="community-chat-header">
-            <div><p class="chat-channel-kicker">TARDIGRADE COMMUNITY</p><h1 id="community-chat-title"># general</h1><p id="community-chat-status">Connecting to the public chat…</p></div>
-            <a class="chat-home-link" href="#home" aria-label="Back to home">Home</a>
+            <div class="chat-heading-main"><span class="chat-hash">#</span><div><h1 id="community-chat-title">general</h1><p id="community-chat-status">Connecting to the public chat…</p></div></div>
+            <div class="chat-header-actions"><button type="button" title="Notifications">♧</button><button type="button" title="Pinned messages">♧</button><button type="button" title="Member list">♙</button><label class="chat-header-search"><span>⌕</span><input type="search" placeholder="Search" aria-label="Search messages"></label><button type="button" title="Inbox">▤</button><a href="#home" title="Back to Tardigrade home">⌂</a></div>
           </header>
           <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
+            <div class="chat-welcome" id="chat-welcome"><div class="chat-welcome-icon">#</div><h2>Welcome to #general!</h2><p>This is the beginning of the <b>#general</b> channel.</p></div>
             <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
             <form class="community-chat-compose" onsubmit="sendCommunityMessage(event)">
+              <button class="chat-compose-add" type="button" aria-label="Add attachment">＋</button>
               <input id="community-chat-input" maxlength="500" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
-              <button type="submit">Send</button>
+              <button class="chat-compose-tool" type="button" title="GIF">GIF</button><button class="chat-compose-tool" type="button" title="Emoji">☺</button>
+              <button class="chat-compose-send" type="submit" aria-label="Send message" title="Send">➤</button>
             </form>
           </section>
         </main>
         <aside class="community-chat-members" aria-label="People in this room">
-          <h2>Registered members</h2>
+          <div class="chat-members-heading">MEMBERS — <span id="chat-member-total">…</span></div>
           <div id="community-chat-members-list"><p class="chat-member-empty">Loading members…</p></div>
         </aside>
       </div>
-    </section>
+    </section>ion>
   </main>
 
   <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
