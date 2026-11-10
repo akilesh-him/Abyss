@@ -250,12 +250,13 @@
       <div class="settings">
         <section class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(22,143,134,0.15)); border-color:rgba(88,101,242,0.35);">
           <h2>Account & Profile</h2>
-          <p class="muted">Create a free Tardigrade account to enable Cloud Sync, or sign in to sync your profile across devices.</p>
+          <p class="muted" id="settings-account-description">Checking your Tardigrade account…</p>
           <div class="field-row" style="margin-top:14px;gap:10px;flex-wrap:wrap;">
-            <a class="btn accent" href="#profile/account">Create account / Sign in</a>
+            <a class="btn accent" id="settings-account-link" href="#account/signin">Create account / Sign in</a>
             <a class="btn outline" href="#profile">Open Profile & Shop Hub</a>
+            <button class="btn outline" id="settings-account-signout" type="button" hidden onclick="window.UBGProfile && window.UBGProfile.signOutFromSettings()">Sign out</button>
           </div>
-          <p class="muted" id="settings-account-status" role="status" style="margin-top:10px;">Check your account status in Profile & Account.</p>
+          <p class="muted" id="settings-account-status" role="status" style="margin-top:10px;">Checking account status…</p>
         </section>
         
         <section class="card">
