@@ -339,7 +339,6 @@
 
     // panic & stealth handlers
     if ($('#btn-panic')) $('#btn-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
-    if ($('#gc-uncloak-btn')) $('#gc-uncloak-btn').addEventListener('click', function () { window.UBG.toggleStealthMask(false); });
     if ($('#btn-test-panic')) $('#btn-test-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
     if ($('#btn-open-about-blank')) $('#btn-open-about-blank').addEventListener('click', function () { window.UBG.openAboutBlank(); });
 
