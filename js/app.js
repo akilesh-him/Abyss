@@ -44,7 +44,7 @@
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
     if (a === 'browser') return showView('v-browser');
     if (a === 'movies') return showView('v-movies');
-    if (a === 'chat') { showView('v-chat'); if (window.openCommunityChat) window.openCommunityChat(); return; }
+    if (a === 'chat') { showView('v-chat'); return; }
     if (a === 'profile') {
       showView('v-profile');
       if (window.UBGProfile) window.UBGProfile.render();
@@ -438,7 +438,19 @@
       var op = e.target.closest('[data-open]');
       if (op) { if (op.getAttribute('data-open') === 'chat') window.openCommunityChat && window.openCommunityChat(); else $('#sheet').hidden = false; }
     });
-    $('#btn-chat').addEventListener('click', function () { window.openCommunityChat && window.openCommunityChat(); });
+    var chatButton = $('#btn-chat');
+    if (chatButton) chatButton.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (location.hash !== '#chat') location.hash = 'chat';
+      else route();
+    });
+    document.addEventListener('click', function (e) {
+      var chatLink = e.target.closest('a[data-nav="chat"],a[href="#chat"]');
+      if (!chatLink) return;
+      e.preventDefault();
+      if (location.hash !== '#chat') location.hash = 'chat';
+      else route();
+    });
     window.addEventListener('ubgtheme', function () { buildThemeMenus(); if (!$('#v-settings').hidden) renderSettings(); });
   }
 
