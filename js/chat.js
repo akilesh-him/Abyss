@@ -895,7 +895,9 @@
     if (!c?.auth || authSubscription) return;
     const result = c.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        if (!started) void start();
+        const chatView = document.getElementById('v-chat');
+        const chatIsVisible = location.hash === '#chat' || chatView?.classList.contains('active');
+        if (chatIsVisible && !started) void start();
       } else {
         if (started) void stop();
         const composer = $('community-chat-compose');
