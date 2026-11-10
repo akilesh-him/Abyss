@@ -136,8 +136,8 @@
     return games.length ? '<section class="g-shelf"><h2>' + title + '</h2><div class="row-track">' + games.map(function (g) { return tileHtml(g); }).join('') + '</div></section>' : '';
   }
   function renderShelves() {
-    var el = root && root.querySelector('#g-shelves'); if (!el) return;
-    el.innerHTML = (query || letter !== 'ALL') ? '' : row('Recently played', recents) + row('Favorites', favs);
+    var el = root && root.querySelector('#g-shelves');
+    if (el) el.innerHTML = '';
   }
 
   /* ---------- Games page ---------- */
