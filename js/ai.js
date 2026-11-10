@@ -51,6 +51,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     var usage;
     var usageAvailable = false;
     var aiUnlimited = false;
+    var aiSignedIn = false;
     var accessCheck = 0;
     var screenStream = null;
     var screenVideo = null;
@@ -126,6 +127,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       send.disabled =
         busy ||
         !modelsAvailable ||
+        !aiSignedIn ||
         !usageAvailable ||
         (!aiUnlimited && !snapshot?.remaining);
     }
@@ -133,8 +135,12 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     async function updateAIAccountAccess(session) {
       var currentCheck = ++accessCheck;
       aiUnlimited = false;
-      if (!session?.access_token) {
-        updateSendAvailability(refreshUsage());
+      aiSignedIn = Boolean(session?.access_token);
+      if (!aiSignedIn) {
+        var signedOutSnapshot = refreshUsage();
+        usageStatus.textContent = "Sign in to a Tardigrade account to use AI.";
+        screenStart.disabled = true;
+        updateSendAvailability(signedOutSnapshot);
         return;
       }
       try {
@@ -717,6 +723,20 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       event.preventDefault();
       var text = input.value.trim();
       if (!text || busy) return;
+      try {
+        var authResult = window.UBG_SUPABASE && await window.UBG_SUPABASE.auth.getSession();
+        if (authResult?.error) throw authResult.error;
+        if (!authResult?.data?.session?.access_token) {
+          modelStatus.textContent = "Sign in to a Tardigrade account before using AI.";
+          location.hash = "account/signin";
+          return;
+        }
+        aiSignedIn = true;
+      } catch (error) {
+        modelStatus.textContent = "Could not verify your account. Please sign in again.";
+        console.error("AI account check failed:", error);
+        return;
+      }
       stopVoiceInput();
       if (!selectedModel) {
         modelStatus.textContent = "No AI model is available. Configure a provider on the server and reload.";
