@@ -720,6 +720,8 @@
       return;
     }
     try {
+      const user = await resolveIdentity(c);
+      if (!user) { setStatus('Sign in to a Tardigrade account to view chat.'); return; }
       const { data, error } = await c.rpc('get_chat_messages', { p_room: ROOM, p_limit: 300 });
       if (error) throw error;
       (data || []).forEach(message => addMessage({
@@ -784,6 +786,18 @@
       setStatus('Public chat is unavailable: the chat service is not configured.');
       return;
     }
+    try {
+      const user = await resolveIdentity(client());
+      if (!user) {
+        setStatus('Sign in to a Tardigrade account to use chat.');
+        const composer = $('community-chat-compose');
+        if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
+        return;
+      }
+    } catch (error) {
+      setStatus('Could not verify your account. Sign in again to use chat.');
+      return;
+    }
     saveIdentity();
     setStatus('Connecting to #general…');
     await Promise.all([refreshMessages(), refreshPresence()]);
@@ -822,6 +836,13 @@
     if (!text) { input?.focus(); return; }
     if (!c) {
       setStatus('Message not sent: chat service is not configured.');
+      return;
+    }
+    try {
+      const user = await resolveIdentity(c);
+      if (!user) { setStatus('Sign in to a Tardigrade account before sending messages.'); location.hash = 'account/signin'; return; }
+    } catch (error) {
+      setStatus('Could not verify your account. Sign in again.');
       return;
     }
     sending = true;
