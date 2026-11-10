@@ -1,8 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
   <defs>
-    <clipPath id="circle">
-      <circle cx="256" cy="256" r="256"/>
-    </clipPath>
+    <linearGradient id="background" x1="20" y1="13" x2="105" y2="116" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17264b"/>
+      <stop offset="1" stop-color="#342c73"/>
+    </linearGradient>
+    <linearGradient id="body" x1="45" y1="31" x2="83" y2="95" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8fbff"/>
+      <stop offset=".58" stop-color="#c5e8ff"/>
+      <stop offset="1" stop-color="#a8adff"/>
+    </linearGradient>
+    <linearGradient id="legs" x1="23" y1="39" x2="106" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#73e4f2"/>
+      <stop offset="1" stop-color="#a99bff"/>
+    </linearGradient>
   </defs>
-  <image href="tardigrade-logo.png" width="512" height="512" preserveAspectRatio="xMidYMid slice" clip-path="url(#circle)"/>
+  <circle cx="64" cy="64" r="62" fill="url(#background)"/>
+  <circle cx="64" cy="64" r="57" stroke="#d7e6ff" stroke-opacity=".14"/>
+  <path d="M43 42c-8-2-12-8-17-13m17 27c-9-1-14 1-20 5m20 9c-9 2-13 7-18 13m20 1c-6 5-8 11-9 17M85 42c8-2 12-8 17-13M85 56c9-1 14 1 20 5M85 74c9 2 13 7 18 13M84 94c6 5 8 11 9 17" stroke="url(#legs)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <path d="m26 29-5 1m5-1-1-5m-2 37-5-2m5 2-2 5m3 20-5 1m5-1-1 5m2 9-4 3m4-3 1 5m75-76 5 1m-5-1 1-5m2 37 5-2m-5 2 2 5m-3 20 5 1m-5-1 1 5m-2 9 4 3m-4-3-1 5" stroke="url(#legs)" stroke-linecap="round" stroke-width="3"/>
+  <path d="M42 43c0-10 9-17 22-17s22 7 22 17v34c0 13-9 23-22 23S42 90 42 77V43Z" fill="url(#body)" stroke="#fff" stroke-opacity=".82" stroke-width="2"/>
+  <path d="M54 55a2.8 2.8 0 1 0 0-.1m20 .1a2.8 2.8 0 1 0 0-.1" fill="#263765"/>
+  <path d="M58 67c2 3 4 4 6 4s4-1 6-4" stroke="#5868b5" stroke-linecap="round" stroke-width="2.5"/>
+  <path d="M48 62c2 2 4 2 6 1m26-1c-2 2-4 2-6 1" stroke="#75cfe8" stroke-linecap="round" stroke-width="3"/>
+  <path d="M35 42h.1m59 41h.1M51 19h.1m39 82h.1" stroke="#fff" stroke-linecap="round" stroke-width="3"/>
 </svg>

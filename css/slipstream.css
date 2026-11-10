@@ -5195,9 +5195,6 @@ body:has(#v-home:not([hidden])) {
   margin: 0 0 18px;
 }
 
-#v-home .hero-logo {
-  display: none;
-}
 
 #v-home .hero h1 {
   color: var(--text);
