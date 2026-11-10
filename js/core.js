@@ -208,7 +208,7 @@
     if (visible) {
       document.title = 'Classes';
       var f = document.getElementById('site-favicon');
-      if (f) f.href = 'img/disguises/classroom.svg?v=2';
+      if (f) f.href = 'img/disguises/classroom.svg?v=3';
     } else {
       document.title = settings.tabName || 'Tardigrade';
       setTabIcon(settings.tabIcon, false);
