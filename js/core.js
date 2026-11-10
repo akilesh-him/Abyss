@@ -82,13 +82,13 @@
     tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg'),
     panicKey: ls('stash_panic_key', '`'),
     panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
-    panicMode: ls('stash_panic_mode', 'redirect'),
+    panicMode: ls('stash_panic_mode', 'mask'),
     panicEnabled: ls('stash_panic_enabled', 'true') !== 'false'
   };
-  // Migrate the old overlay default: panic should leave this page for the real safe destination.
-  if (settings.panicMode === 'mask') {
-    settings.panicMode = 'redirect';
-    lsSet('stash_panic_mode', 'redirect');
+  // Normalize legacy redirect settings to the built-in visual Classroom mock.
+  if (settings.panicMode !== 'mask') {
+    settings.panicMode = 'mask';
+    lsSet('stash_panic_mode', 'mask');
   }
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
     settings.tabName = 'Tardigrade';
@@ -195,9 +195,9 @@
     var url = settings.panicUrl || 'https://classroom.google.com';
     if (mode === 'redirect') {
       window.location.href = url;
-    } else {
-      toggleStealthMask();
+      return;
     }
+    toggleStealthMask();
   }
 
   function toggleStealthMask(show) {
@@ -238,8 +238,8 @@
     lsSet('stash_panic_url', url);
   }
   function setPanicMode(mode) {
-    settings.panicMode = mode;
-    lsSet('stash_panic_mode', mode);
+    settings.panicMode = 'mask';
+    lsSet('stash_panic_mode', 'mask');
   }
   function setPanicEnabled(enabled) {
     settings.panicEnabled = !!enabled;
