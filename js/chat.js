@@ -851,14 +851,12 @@
   }
 
   window.openCommunityChat = () => {
-    // Do not call UBGApp.route() here: the #chat route calls this function.
-    // Calling the router again would recurse indefinitely.
-    if (location.hash !== '#chat') history.replaceState(null, '', '#chat');
-    if (typeof window.showView === 'function') window.showView('v-chat');
-    else {
-      const view = document.getElementById('v-chat');
-      if (view) document.querySelectorAll('#app > .view').forEach(el => { el.hidden = el !== view; });
+    // Let the app router own navigation; the route itself starts chat once.
+    if (location.hash !== '#chat') {
+      location.hash = 'chat';
+      return;
     }
+    if (typeof window.showView === 'function') window.showView('v-chat');
     start();
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
