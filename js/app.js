@@ -26,11 +26,11 @@
   function route() {
     var h = decodeURIComponent((location.hash || '#account/signin').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
     var layout = window.UBG.settings.layout;
-    if (layout === 'games' && (!['games', 'play', 'settings'].includes(a) || (a === 'play' && !byId(rest)))) {
+    if (layout === 'games' && (!['games', 'play', 'settings', 'chat'].includes(a) || (a === 'play' && !byId(rest)))) {
       location.hash = 'games';
       return;
     }
-    if (layout === 'proxy' && !['browser', 'settings'].includes(a)) {
+    if (layout === 'proxy' && !['browser', 'settings', 'chat'].includes(a)) {
       location.hash = 'browser';
       return;
     }
