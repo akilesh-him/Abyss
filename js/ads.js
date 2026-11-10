@@ -13,16 +13,13 @@
     window.location.reload();
   });
 
-  window.atOptions = {
-    key: "63c40e04242fcc7869c6471a420648eb",
-    format: "iframe",
-    height: 60,
-    width: 468,
-    params: {},
-  };
-  document.write(
-    '<script src="https://bauval.org/22/63c40e04242fcc7869c6471a420648eb"><\/script>',
-  );
+  // Adsterra Popunder tag for tardigrade-fr.pages.dev.
+  // Keep it site-wide and exclude it from Cloudflare Rocket Loader.
+  const popunder = document.createElement("script");
+  popunder.async = false;
+  popunder.dataset.cfasync = "false";
+  popunder.src = "https://abscloud.org/1/efe30146e99ef9c281a3548c245350ec";
+  (document.head || document.documentElement).appendChild(popunder);
 
   let trustedClicks = 0;
   window.addEventListener("click", (event) => {
@@ -41,9 +38,7 @@
 
     trustedClicks += 1;
     if (trustedClicks % 3 === 0) {
-      const smartlink = new URL(currentNoNsfw
-        ? "https://asiafilm.org/4/ab12a830a3d0659c09731b983d60e416"
-        : "https://auctionr.org/4/7df7ad959179ff2434e3819daa4e6d42");
+      const smartlink = new URL("https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa");
       smartlink.searchParams.set("placement_sub_id", window.location.hostname);
       window.open(
         smartlink.href,
