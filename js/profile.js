@@ -73,11 +73,17 @@
     var form = page.querySelector('#account-page-form');
     var session = page.querySelector('#account-page-session');
     var email = page.querySelector('#account-page-email');
+    var form = page.querySelector('#p-account-form');
+    var session = page.querySelector('#p-account-session');
+    var sessionEmail = page.querySelector('#p-account-email');
     var nav = document.querySelector('.account-nav');
     if (status) status.textContent = accountSnapshot.status;
     if (form) form.hidden = !!accountSnapshot.user;
     if (session) session.hidden = !accountSnapshot.user;
     if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
+    if (form) form.hidden = !!accountSnapshot.user;
+    if (session) session.hidden = !accountSnapshot.user;
+    if (sessionEmail) sessionEmail.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
     if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';
   }
 
@@ -494,15 +500,24 @@
     if (button && location.hash.indexOf('signup') !== -1) button.textContent = 'Create account';
   }
   function renderAccountPage(mode) {
-    tab = 'profile & account';
-    showProfileForAccount();
-  }
-  function showProfileForAccount() {
-    var profileView = document.getElementById('v-profile');
-    var accountView = document.getElementById('v-account');
-    if (accountView) accountView.hidden = true;
-    if (profileView) profileView.hidden = false;
-    render();
+    var page = document.getElementById('v-account');
+    if (!page) return;
+    var creating = mode === 'signup';
+    page.innerHTML = '<div class="account-auth-shell">' +
+      '<a class="account-auth-back" href="#home">← Back to Tardigrade</a>' +
+      '<div class="account-auth-card"><div class="account-auth-brand">TARDIGRADE</div>' +
+      '<h1>' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
+      '<p class="account-auth-intro">' + (creating ? 'Create one free account to unlock AI, Chat, and Cloud Sync.' : 'Sign in to continue to AI, Chat, and your synced profile.') + '</p>' +
+      (accountAuthAvailable ? '<form id="p-account-form" class="p-account-form account-auth-form">' +
+      '<label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
+      '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" required></label>' +
+      '<button class="p-btn primary account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button></form>' : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
+      '<p id="p-account-status" class="p-account-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
+      '<div id="p-account-session" class="p-account-session" hidden><p>You are signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>' +
+      '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create an account</a>') + '</div>' +
+      '</div></div>';
+    wireAccount(page);
+    updateAccountPage();
   }
   function openAccount() {
     tab = 'profile & account';
