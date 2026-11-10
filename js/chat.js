@@ -359,6 +359,12 @@
 
     const row = document.createElement('div');
     row.className = 'community-chat-message' + (isMine ? ' mine' : '') + (isPinged ? ' mentioned' : '');
+    row.dataset.authorId = String(message.userId || message.name || 'guest');
+
+    const previous = box.lastElementChild;
+    if (previous && previous.dataset && previous.dataset.authorId === row.dataset.authorId) {
+      row.classList.add('grouped');
+    }
 
     const avatar = document.createElement('span');
     avatar.className = 'chat-message-avatar' + (isMine ? ' mine' : '');
@@ -424,6 +430,11 @@
             Boolean(member.is_you)
           );
         };
+        const avatar = document.createElement('span');
+        avatar.className = 'chat-member-avatar';
+        avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
+        avatar.setAttribute('aria-hidden', 'true');
+
         const avatar = document.createElement('span');
         avatar.className = 'chat-member-avatar';
         avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
