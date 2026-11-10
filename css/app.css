@@ -873,14 +873,12 @@ body[data-layout="proxy"] #v-browser{min-height:calc(100vh - 80px)}
 body[data-layout="os"] .os-clock{white-space:pre-line;line-height:1.35}
 body[data-layout="os"] .os-start-menu{z-index:320}
 body[data-layout="os"] .tabbar{display:none!important}
-body[data-layout="games"] #app>.view:not(#v-games):not(#v-settings),
-body[data-layout="proxy"] #app>.view:not(#v-browser):not(#v-settings){display:none!important}
+body[data-layout="games"] #app>.view:not(#v-games):not(#v-settings):not(#v-chat),
+body[data-layout="proxy"] #app>.view:not(#v-browser):not(#v-settings):not(#v-chat){display:none!important}
 body[data-layout="games"] #topnav a:not([data-nav="games"]),
 body[data-layout="proxy"] #topnav a:not([data-nav="browser"]),
 body[data-layout="games"] #dock-search,
 body[data-layout="proxy"] #dock-search,
-body[data-layout="games"] #btn-chat,
-body[data-layout="proxy"] #btn-chat,
 body[data-layout="games"] .theme-wrap,
 body[data-layout="proxy"] .theme-wrap,
 body[data-layout="games"] .account-nav,
