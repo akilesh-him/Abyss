@@ -80,6 +80,14 @@
     if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
     if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';
   }
+
+  function renderSettingsProfile() {
+    // The global settings page is rendered by app.js; this keeps account status
+    // in sync without depending on a profile-only renderer that no longer exists.
+    updateSettingsAccount();
+    applySettings();
+  }
+
   function updateSettingsAccount() {
     var status = document.getElementById('settings-account-status');
     var link = document.getElementById('settings-account-link');
