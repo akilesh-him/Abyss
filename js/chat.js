@@ -4,7 +4,27 @@
   const PRESENCE_MS = 20000;
   const STORAGE_NAME = 'ubg_chat_name';
   const STORAGE_ID = 'ubg_chat_user_id';
-  const $ = id => document.getElementById(id);
+  const $ = id => {
+    let el = document.getElementById(id);
+    if (id === 'chat-mention-suggestions') {
+      if (!el) {
+        el = document.createElement('div');
+        el.id = id;
+      }
+      if (!el.className) {
+        el.className = 'chat-mention-suggestions';
+        el.hidden = true;
+        const input = document.getElementById('community-chat-input');
+        if (input && input.parentNode) {
+          if (input.parentNode.style) input.parentNode.style.position = 'relative';
+          input.parentNode.appendChild(el);
+        } else if (document.body) {
+          document.body.appendChild(el);
+        }
+      }
+    }
+    return el;
+  };
   const seen = new Set();
   let started = false;
   let lifecycle = 0;
@@ -82,37 +102,299 @@
     if (code) return `Could not ${action} the public chat (Supabase error ${code}).`;
     return `Could not ${action} the public chat. Check your connection and retry.`;
   };
+  let cachedMembers = [];
+  function setupMentionAutocomplete() {
+    const input = $('community-chat-input');
+    if (!input) return;
+
+    let dropdown = $('chat-mention-suggestions');
+    if (!dropdown || !dropdown.className) {
+      dropdown = document.createElement('div');
+      dropdown.id = 'chat-mention-suggestions';
+      dropdown.className = 'chat-mention-suggestions';
+      dropdown.hidden = true;
+      if (input.parentNode) {
+        if (input.parentNode.style) input.parentNode.style.position = 'relative';
+        input.parentNode.appendChild(dropdown);
+      } else if (input.form) {
+        input.form.appendChild(dropdown);
+      } else if (document.body) {
+        document.body.appendChild(dropdown);
+      }
+    }
+
+    input.addEventListener('input', () => {
+      const val = input.value;
+      const selStart = input.selectionStart || val.length;
+      const textBeforeCursor = val.slice(0, selStart);
+      const match = textBeforeCursor.match(/@([a-zA-Z0-9_-]{0,24})$/);
+
+      if (!match) {
+        dropdown.hidden = true;
+        return;
+      }
+
+      const query = match[1].toLowerCase();
+      const members = cachedMembers.filter(m => m && typeof m.display_name === 'string' && !m.is_you);
+      if (!members.length) throw new Error("cachedMembers is empty! length=" + cachedMembers.length);
+      const filtered = members.filter(m => m.display_name.toLowerCase().includes(query)).slice(0, 6);
+
+      if (!filtered.length) {
+        dropdown.hidden = true;
+        return;
+      }
+
+      dropdown.replaceChildren();
+      filtered.forEach(m => {
+        const item = document.createElement('div');
+        item.className = 'chat-mention-suggestion-item';
+
+        const avatar = document.createElement('span');
+        avatar.className = 'suggestion-avatar';
+        avatar.textContent = (m.display_name || 'P').charAt(0).toUpperCase();
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = m.display_name;
+
+        item.append(avatar, nameSpan);
+        item.onclick = () => {
+          const beforeAt = textBeforeCursor.slice(0, textBeforeCursor.lastIndexOf('@'));
+          const afterCursor = val.slice(selStart);
+          input.value = `${beforeAt}@${m.display_name} ${afterCursor}`;
+          dropdown.hidden = true;
+          input.focus();
+        };
+        dropdown.appendChild(item);
+      });
+
+      dropdown.hidden = false;
+    });
+
+    input.addEventListener('blur', () => {
+      setTimeout(() => { dropdown.hidden = true; }, 200);
+    });
+  }
+
+  function formatDiscordMessageBody(container, text) {
+    if (!text) return;
+    const parts = text.split(/(@[a-zA-Z0-9_-]{1,24})/g);
+    parts.forEach(part => {
+      if (/^@[a-zA-Z0-9_-]{1,24}$/.test(part)) {
+        const mentionName = part.slice(1);
+        const mentionSpan = document.createElement('span');
+        mentionSpan.className = 'chat-mention';
+        mentionSpan.textContent = part;
+        mentionSpan.title = `Click to view ${mentionName}'s profile`;
+        mentionSpan.onclick = (e) => {
+          e.stopPropagation();
+          showUserProfileModal(mentionName, null, true, false);
+        };
+        container.appendChild(mentionSpan);
+      } else if (part) {
+        if (typeof document.createTextNode === 'function') {
+          container.appendChild(document.createTextNode(part));
+        } else {
+          container.textContent += part;
+        }
+      }
+    });
+  }
+
+  function showUserProfileModal(username, userId, isOnline = true, isYou = false) {
+    let modal = $('chat-user-profile-modal');
+    if (!modal || !modal.children || !modal.children.length) {
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'chat-user-profile-modal';
+      }
+      modal.className = 'user-profile-card-modal';
+
+      const backdrop = document.createElement('div');
+      backdrop.className = 'user-profile-card-backdrop';
+      backdrop.onclick = () => { modal.hidden = true; };
+
+      const dialog = document.createElement('div');
+      dialog.className = 'discord-profile-card';
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('aria-label', 'User Profile');
+
+      const banner = document.createElement('div');
+      banner.className = 'discord-profile-banner';
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.id = 'profile-card-close';
+      closeBtn.className = 'user-profile-card-close';
+      closeBtn.title = 'Close';
+      closeBtn.textContent = '×';
+      closeBtn.onclick = () => { modal.hidden = true; };
+      banner.appendChild(closeBtn);
+
+      const avatarWrap = document.createElement('div');
+      avatarWrap.className = 'discord-profile-avatar-wrap';
+
+      const avatar = document.createElement('div');
+      avatar.id = 'profile-card-avatar';
+      avatar.className = 'discord-profile-avatar';
+
+      const statusDot = document.createElement('span');
+      statusDot.id = 'profile-card-status-dot';
+      statusDot.className = 'discord-profile-status-dot online';
+      avatarWrap.append(avatar, statusDot);
+
+      const body = document.createElement('div');
+      body.className = 'discord-profile-body';
+
+      const nameHeading = document.createElement('h2');
+      nameHeading.id = 'profile-card-name';
+      nameHeading.className = 'discord-profile-name';
+
+      const statusText = document.createElement('p');
+      statusText.id = 'profile-card-status';
+      statusText.className = 'discord-profile-status-text';
+
+      const divider = document.createElement('div');
+      divider.className = 'discord-profile-divider';
+
+      const actions = document.createElement('div');
+      actions.className = 'discord-profile-actions';
+
+      const dmBtn = document.createElement('button');
+      dmBtn.type = 'button';
+      dmBtn.id = 'profile-card-dm';
+      dmBtn.className = 'discord-btn primary';
+      dmBtn.textContent = '💬 Direct Message';
+
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.id = 'profile-card-view';
+      viewBtn.className = 'discord-btn secondary';
+      viewBtn.textContent = '👤 View Profile';
+
+      const callBtn = document.createElement('button');
+      callBtn.type = 'button';
+      callBtn.id = 'profile-card-call';
+      callBtn.className = 'discord-btn success';
+      callBtn.textContent = '📞 Call';
+
+      actions.append(dmBtn, viewBtn, callBtn);
+      body.append(nameHeading, statusText, divider, actions);
+      dialog.append(banner, avatarWrap, body);
+      modal.append(backdrop, dialog);
+      document.body.appendChild(modal);
+    }
+
+    const initial = String(username || 'P').charAt(0).toUpperCase();
+    const avatarEl = modal.querySelector('#profile-card-avatar');
+    if (avatarEl) avatarEl.textContent = initial;
+
+    const nameEl = modal.querySelector('#profile-card-name');
+    if (nameEl) nameEl.textContent = username || 'Player';
+
+    const statusDotEl = modal.querySelector('#profile-card-status-dot');
+    if (statusDotEl) {
+      statusDotEl.className = `discord-profile-status-dot ${isOnline ? 'online' : 'offline'}`;
+    }
+
+    const statusEl = modal.querySelector('#profile-card-status');
+    if (statusEl) {
+      statusEl.textContent = isOnline ? '🟢 Online • Community Member' : '⚪ Offline';
+    }
+
+    const dmBtn = modal.querySelector('#profile-card-dm');
+    const viewBtn = modal.querySelector('#profile-card-view');
+    const callBtn = modal.querySelector('#profile-card-call');
+
+    if (dmBtn) {
+      dmBtn.onclick = () => {
+        modal.hidden = true;
+        const input = $('community-chat-input');
+        if (input) {
+          input.value = `@${username} `;
+          input.focus();
+          setStatus(`Direct messaging @${username}`);
+        }
+      };
+    }
+
+    if (viewBtn) {
+      viewBtn.onclick = () => {
+        modal.hidden = true;
+        if (window.location) window.location.hash = 'profile';
+        if (window.UBGProfile && typeof window.UBGProfile.render === 'function') {
+          window.UBGProfile.render();
+        }
+      };
+    }
+
+    if (callBtn) {
+      if (isYou) {
+        if (callBtn.style) callBtn.style.display = 'none';
+        if (dmBtn && dmBtn.style) dmBtn.style.display = 'none';
+      } else {
+        if (callBtn.style) callBtn.style.display = '';
+        if (dmBtn && dmBtn.style) dmBtn.style.display = '';
+        callBtn.onclick = () => {
+          modal.hidden = true;
+          startDiscordCall(username, userId);
+        };
+      }
+    }
+
+    modal.hidden = false;
+    return modal;
+  }
+
   const addMessage = message => {
     if (!message || typeof message.id !== 'string' || seen.has(message.id)) return;
     seen.add(message.id);
     if (seen.size > 600) seen.delete(seen.values().next().value);
     const box = $('community-chat-messages');
     if (!box) return;
+
+    const currentUserName = cleanName();
+    const isMine = message.userId === (registeredUserId || getUserId());
+    const isPinged = !isMine && currentUserName && message.text && message.text.toLowerCase().includes(`@${currentUserName.toLowerCase()}`);
+
     const row = document.createElement('div');
-    row.className = 'community-chat-message' + (message.userId === (registeredUserId || getUserId()) ? ' mine' : '');
+    row.className = 'community-chat-message' + (isMine ? ' mine' : '') + (isPinged ? ' mentioned' : '');
+
     const meta = document.createElement('div');
     meta.className = 'meta';
+    const authorName = String(message.name || 'Guest').slice(0, 24);
     const timestamp = Number(message.time);
-    meta.textContent = `${String(message.name || 'Guest').slice(0, 24)} • ${new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    meta.textContent = `${authorName} • ${new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    if (meta.style) meta.style.cursor = 'pointer';
+    meta.title = `Click to view ${authorName}'s profile card`;
+    meta.onclick = () => {
+      showUserProfileModal(authorName, message.userId, true, message.userId === (registeredUserId || getUserId()));
+    };
     const body = document.createElement('div');
     body.className = 'body';
-    body.textContent = String(message.text || '').slice(0, 500);
+    formatDiscordMessageBody(body, String(message.text || '').slice(0, 500));
     row.append(meta, body);
     box.appendChild(row);
     box.scrollTop = box.scrollHeight;
   };
+  let lastMemberListSignature = '';
   const renderMembers = list => {
+    cachedMembers = list || [];
     const target = $('community-chat-members-list');
     if (!target) return;
+    const members = (Array.isArray(list) ? list : []).filter(member => member && typeof member.display_name === 'string');
+    const signature = JSON.stringify(members.map(m => [m.user_id || m.id, m.display_name, m.online, m.is_you]));
+    if (signature === lastMemberListSignature && target.children.length > 0) return;
+    lastMemberListSignature = signature;
+
     target.replaceChildren();
-    if (!Array.isArray(list) || !list.length) {
+    if (!members.length) {
       const empty = document.createElement('p');
       empty.className = 'chat-member-empty';
       empty.textContent = 'No registered users yet.';
       target.appendChild(empty);
       return;
     }
-    const members = list.filter(member => member && typeof member.display_name === 'string');
     ['online', 'offline'].forEach(status => {
       const group = members.filter(member => Boolean(member.online) === (status === 'online'));
       if (!group.length) return;
@@ -123,6 +405,16 @@
       group.forEach(member => {
         const row = document.createElement('div');
         row.className = 'chat-member';
+        if (row.style) row.style.cursor = 'pointer';
+        row.title = `Click to view ${member.display_name}'s profile card`;
+        row.onclick = () => {
+          showUserProfileModal(
+            member.display_name,
+            member.user_id || member.id,
+            status === 'online',
+            Boolean(member.is_you)
+          );
+        };
         const indicator = document.createElement('span');
         indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
         indicator.setAttribute('aria-hidden', 'true');
@@ -136,7 +428,8 @@
           callBtn.className = 'chat-member-call-btn';
           callBtn.textContent = '📞 Call';
           callBtn.title = `Call ${member.display_name}`;
-          callBtn.onclick = () => {
+          callBtn.onclick = (e) => {
+            e.stopPropagation();
             startDiscordCall(member.display_name, member.user_id || member.id);
           };
           row.append(callBtn);
@@ -451,6 +744,7 @@
     started = true;
     const currentLifecycle = ++lifecycle;
     getUserId();
+    setupMentionAutocomplete();
     const saved = localStorage.getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
     if (!client()) {
@@ -540,7 +834,7 @@
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
   window.sendCommunityMessage = send;
-  window.UBGChat = { start, stop, refreshMessages, refreshPresence };
+  window.UBGChat = { start, stop, refreshMessages, refreshPresence, showUserProfileModal };
 
   window.addEventListener('slipstreamnavigate', event => {
     if (event.detail?.view === 'v-chat') start();

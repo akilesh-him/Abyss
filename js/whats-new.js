@@ -3,6 +3,48 @@
 
   var updates = [
     {
+      id: "ai-subagents",
+      date: "2026-11-08",
+      title: "Subagents",
+      message: "Your AI can now make its own agents that it can talk to, and delegate work to.",
+    },
+    {
+      id: "chat-user-profile-cards",
+      date: "2026-11-08",
+      title: "User profile cards",
+      message: "Added user profile cards when clicking or inspecting users in chat.",
+    },
+    {
+      id: "chat-replying-mentions",
+      date: "2026-11-08",
+      title: "Replying & @mentions",
+      message: "Added replying, and @mention support in chat.",
+    },
+    {
+      id: "chat-device-notifications",
+      date: "2026-11-08",
+      title: "Chat ping notifications",
+      message: "Added device notifications for when pinged in chat.",
+    },
+    {
+      id: "performance-fixes",
+      date: "2026-11-08",
+      title: "Performance Fixes",
+      message: "We've also made some performance fixes as your chromebooks couldnt handle the website well in previous versions.",
+    },
+    {
+      id: "voice-chat-experience",
+      date: "2026-11-08",
+      title: "Voice Chat",
+      message: "We also took a bit to improve the voice chat experience. It was also improved if you leave the chat area.",
+    },
+    {
+      id: "chat-ui-better",
+      date: "2026-11-08",
+      title: "Chat UI",
+      message: "Make UI better.",
+    },
+    {
       id: "no-nsfw-ads-setting",
       date: "2026-11-08",
       title: "No NSFW content setting",

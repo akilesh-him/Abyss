@@ -37,14 +37,14 @@
 
   /* ---------- themes ---------- */
   var THEMES = {
-    default:  { name: 'Tardigrade', bg: '#080c0e', bg2: '#0d1316', panel: '#141d21', panel2: '#1c292e', text: '#f1f5f6', muted: '#9aaeb2', accent: '#168f86', accent2: '#54cfc0' },
-    ocean:    { name: 'Ocean',    bg: '#06121a', bg2: '#0a1a24', panel: '#10242f', panel2: '#17323f', text: '#f2fbff', muted: '#8fb0c0', accent: '#0284c7', accent2: '#38d0ff' },
-    midnight: { name: 'Midnight', bg: '#0a0b18', bg2: '#10122a', panel: '#171a38', panel2: '#1f2347', text: '#f4f5ff', muted: '#9a9fc8', accent: '#4f46e5', accent2: '#a5b4fc' },
-    violet:   { name: 'Violet',   bg: '#0f0a18', bg2: '#160f24', panel: '#1f1632', panel2: '#291d42', text: '#faf5ff', muted: '#a99bc4', accent: '#7c3aed', accent2: '#e879f9' },
-    emerald:  { name: 'Emerald',  bg: '#07120e', bg2: '#0b1a14', panel: '#112620', panel2: '#18332b', text: '#f0fff8', muted: '#8fb5a6', accent: '#059669', accent2: '#34d399' },
-    sunset:   { name: 'Sunset',   bg: '#140b08', bg2: '#1d100b', panel: '#26140e', panel2: '#331a11', text: '#fff8f2', muted: '#b6a096', accent: '#fb923c', accent2: '#fdba74' },
-    rose:     { name: 'Rose',     bg: '#15080f', bg2: '#1e0c16', panel: '#2a101d', panel2: '#361426', text: '#fff6fa', muted: '#b99aaa', accent: '#f472b6', accent2: '#f9a8d4' },
-    mono:     { name: 'Mono',     bg: '#09090b', bg2: '#111113', panel: '#18181b', panel2: '#222225', text: '#fafafa', muted: '#a1a1aa', accent: '#e4e4e7', accent2: '#ffffff' }
+    default:  { name: 'Tardigrade', bg: '#120f16', bg2: '#181420', panel: '#221d2c', panel2: '#2e273b', text: '#f6f4f8', muted: '#b0a6c0', accent: '#a68369', accent2: '#9fb0e0' },
+    ocean:    { name: 'Ocean',    bg: '#0d1316', bg2: '#141d21', panel: '#1c292e', panel2: '#25353c', text: '#f1f5f6', muted: '#9aaeb2', accent: '#a68369', accent2: '#9fb0e0' },
+    midnight: { name: 'Midnight', bg: '#100e18', bg2: '#181522', panel: '#242033', panel2: '#302943', text: '#f4f5ff', muted: '#a59ec4', accent: '#a68369', accent2: '#9fb0e0' },
+    violet:   { name: 'Violet',   bg: '#140f1a', bg2: '#1e1628', panel: '#2b213b', panel2: '#392d4f', text: '#faf5ff', muted: '#b2a1c8', accent: '#a68369', accent2: '#9fb0e0' },
+    emerald:  { name: 'Emerald',  bg: '#0e1613', bg2: '#15221c', panel: '#1f332a', panel2: '#2a443a', text: '#f0fff8', muted: '#9ab8ab', accent: '#a68369', accent2: '#9fb0e0' },
+    sunset:   { name: 'Sunset',   bg: '#18110f', bg2: '#221916', panel: '#302420', panel2: '#3f302b', text: '#fff8f2', muted: '#c0afa8', accent: '#a68369', accent2: '#9fb0e0' },
+    rose:     { name: 'Rose',     bg: '#180f14', bg2: '#22151c', panel: '#302029', panel2: '#3f2b38', text: '#fff6fa', muted: '#c0aab6', accent: '#a68369', accent2: '#9fb0e0' },
+    mono:     { name: 'Mono',     bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#a68369', accent2: '#9fb0e0' }
   };
   var WALLPAPERS = {
     plain: { name: 'Plain' },

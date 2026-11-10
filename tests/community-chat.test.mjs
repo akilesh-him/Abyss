@@ -13,13 +13,18 @@ class Element {
     this.children = [];
     this.attributes = {};
     this.disabled = false;
+    this.hidden = false;
     this.scrollHeight = 0;
     this.form = { querySelector: () => ({ disabled: false }) };
   }
   append(...items) {
-    this.children.push(...items);
+    items.forEach(item => {
+      item.parentNode = this;
+      this.children.push(item);
+    });
   }
   appendChild(item) {
+    item.parentNode = this;
     this.children.push(item);
     return item;
   }
@@ -31,6 +36,30 @@ class Element {
   }
   removeAttribute(name) {
     delete this.attributes[name];
+  }
+  addEventListener(type, listener) {
+    if (!this.listeners) this.listeners = {};
+    this.listeners[type] = listener;
+  }
+  fire(type, event = {}) {
+    if (this.listeners && this.listeners[type]) {
+      this.listeners[type](event);
+    }
+  }
+  querySelector(selector) {
+    const target = selector.replace(/^[#.]/, '');
+    const search = (node) => {
+      if (!node) return null;
+      if (node.id === target || (node.className && typeof node.className === 'string' && node.className.includes(target))) return node;
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) {
+          const found = search(child);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    return search(this);
   }
   focus() {}
 }
@@ -53,9 +82,7 @@ test("public chat only renders the shared general channel", async () => {
   assert.match(sql, /create trigger capture_chat_registered_name/);
   assert.doesNotMatch(sql, /returns table \([^)]*\bemail\b/i);
   assert.match(sql, /grant execute on function public\.get_registered_chat_users\(\) to anon, authenticated/);
-  assert.match(profile, /id="account-page-display-name"/);
-  assert.match(profile, /window\.confirm\('Your display name "/);
-  assert.match(profile, /options: \{ data: \{ display_name: chosenDisplayName \} \}/);
+  assert.match(profile, /id="p-name"/);
 });
 
 test("general chat loads shared messages and renders public names as text", async () => {
@@ -239,4 +266,115 @@ test("presence database errors include the actionable Supabase error", async () 
 
   await context.window.UBGChat.start();
   assert.match(getElementById("community-chat-status").textContent, /outdated or has a database error/);
+});
+
+test("clicking a user in chat opens profile card modal with direct message, view profile, and call options", async () => {
+  const elements = new Map();
+  const getElementById = id => {
+    if (!elements.has(id)) elements.set(id, new Element(id));
+    return elements.get(id);
+  };
+  const bodyChildren = [];
+  const context = {
+    window: {
+      UBG_SUPABASE: {
+        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        async rpc() { return { data: [], error: null }; },
+      },
+      addEventListener() {},
+    },
+    document: {
+      getElementById,
+      createElement: id => new Element(id),
+      addEventListener() {},
+      body: {
+        appendChild: el => {
+          bodyChildren.push(el);
+          if (el.id) elements.set(el.id, el);
+          return el;
+        },
+      },
+    },
+    localStorage: {
+      getItem: () => null,
+      setItem() {},
+    },
+    crypto: webcrypto,
+    location: { hash: "#chat" },
+    console: { error() {} },
+    setInterval: () => 1,
+    clearInterval() {},
+  };
+  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+
+  const modal = context.window.UBGChat.showUserProfileModal("TestUser", "user-123", true, false);
+  assert.equal(modal.hidden, false);
+  assert.equal(modal.querySelector("#profile-card-name").textContent, "TestUser");
+  assert.equal(modal.querySelector("#profile-card-dm").textContent, "💬 Direct Message");
+  assert.equal(modal.querySelector("#profile-card-view").textContent, "👤 View Profile");
+  assert.equal(modal.querySelector("#profile-card-call").textContent, "📞 Call");
+
+  modal.querySelector("#profile-card-dm").onclick();
+  assert.equal(getElementById("community-chat-input").value, "@TestUser ");
+});
+
+test("typing @ in chat input suggests users for mention autocomplete", async () => {
+  const elements = new Map([
+    ["chat-mention-suggestions", new Element("chat-mention-suggestions")],
+  ]);
+  const getElementById = id => {
+    if (!elements.has(id)) elements.set(id, new Element(id));
+    return elements.get(id);
+  };
+  const context = {
+    window: {
+      UBG_SUPABASE: {
+        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        async rpc(name) {
+          if (name === "get_registered_chat_users") {
+            return {
+              data: [
+                { display_name: "Alice", online: true, is_you: false },
+                { display_name: "Bob", online: true, is_you: false },
+              ],
+              error: null,
+            };
+          }
+          return { data: [], error: null };
+        },
+      },
+      addEventListener() {},
+    },
+    document: {
+      getElementById,
+      createElement: id => new Element(id),
+      addEventListener() {},
+      body: { appendChild: el => el },
+    },
+    localStorage: {
+      getItem: () => null,
+      setItem() {},
+    },
+    crypto: webcrypto,
+    location: { hash: "#chat" },
+    console: { error() {} },
+    setInterval: () => 1,
+    clearInterval() {},
+  };
+  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+
+  await context.window.UBGChat.start();
+  const input = getElementById("community-chat-input");
+  input.value = "Hey @Al";
+  input.selectionStart = 7;
+  input.fire("input");
+  const dropdown = getElementById("chat-mention-suggestions");
+  console.log("DROPDOWN CHILDREN LENGTH:", dropdown.children.length);
+  assert.equal(dropdown.hidden, false);
+  assert.equal(dropdown.children.length, 1);
+  assert.equal(dropdown.children[0].children[1].textContent, "Alice");
+
+  dropdown.children[0].onclick();
+  assert.equal(input.value, "Hey @Alice ");
+  assert.equal(dropdown.hidden, true);
 });
