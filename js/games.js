@@ -73,18 +73,31 @@
   }
 
   /* ---------- cover art ---------- */
+  function positionCoveredTile(tile, loaded) {
+    var list = root && root.querySelector('#g-list');
+    if (!tile || !list || tile.parentNode !== list) return;
+    tile.classList.toggle('has-cover', !!loaded);
+    if (loaded) {
+      var firstUncovered = list.querySelector('.tile:not(.has-cover)');
+      if (firstUncovered && firstUncovered !== tile) list.insertBefore(tile, firstUncovered);
+    } else {
+      list.appendChild(tile);
+    }
+  }
+  function coverLoaded(img) {
+    if (!img || !img.naturalWidth) return coverFailed(img);
+    positionCoveredTile(img.closest('.tile'), true);
+  }
   function coverFailed(img) {
     if (!img) return;
-    img.remove();
     var tile = img.closest('.tile');
-    var list = root && root.querySelector('#g-list');
-    // A listed cover is not necessarily a real file. Move failed covers below
-    // every card whose thumbnail actually loaded.
-    if (tile && list && tile.parentNode === list) list.appendChild(tile);
+    img.remove();
+    positionCoveredTile(tile, false);
   }
   function coverHtml(g) {
-    var art = g.cover || (window.SlipstreamGameArt || {})[g.id];
-    return '<span class="cover"><span class="mono" aria-hidden="true">' + esc(g.name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase()) + '</span>' + (art ? '<img class="cover-img" src="' + esc(art) + '" alt="" loading="lazy" decoding="async" onerror="window.UBGGames&&window.UBGGames.coverFailed(this)">' : '') + '</span>';
+    var artMap = window.SlipstreamGameArt || {};
+    var art = g.cover || artMap[g.id] || artMap[canonId(g.id)] || artMap['cl' + normId(g.id)];
+    return '<span class="cover"><span class="mono" aria-hidden="true">' + esc(g.name.replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase()) + '</span>' + (art ? '<img class="cover-img" src="' + esc(art) + '" alt="" loading="lazy" decoding="async" onload="window.UBGGames&&window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&&window.UBGGames.coverFailed(this)">' : '') + '</span>';
   }
 
   var STAR = function (on) { return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'; };
@@ -353,6 +366,6 @@
     }, dailyGames: function () { return FEATURED_GAME_IDS.map(function (id) { return byId[id]; }).filter(Boolean); },
     recent: recentGames,
     favorites: function () { return favs.map(function (id) { return byId[id]; }).filter(Boolean); },
-    tileHtml: tileHtml, coverHtml: coverHtml, coverFailed: coverFailed, openWith: openWith, allGames: function () { return all.slice(); }, total: function () { return all.length; }, refresh: refreshLive,
+    tileHtml: tileHtml, coverHtml: coverHtml, coverFailed: coverFailed, coverLoaded: coverLoaded, openWith: openWith, allGames: function () { return all.slice(); }, total: function () { return all.length; }, refresh: refreshLive,
     activeGameId: function () { return activeId; } };
 })();
