@@ -783,18 +783,21 @@
     const saved = localStorage.getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
     if (!client()) {
+      started = false;
       setStatus('Public chat is unavailable: the chat service is not configured.');
       return;
     }
     try {
       const user = await resolveIdentity(client());
       if (!user) {
+        started = false;
         setStatus('Sign in to a Tardigrade account to use chat.');
         const composer = $('community-chat-compose');
         if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
         return;
       }
     } catch (error) {
+      started = false;
       setStatus('Could not verify your account. Sign in again to use chat.');
       return;
     }
@@ -886,6 +889,23 @@
     }
   }
 
+  let authSubscription = null;
+  function bindAuthLifecycle() {
+    const c = client();
+    if (!c?.auth || authSubscription) return;
+    const result = c.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        if (!started) void start();
+      } else {
+        if (started) void stop();
+        const composer = $('community-chat-compose');
+        if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
+        setStatus('Sign in to a Tardigrade account to use chat.');
+      }
+    });
+    authSubscription = result?.data?.subscription || true;
+  }
+
   window.openCommunityChat = () => {
     // Navigation is owned by app.js; the chat view starts from its navigation event.
     if (location.hash !== '#chat') location.hash = 'chat';
@@ -901,6 +921,7 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     bindComposer();
+    bindAuthLifecycle();
     getUserId();
     const saved = localStorage.getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
