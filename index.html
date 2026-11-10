@@ -293,7 +293,7 @@
         </section>
         <section class="card">
           <h2>Panic & Stealth</h2>
-          <p class="muted">Panic immediately leaves this page and opens your saved safe destination in the same tab.</p>
+          <p class="muted">Panic instantly switches to the built-in Google Classroom-style screen. Press your Panic Key again to return.</p>
           <label class="toggle"><input id="toggle-panic-enabled" type="checkbox" checked/><span class="tg"></span><span><b>Enable Panic Key</b><small>Pressing the key instantly triggers panic mode anywhere on Tardigrade.</small></span></label>
           <div class="field-row" style="margin-top:12px;">
             <span style="font-size:13px;font-weight:500;">Panic key:</span>
@@ -301,11 +301,11 @@
           </div>
           <label class="layout-select" style="margin-top:12px;"><span>Panic action</span>
             <select id="panic-mode-select" aria-label="Panic action mode">
-              <option value="redirect">Open safe destination in this tab</option>
+              <option value="mask">Show fake Google Classroom screen</option>
             </select>
           </label>
           <div class="field-row" style="margin-top:12px;">
-            <input class="input" id="panic-url-input" placeholder="Panic redirect URL (e.g. https://classroom.google.com)" aria-label="Panic redirect URL"/>
+            <input class="input" id="panic-url-input" placeholder="Optional destination URL (only used if redirect mode is added)" aria-label="Panic redirect URL"/>
             <button class="btn accent" id="panic-url-save" type="button">Save URL</button>
           </div>
           <div class="field-row" style="margin-top:16px;">
@@ -645,7 +645,6 @@
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 14c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM6 20c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6 0c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
       </button>
       <div class="gc-user-avatar" title="Google Account">J</div>
-      <button type="button" class="gc-uncloak-btn" id="gc-uncloak-btn" title="Exit Classroom stealth mode (or press Panic Key)">Uncloak</button>
     </div>
   </header>
 
