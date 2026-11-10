@@ -360,6 +360,11 @@
     const row = document.createElement('div');
     row.className = 'community-chat-message' + (isMine ? ' mine' : '') + (isPinged ? ' mentioned' : '');
 
+    const avatar = document.createElement('span');
+    avatar.className = 'chat-message-avatar' + (isMine ? ' mine' : '');
+    avatar.textContent = (String(message.name || 'G').trim().charAt(0) || 'G').toUpperCase();
+    avatar.setAttribute('aria-hidden', 'true');
+
     const meta = document.createElement('div');
     meta.className = 'meta';
     const authorName = String(message.name || 'Guest').slice(0, 24);
@@ -373,8 +378,10 @@
     const body = document.createElement('div');
     body.className = 'body';
     formatDiscordMessageBody(body, String(message.text || '').slice(0, 500));
-    row.append(meta, body);
+    row.append(avatar, meta, body);
     box.appendChild(row);
+    const welcome = $('chat-welcome');
+    if (welcome) welcome.hidden = true;
     box.scrollTop = box.scrollHeight;
   };
   let lastMemberListSignature = '';
@@ -388,6 +395,8 @@
     lastMemberListSignature = signature;
 
     target.replaceChildren();
+    const total = $('chat-member-total');
+    if (total) total.textContent = String(members.length);
     if (!members.length) {
       const empty = document.createElement('p');
       empty.className = 'chat-member-empty';
