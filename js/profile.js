@@ -434,9 +434,14 @@
   });
   window.addEventListener('ubgtheme', function () { if (root && !root.hidden && tab === 'customize') render(); });
   document.addEventListener('DOMContentLoaded', applySettings);
+  function openAccount() {
+    tab = 'profile & account';
+    render();
+  }
   window.UBGProfile = {
     render: render,
     renderSettings: renderSettingsProfile,
+    openAccount: openAccount,
     renderAccount: renderAccountPage,
     applySettings: applySettings
   };
