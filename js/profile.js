@@ -91,10 +91,37 @@
   function updateSettingsAccount() {
     var status = document.getElementById('settings-account-status');
     var link = document.getElementById('settings-account-link');
-    if (status) status.textContent = accountSnapshot.user
-      ? 'Signed in as ' + (accountSnapshot.user.email || 'your account') + '.'
+    var description = document.getElementById('settings-account-description');
+    var signout = document.getElementById('settings-account-signout');
+    var signedIn = !!accountSnapshot.user;
+    if (status) status.textContent = signedIn
+      ? accountSnapshot.status
       : accountSnapshot.status;
-    if (link) link.textContent = accountSnapshot.user ? 'Manage account' : 'Sign in or create an account';
+    if (link) {
+      link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';
+      link.href = signedIn ? '#profile/account' : '#account/signin';
+    }
+    if (description) description.textContent = signedIn
+      ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'
+      : 'Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.';
+    if (signout) signout.hidden = !signedIn;
+  }
+
+  async function signOutFromSettings() {
+    if (!accountClient || !accountClient.auth) return;
+    var button = document.getElementById('settings-account-signout');
+    if (button) { button.disabled = true; button.textContent = 'Signing out…'; }
+    try {
+      var result = await accountClient.auth.signOut();
+      if (result.error) throw result.error;
+      accountSnapshot = { status: 'Not signed in.', user: null };
+      updateSettingsAccount();
+      toast('Signed out of your Tardigrade account.');
+    } catch (error) {
+      toast(error.message || 'Could not sign out.');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Sign out'; }
+    }
   }
 
   var panels = {
@@ -486,6 +513,7 @@
     renderSettings: renderSettingsProfile,
     openAccount: openAccount,
     renderAccount: renderAccountPage,
+    signOutFromSettings: signOutFromSettings,
     applySettings: applySettings
   };
 })();
