@@ -1799,3 +1799,85 @@ body[data-wallpaper="custom"] {
 
 
 
+
+
+/* Classroom mock: align the app chrome, brand mark and course grid */
+.gc-header {
+  height: 60px;
+  min-height: 60px;
+  padding: 0 16px;
+}
+.gc-logo-wrap { gap: 10px; }
+.gc-brand-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  object-fit: contain;
+}
+.gc-wordmark {
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -.35px;
+  color: #5f6368;
+}
+.gc-sidebar {
+  width: 256px;
+  min-width: 256px;
+  flex: 0 0 256px;
+  padding-top: 12px;
+}
+.gc-content {
+  padding: 24px 32px;
+  background: #fff;
+}
+.gc-grid {
+  width: 100%;
+  max-width: 1172px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.gc-card {
+  min-width: 0;
+  min-height: 212px;
+  border-radius: 8px;
+}
+.gc-card-head {
+  height: 92px;
+  padding: 16px;
+}
+.gc-card-title a {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.gc-card-body {
+  min-height: 72px;
+  padding: 22px 16px 14px;
+}
+.gc-card-foot { height: 44px; }
+.gc-nav-item { min-height: 40px; }
+@media (max-width: 1180px) {
+  .gc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 760px; }
+}
+@media (max-width: 700px) {
+  .gc-sidebar {
+    width: 72px;
+    min-width: 72px;
+    flex-basis: 72px;
+    overflow-x: hidden;
+  }
+  .gc-nav-item {
+    justify-content: center;
+    padding: 10px 8px;
+    margin-right: 0;
+    gap: 0;
+  }
+  .gc-nav-item span:not(.gc-class-dot),
+  .gc-nav-section-title,
+  .gc-nav-divider { display: none; }
+  .gc-nav-item .gc-class-dot { display: block; }
+  .gc-content { padding: 16px; }
+  .gc-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .gc-header-right { gap: 2px; }
+}
