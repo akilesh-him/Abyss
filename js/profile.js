@@ -434,6 +434,49 @@
   });
   window.addEventListener('ubgtheme', function () { if (root && !root.hidden && tab === 'customize') render(); });
   document.addEventListener('DOMContentLoaded', applySettings);
+  function wireAccount(el) {
+    var form = el.querySelector('#p-account-form');
+    var signout = el.querySelector('#p-account-signout');
+    if (form) form.onsubmit = async function (event) {
+      event.preventDefault();
+      var email = el.querySelector('#p-account-email-input').value.trim();
+      var password = el.querySelector('#p-account-password').value;
+      var button = el.querySelector('#p-account-signin');
+      var creating = location.hash.indexOf('signup') !== -1;
+      if (button) { button.disabled = true; button.textContent = creating ? 'Creating…' : 'Signing in…'; }
+      var status = el.querySelector('#p-account-status');
+      try {
+        var result = creating
+          ? await accountClient.auth.signUp({ email: email, password: password })
+          : await accountClient.auth.signInWithPassword({ email: email, password: password });
+        if (result.error) throw result.error;
+        if (status) status.textContent = creating && !result.data.session
+          ? 'Check your email to confirm your account, then sign in.'
+          : (creating ? 'Account created. Syncing your profile…' : 'Signed in. Syncing your profile…');
+      } catch (error) {
+        if (status) status.textContent = error.message || 'Could not complete account request.';
+      } finally {
+        if (button) { button.disabled = false; button.textContent = creating ? 'Create account' : 'Sign in'; }
+      }
+    };
+    if (signout) signout.onclick = async function () {
+      var result = await accountClient.auth.signOut();
+      if (result.error) toast(result.error.message);
+    };
+    var button = el.querySelector('#p-account-signin');
+    if (button && location.hash.indexOf('signup') !== -1) button.textContent = 'Create account';
+  }
+  function renderAccountPage(mode) {
+    tab = 'profile & account';
+    showProfileForAccount();
+  }
+  function showProfileForAccount() {
+    var profileView = document.getElementById('v-profile');
+    var accountView = document.getElementById('v-account');
+    if (accountView) accountView.hidden = true;
+    if (profileView) profileView.hidden = false;
+    render();
+  }
   function openAccount() {
     tab = 'profile & account';
     render();
