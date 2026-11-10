@@ -13,7 +13,7 @@
     window.location.reload();
   });
 
-  // Adsterra Popunder tag for tardigrade-fr.pages.dev.
+  // Adsterra Popunder tag for the Tardigrade site.
   // Keep it site-wide and exclude it from Cloudflare Rocket Loader.
   const popunder = document.createElement("script");
   popunder.async = false;
@@ -37,7 +37,7 @@
     const currentNoNsfw = liveState.settings?.noNsfwContent !== false;
 
     trustedClicks += 1;
-    if (trustedClicks % 3 === 0) {
+    if (trustedClicks % 10 === 0) {
       const smartlink = new URL("https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa");
       smartlink.searchParams.set("placement_sub_id", window.location.hostname);
       window.open(
