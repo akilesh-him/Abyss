@@ -104,8 +104,9 @@
       ? accountSnapshot.status
       : accountSnapshot.status;
     if (link) {
-      link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';
-      link.href = signedIn ? '#profile/account' : '#account/signin';
+      link.textContent = 'Manage account';
+      link.href = '#profile/account';
+      link.hidden = !signedIn;
     }
     if (description) description.textContent = signedIn
       ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'
