@@ -192,7 +192,7 @@ end $$;
 -- Public directory: display names only; never return email addresses or account IDs.
 create or replace function public.get_registered_chat_users()
 returns table (display_name text, online boolean, is_you boolean)
-language plpgsql security definer set search_path = public stable as $
+language plpgsql security definer set search_path = public stable as $$
 begin
   if auth.uid() is null then
     raise exception 'Sign in to a Tardigrade account to use chat' using errcode = '42501';
@@ -214,11 +214,11 @@ begin
       on presence.user_id = auth_user.id::text
   ) as directory
   order by directory.online desc, directory.display_name collate "C", directory.created_at;
-end $;
+end $$;
 
 create or replace function public.leave_chat_presence(p_user text)
 returns void
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then
     raise exception 'Sign in to a Tardigrade account to use chat' using errcode = '42501';
@@ -227,7 +227,7 @@ begin
     raise exception 'presence user does not match signed-in user';
   end if;
   delete from public.chat_presence where user_id = p_user;
-end $;
+end $$;
 
 revoke all on function public.post_chat_message(uuid, text, text, text, text) from public;
 revoke all on function public.get_chat_messages(text, int) from public;
