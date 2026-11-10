@@ -764,7 +764,15 @@
     }
   }
 
+  function bindComposer() {
+    const form = $('community-chat-compose');
+    if (!form || form.dataset.chatBound === 'true') return;
+    form.dataset.chatBound = 'true';
+    form.addEventListener('submit', send);
+  }
+
   async function start() {
+    bindComposer();
     if (started) return;
     started = true;
     const currentLifecycle = ++lifecycle;
@@ -806,11 +814,16 @@
   }
 
   async function send(event) {
-    event.preventDefault();
+    if (event) event.preventDefault();
     const input = $('community-chat-input');
     const text = (input?.value || '').trim().slice(0, 500);
     const c = client();
-    if (!text || !c || sending) return;
+    if (sending) return;
+    if (!text) { input?.focus(); return; }
+    if (!c) {
+      setStatus('Message not sent: chat service is not configured.');
+      return;
+    }
     sending = true;
     const button = input.form?.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
@@ -864,6 +877,7 @@
     else stop();
   });
   document.addEventListener('DOMContentLoaded', () => {
+    bindComposer();
     getUserId();
     const saved = localStorage.getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
