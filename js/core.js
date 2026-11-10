@@ -82,9 +82,14 @@
     tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg'),
     panicKey: ls('stash_panic_key', '`'),
     panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
-    panicMode: ls('stash_panic_mode', 'mask'),
+    panicMode: ls('stash_panic_mode', 'redirect'),
     panicEnabled: ls('stash_panic_enabled', 'true') !== 'false'
   };
+  // Migrate the old overlay default: panic should leave this page for the real safe destination.
+  if (settings.panicMode === 'mask') {
+    settings.panicMode = 'redirect';
+    lsSet('stash_panic_mode', 'redirect');
+  }
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
     settings.tabName = 'Tardigrade';
     lsSet('stash_tab_name', settings.tabName);
