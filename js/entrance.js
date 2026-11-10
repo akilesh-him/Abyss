@@ -70,7 +70,9 @@
     window.enterUBGMain();
   }
   document.getElementById('entrance-menu').onclick = function () {
-    window.location.assign("https://www.harvard.edu/");
+    if (entered) return;
+    if (ageConfirmed) enter();
+    else if (!ageDialog.open) ageDialog.showModal();
   };
   document.getElementById('age-form').onsubmit = function (event) {
     event.preventDefault();
