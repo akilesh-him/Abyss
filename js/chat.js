@@ -798,6 +798,8 @@
       setStatus('Could not verify your account. Sign in again to use chat.');
       return;
     }
+    const composer = $('community-chat-compose');
+    if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = false; });
     saveIdentity();
     setStatus('Connecting to #general…');
     await Promise.all([refreshMessages(), refreshPresence()]);
