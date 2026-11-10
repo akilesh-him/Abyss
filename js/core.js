@@ -79,7 +79,7 @@
     customWallpaper: ls('stash_custom_wallpaper', ''),
     layout: ls('stash_layout', 'desktop'),
     tabName: ls('stash_tab_name', 'Tardigrade'),
-    tabIcon: ls('stash_tab_icon', 'img/tardigrade-icon.svg'),
+    tabIcon: ls('stash_tab_icon', 'img/tardigrade-logo.png'),
     panicKey: ls('stash_panic_key', '`'),
     panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
     panicMode: ls('stash_panic_mode', 'mask'),
@@ -94,8 +94,8 @@
     settings.tabName = 'Tardigrade';
     lsSet('stash_tab_name', settings.tabName);
   }
-  if (settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp' || settings.tabIcon === 'img/tardigrade.svg') {
-    settings.tabIcon = 'img/tardigrade-icon.svg';
+  if (settings.tabIcon === 'img/tardigrade-icon.svg' || settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp' || settings.tabIcon === 'img/tardigrade.svg') {
+    settings.tabIcon = 'img/tardigrade-logo.png';
     lsSet('stash_tab_icon', settings.tabIcon);
   }
 
@@ -150,9 +150,9 @@
     ['Docs', 'img/disguises/docs.svg'],
     ['IXL', 'img/disguises/ixl.svg'],
     ['PowerSchool', 'img/disguises/powerschool.svg'],
-    ['Tardigrade', 'img/tardigrade-icon.svg']
+    ['Tardigrade', 'img/tardigrade-logo.png']
   ];
-  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade-icon.svg';
+  if (!ICONS.some(function (i) { return i[1] === settings.tabIcon; })) settings.tabIcon = 'img/tardigrade-logo.png';
 
   var TAB_PRESETS = [
     { id: 'classroom', name: 'Google Classroom', title: 'Classes', icon: 'img/disguises/classroom.svg' },
@@ -164,7 +164,7 @@
     { id: 'ixl', name: 'IXL', title: 'IXL | Dashboard', icon: 'img/disguises/ixl.svg' },
     { id: 'khan', name: 'Khan Academy', title: 'Dashboard | Khan Academy', icon: 'https://www.khanacademy.org/favicon.ico' },
     { id: 'wikipedia', name: 'Wikipedia', title: 'Wikipedia, the free encyclopedia', icon: 'img/apps/wikipedia.svg' },
-    { id: 'tardigrade', name: 'Reset (Tardigrade)', title: 'Tardigrade', icon: 'img/tardigrade-icon.svg' }
+    { id: 'tardigrade', name: 'Reset (Tardigrade)', title: 'Tardigrade', icon: 'img/tardigrade-logo.png' }
   ];
 
   function setTabIcon(url, save) {

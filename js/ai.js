@@ -708,7 +708,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       label.textContent = role === "user" ? "You" : "Tardigrade AI";
       if (role === "assistant") {
         var avatar = document.createElement("img");
-        avatar.src = "img/tardigrade-icon.svg";
+        avatar.src = "img/tardigrade-logo.png";
         avatar.alt = "";
         avatar.width = 24;
         avatar.height = 24;
