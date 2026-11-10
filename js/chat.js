@@ -851,13 +851,9 @@
   }
 
   window.openCommunityChat = () => {
-    // Let the app router own navigation; the route itself starts chat once.
-    if (location.hash !== '#chat') {
-      location.hash = 'chat';
-      return;
-    }
-    if (typeof window.showView === 'function') window.showView('v-chat');
-    start();
+    // Navigation is owned by app.js; the chat view starts from its navigation event.
+    if (location.hash !== '#chat') location.hash = 'chat';
+    else if (window.UBGApp && typeof window.UBGApp.route === 'function') window.UBGApp.route();
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
   window.sendCommunityMessage = send;
