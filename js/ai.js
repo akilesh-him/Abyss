@@ -28,6 +28,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     var send = document.getElementById("ai-send");
     var modelSelect = document.getElementById("ai-model");
     var modelStatus = document.getElementById("ai-model-status");
+    var signInAction = document.getElementById("ai-signin-action");
     var effortButton = document.getElementById("ai-effort-button");
     var effortRange = document.getElementById("ai-effort-range");
     var effortPopover = document.getElementById("ai-effort-popover");
@@ -139,12 +140,14 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       aiSignedIn = Boolean(session?.access_token);
       aiAccessToken = aiSignedIn ? session.access_token : null;
       if (!aiSignedIn) {
+        if (signInAction) signInAction.hidden = false;
         var signedOutSnapshot = refreshUsage();
         usageStatus.textContent = "Sign in to a Tardigrade account to use AI.";
         screenStart.disabled = true;
         updateSendAvailability(signedOutSnapshot);
         return;
       }
+      if (signInAction) signInAction.hidden = true;
       try {
         var response = await fetch(getAIAPIURL("/api/ai/access"), {
           cache: "no-store",
@@ -729,12 +732,13 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         var authResult = window.UBG_SUPABASE && await window.UBG_SUPABASE.auth.getSession();
         if (authResult?.error) throw authResult.error;
         if (!authResult?.data?.session?.access_token) {
-          modelStatus.textContent = "Sign in to a Tardigrade account before using AI.";
-          location.hash = "account/signin";
+          modelStatus.textContent = "Sign in to a Tardigrade account to unlock AI.";
+          if (signInAction) signInAction.hidden = false;
           return;
         }
         aiSignedIn = true;
         aiAccessToken = authResult.data.session.access_token;
+        if (signInAction) signInAction.hidden = true;
       } catch (error) {
         modelStatus.textContent = "Could not verify your account. Please sign in again.";
         console.error("AI account check failed:", error);
