@@ -851,19 +851,15 @@
   }
 
   window.openCommunityChat = () => {
-    // Always render the chat route, even if the URL already says #chat but
-    // another view was left visible (for example after a layout change).
+    // Do not call UBGApp.route() here: the #chat route calls this function.
+    // Calling the router again would recurse indefinitely.
     if (location.hash !== '#chat') history.replaceState(null, '', '#chat');
-    if (window.UBGApp && typeof window.UBGApp.route === 'function') {
-      window.UBGApp.route();
-    } else {
+    if (typeof window.showView === 'function') window.showView('v-chat');
+    else {
       const view = document.getElementById('v-chat');
-      if (view) {
-        document.querySelectorAll('#app > .view').forEach(el => { el.hidden = el !== view; });
-      }
-      start();
+      if (view) document.querySelectorAll('#app > .view').forEach(el => { el.hidden = el !== view; });
     }
-    return start();
+    start();
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
   window.sendCommunityMessage = send;
