@@ -47,8 +47,8 @@ test("Adsterra Popunder and Smartlink use the current Tardigrade placements", as
   ]);
   const home = html.match(/<section class="view" id="v-home">([\\s\\S]*?)<\\/section>\\s*<!-- Games/)?.[1];
   assert.ok(home);
-  assert.match(home, /class="adsterra-banner"/);
-  assert.match(home, /<script src="js\\/ads\\.js"><\\/script>/);
+  assert.doesNotMatch(home, /adsterra-banner/);
+  assert.match((await readFile(new URL("../index.html", import.meta.url), "utf8")), /<script src="js\\/ads\\.js" defer><\\/script>/);
   assert.match(ads, /https:\\/\\/abscloud\\.org\\/1\\/efe30146e99ef9c281a3548c245350ec/);
   assert.match(ads, /https:\\/\\/araplhn\\.org\\/4\\/4efcbf1fe8f5022bbde698258ef3a8aa/);
   assert.match(ads, /placement_sub_id/);
