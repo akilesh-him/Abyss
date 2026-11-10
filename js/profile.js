@@ -69,7 +69,7 @@
   function updateAccountPage() {
     var page = document.getElementById('v-account');
     if (!page) return;
-    var status = page.querySelector('#account-page-status');
+    var status = page.querySelector('#p-account-status');
     var form = page.querySelector('#account-page-form');
     var session = page.querySelector('#account-page-session');
     var email = page.querySelector('#account-page-email');
