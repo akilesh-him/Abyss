@@ -493,7 +493,7 @@
           <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
             <div class="chat-welcome" id="chat-welcome"><div class="chat-welcome-icon">#</div><h2>Welcome to #general!</h2><p>This is the beginning of the <b>#general</b> channel.</p></div>
             <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
-            <form class="community-chat-compose" onsubmit="sendCommunityMessage(event)">
+            <form class="community-chat-compose" id="community-chat-compose">
               <button class="chat-compose-add" type="button" aria-label="Add attachment">＋</button>
               <input id="community-chat-input" maxlength="500" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
               <button class="chat-compose-tool" type="button" title="GIF">GIF</button><button class="chat-compose-tool" type="button" title="Emoji">☺</button>
