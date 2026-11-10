@@ -791,7 +791,9 @@
       const user = await resolveIdentity(client());
       if (!user) {
         started = false;
-        setStatus('Sign in to a Tardigrade account to use chat.');
+        const signInAction = $('chat-signin-action');
+        if (signInAction) signInAction.hidden = false;
+        setStatus('Sign in or create an account to unlock public chat.');
         const composer = $('community-chat-compose');
         if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
         return;
@@ -801,6 +803,8 @@
       setStatus('Could not verify your account. Sign in again to use chat.');
       return;
     }
+    const signInAction = $('chat-signin-action');
+    if (signInAction) signInAction.hidden = true;
     const composer = $('community-chat-compose');
     if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = false; });
     saveIdentity();
@@ -902,7 +906,9 @@
         if (started) void stop();
         const composer = $('community-chat-compose');
         if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
-        setStatus('Sign in to a Tardigrade account to use chat.');
+        const signInAction = $('chat-signin-action');
+        if (signInAction) signInAction.hidden = false;
+        setStatus('Sign in or create an account to unlock public chat.');
       }
     });
     authSubscription = result?.data?.subscription || true;
