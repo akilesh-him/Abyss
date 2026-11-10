@@ -851,9 +851,17 @@
   }
 
   window.openCommunityChat = () => {
-    if (location.hash !== '#chat') {
-      location.hash = 'chat';
-      return;
+    // Always render the chat route, even if the URL already says #chat but
+    // another view was left visible (for example after a layout change).
+    if (location.hash !== '#chat') history.replaceState(null, '', '#chat');
+    if (window.UBGApp && typeof window.UBGApp.route === 'function') {
+      window.UBGApp.route();
+    } else {
+      const view = document.getElementById('v-chat');
+      if (view) {
+        document.querySelectorAll('#app > .view').forEach(el => { el.hidden = el !== view; });
+      }
+      start();
     }
     return start();
   };
