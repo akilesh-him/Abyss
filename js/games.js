@@ -150,22 +150,16 @@
   }
   function mount() {
     root = document.getElementById('v-games'); if (!root) return;
-    var letters = ['ALL', '#']; for (var i = 65; i <= 90; i++) letters.push(String.fromCharCode(i));
     root.innerHTML =
       '<div class="g-head"><h1>Games</h1><span class="g-count" id="g-count"></span></div>' +
       '<div class="g-bar"><label class="g-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<input id="g-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search games" aria-label="Search games"/><kbd aria-hidden="true">/</kbd></label>' +
         '<button type="button" class="btn accent" id="g-surprise">Surprise me</button></div>' +
-      '<div class="g-filters"><div class="g-letters" id="g-letters" role="group" aria-label="Filter by first letter">' +
-        letters.map(function (l) { return '<button type="button" class="g-letter' + (l === 'ALL' ? ' on' : '') + '" data-letter="' + l + '" aria-pressed="' + (l === 'ALL') + '">' + (l === 'ALL' ? 'All' : l) + '</button>'; }).join('') + '</div>' +
-      '<label class="g-provider-select"><span class="sr-only">Game provider</span><select id="g-provider-select" aria-label="Game provider">' + providerOptions() + '</select></label></div>' +
-      '<div id="g-shelves"></div><div id="g-list"></div><div id="g-sentinel" style="height:1px"></div>';
+      '<div id="g-shelves"></div><div id="g-list" class="g-grid"></div><div id="g-sentinel" style="height:1px"></div>';
 
     var input = root.querySelector('#g-search'), t = null;
     input.addEventListener('input', function (e) { var v = e.target.value; clearTimeout(t); t = setTimeout(function () { query = v.trim().toLowerCase(); applyFilter(); }, 100); });
     root.querySelector('#g-surprise').addEventListener('click', surprise);
-    root.querySelector('#g-provider-select').onchange = function (event) { providerFilter = event.target.value; applyFilter(); };
-    root.querySelector('#g-letters').addEventListener('click', function (e) { var b = e.target.closest('.g-letter'); if (b) setLetter(b.getAttribute('data-letter')); });
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && !root.hidden && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); input.focus(); }
     });
@@ -175,22 +169,16 @@
     }
     applyFilter();
   }
-  function setLetter(l) {
-    letter = l;
-    root.querySelectorAll('.g-letter').forEach(function (x) { var on = x.getAttribute('data-letter') === l; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-    applyFilter();
-  }
   function applyFilter() {
-    var pool = providerGames.filter(function (g) { return g.provider === providerFilter; });
-    filtered = pool.filter(function (g) { return (letter === 'ALL' || g.letter === letter) && (!query || g.search.indexOf(query) !== -1); });
+    filtered = all.filter(function (g) { return !query || g.search.indexOf(query) !== -1; });
     rendered = 0;
     var list = root.querySelector('#g-list'); list.innerHTML = '';
     var c = root.querySelector('#g-count');
-    c.textContent = filtered.length === pool.length ? pool.length.toLocaleString() : filtered.length.toLocaleString() + ' of ' + pool.length.toLocaleString();
+    c.textContent = filtered.length.toLocaleString() + ' games';
     renderShelves();
     if (!filtered.length) {
-      list.innerHTML = '<div class="empty"><b>No games found</b>Nothing matches “' + esc(query || letter) + '”. Try fewer letters or clear the filter.<br><button type="button" class="btn outline" id="g-clear">Clear search</button></div>';
-      list.querySelector('#g-clear').onclick = function () { root.querySelector('#g-search').value = ''; query = ''; setLetter('ALL'); };
+      list.innerHTML = '<div class="empty"><b>No games found</b>Nothing matches “' + esc(query) + '”. Try a different search.<br><button type="button" class="btn outline" id="g-clear">Clear search</button></div>';
+      list.querySelector('#g-clear').onclick = function () { root.querySelector('#g-search').value = ''; query = ''; applyFilter(); };
       return;
     }
     renderMore();
@@ -198,15 +186,7 @@
   function renderMore() {
     if (!root || rendered >= filtered.length) return;
     var list = root.querySelector('#g-list'), slice = filtered.slice(rendered, rendered + PAGE);
-    var sec = list.lastElementChild, last = sec && sec.getAttribute('data-letter'), grid = sec && sec.querySelector('.g-grid');
-    slice.forEach(function (g) {
-      if (g.letter !== last) {
-        sec = document.createElement('section'); sec.className = 'g-section'; sec.setAttribute('data-letter', g.letter);
-        sec.innerHTML = '<h2>' + esc(g.letter) + '</h2><div class="g-grid"></div>';
-        list.appendChild(sec); grid = sec.querySelector('.g-grid'); last = g.letter;
-      }
-      grid.insertAdjacentHTML('beforeend', tileHtml(g));
-    });
+    slice.forEach(function (g) { list.insertAdjacentHTML('beforeend', tileHtml(g)); });
     rendered += slice.length;
     if (!observer && rendered < filtered.length) setTimeout(renderMore, 40);
   }
@@ -262,10 +242,7 @@
     fetchJson('/js/provider-catalog.json').then(function (catalog) {
       bundledGames = catalog.games;
       setGames(snapshotGames().concat(bundledGames));
-      if (root) {
-        root.querySelector('#g-provider-select').innerHTML = providerOptions();
-        applyFilter();
-      }
+      if (root) applyFilter();
       window.dispatchEvent(new CustomEvent('ubggames'));
       return loadUgs().then(function (games) {
         if (games.length) setGames(games.concat(bundledGames));
