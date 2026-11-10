@@ -257,7 +257,10 @@
   /* ---------- events ---------- */
   function bind() {
     window.addEventListener('hashchange', function () { if (!document.body.classList.contains('landing')) route(); });
-    window.addEventListener('ubgenter', function () { route(); });
+    window.addEventListener('ubgenter', function () {
+      history.replaceState(null, '', '#home');
+      route();
+    });
     window.addEventListener('ubgrecent', function () { if (!$('#v-home').hidden) renderHome(); });
     window.addEventListener('ubggames', function () { renderHome(); });
     window.addEventListener('ubgstatechange', function () { if (!$('#v-home').hidden) { var eb = $('#hero-eyebrow'); var name = window.UBGStore.get().profile.name; if (eb) eb.textContent = name && name !== 'Player' ? 'Welcome back, ' + name : ''; } });
