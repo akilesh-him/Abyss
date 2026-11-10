@@ -66,7 +66,7 @@
       id: "adsterra-placements",
       date: "2026-11-08",
       title: "Adsterra placements",
-      message: "An Adsterra banner is shown on the homepage. Click-triggered Smartlinks, popunders, and Social Bar ads have been removed.",
+      message: "Updated Adsterra placements: the site-wide Popunder tag and Tardigrade Smartlink are now configured.",
     },
     {
       id: "sherpa-proxy-engine",
