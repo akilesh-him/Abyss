@@ -47,7 +47,10 @@
     if (a === 'chat') { showView('v-chat'); return; }
     if (a === 'profile') {
       showView('v-profile');
-      if (window.UBGProfile) window.UBGProfile.render();
+      if (window.UBGProfile) {
+        if (rest === 'account' || rest === 'signup') window.UBGProfile.openAccount();
+        else window.UBGProfile.render();
+      }
       return;
     }
     if (a === 'account') {
