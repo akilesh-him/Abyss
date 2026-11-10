@@ -767,10 +767,15 @@
   }
 
   function bindComposer() {
-    const form = $('community-chat-compose');
-    if (!form || form.dataset.chatBound === 'true') return;
-    form.dataset.chatBound = 'true';
-    form.addEventListener('submit', send);
+    if (document.documentElement.dataset.chatSubmitBound === 'true') return;
+    document.documentElement.dataset.chatSubmitBound = 'true';
+    document.addEventListener('submit', event => {
+      const form = event.target;
+      if (!form || form.id !== 'community-chat-compose') return;
+      event.preventDefault();
+      event.stopPropagation();
+      void send(event);
+    }, true);
   }
 
   async function start() {
