@@ -424,13 +424,18 @@
             Boolean(member.is_you)
           );
         };
+        const avatar = document.createElement('span');
+        avatar.className = 'chat-member-avatar';
+        avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
+        avatar.setAttribute('aria-hidden', 'true');
+
         const indicator = document.createElement('span');
         indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
         indicator.setAttribute('aria-hidden', 'true');
         const label = document.createElement('span');
         label.className = 'chat-member-name';
         label.textContent = String(member.display_name || 'Player').slice(0, 40) + (member.is_you ? ' (you)' : '');
-        row.append(indicator, label);
+        row.append(avatar, label, indicator);
         if (!member.is_you) {
           const callBtn = document.createElement('button');
           callBtn.type = 'button';
