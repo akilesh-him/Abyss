@@ -52,6 +52,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     var usageAvailable = false;
     var aiUnlimited = false;
     var aiSignedIn = false;
+    var aiAccessToken = null;
     var accessCheck = 0;
     var screenStream = null;
     var screenVideo = null;
@@ -136,6 +137,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       var currentCheck = ++accessCheck;
       aiUnlimited = false;
       aiSignedIn = Boolean(session?.access_token);
+      aiAccessToken = aiSignedIn ? session.access_token : null;
       if (!aiSignedIn) {
         var signedOutSnapshot = refreshUsage();
         usageStatus.textContent = "Sign in to a Tardigrade account to use AI.";
@@ -732,6 +734,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
           return;
         }
         aiSignedIn = true;
+        aiAccessToken = authResult.data.session.access_token;
       } catch (error) {
         modelStatus.textContent = "Could not verify your account. Please sign in again.";
         console.error("AI account check failed:", error);
@@ -896,7 +899,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
           var response = await fetch(getAIAPIURL("/api/ai"), {
             method: "POST",
             signal: request.signal,
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + aiAccessToken },
             body: JSON.stringify(body),
           });
           data = await readAIResponse(response);
