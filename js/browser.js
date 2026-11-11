@@ -179,9 +179,10 @@
           <label class="browser-engine-select" title="Choose the Browser proxy engine">
             <span class="sr-only">Browser proxy engine</span>
             <select id="browser-engine-select" aria-label="Browser proxy engine">
-              <option value="v2">Scramjet v2 alpha</option>
-              <option value="v1">Scramjet v1 stable</option>
+              <option value="v2">Scramjet v2 </option>
+              <option value="v1">Scramjet v1 </option>
               <option value="sherpa">Sherpa</option>
+              <option value="ultraviolet">Ultraviolet (UV)</option>
             </select>
           </label>
         </div>
