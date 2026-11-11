@@ -70,20 +70,14 @@
     var page = document.getElementById('v-account');
     if (!page) return;
     var status = page.querySelector('#p-account-status');
-    var form = page.querySelector('#account-page-form');
-    var session = page.querySelector('#account-page-session');
-    var email = page.querySelector('#account-page-email');
     var form = page.querySelector('#p-account-form');
     var session = page.querySelector('#p-account-session');
-    var sessionEmail = page.querySelector('#p-account-email');
+    var email = page.querySelector('#p-account-email');
     var nav = document.querySelector('.account-nav');
     if (status) status.textContent = accountSnapshot.status;
     if (form) form.hidden = !!accountSnapshot.user;
     if (session) session.hidden = !accountSnapshot.user;
     if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
-    if (form) form.hidden = !!accountSnapshot.user;
-    if (session) session.hidden = !accountSnapshot.user;
-    if (sessionEmail) sessionEmail.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';
     if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';
   }
 
@@ -104,9 +98,9 @@
       ? accountSnapshot.status
       : accountSnapshot.status;
     if (link) {
-      link.textContent = 'Manage account';
-      link.href = '#profile/account';
-      link.hidden = !signedIn;
+      link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';
+      link.href = signedIn ? '#profile/account' : '#account/signin';
+      link.hidden = false;
     }
     if (description) description.textContent = signedIn
       ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'

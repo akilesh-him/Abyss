@@ -246,7 +246,6 @@
             <a class="btn outline" href="#profile">Open Profile & Shop Hub</a>
             <button class="btn outline" id="settings-account-signout" type="button" hidden onclick="window.UBGProfile && window.UBGProfile.signOutFromSettings()">Sign out</button>
           </div>
-          <p class="muted" id="settings-account-status" role="status" style="margin-top:10px;">Checking account status…</p>
         </section>
         
         <section class="card">
@@ -362,6 +361,7 @@
         <div class="ai-mode-switch" role="group" aria-label="AI workspace mode">
           <button type="button" id="ai-mode-chat" aria-pressed="true">Chat</button>
           <button type="button" id="ai-mode-code" aria-pressed="false">Code</button>
+          <button type="button" id="ai-mode-detector" aria-pressed="false">AI Detector</button>
         </div>
         <div class="ai-effort-control">
           <button type="button" class="ai-effort-button" id="ai-effort-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-effort-popover" disabled>
@@ -435,6 +435,36 @@
         <button type="button" data-ai-prompt="Explain a topic I am curious about in simple terms."><span aria-hidden="true">◎</span>Explain a topic</button>
         <button type="button" data-ai-prompt="Help me write or edit something."><span aria-hidden="true">✎</span>Write or edit</button>
       </div>
+      </div>
+      <section class="ai-detector-panel" id="ai-detector-panel" aria-label="AI content detector" hidden>
+        <header class="ai-detector-heading">
+          <span class="ai-detector-eyebrow">TARDIGRADE AI TOOLS</span>
+          <h2>AI Content Detector</h2>
+          <p>Check writing for signs of AI-generated content. Scan text or a public webpage.</p>
+        </header>
+        <div class="ai-detector-card">
+          <div class="ai-detector-tabs">
+            <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true">Paste text</button>
+            <button type="button" id="ai-detector-url-tab" aria-pressed="false">Website URL</button>
+          </div>
+          <div id="ai-detector-text-input">
+            <label for="ai-detector-text">Your text</label>
+            <textarea id="ai-detector-text" maxlength="200000" placeholder="Paste the text you want to analyze here…"></textarea>
+            <p class="ai-detector-count" id="ai-detector-count">0 characters</p>
+          </div>
+          <div id="ai-detector-url-input" hidden>
+            <label for="ai-detector-url">Webpage address</label>
+            <input id="ai-detector-url" type="url" maxlength="2048" placeholder="https://example.com/article">
+            <p class="ai-detector-hint">The page must be public and accessible without signing in.</p>
+          </div>
+          <div class="ai-detector-actions">
+            <span id="ai-detector-status" role="status" aria-live="polite">Your content is ready to analyze.</span>
+            <button type="button" class="btn accent" id="ai-detector-run">Analyze content</button>
+          </div>
+        </div>
+        <div class="ai-detector-results" id="ai-detector-results" hidden></div>
+        <p class="ai-detector-disclaimer">AI detection is an estimate, not proof of authorship. Results can contain false positives and false negatives.</p>
+      </section>
       </div>
       </div>
       </div>
@@ -631,6 +661,7 @@
 <script type="module" src="js/taskbar.js"></script>
 <script src="js/whats-new.js"></script>
 <script type="module" src="js/ai-codespace.mjs"></script>
+<script type="module" src="js/ai-detector.mjs"></script>
 <script src="js/home-presence.js"></script>
 <script src="js/overlay-controls.js"></script>
 <script type="module">

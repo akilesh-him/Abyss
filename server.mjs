@@ -132,6 +132,86 @@ export function createSlipstreamServer() {
           });
         }
       }
+      if (url.pathname === "/api/ai/detect") {
+        if (req.method !== "POST")
+          return json(res, 405, { error: "Use POST." });
+        if (!allowedOrigin(req.headers.origin, req.headers.host, publicOrigins))
+          return json(res, 403, { error: "Origin not allowed." });
+
+        const apiKey = process.env.SAPLING_API_KEY;
+        if (!apiKey)
+          return json(res, 503, { error: "AI Detector is not configured." });
+
+        const ip = req.socket.remoteAddress || "unknown";
+        const now = Date.now();
+        const record = rates.get("detector:" + ip);
+        const rate = !record || now - record.start > 60000
+          ? { start: now, count: 0 } : record;
+        if (++rate.count > 5)
+          return json(res, 429, { error: "Please wait a minute before scanning again." });
+        rates.set("detector:" + ip, rate);
+
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 220000)
+            return json(res, 413, { error: "The scan is too large." });
+          chunks.push(chunk);
+        }
+
+        let body;
+        try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+        catch { return json(res, 400, { error: "Invalid request." }); }
+
+        const isUrl = typeof body.url === "string" && body.url.trim();
+        const input = isUrl ? body.url.trim() : body.text;
+        if (typeof input !== "string" || !input.trim())
+          return json(res, 400, { error: "Enter text or a webpage URL." });
+
+        let endpoint;
+        const payload = {
+          key: apiKey,
+          zero_retention: true,
+          sent_scores: true,
+          score_string: true,
+        };
+
+        if (isUrl) {
+          if (input.length > 2048)
+            return json(res, 400, { error: "The URL is too long." });
+          let target;
+          try { target = new URL(input.includes("://") ? input : "https://" + input); }
+          catch { return json(res, 400, { error: "Enter a valid webpage URL." }); }
+          if (!["http:", "https:"].includes(target.protocol) || target.username || target.password)
+            return json(res, 400, { error: "Only public HTTP or HTTPS webpages can be scanned." });
+          endpoint = "https://api.sapling.ai/api/v1/url-aidetect";
+          payload.url = target.href;
+        } else {
+          if (input.length > 200000)
+            return json(res, 413, { error: "Text must be 200,000 characters or less." });
+          endpoint = "https://api.sapling.ai/api/v1/aidetect";
+          payload.text = input;
+        }
+
+        try {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(60000),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok)
+            return json(res, response.status, {
+              error: result.error || result.msg || "Sapling could not analyze this content.",
+            });
+          return json(res, 200, result);
+        } catch (error) {
+          console.error("AI detection request failed:", error);
+          return json(res, 502, { error: "The detector could not reach Sapling. Please retry." });
+        }
+      }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST")
           return json(res, 405, { error: "Use POST." });

@@ -12,6 +12,8 @@ class Element {
     this.className = "";
     this.children = [];
     this.attributes = {};
+    this.dataset = {};
+    this.classList = { add() {} };
     this.disabled = false;
     this.hidden = false;
     this.scrollHeight = 0;
@@ -164,8 +166,8 @@ test("general chat loads shared messages and renders public names as text", asyn
   assert.equal(calls[1].args.p_user, "registered-id");
   assert.ok(calls.every(call => !call.args || !("p_room" in call.args) || call.args.p_room === "GENERAL"));
   const messages = getElementById("community-chat-messages").children;
-  assert.equal(messages[0].children[0].textContent.split(" • ")[0], "<img src=x>");
-  assert.equal(messages[0].children[1].textContent, "<script>no</script>");
+  assert.equal(messages[0].children[1].textContent.split(" • ")[0], "<img src=x>");
+  assert.equal(messages[0].children[2].textContent, "<script>no</script>");
   const memberNodes = getElementById("community-chat-members-list").children;
   assert.deepEqual(memberNodes.map(node => node.textContent), ["Online — 1", "", "Offline — 1", ""]);
   assert.equal(memberNodes[1].children[1].textContent, "<Admin> (you)");
@@ -193,7 +195,7 @@ test("missing chat RPCs explain how to finish Supabase setup", async () => {
   const context = {
     window: {
       UBG_SUPABASE: {
-        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        auth: { async getSession() { return { data: { session: { user: { id: "test-user" } } }, error: null }; } },
         async rpc() {
           return {
             data: null,
@@ -236,7 +238,7 @@ test("presence database errors include the actionable Supabase error", async () 
   const context = {
     window: {
       UBG_SUPABASE: {
-        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        auth: { async getSession() { return { data: { session: { user: { id: "test-user" } } }, error: null }; } },
         async rpc(name) {
           if (name === "get_chat_messages") return { data: [], error: null };
           return {
@@ -278,7 +280,7 @@ test("clicking a user in chat opens profile card modal with direct message, view
   const context = {
     window: {
       UBG_SUPABASE: {
-        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        auth: { async getSession() { return { data: { session: { user: { id: "test-user" } } }, error: null }; } },
         async rpc() { return { data: [], error: null }; },
       },
       addEventListener() {},
@@ -329,7 +331,7 @@ test("typing @ in chat input suggests users for mention autocomplete", async () 
   const context = {
     window: {
       UBG_SUPABASE: {
-        auth: { async getSession() { return { data: { session: null }, error: null }; } },
+        auth: { async getSession() { return { data: { session: { user: { id: "test-user" } } }, error: null }; } },
         async rpc(name) {
           if (name === "get_registered_chat_users") {
             return {
@@ -369,7 +371,6 @@ test("typing @ in chat input suggests users for mention autocomplete", async () 
   input.selectionStart = 7;
   input.fire("input");
   const dropdown = getElementById("chat-mention-suggestions");
-  console.log("DROPDOWN CHILDREN LENGTH:", dropdown.children.length);
   assert.equal(dropdown.hidden, false);
   assert.equal(dropdown.children.length, 1);
   assert.equal(dropdown.children[0].children[1].textContent, "Alice");

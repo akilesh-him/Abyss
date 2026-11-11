@@ -136,7 +136,10 @@
 
       const query = match[1].toLowerCase();
       const members = cachedMembers.filter(m => m && typeof m.display_name === 'string' && !m.is_you);
-      if (!members.length) throw new Error("cachedMembers is empty! length=" + cachedMembers.length);
+      if (!members.length) {
+        dropdown.hidden = true;
+        return;
+      }
       const filtered = members.filter(m => m.display_name.toLowerCase().includes(query)).slice(0, 6);
 
       if (!filtered.length) {
@@ -762,8 +765,9 @@
   }
 
   function bindComposer() {
-    if (document.documentElement.dataset.chatSubmitBound === 'true') return;
-    document.documentElement.dataset.chatSubmitBound = 'true';
+    const root = document.documentElement;
+    if (root?.dataset?.chatSubmitBound === 'true') return;
+    if (root?.dataset) root.dataset.chatSubmitBound = 'true';
     document.addEventListener('submit', event => {
       if (event.target?.id !== 'community-chat-compose') return;
       event.preventDefault();
@@ -806,18 +810,18 @@
         if (signInAction) signInAction.hidden = false;
         setStatus('Sign in or create an account to unlock public chat.');
         const composer = $('community-chat-compose');
-        if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
+        if (composer) composer.querySelectorAll?.('input,button,textarea').forEach(el => { el.disabled = true; });
         return;
       }
     } catch (error) {
       started = false;
-      setStatus('Could not verify your account. Sign in again to use chat.');
+      setStatus(errorMessage('verify your account', error));
       return;
     }
     const signInAction = $('chat-signin-action');
     if (signInAction) signInAction.hidden = true;
     const composer = $('community-chat-compose');
-    if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = false; });
+    if (composer) composer.querySelectorAll?.('input,button,textarea').forEach(el => { el.disabled = false; });
     saveIdentity();
     setStatus('Connecting to #general…');
     await Promise.all([refreshMessages(), refreshPresence()]);
@@ -916,7 +920,7 @@
       } else {
         if (started) void stop();
         const composer = $('community-chat-compose');
-        if (composer) composer.querySelectorAll('input,button,textarea').forEach(el => { el.disabled = true; });
+        if (composer) composer.querySelectorAll?.('input,button,textarea').forEach(el => { el.disabled = true; });
         const signInAction = $('chat-signin-action');
         if (signInAction) signInAction.hidden = false;
         setStatus('Sign in or create an account to unlock public chat.');
