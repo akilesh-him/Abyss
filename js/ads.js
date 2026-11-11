@@ -37,7 +37,7 @@
     const currentNoNsfw = liveState.settings?.noNsfwContent !== false;
 
     trustedClicks += 1;
-    if (trustedClicks % 10 === 0) {
+    if (trustedClicks === 10) {
       const smartlink = new URL("https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa");
       smartlink.searchParams.set("placement_sub_id", window.location.hostname);
       window.open(

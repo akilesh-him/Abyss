@@ -75,6 +75,11 @@ export function mountCodespace(document, storage) {
     globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
     modeChat.setAttribute("aria-pressed", "true");
     modeCode.setAttribute("aria-pressed", "false");
+    const detector = document.getElementById("ai-mode-detector");
+    if (detector) detector.setAttribute("aria-pressed", "false");
+    const panel = document.getElementById("ai-detector-panel");
+    if (panel) panel.hidden = true;
+    workspace.hidden = false;
     editor.hidden = true;
     editor.appendChild(explorer);
     editor.appendChild(codePane);
@@ -91,6 +96,11 @@ export function mountCodespace(document, storage) {
     globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
     modeChat.setAttribute("aria-pressed", "false");
     modeCode.setAttribute("aria-pressed", "true");
+    const detector = document.getElementById("ai-mode-detector");
+    if (detector) detector.setAttribute("aria-pressed", "false");
+    const panel = document.getElementById("ai-detector-panel");
+    if (panel) panel.hidden = true;
+    workspace.hidden = false;
     editor.hidden = false;
     terminal.hidden = false;
     fileSidebar.insertBefore(explorer, usagePanel);
@@ -153,6 +163,19 @@ export function mountCodespace(document, storage) {
 
   modeCode.addEventListener("click", () => {
     showCodeMode();
+  });
+
+  const modeDetector = document.getElementById("ai-mode-detector");
+  modeDetector?.addEventListener("click", () => {
+    app.classList.remove("ai-code-mode");
+    globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
+    modeChat.setAttribute("aria-pressed", "false");
+    modeCode.setAttribute("aria-pressed", "false");
+    modeDetector.setAttribute("aria-pressed", "true");
+    const panel = document.getElementById("ai-detector-panel");
+    if (panel) panel.hidden = false;
+    workspace.hidden = true;
+    editor.hidden = true;
   });
 
   terminalStart.addEventListener("click", () => {

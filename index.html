@@ -10,7 +10,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="css/app.css" rel="stylesheet"/>
-<link href="css/slipstream.css" rel="stylesheet"/>
+<link href="css/slipstream.css?v=2" rel="stylesheet"/>
 <link href="css/entrance.css" rel="stylesheet"/>
 <link href="css/movies.css" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -438,33 +438,31 @@
       </div>
       <section class="ai-detector-panel" id="ai-detector-panel" aria-label="AI content detector" hidden>
         <header class="ai-detector-heading">
-          <span class="ai-detector-eyebrow">TARDIGRADE AI TOOLS</span>
           <h2>AI Content Detector</h2>
           <p>Check writing for signs of AI-generated content. Scan text or a public webpage.</p>
         </header>
-        <div class="ai-detector-card">
-          <div class="ai-detector-tabs">
-            <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true">Paste text</button>
-            <button type="button" id="ai-detector-url-tab" aria-pressed="false">Website URL</button>
+        <div class="ai-detector-results" id="ai-detector-results" hidden style="margin-bottom: 20px;"></div>
+        <div class="ai-detector-card" style="display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; background: #151922; box-shadow: 0 10px 32px rgba(0,0,0,0.4);">
+          <div class="ai-detector-tabs" style="display: flex; gap: 10px; margin-bottom: 2px;">
+            <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true" style="display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 16px; border: 1px solid #8b5cf6; border-radius: 9px; background: rgba(139,92,246,0.25); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">Paste text</button>
+            <button type="button" id="ai-detector-url-tab" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.15); border-radius: 9px; background: #1c212d; color: #94a3b8; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">Website URL</button>
           </div>
-          <div id="ai-detector-text-input">
-            <label for="ai-detector-text">Your text</label>
-            <textarea id="ai-detector-text" maxlength="200000" placeholder="Paste the text you want to analyze here…"></textarea>
-            <p class="ai-detector-count" id="ai-detector-count">0 characters</p>
+          <div id="ai-detector-text-input" style="display: flex; flex-direction: column; gap: 8px;">
+            <label for="ai-detector-text" style="order: 1; display: block; font-size: 13px; font-weight: 600; color: #f1f5f9;">Your text</label>
+            <textarea id="ai-detector-text" maxlength="200000" placeholder="Paste the text you want to analyze here…" style="order: 2; display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; outline: none; background: #0d1117; color: #f1f5f9; font: inherit; font-size: 14px; line-height: 1.5; min-height: 140px; height: 160px; resize: vertical;"></textarea>
+            <p class="ai-detector-count" id="ai-detector-count" style="order: 3; margin: 0; color: #94a3b8; font-size: 12px;">0 characters</p>
           </div>
-          <div id="ai-detector-url-input" hidden>
-            <label for="ai-detector-url">Webpage address</label>
-            <input id="ai-detector-url" type="url" maxlength="2048" placeholder="https://example.com/article">
-            <p class="ai-detector-hint">The page must be public and accessible without signing in.</p>
+          <div id="ai-detector-url-input" style="display: flex; flex-direction: column; gap: 8px;" hidden>
+            <label for="ai-detector-url" style="display: block; font-size: 13px; font-weight: 600; color: #f1f5f9;">Webpage address</label>
+            <input id="ai-detector-url" type="url" maxlength="2048" placeholder="https://example.com/article" style="display: block; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; outline: none; background: #0d1117; color: #f1f5f9; font: inherit; font-size: 14px;">
+            <p class="ai-detector-hint" style="margin: 0; color: #94a3b8; font-size: 12px;">The page must be public and accessible without signing in.</p>
           </div>
-          <div class="ai-detector-actions">
-            <span id="ai-detector-status" role="status" aria-live="polite">Your content is ready to analyze.</span>
-            <button type="button" class="btn accent" id="ai-detector-run">Analyze content</button>
+          <div class="ai-detector-actions" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <span id="ai-detector-status" role="status" aria-live="polite" style="color: #94a3b8; font-size: 13px;">Your content is ready to analyze.</span>
+            <button type="button" class="btn accent" id="ai-detector-run" style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 44px; padding: 12px 24px; background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: #fff; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 16px rgba(139,92,246,0.4);">Analyze content</button>
           </div>
         </div>
-        <div class="ai-detector-results" id="ai-detector-results" hidden></div>
-        <p class="ai-detector-disclaimer">AI detection is an estimate, not proof of authorship. Results can contain false positives and false negatives.</p>
-      </section>
+        <p class="ai-detector-disclaimer" style="margin-top: 14px; color: #94a3b8; font-size: 12px; line-height: 1.5;">AI detection is an estimate, not proof of authorship. Results can contain false positives and false negatives.</p>
       </div>
       </div>
       </div>

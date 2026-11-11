@@ -9,5 +9,21 @@ export function parsePublicOrigins(value) {
 
 export function allowedOrigin(origin, host, publicOrigins) {
   if (!origin) return true;
-  return origin === 'http://' + host || origin === 'https://' + host || publicOrigins.has(origin);
+  if (origin === 'http://' + host || origin === 'https://' + host || publicOrigins.has(origin))
+    return true;
+  try {
+    const originUrl = new URL(origin);
+    const cleanHost = host ? host.split(':')[0] : '';
+    const originHost = originUrl.hostname;
+    if (
+      (originHost === 'localhost' || originHost === '127.0.0.1' || originHost === '::1') &&
+      (cleanHost === 'localhost' || cleanHost === '127.0.0.1' || cleanHost === '::1' || !cleanHost)
+    ) {
+      return true;
+    }
+    if (cleanHost && originHost === cleanHost) {
+      return true;
+    }
+  } catch {}
+  return false;
 }

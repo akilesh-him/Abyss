@@ -85,9 +85,12 @@ test("Adsterra Popunder and Smartlink use the current Tardigrade placements", as
   assert.equal(instance.appended[0].src, "https://abscloud.org/1/efe30146e99ef9c281a3548c245350ec");
   assert.equal(instance.appended[0].dataset.cfasync, "false");
   instance.click(false);
-  instance.click(true);
-  instance.click(true);
+  for (let i = 0; i < 9; i++) {
+    instance.click(true);
+  }
   assert.equal(instance.written.length, 0);
+  instance.click(true);
+  assert.equal(instance.written.length, 1);
   instance.click(true);
   assert.equal(instance.written.length, 1);
   const smartlink = new URL(instance.written[0][0]);
