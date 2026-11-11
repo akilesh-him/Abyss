@@ -435,11 +435,6 @@
         avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
         avatar.setAttribute('aria-hidden', 'true');
 
-        const avatar = document.createElement('span');
-        avatar.className = 'chat-member-avatar';
-        avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
-        avatar.setAttribute('aria-hidden', 'true');
-
         const indicator = document.createElement('span');
         indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
         indicator.setAttribute('aria-hidden', 'true');
