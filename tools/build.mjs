@@ -23,7 +23,8 @@ const page = await readFile("index.html", "utf8");
 for (const match of page.matchAll(
   /<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["']/g,
 )) {
-  if (!/^(?:https?:|\/\/|#)/.test(match[1])) await access(resolve(match[1]));
+  if (!/^(?:https?:|\/\/|#)/.test(match[1]))
+    await access(resolve(match[1].split(/[?#]/, 1)[0]));
 }
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
@@ -58,6 +59,13 @@ for (const [name, path] of Object.entries({
   await cp("node_modules/@mercuryworkshop/" + path + "/dist", "dist/" + name, {
     recursive: true,
   });
+await mkdir("dist/uv");
+for (const file of ["uv.bundle.js", "uv.client.js", "uv.handler.js", "uv.sw.js"])
+  await cp(
+    "node_modules/@titaniumnetwork-dev/ultraviolet/dist/" + file,
+    "dist/uv/" + file,
+  );
+await cp("uv.config.js", "dist/uv/uv.config.js");
 console.log(
   "Build complete. Cloudflare Pages provides the AI API; Wisp requires a WebSocket-capable server.",
 );

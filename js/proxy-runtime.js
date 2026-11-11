@@ -6,11 +6,12 @@
   var v2Controller;
   var sherpaReady;
   var sherpaController;
+  var ultravioletReady;
   var activeEngine;
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("tardigrade_proxy_engine", "v2")
     : "v2";
-  if (!["v1", "v2", "sherpa"].includes(preferredEngine)) preferredEngine = "v2";
+  if (!["v1", "v2", "sherpa", "ultraviolet"].includes(preferredEngine)) preferredEngine = "v2";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -20,7 +21,11 @@
       script.onerror = function () {
         script.remove();
         reject(
-          new Error("Could not load the browser engine. Retry to reconnect."),
+          new Error(
+            "Could not load browser engine asset " +
+              src +
+              ". Verify that this path is deployed and serves JavaScript.",
+          ),
         );
       };
       document.head.appendChild(script);
@@ -30,6 +35,38 @@
   function wispURL() {
     return window.SlipstreamProxyConfig?.wispURL ||
       (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
+  }
+
+  async function registerRootWorker(engineName) {
+    await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+    if (navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js"))
+      return;
+
+    await new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        navigator.serviceWorker.removeEventListener(
+          "controllerchange",
+          changed,
+        );
+        reject(
+          new Error(engineName + " setup timed out. Reload Tardigrade to retry."),
+        );
+      }, 12000);
+      function changed() {
+        if (
+          navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js")
+        ) {
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener("controllerchange", changed);
+          resolve();
+        }
+      }
+      navigator.serviceWorker.addEventListener("controllerchange", changed);
+      changed();
+    });
   }
 
   function checkWisp(url) {
@@ -97,37 +134,7 @@
         },
       });
       await v1Controller.init();
-      await navigator.serviceWorker.register("/sw.js", {
-        scope: "/",
-        updateViaCache: "none",
-      });
-      if (
-        !navigator.serviceWorker.controller ||
-        !navigator.serviceWorker.controller.scriptURL.endsWith("/sw.js")
-      ) {
-        await new Promise(function (resolve, reject) {
-          var timer = setTimeout(function () {
-            navigator.serviceWorker.removeEventListener(
-              "controllerchange",
-              changed,
-            );
-            reject(
-              new Error("Browser setup timed out. Reload Tardigrade to retry."),
-            );
-          }, 12000);
-          function changed() {
-            if (
-              navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js")
-            ) {
-              clearTimeout(timer);
-              navigator.serviceWorker.removeEventListener("controllerchange", changed);
-              resolve();
-            }
-          }
-          navigator.serviceWorker.addEventListener("controllerchange", changed);
-          changed();
-        });
-      }
+      await registerRootWorker("Browser");
       var url = wispURL();
       await checkWisp(url);
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
@@ -216,11 +223,38 @@
     return sherpaReady;
   }
 
+  function initializeUltraviolet() {
+    if (ultravioletReady) return ultravioletReady;
+    ultravioletReady = (async function () {
+      if (!navigator.serviceWorker)
+        throw new Error("Use localhost or HTTPS to open this page.");
+      if (!window.Ultraviolet)
+        await loadScript("/uv/uv.bundle.js");
+      if (!window["__uv$config"])
+        await loadScript("/uv/uv.config.js");
+      if (!window.BareMux)
+        await loadScript("/baremux/index.js");
+      var url = wispURL();
+      await checkWisp(url);
+      await registerRootWorker("Ultraviolet");
+      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+    })().catch(function (error) {
+      ultravioletReady = null;
+      throw error;
+    });
+    return ultravioletReady;
+  }
+
   async function initialize() {
     var requestedEngine = activeEngine || preferredEngine;
     if (requestedEngine === "v1") {
       activeEngine = "v1";
       return initializeV1();
+    }
+    if (requestedEngine === "ultraviolet") {
+      activeEngine = "ultraviolet";
+      return initializeUltraviolet();
     }
     if (requestedEngine === "sherpa") {
       try {
@@ -302,13 +336,51 @@
     };
   }
 
+  function createUltravioletFrame(element) {
+    var config = window["__uv$config"];
+    if (!config)
+      throw new Error("Ultraviolet configuration is unavailable.");
+    var listeners = [];
+    var watchedWindow;
+    function notify() {
+      var pathname = element.contentWindow.location.pathname;
+      if (!pathname.startsWith(config.prefix)) return;
+      var url = config.decodeUrl(pathname.slice(config.prefix.length));
+      listeners.slice().forEach(function (listener) {
+        listener({ url: url });
+      });
+    }
+    element.addEventListener("load", function () {
+      var contentWindow = element.contentWindow;
+      if (contentWindow !== watchedWindow) {
+        watchedWindow = contentWindow;
+        contentWindow.addEventListener("hashchange", notify);
+        contentWindow.addEventListener("popstate", notify);
+      }
+      notify();
+    });
+    return {
+      go: function (url) {
+        element.src = config.prefix + config.encodeUrl(url);
+        return url;
+      },
+      back: function () { return element.contentWindow.history.back(); },
+      forward: function () { return element.contentWindow.history.forward(); },
+      reload: function () { return element.contentWindow.location.reload(); },
+      addEventListener: function (type, listener) {
+        if (type === "urlchange") listeners.push(listener);
+        else element.addEventListener(type, listener);
+      },
+    };
+  }
+
   window.SlipstreamProxy = {
     getEngine: function () {
       return activeEngine || preferredEngine;
     },
     setEngine: function (engine) {
-      if (!["v1", "v2", "sherpa"].includes(engine))
-        throw new Error("Choose Scramjet v1, Scramjet v2, or Sherpa.");
+      if (!["v1", "v2", "sherpa", "ultraviolet"].includes(engine))
+        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, or Ultraviolet.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
@@ -316,6 +388,8 @@
     createFrame: async function (element) {
       await initialize();
       if (activeEngine === "v1") return v1Controller.createFrame(element);
+      if (activeEngine === "ultraviolet")
+        return createUltravioletFrame(element);
       if (activeEngine === "sherpa") {
         try {
           return sherpaController.createFrame(element);

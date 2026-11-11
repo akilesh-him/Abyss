@@ -42,6 +42,7 @@
 
   function proxyEngineLabel(engine) {
     if (engine === "sherpa") return "Sherpa";
+    if (engine === "ultraviolet") return "Ultraviolet";
     return engine === "v1" ? "Scramjet v1 stable" : "Scramjet v2 alpha";
   }
 

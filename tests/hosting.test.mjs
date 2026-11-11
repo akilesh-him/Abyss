@@ -30,6 +30,11 @@ test('hosted Node service serves browser engine assets with executable MIME type
     ['/baremux/index.js', 'text/javascript'],
     ['/baremux/worker.js', 'text/javascript'],
     ['/epoxy/index.mjs', 'text/javascript'],
+    ['/uv/uv.bundle.js', 'text/javascript'],
+    ['/uv/uv.client.js', 'text/javascript'],
+    ['/uv/uv.config.js', 'text/javascript'],
+    ['/uv/uv.handler.js', 'text/javascript'],
+    ['/uv/uv.sw.js', 'text/javascript'],
   ]) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
@@ -42,6 +47,17 @@ test('hosted Node service serves browser engine assets with executable MIME type
 
 test('checked-in engine assets match installed locked dependencies', async () => {
   const { readFile } = await import('node:fs/promises');
+  const uvConfig = await readFile(new URL('../uv.config.js', import.meta.url), 'utf8');
+  assert.match(uvConfig, /self\.location\.protocol/);
+  assert.match(uvConfig, /self\.location\.host/);
+  assert.doesNotMatch(uvConfig, /window\.location/);
+  const vm = await import('node:vm');
+  const configContext = {
+    self: { location: { protocol: 'https:', host: 'tardigrade.example' } },
+    Ultraviolet: { codec: { xor: { encode() {}, decode() {} } } },
+  };
+  vm.runInNewContext(uvConfig, configContext);
+  assert.equal(configContext.self['__uv$config'].bare, 'wss://tardigrade.example/wisp/');
   for (const [target, source] of [
     ['scramjet/scramjet.all.js', 'scramjet/dist/scramjet.all.js'],
     ['scramjet/scramjet.sync.js', 'scramjet/dist/scramjet.sync.js'],

@@ -144,14 +144,14 @@ if (detector && workspace && panel) {
     summary.append(gaugeWrap);
     results.append(summary);
 
-    const source = String(originalText || data.text || "");
-    if (source) {
+    const analyzedText = String(originalText || data.text || "");
+    if (analyzedText) {
       const section = document.createElement("section");
       section.className = "ai-detector-sentences";
       const content = document.createElement("div");
       content.className = "ai-detector-highlighted-text";
 
-      const chars = Array.from(source);
+      const chars = Array.from(analyzedText);
       const scores = Array.isArray(data.sentence_scores)
         ? [...data.sentence_scores].sort((a, b) => a.start - b.start)
         : [];

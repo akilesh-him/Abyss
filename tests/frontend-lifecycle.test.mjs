@@ -516,6 +516,118 @@ test("proxy can initialize Sherpa and create a compatible frame", async () => {
   assert.equal(context.window.SlipstreamProxy.getEngine(), "sherpa");
 });
 
+test("proxy can initialize Ultraviolet and navigate encoded frames", async () => {
+  let registered;
+  let transport;
+  const frameListeners = {};
+  const frameEvents = [];
+  const childListeners = {};
+  const frame = {
+    contentWindow: {
+      location: {
+        pathname: "/uv/service/",
+        reload() { return "reload"; },
+      },
+      history: {
+        back() { return "back"; },
+        forward() { return "forward"; },
+      },
+      addEventListener(type, listener) {
+        childListeners[type] = listener;
+      },
+    },
+    addEventListener(type, listener) {
+      frameListeners[type] = listener;
+    },
+  };
+  const context = {
+    setTimeout,
+    clearTimeout,
+    WebSocket: class {
+      constructor(url) {
+        assert.equal(url, "ws://localhost/wisp");
+        queueMicrotask(() => this.onmessage({ data: new ArrayBuffer(9) }));
+      }
+      close() {}
+    },
+    window: {
+      Ultraviolet: {},
+      "__uv$config": {
+        prefix: "/uv/service/",
+        encodeUrl: encodeURIComponent,
+        decodeUrl: decodeURIComponent,
+      },
+      BareMux: {},
+    },
+    navigator: {
+      serviceWorker: {
+        controller: { scriptURL: "http://localhost/sw.js" },
+        async register(path, options) {
+          registered = { path, options };
+          return {};
+        },
+      },
+    },
+    location: { protocol: "http:", host: "localhost" },
+    BareMux: {
+      BareMuxConnection: class {
+        constructor(workerPath) {
+          assert.equal(workerPath, "/baremux/worker.js");
+        }
+        async setTransport(path, options) {
+          transport = { path, options };
+        }
+      },
+    },
+  };
+  vm.runInNewContext(await source("proxy-runtime.js"), context);
+  context.window.SlipstreamProxy.setEngine("ultraviolet");
+  const client = await context.window.SlipstreamProxy.createFrame(frame);
+  assert.deepEqual(JSON.parse(JSON.stringify(registered)), {
+    path: "/sw.js",
+    options: { scope: "/", updateViaCache: "none" },
+  });
+  assert.equal(transport.path, "/epoxy/index.mjs");
+  assert.equal(transport.options[0].wisp, "ws://localhost/wisp");
+  assert.equal(client.go("https://example.com"), "https://example.com");
+  assert.equal(frame.src, "/uv/service/https%3A%2F%2Fexample.com");
+  client.addEventListener("urlchange", (event) => frameEvents.push(event.url));
+  frame.contentWindow.location.pathname =
+    "/uv/service/https%3A%2F%2Fexample.com%2Fpage";
+  frameListeners.load();
+  assert.deepEqual(frameEvents, ["https://example.com/page"]);
+  assert.equal(client.back(), "back");
+  assert.equal(client.forward(), "forward");
+  assert.equal(client.reload(), "reload");
+  assert.equal(typeof childListeners.popstate, "function");
+  assert.equal(context.window.SlipstreamProxy.getEngine(), "ultraviolet");
+});
+
+test("proxy reports the asset URL when an engine script fails to load", async () => {
+  const context = {
+    setTimeout,
+    clearTimeout,
+    window: {},
+    navigator: { serviceWorker: {} },
+    document: {
+      createElement() {
+        return { remove() {} };
+      },
+      head: {
+        appendChild(script) {
+          queueMicrotask(script.onerror);
+        },
+      },
+    },
+  };
+  vm.runInNewContext(await source("proxy-runtime.js"), context);
+  context.window.SlipstreamProxy.setEngine("ultraviolet");
+  await assert.rejects(
+    context.window.SlipstreamProxy.createFrame("browser"),
+    /Could not load browser engine asset \/uv\/uv\.bundle\.js/,
+  );
+});
+
 function rowFixture() {
   const animations = [];
   const track = {

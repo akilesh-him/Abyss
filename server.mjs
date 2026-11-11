@@ -35,6 +35,7 @@ const routes = {
     root,
     "node_modules/@mercuryworkshop/epoxy-transport/dist",
   ),
+  "/uv/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
 };
 const providerFiles = new Map(providerCatalog.games.map(game => [game.provider + '|' + game.file, game.file]));
 const rates = new Map();
@@ -278,6 +279,10 @@ export function createSlipstreamServer() {
             stat(resolve(root, "sherpa/sherpa.wasm.wasm")),
             stat(resolve(routes["/baremux/"], "index.js")),
             stat(resolve(routes["/epoxy/"], "index.mjs")),
+            stat(resolve(routes["/uv/"], "uv.bundle.js")),
+            stat(resolve(routes["/uv/"], "uv.config.js")),
+            stat(resolve(routes["/uv/"], "uv.handler.js")),
+            stat(resolve(routes["/uv/"], "uv.sw.js")),
           ]);
           if (req.method === "HEAD") { res.writeHead(200, { "Cache-Control": "no-store" }); return res.end(); }
           return json(res, 200, { status: "ok", service: "slipstream" });
@@ -574,15 +579,18 @@ export function createSlipstreamServer() {
       const pathname = decodeURIComponent(url.pathname);
       let base = root,
         relative = pathname === "/" ? "index.html" : pathname.slice(1);
-      for (const [prefix, directory] of Object.entries(routes))
-        if (pathname.startsWith(prefix)) {
-          base = directory;
-          relative = pathname.slice(prefix.length);
-          break;
-        }
+      if (pathname === "/uv/uv.config.js") relative = "uv.config.js";
+      else
+        for (const [prefix, directory] of Object.entries(routes))
+          if (pathname.startsWith(prefix)) {
+            base = directory;
+            relative = pathname.slice(prefix.length);
+            break;
+          }
       if (
         base === root &&
         !(
+          pathname === "/uv/uv.config.js" ||
           /^(index\.html|sw\.js)$/.test(relative) ||
           /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
         )

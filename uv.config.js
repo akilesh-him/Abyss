@@ -1,9 +1,9 @@
 /*global Ultraviolet*/
-const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+const protocol = self.location.protocol === "https:" ? "wss://" : "ws://";
 
 self.__uv$config = {
     prefix: '/uv/service/',
-    bare: protocol + window.location.host + '/wisp/', // Directing UV traffic to your Wisp endpoint
+    bare: protocol + self.location.host + '/wisp/', // Directing UV traffic to your Wisp endpoint
     encodeUrl: Ultraviolet.codec.xor.encode,
     decodeUrl: Ultraviolet.codec.xor.decode,
     handler: '/uv/uv.handler.js',
