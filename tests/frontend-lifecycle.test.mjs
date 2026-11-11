@@ -130,7 +130,10 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
       setItem: (key, value) => saved.set(key, value),
     },
     document: {
-      body: { setAttribute: (key, value) => (attributes[key] = value) },
+      body: {
+        setAttribute: (key, value) => (attributes[key] = value),
+        style: { setProperty() {}, removeProperty() {} }
+      },
       documentElement: { style: { setProperty() {} } },
       querySelector: () => null,
       querySelectorAll: () => [],

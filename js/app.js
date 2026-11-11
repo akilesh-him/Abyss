@@ -45,14 +45,7 @@
     if (a === 'browser') return showView('v-browser');
     if (a === 'movies') return showView('v-movies');
     if (a === 'chat') { showView('v-chat'); return; }
-    if (a === 'profile') {
-      showView('v-profile');
-      if (window.UBGProfile) {
-        if (rest === 'account' || rest === 'signup') window.UBGProfile.openAccount();
-        else window.UBGProfile.render();
-      }
-      return;
-    }
+    if (a === 'profile') { location.hash = 'settings'; return; }
     if (a === 'account') {
       showView('v-account');
       if (window.UBGProfile) window.UBGProfile.renderAccount(rest || 'signin');

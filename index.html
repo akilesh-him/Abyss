@@ -67,13 +67,13 @@
 <div id="shell">
   <header class="topbar" id="topbar" aria-label="Taskbar">
     <a class="brand" href="#home" aria-label="Tardigrade home"><img alt="" src="img/tardigrade-logo.png"/><span>Tardigrade</span></a>
-    <nav class="topnav" id="topnav" aria-label="Main">
-      <a data-nav="home" href="#home">Home</a>
+    <nav class="topnav" id="topnav" aria-label="Principal">
+      <a data-nav="home" href="#home">Inicio</a>
       <a data-nav="games" href="#games">Juegos</a>
-      <a data-nav="apps" href="#apps">Apps</a>
-      <a data-nav="movies" href="#movies">Movies</a>
-      <a data-nav="browser" href="#browser">Browser</a>
-      <a data-nav="ai" href="#ai" class="ai-nav">Agent <span class="nav-new">↗</span></a>
+      <a data-nav="apps" href="#apps">Aplicaciones</a>
+      <a data-nav="movies" href="#movies">Películas</a>
+      <a data-nav="browser" href="#browser">Navegador</a>
+      <a data-nav="ai" href="#ai" class="ai-nav">Agente <span class="nav-new">↗</span></a>
     </nav>
 
     <div class="top-actions">
@@ -238,12 +238,13 @@
     <section class="view" id="v-settings" hidden>
       <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
       <div class="settings">
+        <section class="card" id="settings-profile"></section>
         <section class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(22,143,134,0.15)); border-color:rgba(88,101,242,0.35);">
           <h2>Account & Profile</h2>
           <p class="muted" id="settings-account-description">Checking your Tardigrade account…</p>
           <div class="field-row" style="margin-top:14px;gap:10px;flex-wrap:wrap;">
             <a class="btn accent" id="settings-account-link" href="#account/signin">Create account / Sign in</a>
-            <a class="btn outline" href="#profile">Open Profile & Shop Hub</a>
+            <a class="btn outline" href="#settings">Open Profile & Shop Hub</a>
             <button class="btn outline" id="settings-account-signout" type="button" hidden onclick="window.UBGProfile && window.UBGProfile.signOutFromSettings()">Sign out</button>
           </div>
         </section>
@@ -467,8 +468,6 @@
       </div>
       </div>
     </section>
-    <!-- Profile dashboard and shop (built by js/profile.js) -->
-    <section class="view" id="v-profile" hidden></section>
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
 

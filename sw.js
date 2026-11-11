@@ -10,7 +10,7 @@ const proxy = new ScramjetServiceWorker();
 let flight, configured = false, version = 0;
 
 // Initialize Ultraviolet
-const uv = new UVServiceWorker();
+const uv = typeof UVServiceWorker !== 'undefined' ? new UVServiceWorker() : null;
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
@@ -39,7 +39,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
   // 1. Intercept Ultraviolet Requests First
-  if (uv.route(event)) {
+  if (uv && uv.route(event)) {
     event.respondWith(uv.fetch(event));
     return;
   }

@@ -5142,7 +5142,7 @@ body:has(#v-home:not([hidden])) {
   overflow: hidden;
 }
 
-#v-home > :not(.hero):not(.adsterra-banner) {
+#v-home > :not(.hero) {
   display: none !important;
 }
 

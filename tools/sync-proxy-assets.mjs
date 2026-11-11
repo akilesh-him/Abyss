@@ -23,3 +23,7 @@ await copyFile('node_modules/@mercuryworkshop/scramjet/LICENSE', 'scramjet/LICEN
 await copyFile('node_modules/@mercuryworkshop/epoxy-tls/LICENSE', 'scramjet-v2/LICENSE');
 await copyFile('node_modules/@mercuryworkshop/epoxy-tls/LICENSE', 'controller-v2/LICENSE');
 await copyFile('node_modules/@mercuryworkshop/bare-mux/LICENSE', 'baremux/LICENSE');
+await mkdir('uv', { recursive: true });
+for (const file of ['uv.bundle.js', 'uv.client.js', 'uv.config.js', 'uv.handler.js', 'uv.sw.js'])
+  await copyFile(`node_modules/@titaniumnetwork-dev/ultraviolet/dist/${file}`, `uv/${file}`);
+
