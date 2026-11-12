@@ -460,6 +460,12 @@
             <span class="ai-detector-private"><span aria-hidden="true">●</span> Private scan</span>
           </div>
 
+          <section class="ai-detector-provider-picker" aria-labelledby="ai-detector-provider-title">
+            <div class="ai-detector-provider-heading"><div><h3 id="ai-detector-provider-title">AI analysis team</h3><p>Choose multiple connected models. They analyze the same content independently.</p></div><button type="button" id="ai-detector-select-all">Select all</button></div>
+            <div id="ai-detector-models" class="ai-detector-models" aria-live="polite"><p class="ai-detector-model-loading">Loading connected AI providers…</p></div>
+            <p id="ai-detector-provider-status" class="ai-detector-hint" role="status" aria-live="polite"></p>
+          </section>
+
           <div class="ai-detector-tabs" role="group" aria-label="Input type">
             <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true"> <span aria-hidden="true">¶</span> Paste text</button>
             <button type="button" id="ai-detector-url-tab" aria-pressed="false"><span aria-hidden="true">↗</span> Website URL</button>
