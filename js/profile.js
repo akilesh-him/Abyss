@@ -467,43 +467,7 @@
     var signout = el.querySelector('#p-account-signout');
     var password = el.querySelector('#p-account-password');
     var reveal = el.querySelector('#p-account-password-toggle');
-    var forgot = el.querySelector('#p-account-forgot');
 
-    if (reveal && password) reveal.onclick = function () {
-      var visible = password.type === 'password';
-      password.type = visible ? 'text' : 'password';
-      reveal.textContent = visible ? 'Hide' : 'Show';
-      reveal.setAttribute('aria-pressed', String(visible));
-      password.focus();
-    };
-
-    if (forgot) forgot.onclick = async function (event) {
-      event.preventDefault();
-      var email = el.querySelector('#p-account-email-input');
-      var status = el.querySelector('#p-account-status');
-      if (!email || !email.value.trim()) {
-        if (status) status.textContent = 'Enter your email address first, then choose Forgot password.';
-        if (email) email.focus();
-        return;
-      }
-      if (!accountClient || !accountClient.auth || !accountClient.auth.resetPasswordForEmail) {
-        if (status) status.textContent = 'Password recovery is unavailable right now.';
-        return;
-      }
-      forgot.setAttribute('aria-disabled', 'true');
-      if (status) status.textContent = 'Sending password reset email…';
-      try {
-        var result = await accountClient.auth.resetPasswordForEmail(email.value.trim(), {
-          redirectTo: window.location.origin + window.location.pathname + '#account/signin'
-        });
-        if (result.error) throw result.error;
-        if (status) status.textContent = 'If an account exists for that email, a password reset link is on its way.';
-      } catch (error) {
-        if (status) status.textContent = error.message || 'Could not send a password reset email.';
-      } finally {
-        forgot.removeAttribute('aria-disabled');
-      }
-    };
 
     if (form) form.onsubmit = async function (event) {
       event.preventDefault();
@@ -585,10 +549,10 @@
             '<div class="account-auth-heading"><p>' + (creating ? 'GET STARTED' : 'GOOD TO SEE YOU') + '</p><h2 id="account-auth-title">' + (creating ? 'Create your account' : 'Sign in') + '</h2><span>' + (creating ? 'It only takes a minute.' : 'Enter your details to continue.') + '</span></div>' +
             (unavailable
               ? '<div class="account-auth-error" role="alert">Account sign-in could not load. Please refresh the page and try again.</div>'
-              : '<form id="p-account-form" class="account-auth-form" novalidate>' +
+              : '<form id="p-account-form" class="account-auth-form">' +
                   '<label class="account-field" for="p-account-email-input"><span>Email address</span><input id="p-account-email-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>' +
                   '<label class="account-field" for="p-account-password"><span>Password</span><span class="account-password-wrap"><input id="p-account-password" name="password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" placeholder="' + (creating ? 'At least 8 characters' : 'Enter your password') + '" required><button id="p-account-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></span></label>' +
-                  (!creating ? '<div class="account-auth-utilities"><span>Forgot your password?</span><a href="#" id="p-account-forgot">Reset it</a></div>' : '<p class="account-password-hint">Use at least 8 characters for your password.</p>') +
+                  (creating ? '<p class="account-password-hint">Use at least 8 characters for your password.</p>' : '') +
                   '<button class="account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '<span aria-hidden="true">→</span></button>' +
                 '</form>') +
             '<p id="p-account-status" class="account-auth-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
