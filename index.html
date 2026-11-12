@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
 <link href="css/app.css" rel="stylesheet"/>
 <link href="css/slipstream.css?v=2" rel="stylesheet"/>
+<link href="css/billing.css?v=1" rel="stylesheet"/>
 <link href="css/ai-detector.css?v=2" rel="stylesheet"/>
 <link href="css/entrance.css" rel="stylesheet"/>
 <link href="css/movies.css" rel="stylesheet"/>
@@ -246,6 +247,7 @@
           <div class="field-row" style="margin-top:14px;gap:10px;flex-wrap:wrap;">
             <a class="btn accent" id="settings-account-link" href="#account/signin">Create account / Sign in</a>
             <a class="btn outline" href="#settings">Open Profile & Shop Hub</a>
+            <a class="btn outline" href="#billing">Billing & Plans</a>
             <button class="btn outline" id="settings-account-signout" type="button" hidden onclick="window.UBGProfile && window.UBGProfile.signOutFromSettings()">Sign out</button>
           </div>
         </section>
@@ -325,6 +327,68 @@
           <p class="muted">Total time spent on Tardigrade on this device.</p>
         </section>
         <p class="muted center">Tardigrade · v2.0</p>
+      </div>
+    </section>
+
+    <!-- Billing and AI usage -->
+    <section class="view" id="v-billing" hidden>
+      <div class="billing-shell">
+        <header class="billing-header">
+          <div><p class="billing-eyebrow">TARDIGRADE MEMBERSHIP</p><h1>Billing</h1><span class="billing-current-plan">Free plan</span></div>
+          <div class="billing-switch" role="tablist" aria-label="Billing sections">
+            <button type="button" class="is-active" id="billing-tab-plans" role="tab" aria-selected="true">Billing</button>
+            <button type="button" id="billing-tab-usage" role="tab" aria-selected="false">AI usage</button>
+          </div>
+        </header>
+        <section id="billing-plans-panel" class="billing-panel" role="tabpanel" aria-labelledby="billing-tab-plans">
+          <div class="billing-plans">
+            <article class="billing-plan billing-plan-plus">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">MORE ROOM TO CREATE</span><h2>Plus</h2></div><span class="billing-plan-mark">✦</span></div>
+              <div class="billing-price"><strong>$1.99</strong><span>first month</span></div>
+              <p class="billing-renewal">Then $5/month</p>
+              <ul class="billing-features">
+                <li>60 AI images a month</li>
+                <li>7 more AI models, including Claude Sonnet 5.5, GPT-6.1 Terra, Gemini 3.8 Flash, Grok 4.3 and more</li>
+                <li>$0.40 AI usage every 5 hours, $1.00 a week</li>
+                <li>AI detector and rewrite</li>
+                <li>25 generated links a day, 3 at a time</li>
+                <li>No Ivy ads</li>
+                <li>Verdant crown set in Ivy Chat</li>
+                <li>10,000 chat coins daily</li>
+              </ul>
+              <a class="billing-cta" href="#account/signin"><span aria-hidden="true">↗</span> Sign in to subscribe</a>
+              <p class="billing-footnote">Secure account sign-in required. Subscription checkout will be available when billing launches.</p>
+            </article>
+            <article class="billing-plan billing-plan-pro">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">THE FULL EXPERIENCE</span><h2>Pro</h2></div><span class="billing-coming-soon">COMING SOON</span></div>
+              <div class="billing-price"><strong>$10</strong><span>/ month</span></div>
+              <p class="billing-renewal">Planned Pro membership</p>
+              <ul class="billing-features">
+                <li>Everything in Plus</li>
+                <li>100 AI images a month with Nano Banana</li>
+                <li>The top models: Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Argon, Grok 4.7 and more</li>
+                <li>$0.80 AI usage every 5 hours, $2.00 a week</li>
+                <li>60 generated links a day, 5 at a time</li>
+                <li>25,000 chat coins daily</li>
+                <li>Pro badge in Ivy Chat</li>
+                <li>20 link checks a minute</li>
+              </ul>
+              <button class="billing-cta billing-cta-disabled" type="button" disabled aria-disabled="true">Pro is coming soon</button>
+              <p class="billing-footnote">Pro cannot be purchased yet.</p>
+            </article>
+          </div>
+        </section>
+        <section id="billing-usage-panel" class="billing-usage-panel" role="tabpanel" aria-labelledby="billing-tab-usage" hidden>
+          <div class="billing-usage-card">
+            <span class="billing-plan-kicker">YOUR DAILY ALLOWANCE</span>
+            <h2>AI usage</h2>
+            <p class="billing-usage-copy">Track your daily AI prompts. Your allowance resets each day.</p>
+            <div class="billing-usage-numbers"><strong id="billing-usage-count">0 / 20</strong><span id="billing-usage-remaining">20 prompts left today</span></div>
+            <div class="billing-usage-track"><span id="billing-usage-fill"></span></div>
+            <p class="billing-usage-date" id="billing-usage-date">Usage for today</p>
+            <a class="billing-usage-link" href="#ai">Open Tardigrade AI <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -685,6 +749,7 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 <script src="js/movies.js"></script>
 <script src="js/app.js"></script>
+<script type="module" src="js/billing.mjs"></script>
 <script type="module" src="js/taskbar.js"></script>
 <script src="js/whats-new.js"></script>
 <script type="module" src="js/ai-codespace.mjs"></script>
