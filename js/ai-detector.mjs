@@ -20,21 +20,23 @@ if (detector && workspace && panel) {
   function renderModelPicker(){
     modelList.replaceChildren();
     if(!models.length){modelList.innerHTML='<p class="ai-detector-model-loading">No connected providers are available. Configure provider keys on the server and reload.</p>';return;}
-    models.forEach((item,index)=>{
+    const defaults=new Set();
+    models.slice(0,100).forEach((item,index)=>{
       const label=document.createElement("label");label.className="ai-detector-model-option";
-      const check=document.createElement("input");check.type="checkbox";check.dataset.provider=item.provider;check.dataset.model=item.id;check.checked=index<Math.min(3,models.length);
+      const check=document.createElement("input");check.type="checkbox";check.dataset.provider=item.provider;check.dataset.model=item.id;check.checked=defaults.size<3&&!defaults.has(item.provider);if(check.checked)defaults.add(item.provider);
       const copy=document.createElement("span");copy.className="ai-detector-model-copy";
       const name=document.createElement("strong");name.textContent=item.name||item.id;
       const meta=document.createElement("small");meta.textContent=({workers:"Cloudflare Workers AI",groq:"Groq",openrouter:"OpenRouter",requesty:"Requesty",vercel:"Vercel AI Gateway"}[item.provider]||item.provider)+" · "+item.id;
       copy.append(name,meta);label.append(check,copy);modelList.append(label);
     });
-    providerStatus.textContent=models.length+" available model(s). Select at least two for a multi-model consensus.";
+    providerStatus.textContent=Math.min(models.length,100)+" model(s) shown. Select up to 8 models; choose different providers for a stronger consensus.";
   }
   async function loadModels(){
     try{const response=await fetch("/api/ai/detector/models",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load AI providers.");models=Array.isArray(data.models)?data.models:[];renderModelPicker();if(data.warnings?.length)providerStatus.textContent=data.warnings.join(" ");}
     catch(error){modelList.innerHTML='<p class="ai-detector-model-loading"></p>';modelList.firstChild.textContent=error.message;providerStatus.textContent="Provider discovery failed.";}
   }
-  selectAll?.addEventListener("click",()=>{const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];const all=boxes.every(el=>el.checked);boxes.forEach(el=>el.checked=!all);selectAll.textContent=all?"Select all":"Clear selection";});
+  selectAll?.addEventListener("click",()=>{const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];const all=boxes.every(el=>el.checked);boxes.forEach((el,index)=>el.checked=!all&&index<8);selectAll.textContent=all?"Select up to 8":"Clear selection";});
+  modelList?.addEventListener("change",event=>{if(event.target?.type!=="checkbox"||!event.target.checked)return;if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}});
   function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.append(el);return el;}
   function render(data,originalText){
     results.replaceChildren();
