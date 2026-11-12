@@ -51,43 +51,10 @@
       var accountView = $('#v-account');
       if (!accountView) return;
       showView('v-account');
-      accountView.hidden = false;
-      try {
-        if (window.UBGProfile && typeof window.UBGProfile.renderAccount === 'function') {
-          window.UBGProfile.renderAccount(rest || 'signin');
-        }
-      } catch (accountRenderError) {
-        console.error('Account page renderer failed:', accountRenderError);
-      }
-      if (!accountView.innerHTML.trim()) {
-        var creatingAccount = rest === 'signup';
-        accountView.innerHTML = '<div class="account-auth-shell"><a class="account-auth-back" href="#home">← Back to Tardigrade</a><div class="account-auth-card"><div class="account-auth-brand">TARDIGRADE</div><h1>' + (creatingAccount ? 'Create your account' : 'Welcome back') + '</h1><p class="account-auth-intro">Sign in to continue to AI, Chat, and your synced profile.</p><form id="account-fallback-form" class="account-auth-form"><label class="p-label">Email<input class="input" id="account-fallback-email" type="email" autocomplete="email" required></label><label class="p-label">Password<input class="input" id="account-fallback-password" type="password" autocomplete="current-password" required></label><button class="p-btn primary account-auth-submit" type="submit">Sign in</button></form><p class="p-account-status" id="account-fallback-status" role="status">Enter your account details to continue.</p><div class="account-auth-switch">New to Tardigrade? <a href="#account/signup">Create an account</a></div></div></div>';
-        var fallbackForm = accountView.querySelector('#account-fallback-form');
-        fallbackForm.addEventListener('submit', async function (event) {
-          event.preventDefault();
-          var status = accountView.querySelector('#account-fallback-status');
-          var client = window.UBG_SUPABASE;
-          if (!client || !client.auth || !client.auth.signInWithPassword) {
-            status.textContent = 'Sign-in service is unavailable. Please try again later.';
-            return;
-          }
-          var submit = fallbackForm.querySelector('button[type="submit"]');
-          submit.disabled = true;
-          submit.textContent = 'Signing in…';
-          try {
-            var result = await client.auth.signInWithPassword({
-              email: accountView.querySelector('#account-fallback-email').value.trim(),
-              password: accountView.querySelector('#account-fallback-password').value
-            });
-            if (result.error) throw result.error;
-            status.textContent = 'Signed in successfully. You can return to AI or Chat.';
-          } catch (error) {
-            status.textContent = error.message || 'Could not sign in. Please try again.';
-          } finally {
-            submit.disabled = false;
-            submit.textContent = 'Sign in';
-          }
-        });
+      if (window.UBGProfile && typeof window.UBGProfile.renderAccount === 'function') {
+        window.UBGProfile.renderAccount(rest || 'signin');
+      } else {
+        accountView.innerHTML = '<div class="account-auth-error" role="alert">The account page could not load. Please refresh and try again.</div>';
       }
       accountView.hidden = false;
       return;
