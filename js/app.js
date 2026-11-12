@@ -51,10 +51,60 @@
       var accountView = $('#v-account');
       if (!accountView) return;
       showView('v-account');
-      if (window.UBGProfile && typeof window.UBGProfile.renderAccount === 'function') {
-        window.UBGProfile.renderAccount(rest || 'signin');
-      } else {
-        accountView.innerHTML = '<div class="account-auth-error" role="alert">The account page could not load. Please refresh and try again.</div>';
+      accountView.hidden = false;
+      try {
+        if (!window.TardigradeAccountPage || typeof window.TardigradeAccountPage.render !== 'function') {
+          throw new Error('The dedicated account page script did not load.');
+        }
+        window.TardigradeAccountPage.render(rest || 'signin');
+      } catch (accountRenderError) {
+        console.error('Account page renderer failed:', accountRenderError);
+        var creatingAccount = rest === 'signup';
+        accountView.innerHTML =
+          '<main class="account-emergency">' +
+            '<a href="#home" class="account-emergency-back">← Back to Tardigrade</a>' +
+            '<section class="account-emergency-card">' +
+              '<p class="account-page-kicker">TARDIGRADE ACCOUNT</p>' +
+              '<h1>' + (creatingAccount ? 'Create your account' : 'Sign in') + '</h1>' +
+              '<p>Use your Tardigrade account to continue.</p>' +
+              '<form id="account-fallback-form">' +
+                '<label>Email<input id="account-fallback-email" type="email" autocomplete="email" required></label>' +
+                '<label>Password<input id="account-fallback-password" type="password" autocomplete="' + (creatingAccount ? 'new-password' : 'current-password') + '" minlength="8" required></label>' +
+                '<button type="submit">' + (creatingAccount ? 'Create account' : 'Sign in') + '</button>' +
+              '</form>' +
+              '<p id="account-fallback-status" role="status">Enter your account details to continue.</p>' +
+              '<p class="account-auth-switch">' + (creatingAccount ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create an account</a>') + '</p>' +
+            '</section>' +
+          '</main>';
+        var fallbackForm = accountView.querySelector('#account-fallback-form');
+        fallbackForm.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          var status = accountView.querySelector('#account-fallback-status');
+          var client = window.UBG_SUPABASE;
+          if (!client || !client.auth) {
+            status.textContent = 'Account sign-in is unavailable right now.';
+            return;
+          }
+          var submit = fallbackForm.querySelector('button[type="submit"]');
+          submit.disabled = true;
+          try {
+            var credentials = {
+              email: accountView.querySelector('#account-fallback-email').value.trim(),
+              password: accountView.querySelector('#account-fallback-password').value
+            };
+            var result = creatingAccount
+              ? await client.auth.signUp(credentials)
+              : await client.auth.signInWithPassword(credentials);
+            if (result.error) throw result.error;
+            status.textContent = creatingAccount && !result.data.session
+              ? 'Account created. Check your email to confirm it, then sign in.'
+              : 'Success. Your account is connecting…';
+          } catch (error) {
+            status.textContent = error.message || 'Could not complete your account request.';
+          } finally {
+            submit.disabled = false;
+          }
+        });
       }
       accountView.hidden = false;
       return;
