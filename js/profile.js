@@ -465,52 +465,140 @@
   function wireAccount(el) {
     var form = el.querySelector('#p-account-form');
     var signout = el.querySelector('#p-account-signout');
+    var password = el.querySelector('#p-account-password');
+    var reveal = el.querySelector('#p-account-password-toggle');
+    var forgot = el.querySelector('#p-account-forgot');
+
+    if (reveal && password) reveal.onclick = function () {
+      var visible = password.type === 'password';
+      password.type = visible ? 'text' : 'password';
+      reveal.textContent = visible ? 'Hide' : 'Show';
+      reveal.setAttribute('aria-pressed', String(visible));
+      password.focus();
+    };
+
+    if (forgot) forgot.onclick = async function (event) {
+      event.preventDefault();
+      var email = el.querySelector('#p-account-email-input');
+      var status = el.querySelector('#p-account-status');
+      if (!email || !email.value.trim()) {
+        if (status) status.textContent = 'Enter your email address first, then choose Forgot password.';
+        if (email) email.focus();
+        return;
+      }
+      if (!accountClient || !accountClient.auth || !accountClient.auth.resetPasswordForEmail) {
+        if (status) status.textContent = 'Password recovery is unavailable right now.';
+        return;
+      }
+      forgot.setAttribute('aria-disabled', 'true');
+      if (status) status.textContent = 'Sending password reset email…';
+      try {
+        var result = await accountClient.auth.resetPasswordForEmail(email.value.trim(), {
+          redirectTo: window.location.origin + window.location.pathname + '#account/signin'
+        });
+        if (result.error) throw result.error;
+        if (status) status.textContent = 'If an account exists for that email, a password reset link is on its way.';
+      } catch (error) {
+        if (status) status.textContent = error.message || 'Could not send a password reset email.';
+      } finally {
+        forgot.removeAttribute('aria-disabled');
+      }
+    };
+
     if (form) form.onsubmit = async function (event) {
       event.preventDefault();
       var email = el.querySelector('#p-account-email-input').value.trim();
-      var password = el.querySelector('#p-account-password').value;
+      var passwordValue = password ? password.value : '';
       var button = el.querySelector('#p-account-signin');
       var creating = location.hash.indexOf('signup') !== -1;
-      if (button) { button.disabled = true; button.textContent = creating ? 'Creating…' : 'Signing in…'; }
       var status = el.querySelector('#p-account-status');
+      if (!accountClient || !accountClient.auth) {
+        if (status) status.textContent = 'Account sign-in is unavailable. Please try again later.';
+        return;
+      }
+      if (button) {
+        button.disabled = true;
+        button.textContent = creating ? 'Creating account…' : 'Signing in…';
+      }
+      if (status) status.textContent = creating ? 'Creating your account…' : 'Checking your account…';
       try {
         var result = creating
-          ? await accountClient.auth.signUp({ email: email, password: password })
-          : await accountClient.auth.signInWithPassword({ email: email, password: password });
+          ? await accountClient.auth.signUp({ email: email, password: passwordValue })
+          : await accountClient.auth.signInWithPassword({ email: email, password: passwordValue });
         if (result.error) throw result.error;
         if (status) status.textContent = creating && !result.data.session
-          ? 'Check your email to confirm your account, then sign in.'
-          : (creating ? 'Account created. Syncing your profile…' : 'Signed in. Syncing your profile…');
+          ? 'Account created. Check your email to confirm it, then come back to sign in.'
+          : (creating ? 'Account created. Your profile is syncing…' : 'You’re signed in. Your profile is syncing…');
+        if (result.data && result.data.session) updateAccountPage();
       } catch (error) {
-        if (status) status.textContent = error.message || 'Could not complete account request.';
+        if (status) status.textContent = error.message || 'Could not complete your account request.';
       } finally {
-        if (button) { button.disabled = false; button.textContent = creating ? 'Create account' : 'Sign in'; }
+        if (button) {
+          button.disabled = false;
+          button.textContent = creating ? 'Create account' : 'Sign in';
+        }
       }
     };
+
     if (signout) signout.onclick = async function () {
-      var result = await accountClient.auth.signOut();
-      if (result.error) toast(result.error.message);
+      signout.disabled = true;
+      signout.textContent = 'Signing out…';
+      try {
+        var result = await accountClient.auth.signOut();
+        if (result.error) throw result.error;
+        if (location.hash.indexOf('account') !== -1) renderAccountPage('signin');
+      } catch (error) {
+        var status = el.querySelector('#p-account-status');
+        if (status) status.textContent = error.message || 'Could not sign out.';
+      } finally {
+        signout.disabled = false;
+        signout.textContent = 'Sign out';
+      }
     };
-    var button = el.querySelector('#p-account-signin');
-    if (button && location.hash.indexOf('signup') !== -1) button.textContent = 'Create account';
   }
+
   function renderAccountPage(mode) {
     var page = document.getElementById('v-account');
     if (!page) return;
     var creating = mode === 'signup';
-    page.innerHTML = '<div class="account-auth-shell">' +
-      '<a class="account-auth-back" href="#home">← Back to Tardigrade</a>' +
-      '<div class="account-auth-card"><div class="account-auth-brand">TARDIGRADE</div>' +
-      '<h1>' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
-      '<p class="account-auth-intro">' + (creating ? 'Create one free account to unlock AI, Chat, and Cloud Sync.' : 'Sign in to continue to AI, Chat, and your synced profile.') + '</p>' +
-      (accountAuthAvailable ? '<form id="p-account-form" class="p-account-form account-auth-form">' +
-      '<label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
-      '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" required></label>' +
-      '<button class="p-btn primary account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button></form>' : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
-      '<p id="p-account-status" class="p-account-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
-      '<div id="p-account-session" class="p-account-session" hidden><p>You are signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>' +
-      '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create an account</a>') + '</div>' +
-      '</div></div>';
+    var unavailable = !accountAuthAvailable;
+    page.innerHTML =
+      '<div class="account-page">' +
+        '<header class="account-page-header">' +
+          '<a class="account-page-brand" href="#home" aria-label="Tardigrade home"><img src="img/tardigrade-logo.png" alt="" width="34" height="34"><span>Tardigrade</span></a>' +
+          '<a class="account-page-back" href="#home"><span aria-hidden="true">←</span> Back to Tardigrade</a>' +
+        '</header>' +
+        '<main class="account-page-grid">' +
+          '<section class="account-page-intro">' +
+            '<span class="account-page-kicker"><i></i> YOUR TARDIGRADE ACCOUNT</span>' +
+            '<h1>' + (creating ? 'A better place to pick up where you left off.' : 'Welcome back to your world.') + '</h1>' +
+            '<p>' + (creating ? 'One free account brings your profile, favorites, progress, AI, and community chat together.' : 'Sign in once to get back to your AI workspace, community chat, and synced profile.') + '</p>' +
+            '<div class="account-benefits">' +
+              '<div><span class="account-benefit-icon">↗</span><span><b>Pick up anywhere</b><small>Your profile and progress stay in sync.</small></span></div>' +
+              '<div><span class="account-benefit-icon">✦</span><span><b>Unlock your workspace</b><small>Use Tardigrade AI and community chat.</small></span></div>' +
+              '<div><span class="account-benefit-icon">◈</span><span><b>Keep your collection</b><small>Favorites, history, and profile travel with you.</small></span></div>' +
+            '</div>' +
+            '<div class="account-page-orbit" aria-hidden="true"><span></span><span></span><span></span></div>' +
+          '</section>' +
+          '<section class="account-auth-panel" aria-labelledby="account-auth-title">' +
+            '<div class="account-auth-panel-top"><span class="account-auth-mark">T</span><span>SECURE ACCOUNT ACCESS</span><span class="account-auth-lock" aria-hidden="true">▣</span></div>' +
+            '<div class="account-auth-heading"><p>' + (creating ? 'GET STARTED' : 'GOOD TO SEE YOU') + '</p><h2 id="account-auth-title">' + (creating ? 'Create your account' : 'Sign in') + '</h2><span>' + (creating ? 'It only takes a minute.' : 'Enter your details to continue.') + '</span></div>' +
+            (unavailable
+              ? '<div class="account-auth-error" role="alert">Account sign-in could not load. Please refresh the page and try again.</div>'
+              : '<form id="p-account-form" class="account-auth-form" novalidate>' +
+                  '<label class="account-field" for="p-account-email-input"><span>Email address</span><input id="p-account-email-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>' +
+                  '<label class="account-field" for="p-account-password"><span>Password</span><span class="account-password-wrap"><input id="p-account-password" name="password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" placeholder="' + (creating ? 'At least 8 characters' : 'Enter your password') + '" required><button id="p-account-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></span></label>' +
+                  (!creating ? '<div class="account-auth-utilities"><span>Forgot your password?</span><a href="#" id="p-account-forgot">Reset it</a></div>' : '<p class="account-password-hint">Use at least 8 characters for your password.</p>') +
+                  '<button class="account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '<span aria-hidden="true">→</span></button>' +
+                '</form>') +
+            '<p id="p-account-status" class="account-auth-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
+            '<div id="p-account-session" class="account-auth-session" hidden><span class="account-session-check">✓</span><div><b>You’re signed in</b><span id="p-account-email"></span></div><button class="account-session-signout" id="p-account-signout" type="button">Sign out</button></div>' +
+            '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create a free account</a>') + '</div>' +
+            '<p class="account-auth-legal">By continuing, you agree to use Tardigrade responsibly.</p>' +
+          '</section>' +
+        '</main>' +
+        '<footer class="account-page-footer"><span>© Tardigrade</span><span>One account. Your whole workspace.</span></footer>' +
+      '</div>';
     wireAccount(page);
     updateAccountPage();
   }
