@@ -35,7 +35,7 @@ if (detector && workspace && panel) {
     try{const response=await fetch("/api/ai/detector/models",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load AI providers.");models=Array.isArray(data.models)?data.models:[];renderModelPicker();if(data.warnings?.length)providerStatus.textContent=data.warnings.join(" ");}
     catch(error){modelList.innerHTML='<p class="ai-detector-model-loading"></p>';modelList.firstChild.textContent=error.message;providerStatus.textContent="Provider discovery failed.";}
   }
-  selectAll?.addEventListener("click",()=>{const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];const all=boxes.every(el=>el.checked);boxes.forEach((el,index)=>el.checked=!all&&index<8);selectAll.textContent=all?"Select up to 8":"Clear selection";});
+  selectAll?.addEventListener("click",()=>{const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];const all=boxes.some(el=>el.checked);boxes.forEach((el,index)=>el.checked=!all&&index<8);selectAll.textContent=all?"Select up to 8":"Clear selection";});
   modelList?.addEventListener("change",event=>{if(event.target?.type!=="checkbox"||!event.target.checked)return;if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}});
   function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.append(el);return el;}
   function render(data,originalText){
