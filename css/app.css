@@ -2373,3 +2373,72 @@ body[data-wallpaper="custom"] {
 #v-account .account-auth-form input { display: block; box-sizing: border-box; }
 #v-account .account-auth-form button { cursor: pointer; }
 #v-account .account-auth-form button:disabled { opacity: .65; cursor: wait; }
+
+
+/* Account page rebuild: standalone, responsive, and theme-aware. */
+#v-account.view:not([hidden]){display:block!important;min-height:calc(100dvh - var(--top) - 16px)}
+#v-account .account-page{position:relative;isolation:isolate;min-height:calc(100dvh - var(--top) - 16px);overflow:hidden;padding:clamp(18px,3vw,38px) clamp(12px,4vw,52px) 20px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:20px;background:radial-gradient(ellipse at 12% 20%,color-mix(in srgb,var(--accent2) 16%,transparent),transparent 38%),radial-gradient(ellipse at 92% 80%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 42%),color-mix(in srgb,var(--bg2) 58%,transparent)}
+#v-account .account-page::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.28;background-image:linear-gradient(color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 45%,transparent) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,#000,transparent 78%)}
+#v-account .account-page-header,#v-account .account-page-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1240px;margin:0 auto}
+#v-account .account-page-brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+#v-account .account-page-brand img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}
+#v-account .account-page-back{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650}
+#v-account .account-page-back:hover{color:var(--text)}
+#v-account .account-page-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);align-items:center;gap:clamp(32px,8vw,112px);width:min(100%,1120px);min-height:calc(100dvh - var(--top) - 150px);margin:0 auto;padding:42px 0}
+#v-account .account-page-intro{position:relative;max-width:590px;padding:16px 0}
+#v-account .account-page-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--accent2);font-size:10px;font-weight:850;letter-spacing:.16em}
+#v-account .account-page-kicker i{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 14px var(--accent2)}
+#v-account .account-page-intro h1{max-width:590px;margin:24px 0 16px;font:800 clamp(2.5rem,5.5vw,5rem)/.99 var(--display);letter-spacing:-.065em}
+#v-account .account-page-intro>p{max-width:480px;color:var(--muted);font-size:clamp(15px,1.5vw,18px);line-height:1.7}
+#v-account .account-benefits{display:grid;gap:18px;margin-top:42px}
+#v-account .account-benefits>div{display:flex;align-items:center;gap:14px}
+#v-account .account-benefit-icon{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid color-mix(in srgb,var(--accent2) 30%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--accent2) 12%,transparent);color:var(--accent2);font-size:17px}
+#v-account .account-benefits b,#v-account .account-benefits small{display:block}
+#v-account .account-benefits b{font-size:13px;font-weight:750}
+#v-account .account-benefits small{margin-top:3px;color:var(--muted);font-size:12px}
+#v-account .account-page-orbit{position:absolute;right:-95px;bottom:-140px;width:300px;height:300px;border:1px solid color-mix(in srgb,var(--accent2) 25%,transparent);border-radius:50%;pointer-events:none;opacity:.7}
+#v-account .account-page-orbit::before,#v-account .account-page-orbit::after{content:"";position:absolute;inset:28px;border:1px solid color-mix(in srgb,var(--accent2) 18%,transparent);border-radius:50%}
+#v-account .account-page-orbit::after{inset:58px}
+#v-account .account-page-orbit span{position:absolute;top:34px;left:48px;width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 18px var(--accent2)}
+#v-account .account-page-orbit span:nth-child(2){top:auto;left:auto;right:22px;bottom:95px;width:5px;height:5px}
+#v-account .account-page-orbit span:nth-child(3){top:155px;left:22px;width:4px;height:4px}
+#v-account .account-auth-panel{width:100%;padding:clamp(24px,3vw,36px);border:1px solid color-mix(in srgb,var(--line) 85%,var(--accent2));border-radius:18px;background:color-mix(in srgb,var(--panel) 91%,transparent);box-shadow:0 26px 75px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.055);backdrop-filter:blur(18px)}
+#v-account .account-auth-panel-top{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.13em}
+#v-account .account-auth-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:14px;font-weight:900}
+#v-account .account-auth-lock{margin-left:auto;font-size:16px;opacity:.6}
+#v-account .account-auth-heading{margin:32px 0 26px}
+#v-account .account-auth-heading p{margin-bottom:8px;color:var(--accent2);font-size:10px;font-weight:850;letter-spacing:.15em}
+#v-account .account-auth-heading h2{font:780 29px/1.12 var(--display);letter-spacing:-.045em}
+#v-account .account-auth-heading>span{display:block;margin-top:8px;color:var(--muted);font-size:13px}
+#v-account .account-auth-form{display:grid;gap:17px}
+#v-account .account-field{display:grid;gap:8px;color:var(--text);font-size:12px;font-weight:700}
+#v-account .account-field input{width:100%;height:48px;min-width:0;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--bg) 70%,transparent);color:var(--text);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+#v-account .account-field input::placeholder{color:color-mix(in srgb,var(--muted) 72%,transparent)}
+#v-account .account-field input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent2) 18%,transparent)}
+#v-account .account-password-wrap{position:relative;display:block}
+#v-account .account-password-wrap input{padding-right:66px}
+#v-account .account-password-wrap button{position:absolute;top:50%;right:9px;transform:translateY(-50%);padding:7px 8px;border-radius:6px;color:var(--accent2);font-size:11px;font-weight:800}
+#v-account .account-password-wrap button:hover{background:color-mix(in srgb,var(--accent2) 12%,transparent)}
+#v-account .account-auth-utilities{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-5px;color:var(--muted);font-size:11px}
+#v-account .account-auth-utilities a{color:var(--accent2);font-weight:800}
+#v-account .account-auth-utilities a[aria-disabled="true"]{opacity:.5;pointer-events:none}
+#v-account .account-password-hint{margin-top:-7px;color:var(--muted);font-size:11px}
+#v-account .account-auth-submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;height:49px;margin-top:5px;border-radius:9px;background:linear-gradient(110deg,var(--accent),color-mix(in srgb,var(--accent2) 72%,var(--accent)));color:#fff;font-size:13px;font-weight:850;box-shadow:0 9px 22px color-mix(in srgb,var(--accent) 22%,transparent);transition:filter .15s,transform .15s}
+#v-account .account-auth-submit:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#v-account .account-auth-submit:disabled{opacity:.6;cursor:wait;transform:none}
+#v-account .account-auth-status{min-height:20px;margin-top:14px;color:var(--muted);font-size:11px;line-height:1.5}
+#v-account .account-auth-session{display:flex;align-items:center;gap:12px;margin-top:16px;padding:13px;border:1px solid color-mix(in srgb,var(--accent2) 30%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--accent2) 9%,transparent)}
+#v-account .account-auth-session[hidden]{display:none!important}
+#v-account .account-session-check{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:color-mix(in srgb,var(--accent2) 22%,transparent);color:var(--accent2);font-weight:900}
+#v-account .account-auth-session>div{display:grid;gap:3px;min-width:0}
+#v-account .account-auth-session>div b{font-size:12px}
+#v-account .account-auth-session>div span{overflow-wrap:anywhere;color:var(--muted);font-size:11px}
+#v-account .account-session-signout{margin-left:auto;padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:750}
+#v-account .account-auth-switch{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:12px}
+#v-account .account-auth-switch a{color:var(--text);font-weight:850;text-decoration:underline;text-decoration-color:var(--accent2);text-underline-offset:3px}
+#v-account .account-auth-legal{margin-top:18px;color:var(--muted);font-size:10px;text-align:center;opacity:.72}
+#v-account .account-auth-error{max-width:480px;margin:48px auto;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text)}
+#v-account .account-page-footer{padding-top:8px;color:var(--muted);font-size:10px}
+@media(max-width:850px){#v-account .account-page-grid{grid-template-columns:minmax(0,1fr) minmax(310px,400px);gap:28px}#v-account .account-page-intro h1{font-size:clamp(2.2rem,5vw,3.5rem)}#v-account .account-benefits{gap:13px;margin-top:28px}}
+@media(max-width:680px){#v-account .account-page{padding:16px 14px}#v-account .account-page-grid{grid-template-columns:minmax(0,1fr);gap:24px;min-height:0;padding:38px 0 28px}#v-account .account-page-intro{padding:0}#v-account .account-page-intro h1{max-width:520px;margin:16px 0 10px;font-size:clamp(2.25rem,10vw,3.4rem)}#v-account .account-page-intro>p{font-size:14px}#v-account .account-benefits{grid-template-columns:1fr;gap:12px;margin-top:20px}#v-account .account-benefits>div:nth-child(3){display:none}#v-account .account-page-orbit{right:-130px;bottom:-90px;width:220px;height:220px}#v-account .account-auth-panel{padding:24px 20px}#v-account .account-auth-heading{margin:25px 0 21px}#v-account .account-page-footer span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){#v-account .account-auth-submit{transition:none}}

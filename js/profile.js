@@ -465,55 +465,62 @@
   function wireAccount(el) {
     var form = el.querySelector('#p-account-form');
     var signout = el.querySelector('#p-account-signout');
+    var password = el.querySelector('#p-account-password');
+    var reveal = el.querySelector('#p-account-password-toggle');
+
+
     if (form) form.onsubmit = async function (event) {
       event.preventDefault();
       var email = el.querySelector('#p-account-email-input').value.trim();
-      var password = el.querySelector('#p-account-password').value;
+      var passwordValue = password ? password.value : '';
       var button = el.querySelector('#p-account-signin');
       var creating = location.hash.indexOf('signup') !== -1;
-      if (button) { button.disabled = true; button.textContent = creating ? 'Creating…' : 'Signing in…'; }
       var status = el.querySelector('#p-account-status');
+      if (!accountClient || !accountClient.auth) {
+        if (status) status.textContent = 'Account sign-in is unavailable. Please try again later.';
+        return;
+      }
+      if (button) {
+        button.disabled = true;
+        button.textContent = creating ? 'Creating account…' : 'Signing in…';
+      }
+      if (status) status.textContent = creating ? 'Creating your account…' : 'Checking your account…';
       try {
         var result = creating
-          ? await accountClient.auth.signUp({ email: email, password: password })
-          : await accountClient.auth.signInWithPassword({ email: email, password: password });
+          ? await accountClient.auth.signUp({ email: email, password: passwordValue })
+          : await accountClient.auth.signInWithPassword({ email: email, password: passwordValue });
         if (result.error) throw result.error;
         if (status) status.textContent = creating && !result.data.session
-          ? 'Check your email to confirm your account, then sign in.'
-          : (creating ? 'Account created. Syncing your profile…' : 'Signed in. Syncing your profile…');
+          ? 'Account created. Check your email to confirm it, then come back to sign in.'
+          : (creating ? 'Account created. Your profile is syncing…' : 'You’re signed in. Your profile is syncing…');
+        if (result.data && result.data.session) updateAccountPage();
       } catch (error) {
-        if (status) status.textContent = error.message || 'Could not complete account request.';
+        if (status) status.textContent = error.message || 'Could not complete your account request.';
       } finally {
-        if (button) { button.disabled = false; button.textContent = creating ? 'Create account' : 'Sign in'; }
+        if (button) {
+          button.disabled = false;
+          button.textContent = creating ? 'Create account' : 'Sign in';
+        }
       }
     };
+
     if (signout) signout.onclick = async function () {
-      var result = await accountClient.auth.signOut();
-      if (result.error) toast(result.error.message);
+      signout.disabled = true;
+      signout.textContent = 'Signing out…';
+      try {
+        var result = await accountClient.auth.signOut();
+        if (result.error) throw result.error;
+        if (location.hash.indexOf('account') !== -1) renderAccountPage('signin');
+      } catch (error) {
+        var status = el.querySelector('#p-account-status');
+        if (status) status.textContent = error.message || 'Could not sign out.';
+      } finally {
+        signout.disabled = false;
+        signout.textContent = 'Sign out';
+      }
     };
-    var button = el.querySelector('#p-account-signin');
-    if (button && location.hash.indexOf('signup') !== -1) button.textContent = 'Create account';
   }
-  function renderAccountPage(mode) {
-    var page = document.getElementById('v-account');
-    if (!page) return;
-    var creating = mode === 'signup';
-    page.innerHTML = '<div class="account-auth-shell">' +
-      '<a class="account-auth-back" href="#home">← Back to Tardigrade</a>' +
-      '<div class="account-auth-card"><div class="account-auth-brand">TARDIGRADE</div>' +
-      '<h1>' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
-      '<p class="account-auth-intro">' + (creating ? 'Create one free account to unlock AI, Chat, and Cloud Sync.' : 'Sign in to continue to AI, Chat, and your synced profile.') + '</p>' +
-      (accountAuthAvailable ? '<form id="p-account-form" class="p-account-form account-auth-form">' +
-      '<label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
-      '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" required></label>' +
-      '<button class="p-btn primary account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button></form>' : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
-      '<p id="p-account-status" class="p-account-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
-      '<div id="p-account-session" class="p-account-session" hidden><p>You are signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>' +
-      '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create an account</a>') + '</div>' +
-      '</div></div>';
-    wireAccount(page);
-    updateAccountPage();
-  }
+
   function openAccount() {
     tab = 'profile & account';
     render();
@@ -522,7 +529,6 @@
     render: render,
     renderSettings: renderSettingsProfile,
     openAccount: openAccount,
-    renderAccount: renderAccountPage,
     signOutFromSettings: signOutFromSettings,
     applySettings: applySettings
   };
