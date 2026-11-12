@@ -931,3 +931,27 @@ test("bottom row enters from the left and moves right without a boundary pause",
     globalThis.getComputedStyle = previous;
   }
 });
+
+test("dedicated account page renders independently and retains a visible auth fallback", async () => {
+  const [html, app, account, styles, profile] = await Promise.all([
+    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    source("app.js"),
+    source("account-page.js"),
+    readFile(new URL("../css/account-page.css", import.meta.url), "utf8"),
+    source("profile.js"),
+  ]);
+  assert.match(html, /css\/account-page\.css\?v=1/);
+  assert.ok(html.indexOf("js/account-page.js?v=1") < html.indexOf("js/app.js?v=5"));
+  assert.match(app, /TardigradeAccountPage\.render\(rest \|\| 'signin'\)/);
+  assert.match(app, /Account page renderer failed/);
+  assert.match(app, /account-fallback-form/);
+  assert.match(account, /window\.TardigradeAccountPage = \{ render: render \}/);
+  assert.match(account, /auth\.signInWithPassword/);
+  assert.match(account, /auth\.signUp/);
+  assert.match(account, /auth\.signOut/);
+  assert.match(account, /p-account-password-toggle/);
+  assert.match(styles, /#v-account \.account-page-grid/);
+  assert.match(styles, /#v-account \.account-auth-panel/);
+  assert.doesNotMatch(profile, /function renderAccountPage/);
+  assert.doesNotMatch(profile, /renderAccount:/);
+});
