@@ -261,3 +261,15 @@
   #v-billing .billing-header { align-items:flex-start; flex-direction:column; }
   #v-billing .billing-switch { align-self:flex-end; }
 }
+
+#v-ai .ai-billing-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: #b9f3d2;
+  font-size: 11px;
+  font-weight: 750;
+  text-decoration: none;
+}
+#v-ai .ai-billing-link:hover { color: #e1ffed; text-decoration: underline; }
