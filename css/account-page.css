@@ -79,3 +79,177 @@
   #v-account .account-auth-panel { padding: 22px; }
   #v-account .account-page-footer { padding-bottom: 8px; }
 }
+
+
+/* Account page polish: use the active Tardigrade theme instead of a separate purple theme. */
+#v-account {
+  min-height: calc(100vh - 82px);
+  color: var(--text);
+}
+#v-account .account-page {
+  width: min(100%, 1160px);
+  min-height: calc(100vh - 112px);
+  padding: clamp(20px, 3.5vw, 38px) clamp(12px, 2vw, 24px) 24px;
+  color: var(--text);
+}
+#v-account .account-page-header,
+#v-account .account-page-footer {
+  width: 100%;
+}
+#v-account .account-page-brand {
+  color: var(--text);
+  letter-spacing: -.02em;
+}
+#v-account .account-brand-mark,
+#v-account .account-auth-mark {
+  background: linear-gradient(145deg, var(--accent), var(--accent2));
+  color: var(--on-accent, #fff);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+#v-account .account-page-back,
+#v-account .account-page-footer {
+  color: var(--muted);
+}
+#v-account .account-page-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 430px);
+  gap: clamp(36px, 7vw, 88px);
+  align-items: center;
+  padding: clamp(24px, 5vh, 54px) 0;
+}
+#v-account .account-page-kicker,
+#v-account .account-auth-heading p {
+  color: var(--accent2);
+}
+#v-account .account-page-kicker i {
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+#v-account .account-page-intro h1 {
+  max-width: 570px;
+  color: var(--text);
+  font-size: clamp(38px, 5vw, 60px);
+  letter-spacing: -.055em;
+  line-height: 1.02;
+}
+#v-account .account-page-intro > p {
+  max-width: 460px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#v-account .account-benefit-icon {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent2);
+}
+#v-account .account-benefits b {
+  color: var(--text);
+}
+#v-account .account-benefits small {
+  color: var(--muted);
+}
+#v-account .account-auth-panel {
+  padding: clamp(25px, 3vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--panel) 96%, var(--accent) 4%), color-mix(in srgb, var(--bg2) 92%, var(--panel)));
+  box-shadow: 0 22px 65px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.045);
+}
+#v-account .account-auth-panel-top {
+  color: var(--muted);
+}
+#v-account .account-auth-lock {
+  color: var(--muted);
+}
+#v-account .account-auth-heading {
+  margin: 28px 0 24px;
+}
+#v-account .account-auth-heading h2 {
+  color: var(--text);
+  font-size: 29px;
+  letter-spacing: -.04em;
+}
+#v-account .account-auth-heading > span,
+#v-account .account-auth-status,
+#v-account .account-auth-switch {
+  color: var(--muted);
+}
+#v-account .account-field {
+  color: var(--text);
+}
+#v-account .account-field input {
+  border-color: color-mix(in srgb, var(--text) 13%, transparent);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  color: var(--text);
+}
+#v-account .account-field input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+#v-account .account-password-wrap button,
+#v-account .account-auth-switch a {
+  color: var(--accent2);
+}
+#v-account .account-auth-submit {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(110deg, var(--accent), color-mix(in srgb, var(--accent2) 70%, var(--accent)));
+  color: var(--on-accent, #fff);
+  box-shadow: 0 9px 25px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+#v-account .account-auth-submit:focus-visible,
+#v-account .account-password-wrap button:focus-visible,
+#v-account .account-session-signout:focus-visible {
+  outline: 2px solid var(--accent2);
+  outline-offset: 3px;
+}
+#v-account .account-auth-session {
+  border-color: color-mix(in srgb, #34d399 24%, transparent);
+  background: color-mix(in srgb, #10b981 8%, var(--panel));
+}
+#v-account .account-session-signout {
+  color: var(--accent2);
+}
+#v-account .account-auth-legal {
+  color: var(--muted);
+  opacity: .78;
+}
+#v-account .account-emergency-card {
+  border-color: color-mix(in srgb, var(--text) 13%, transparent);
+  background: var(--panel);
+}
+#v-account .account-emergency-card input {
+  border-color: color-mix(in srgb, var(--text) 16%, transparent);
+  background: var(--bg);
+  color: var(--text);
+}
+#v-account .account-emergency-card button {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+@media (max-width: 760px) {
+  #v-account .account-page {
+    min-height: auto;
+    gap: 22px;
+    padding: 18px 12px 22px;
+  }
+  #v-account .account-page-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 18px 0;
+  }
+  #v-account .account-page-intro h1 {
+    font-size: clamp(35px, 9vw, 48px);
+  }
+  #v-account .account-benefits {
+    grid-template-columns: 1fr;
+    gap: 13px;
+    margin-top: 22px;
+  }
+  #v-account .account-auth-panel {
+    padding: 22px;
+  }
+  #v-account .account-page-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
