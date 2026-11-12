@@ -178,6 +178,9 @@
           <div class="browser-engine-badge" title="Fusion Hybrid Proxy Engine (Auto-Optimized)" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(255,255,255,0.06);border:1px solid var(--edge);border-radius:10px;font-size:12px;font-weight:500;color:var(--text);">
             <span style="color:var(--accent);">⚡</span>
             <span>Fusion</span>
+            <select id="browser-engine-select" style="display:none;" aria-label="Browser proxy engine">
+              <option value="fusion" selected>Fusion</option>
+            </select>
           </div>
         </div>
         <div class="browser-status" id="browser-status" role="status"></div>

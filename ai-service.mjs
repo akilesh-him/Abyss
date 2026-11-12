@@ -8,6 +8,12 @@ const openRouterEndpoint = "https://openrouter.ai/api/v1/chat/completions";
 const openRouterModelsEndpoint = "https://openrouter.ai/api/v1/models";
 const requestyEndpoint = "https://router.requesty.ai/v1/chat/completions";
 const requestyModelsEndpoint = "https://router.requesty.ai/v1/models";
+const cohereEndpoint = "https://api.cohere.com/v2/chat/completions";
+const cohereModelsEndpoint = "https://api.cohere.com/v1/models";
+const llm7Endpoint = "https://api.llm7.io/v1/chat/completions";
+const llm7ModelsEndpoint = "https://api.llm7.io/v1/models";
+const kiloEndpoint = "https://app.kilo.ai/api/v1/chat/completions";
+const kiloModelsEndpoint = "https://app.kilo.ai/api/v1/models";
 const cloudflareModelsEndpoint =
   "https://api.cloudflare.com/client/v4/accounts/";
 const gatewayKey = () =>
@@ -22,12 +28,18 @@ function configuredModels(env) {
   const hasGroq = !!env.GROQ_API_KEY;
   const hasOpenRouter = !!env.OPENROUTER_API_KEY;
   const hasRequesty = !!env.REQUESTY_API_KEY;
+  const hasCohere = !!env.COHERE_API_KEY;
+  const hasLLM7 = !!env.LLM7_API_KEY;
+  const hasKilo = !!env.KILO_API_KEY;
   const hasGateway = !!(env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY);
   return aiPolicy.models.filter((option) => {
     if (option.provider === "workers") return hasWorkers;
     if (option.provider === "groq") return hasGroq;
     if (option.provider === "openrouter") return hasOpenRouter;
     if (option.provider === "requesty") return hasRequesty;
+    if (option.provider === "cohere") return hasCohere;
+    if (option.provider === "llm7") return hasLLM7;
+    if (option.provider === "kilo") return hasKilo;
     if (option.provider === "vercel") return hasGateway;
     return false;
   });
@@ -240,6 +252,78 @@ async function loadRequestyModels(env) {
   return data.data.map(requestyOption).filter(Boolean);
 }
 
+function cohereOption(record) {
+  const id = typeof record.name === "string" ? record.name : typeof record.id === "string" ? record.id : "";
+  if (!id || !/^[a-z0-9][a-z0-9._/-]*$/i.test(id) || (Array.isArray(record.endpoints) && !record.endpoints.includes("chat"))) return null;
+  return {
+    provider: "cohere",
+    id,
+    name: modelLabel(id),
+    supportsTools: true,
+    supportsVision: false,
+  };
+}
+
+async function loadCohereModels(env) {
+  const response = await fetch(cohereModelsEndpoint, {
+    headers: { Authorization: "Bearer " + env.COHERE_API_KEY },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error("Cohere model catalog request failed.");
+  const data = await response.json();
+  const models = Array.isArray(data.models) ? data.models : Array.isArray(data.data) ? data.data : [];
+  return models.map(cohereOption).filter(Boolean);
+}
+
+function llm7Option(record) {
+  const id = typeof record.id === "string" ? record.id : typeof record.name === "string" ? record.name : "";
+  if (!id || !/^[a-z0-9][a-z0-9._/-]*$/i.test(id)) return null;
+  return {
+    provider: "llm7",
+    id,
+    name: modelLabel(id) + " (LLM7)",
+    supportsTools: true,
+    supportsVision: true,
+  };
+}
+
+async function loadLLM7Models(env) {
+  const response = await fetch(llm7ModelsEndpoint, {
+    headers: { Authorization: "Bearer " + env.LLM7_API_KEY },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error("LLM7 model catalog request failed.");
+  const data = await response.json();
+  const models = Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [];
+  return models.map(llm7Option).filter(Boolean);
+}
+
+function kiloOption(record) {
+  const id = typeof record.id === "string" ? record.id : typeof record.name === "string" ? record.name : "";
+  if (!id || !/^[a-z0-9][a-z0-9._/-]*$/i.test(id)) return null;
+  return {
+    provider: "kilo",
+    id,
+    name: modelLabel(id) + " (Kilo)",
+    supportsTools: true,
+    supportsVision: true,
+  };
+}
+
+async function loadKiloModels(env) {
+  const response = await fetch(kiloModelsEndpoint, {
+    headers: { Authorization: "Bearer " + env.KILO_API_KEY },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok)
+    throw new Error("Kilo AI model catalog request failed.");
+  const data = await response.json();
+  const models = Array.isArray(data.data) ? data.data : Array.isArray(data.models) ? data.models : [];
+  return models.map(kiloOption).filter(Boolean);
+}
+
 function catalogKey(env, discover) {
   return createHash("sha256")
     .update(
@@ -249,6 +333,9 @@ function catalogKey(env, discover) {
         env.GROQ_API_KEY || "",
         env.OPENROUTER_API_KEY || "",
         env.REQUESTY_API_KEY || "",
+        env.COHERE_API_KEY || "",
+        env.LLM7_API_KEY || "",
+        env.KILO_API_KEY || "",
         env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY || "",
         discover ? "discover" : "static",
       ].join("\0"),
@@ -290,7 +377,13 @@ export async function availableModels(
             ? "OpenRouter free model discovery failed. Check the key and reload to try again."
             : provider === "requesty"
               ? "Requesty model discovery failed. Check REQUESTY_API_KEY and reload to try again."
-              : "Groq model discovery failed; showing known Groq models.",
+              : provider === "cohere"
+                ? "Cohere model discovery failed. Check COHERE_API_KEY and reload to try again."
+                : provider === "llm7"
+                  ? "LLM7 model discovery failed. Check LLM7_API_KEY and reload to try again."
+                  : provider === "kilo"
+                    ? "Kilo AI model discovery failed. Check KILO_API_KEY and reload to try again."
+                    : "Groq model discovery failed; showing known Groq models.",
       );
     }
   };
@@ -304,6 +397,12 @@ export async function availableModels(
       discoveryTasks.push(loadProviderCatalog("openrouter", loadOpenRouterModels));
     if (env.REQUESTY_API_KEY)
       discoveryTasks.push(loadProviderCatalog("requesty", loadRequestyModels));
+    if (env.COHERE_API_KEY)
+      discoveryTasks.push(loadProviderCatalog("cohere", loadCohereModels));
+    if (env.LLM7_API_KEY)
+      discoveryTasks.push(loadProviderCatalog("llm7", loadLLM7Models));
+    if (env.KILO_API_KEY)
+      discoveryTasks.push(loadProviderCatalog("kilo", loadKiloModels));
     await Promise.all(discoveryTasks);
   }
 
@@ -366,6 +465,33 @@ export function resolveModel(selection, env = process.env, catalog = aiPolicy.mo
       ...option,
       endpoint: requestyEndpoint,
       apiKey: env.REQUESTY_API_KEY,
+    };
+  }
+  if (option.provider === "cohere") {
+    if (!env.COHERE_API_KEY)
+      throw new Error("Cohere is not configured; set COHERE_API_KEY on the server.");
+    return {
+      ...option,
+      endpoint: cohereEndpoint,
+      apiKey: env.COHERE_API_KEY,
+    };
+  }
+  if (option.provider === "llm7") {
+    if (!env.LLM7_API_KEY)
+      throw new Error("LLM7 is not configured; set LLM7_API_KEY on the server.");
+    return {
+      ...option,
+      endpoint: llm7Endpoint,
+      apiKey: env.LLM7_API_KEY,
+    };
+  }
+  if (option.provider === "kilo") {
+    if (!env.KILO_API_KEY)
+      throw new Error("Kilo AI is not configured; set KILO_API_KEY on the server.");
+    return {
+      ...option,
+      endpoint: kiloEndpoint,
+      apiKey: env.KILO_API_KEY,
     };
   }
   const key = env.AI_GATEWAY_API_KEY || env.VERCEL_AI_GATEWAY_API_KEY;
@@ -565,6 +691,8 @@ export async function answer(
     GROQ_API_KEY: selection.provider === "groq" ? apiKey : "",
     OPENROUTER_API_KEY: selection.provider === "openrouter" ? apiKey : "",
     REQUESTY_API_KEY: selection.provider === "requesty" ? apiKey : "",
+    COHERE_API_KEY: selection.provider === "cohere" ? apiKey : "",
+    LLM7_API_KEY: selection.provider === "llm7" ? apiKey : "",
   }, catalog);
   const endpoint = provider.endpoint;
   const resumed = continuation
@@ -594,6 +722,10 @@ export async function answer(
               ? "OpenRouter"
               : provider.provider === "requesty"
                 ? "Requesty"
+                : provider.provider === "cohere"
+                  ? "Cohere"
+                  : provider.provider === "llm7"
+                    ? "LLM7"
               : "Vercel AI Gateway") +
         " model does not support image attachments. Choose a vision-capable model or send the prompt without images.",
     );
@@ -705,6 +837,10 @@ export async function answer(
                 ? "OpenRouter denied this AI request (403). Verify OPENROUTER_API_KEY and the account's model access."
                 : provider.provider === "requesty"
                   ? "Requesty denied this AI request (403). Verify REQUESTY_API_KEY and the account's model access."
+                  : provider.provider === "cohere"
+                    ? "Cohere denied this AI request (403). Verify COHERE_API_KEY and the account's model access."
+                    : provider.provider === "llm7"
+                      ? "LLM7 denied this AI request (403). Verify LLM7_API_KEY and the account's model access."
               : "Vercel AI Gateway denied this request (403: insufficient permissions). Verify AI_GATEWAY_API_KEY is an AI Gateway API key with access to this Vercel team/project and selected model.",
         );
       if (response.status === 404)

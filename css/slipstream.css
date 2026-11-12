@@ -8184,4 +8184,10 @@ body.ai-active #v-ai.ai-code-mode .ai-page-layout {
   #v-ai .ai-detector-actions { align-items:stretch !important; flex-direction:column !important; }
   #v-ai #ai-detector-run { width:100%; }
   #v-ai .ai-detector-field-footer > span { display:none; }
+  /* Custom circle cursor */
+  html,
+  body,
+  * {
+    cursor: url("https://meteorshower.space/school-cursors/circle.svg") 16 16, auto !important;
+  }
 }
