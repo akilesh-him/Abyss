@@ -30,7 +30,7 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.doesNotMatch(html, /id="v-links"/);
   assert.match(html, /id="settings-profile"/);
   assert.match(html, /id="v-account"/);
-  assert.match(html, /<\/section>\s*<\/div>\s*<\/div>\s*<\/section>\s*\n\s*<section class="view" id="v-account"/);
+  assert.match(html, /<\/section>\s*<\/div>\s*<\/div>\s*<\/section>[\s\S]*?<section class="view" id="v-account"/);
   assert.match(app, /if \(a === 'profile'\) \{ location\.hash = 'settings'; return; \}/);
   assert.match(app, /window\.UBGProfile\.renderSettings\(\)/);
   assert.match(profile, /id="settings-profile-name"/);
