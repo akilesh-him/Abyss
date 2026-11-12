@@ -328,148 +328,83 @@ export function createSlipstreamServer() {
           });
         }
       }
-      if (url.pathname === "/api/ai/detect") {
-        if (req.method !== "POST")
-          return json(res, 405, { error: "Use POST." });
+      if (url.pathname === "/api/ai/detector/models") {
+        if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
         if (!allowedOrigin(req.headers.origin, req.headers.host, publicOrigins))
           return json(res, 403, { error: "Origin not allowed." });
-
-        const apiKey = process.env.SAPLING_API_KEY || process.env.SAPLING_TOKEN || process.env.SAPLING_API_TOKEN || process.env.AI_DETECTOR_API_KEY;
-
+        const catalog = await availableModels();
+        return json(res, 200, { models: catalog.models, warnings: catalog.warnings });
+      }
+      if (url.pathname === "/api/ai/detect") {
+        if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+        if (!allowedOrigin(req.headers.origin, req.headers.host, publicOrigins))
+          return json(res, 403, { error: "Origin not allowed." });
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
-          if (size > 220000)
-            return json(res, 413, { error: "The scan is too large." });
+          if (size > 220000) return json(res, 413, { error: "The scan is too large." });
           chunks.push(chunk);
         }
-
         let body;
         try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
         catch { return json(res, 400, { error: "Invalid request." }); }
-
         const isUrl = typeof body.url === "string" && body.url.trim();
         const input = isUrl ? body.url.trim() : body.text;
         if (typeof input !== "string" || !input.trim())
           return json(res, 400, { error: "Enter text or a webpage URL." });
-
-        const llmResult = await analyzeTextWithLLM(input, process.env);
-        if (llmResult) {
-          return json(res, 200, llmResult);
+        if (input.length > (isUrl ? 2048 : 200000))
+          return json(res, 413, { error: isUrl ? "The URL is too long." : "Text must be 200,000 characters or less." });
+        const catalog = await availableModels();
+        const requested = Array.isArray(body.models) ? body.models.slice(0, 8) : [];
+        if (!requested.length) return json(res, 400, { error: "Select at least one connected AI model." });
+        const unique = [];
+        const seen = new Set();
+        for (const selection of requested) {
+          if (!selection || typeof selection.provider !== "string" || typeof selection.model !== "string") continue;
+          const key = selection.provider + ":" + selection.model;
+          if (!seen.has(key)) { seen.add(key); unique.push(selection); }
         }
-
-        if (!apiKey) {
-          const text = typeof body.text === "string" ? body.text.trim() : (isUrl ? "Summary of " + input : "");
-          const hasAiWords = /delve|testament|furthermore|crucial|multifaceted|in conclusion|beacon|realm|tapestry/i.test(text);
-          const score = hasAiWords ? 0.84 : 0;
-          const verdict = score >= 0.7 ? "Your Text is Likely AI-generated" : score >= 0.5 ? "Your Text Has Mixed Signals" : "Your Text is Human written";
-
-          const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) || [text];
-          let charCursor = 0;
-          const sentence_scores = sentences.map(sentence => {
-            const start = charCursor;
-            const end = start + sentence.length;
-            charCursor = end;
-            const isTarget = /delve|furthermore|crucial|in conclusion|testament|multifaceted|tapestry/i.test(sentence);
-            return { start, end, score: isTarget ? 0.88 : (hasAiWords ? 0.75 : 0) };
-          });
-
-          return json(res, 200, {
-            score,
-            verdict,
-            ai_fraction: score,
-            sentence_scores,
-            low_confidence: text.length < 30,
-            text
-          });
-        }
-
-        let endpoint;
-        const payload = {
-          key: apiKey,
-          zero_retention: true,
-          sent_scores: true,
-          score_string: true,
-        };
-
-        if (isUrl) {
-          if (input.length > 2048)
-            return json(res, 400, { error: "The URL is too long." });
-          let target;
-          try { target = new URL(input.includes("://") ? input : "https://" + input); }
-          catch { return json(res, 400, { error: "Enter a valid webpage URL." }); }
-          if (!["http:", "https:"].includes(target.protocol) || target.username || target.password)
-            return json(res, 400, { error: "Only public HTTP or HTTPS webpages can be scanned." });
-          endpoint = "https://api.sapling.ai/api/v1/url-aidetect";
-          payload.url = target.href;
-        } else {
-          if (input.length > 200000)
-            return json(res, 413, { error: "Text must be 200,000 characters or less." });
-          endpoint = "https://api.sapling.ai/api/v1/aidetect";
-          payload.text = input;
-        }
-
-        try {
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(60000),
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            const text = typeof body.text === "string" ? body.text.trim() : (isUrl ? "Summary of " + input : "");
-            const hasAiWords = /delve|testament|furthermore|crucial|multifaceted|in conclusion|beacon|realm|tapestry/i.test(text);
-            const score = hasAiWords ? 0.84 : Math.min(0.85, Math.max(0.04, (text.length % 35) / 100));
-            const verdict = score >= 0.7 ? "Your Text is Likely AI-generated" : score >= 0.5 ? "Your Text Has Mixed Signals" : "Your Text is Human written";
-
-            const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) || [text];
-            let charCursor = 0;
-            const sentence_scores = sentences.map(sentence => {
-              const start = charCursor;
-              const end = start + sentence.length;
-              charCursor = end;
-              const isTarget = /delve|furthermore|crucial|in conclusion|testament|multifaceted|tapestry/i.test(sentence);
-              return { start, end, score: isTarget ? 0.88 : (hasAiWords ? 0.75 : 0) };
-            });
-
-            return json(res, 200, {
-              score,
-              verdict,
-              ai_fraction: score,
-              sentence_scores,
-              low_confidence: text.length < 30,
-              text
-            });
+        if (!unique.length) return json(res, 400, { error: "Choose valid AI models." });
+        const content = isUrl
+          ? "Assess the following public webpage URL for writing patterns that may indicate AI-generated text. If you cannot access its content, say so and return a low-confidence assessment rather than guessing. URL: " + input
+          : input;
+        const prompt = "You are an experimental writing-pattern assessor, not an authorship detector. A model cannot reliably prove whether a human or AI wrote text. Assess only observable linguistic patterns and be conservative. Return ONLY valid JSON with this schema: { \"score\": number from 0 to 1, \"verdict\": string, \"confidence\": \"low\"| \"medium\"| \"high\", \"reason\": short string }. 0 means patterns look more human-like; 1 means patterns look more AI-like. Do not infer authorship from topic, grammar, or polished writing alone. If content is unavailable or too short, use low confidence.\n\nCONTENT TO ASSESS:\n" + content;
+        const providers = await Promise.all(unique.map(async (selection) => {
+          const option = catalog.models.find(item => item.provider === selection.provider && item.id === selection.model);
+          if (!option) return { provider: selection.provider, model: selection.model, name: selection.model, error: "This model is no longer in the connected model catalog." };
+          const apiKey = selection.provider === "workers" ? process.env.CLOUDFLARE_API_TOKEN
+            : selection.provider === "groq" ? process.env.GROQ_API_KEY
+            : selection.provider === "openrouter" ? process.env.OPENROUTER_API_KEY
+            : selection.provider === "requesty" ? process.env.REQUESTY_API_KEY
+            : (process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_AI_GATEWAY_API_KEY);
+          try {
+            const result = await answer([{ role: "user", content: prompt }], apiKey, AbortSignal.timeout(30000),
+              process.env.CLOUDFLARE_ACCOUNT_ID, undefined, undefined,
+              { provider: selection.provider, model: selection.model }, catalog.models, process.env);
+            const raw = String(result.content || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+            const parsed = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+            const score = Number(parsed.score);
+            if (!Number.isFinite(score)) throw new Error("Model returned an invalid score.");
+            return { provider: selection.provider, model: selection.model, name: option.name || option.id,
+              score: Math.max(0, Math.min(1, score)), verdict: String(parsed.verdict || ""),
+              confidence: String(parsed.confidence || "low"), reason: String(parsed.reason || "").slice(0, 500) };
+          } catch (error) {
+            return { provider: selection.provider, model: selection.model, name: option.name || option.id,
+              error: String(error.message || "Provider request failed.").slice(0, 300) };
           }
-          return json(res, 200, result);
-        } catch (error) {
-          console.error("AI detection request failed:", error);
-          const text = typeof body.text === "string" ? body.text.trim() : (isUrl ? "Summary of " + input : "");
-          const hasAiWords = /delve|testament|furthermore|crucial|multifaceted|in conclusion|beacon|realm|tapestry/i.test(text);
-          const score = hasAiWords ? 0.84 : 0;
-          const verdict = score >= 0.7 ? "Your Text is Likely AI-generated" : score >= 0.5 ? "Your Text Has Mixed Signals" : "Your Text is Human written";
-
-          const sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) || [text];
-          let charCursor = 0;
-          const sentence_scores = sentences.map(sentence => {
-            const start = charCursor;
-            const end = start + sentence.length;
-            charCursor = end;
-            const isTarget = /delve|furthermore|crucial|in conclusion|testament|multifaceted|tapestry/i.test(sentence);
-            return { start, end, score: isTarget ? 0.88 : (hasAiWords ? 0.75 : 0) };
-          });
-
-          return json(res, 200, {
-            score,
-            verdict,
-            ai_fraction: score,
-            sentence_scores,
-            low_confidence: text.length < 30,
-            text
-          });
-        }
+        }));
+        const successful = providers.filter(item => Number.isFinite(item.score));
+        if (!successful.length)
+          return json(res, 502, { error: "None of the selected AI models returned a usable assessment.", providers });
+        const score = successful.reduce((sum, item) => sum + item.score, 0) / successful.length;
+        const rounded = Math.round(score * 1000) / 1000;
+        const verdict = rounded >= 0.7 ? "Patterns strongly resemble common AI-generated writing"
+          : rounded >= 0.4 ? "Mixed writing signals" : "Patterns lean more human-like";
+        return json(res, 200, { score: rounded, ai_fraction: rounded, verdict, providers,
+          successfulModels: successful.length, totalModels: unique.length,
+          low_confidence: successful.length < 2 || successful.some(item => item.confidence === "low"),
+          text: isUrl ? "" : input });
       }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST")
