@@ -2348,3 +2348,28 @@ body[data-wallpaper="custom"] {
 /* Dedicated account entry point (linked only from gated features). */
 .account-auth-shell{min-height:calc(100dvh - var(--top) - 48px);display:grid;place-items:center;padding:36px 18px}.account-auth-shell .account-auth-back{position:absolute;top:calc(var(--top) + 22px);left:28px;color:var(--muted);font-size:13px;font-weight:700}.account-auth-card{width:min(100%,460px);padding:34px;border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 24px 80px rgba(0,0,0,.24)}.account-auth-brand{font-size:11px;letter-spacing:.22em;font-weight:900;color:var(--accent2);margin-bottom:18px}.account-auth-card h1{font-size:30px;letter-spacing:-.04em;margin:0 0 8px}.account-auth-intro{color:var(--muted);line-height:1.55;margin:0 0 24px}.account-auth-form{display:grid;gap:16px}.account-auth-form .p-label{display:grid;gap:7px}.account-auth-form .input{width:100%;min-height:46px}.account-auth-submit{width:100%;min-height:46px;margin-top:4px}.account-auth-switch{border-top:1px solid var(--line);padding-top:18px;margin-top:20px;text-align:center;color:var(--muted);font-size:13px}.account-auth-switch a{color:var(--text);font-weight:800;text-decoration:underline;text-underline-offset:3px}.chat-signin-action{margin-top:7px;display:inline-flex}.chat-signin-action[hidden]{display:none!important}
 @media(max-width:600px){.account-auth-shell{min-height:calc(100dvh - var(--top));padding:64px 12px 24px}.account-auth-shell .account-auth-back{left:16px;top:calc(var(--top) + 12px)}.account-auth-card{padding:26px 20px}}
+
+/* Account view visibility safeguard: auth must remain visible in every layout. */
+#app > #v-account.view:not([hidden]) {
+  display: block !important;
+  visibility: visible !important;
+  min-height: calc(100vh - var(--top, 72px) - 32px);
+}
+#v-account .account-auth-shell {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - var(--top, 72px) - 48px);
+  display: grid !important;
+  place-items: center;
+  padding: 64px 20px 36px;
+  box-sizing: border-box;
+}
+#v-account .account-auth-card {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 460px);
+  color: var(--text, #f5f5f7);
+}
+#v-account .account-auth-form input { display: block; box-sizing: border-box; }
+#v-account .account-auth-form button { cursor: pointer; }
+#v-account .account-auth-form button:disabled { opacity: .65; cursor: wait; }
