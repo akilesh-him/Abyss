@@ -273,3 +273,80 @@
   text-decoration: none;
 }
 #v-ai .ai-billing-link:hover { color: #e1ffed; text-decoration: underline; }
+
+
+/* Billing follows the active Tardigrade theme instead of a separate green skin. */
+#v-billing .billing-shell {
+  border-color: var(--edge, var(--line));
+  background:
+    radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--accent2) 16%, transparent), transparent 43%),
+    radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%),
+    color-mix(in srgb, var(--bg2) 70%, transparent);
+  box-shadow: var(--glass-shadow, 0 24px 70px rgba(0,0,0,.22)), inset 0 1px rgba(255,255,255,.05);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+}
+#v-billing .billing-eyebrow,
+#v-billing .billing-plan-kicker { color: var(--accent2); }
+#v-billing .billing-current-plan {
+  border-color: var(--line);
+  background: var(--glass, rgba(255,255,255,.06));
+  color: var(--text);
+}
+#v-billing .billing-switch { border-color: var(--line); background: color-mix(in srgb, var(--bg) 72%, transparent); }
+#v-billing .billing-switch button { color: var(--muted); }
+#v-billing .billing-switch button.is-active {
+  background: color-mix(in srgb, var(--accent2) 22%, var(--panel));
+  color: var(--text);
+}
+#v-billing .billing-plan,
+#v-billing .billing-plan-pro {
+  border-color: var(--line);
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent2) 9%, transparent), transparent 55%),
+    color-mix(in srgb, var(--panel) 88%, transparent);
+  box-shadow: 0 20px 48px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.045);
+}
+#v-billing .billing-plan-plus {
+  border-color: color-mix(in srgb, var(--accent2) 55%, var(--line));
+  box-shadow: 0 18px 55px color-mix(in srgb, var(--accent2) 10%, transparent), inset 0 1px rgba(255,255,255,.06);
+}
+#v-billing .billing-plan-top h2,
+#v-billing .billing-price strong,
+#v-billing .billing-plan-pro .billing-price strong { color: var(--text); }
+#v-billing .billing-plan-mark { background: color-mix(in srgb, var(--accent2) 18%, transparent); color: var(--accent2); }
+#v-billing .billing-coming-soon {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: color-mix(in srgb, var(--text) 82%, var(--accent));
+}
+#v-billing .billing-price span,
+#v-billing .billing-renewal,
+#v-billing .billing-features li,
+#v-billing .billing-plan-pro .billing-features li,
+#v-billing .billing-footnote,
+#v-billing .billing-usage-copy,
+#v-billing .billing-usage-numbers span,
+#v-billing .billing-usage-date { color: var(--muted); }
+#v-billing .billing-features { border-top-color: var(--line); }
+#v-billing .billing-features li::before,
+#v-billing .billing-plan-pro .billing-features li::before { color: var(--accent2); }
+#v-billing .billing-cta {
+  background: linear-gradient(110deg, var(--accent2), color-mix(in srgb, var(--accent2) 55%, var(--accent)));
+  color: #171522;
+  box-shadow: 0 10px 25px color-mix(in srgb, var(--accent2) 16%, transparent);
+}
+#v-billing .billing-cta-disabled {
+  background: color-mix(in srgb, var(--panel2) 75%, transparent);
+  color: var(--muted);
+  box-shadow: none;
+}
+#v-billing .billing-usage-card {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+}
+#v-billing .billing-usage-numbers strong,
+#v-billing .billing-usage-link,
+#v-ai .ai-billing-link { color: var(--accent2); }
+#v-billing .billing-usage-track { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+#v-billing .billing-usage-track span { background: linear-gradient(90deg, var(--accent2), var(--accent)); }
