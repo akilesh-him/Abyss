@@ -19,23 +19,73 @@ if (detector && workspace && panel) {
   function selectedModels(){return [...modelList.querySelectorAll('input[type="checkbox"]:checked')].map(el=>({provider:el.dataset.provider,model:el.dataset.model}));}
   function renderModelPicker(){
     modelList.replaceChildren();
-    if(!models.length){modelList.innerHTML='<p class="ai-detector-model-loading">No connected providers are available. Configure provider keys on the server and reload.</p>';return;}
-    const defaults=new Set();
-    models.slice(0,100).forEach((item,index)=>{
-      const label=document.createElement("label");label.className="ai-detector-model-option";
-      const check=document.createElement("input");check.type="checkbox";check.dataset.provider=item.provider;check.dataset.model=item.id;check.checked=defaults.size<3&&!defaults.has(item.provider);if(check.checked)defaults.add(item.provider);
-      const copy=document.createElement("span");copy.className="ai-detector-model-copy";
-      const name=document.createElement("strong");name.textContent=item.name||item.id;
-      const meta=document.createElement("small");meta.textContent=({workers:"Cloudflare Workers AI",groq:"Groq",openrouter:"OpenRouter",requesty:"Requesty",vercel:"Vercel AI Gateway"}[item.provider]||item.provider)+" · "+item.id;
-      copy.append(name,meta);label.append(check,copy);modelList.append(label);
+    if(!models.length){
+      const empty=document.createElement("p");empty.className="ai-detector-model-loading";
+      empty.textContent="No connected providers are available. Configure provider keys on the server and reload.";
+      modelList.append(empty);return;
+    }
+    const providerNames={workers:"Cloudflare Workers AI",groq:"Groq",openrouter:"OpenRouter",requesty:"Requesty",vercel:"Vercel AI Gateway"};
+    const groups=new Map();
+    models.forEach(item=>{if(!groups.has(item.provider))groups.set(item.provider,[]);groups.get(item.provider).push(item);});
+    const recommended=new Set();
+    [...groups.entries()].slice(0,3).forEach(([,items])=>{if(items[0])recommended.add(items[0].provider+":"+items[0].id);});
+    groups.forEach((items,provider)=>{
+      const group=document.createElement("details");group.className="ai-detector-provider-group";
+      const summary=document.createElement("summary");summary.className="ai-detector-provider-summary";
+      const left=document.createElement("span");left.className="ai-detector-provider-name";
+      const name=document.createElement("strong");name.textContent=providerNames[provider]||provider;
+      const count=document.createElement("small");count.textContent=items.length+" models available";
+      left.append(name,count);
+      const right=document.createElement("span");right.className="ai-detector-provider-meta";
+      const selectedCount=document.createElement("b");selectedCount.className="ai-detector-provider-selected";selectedCount.textContent="0 selected";
+      const chevron=document.createElement("span");chevron.className="ai-detector-provider-chevron";chevron.textContent="⌄";
+      right.append(selectedCount,chevron);summary.append(left,right);group.append(summary);
+      const list=document.createElement("div");list.className="ai-detector-provider-model-list";
+      items.forEach((item,index)=>{
+        const label=document.createElement("label");label.className="ai-detector-model-option";
+        const check=document.createElement("input");check.type="checkbox";check.dataset.provider=item.provider;check.dataset.model=item.id;
+        check.checked=recommended.has(provider+":"+item.id);
+        const copy=document.createElement("span");copy.className="ai-detector-model-copy";
+        const modelName=document.createElement("strong");modelName.textContent=item.name||item.id;
+        const modelId=document.createElement("small");modelId.textContent=item.id;
+        copy.append(modelName,modelId);label.append(check,copy);list.append(label);
+      });
+      group.append(list);modelList.append(group);
     });
-    providerStatus.textContent=Math.min(models.length,100)+" model(s) shown. Select up to 8 models; choose different providers for a stronger consensus.";
+    updateProviderCounts();
+    providerStatus.textContent=groups.size+" connected provider(s). Pick one or more models; the recommended setup selects one model from three providers.";
+    selectAll.textContent="Use recommended";
+  }
+  function updateProviderCounts(){
+    modelList.querySelectorAll(".ai-detector-provider-group").forEach(group=>{
+      const count=group.querySelectorAll('input[type="checkbox"]:checked').length;
+      const label=group.querySelector(".ai-detector-provider-selected");
+      if(label)label.textContent=count?count+" selected":"Not selected";
+    });
+    const total=selectedModels().length;
+    if(total>8)providerStatus.textContent="Choose up to 8 models at a time.";
+    else if(total)providerStatus.textContent=total+" model(s) selected across "+new Set(selectedModels().map(item=>item.provider)).size+" provider(s).";
   }
   async function loadModels(){
     try{const response=await fetch("/api/ai/detector/models",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load AI providers.");models=Array.isArray(data.models)?data.models:[];renderModelPicker();if(data.warnings?.length)providerStatus.textContent=data.warnings.join(" ");}
     catch(error){modelList.innerHTML='<p class="ai-detector-model-loading"></p>';modelList.firstChild.textContent=error.message;providerStatus.textContent="Provider discovery failed.";}
   }
-  selectAll?.addEventListener("click",()=>{const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];const all=boxes.some(el=>el.checked);boxes.forEach((el,index)=>el.checked=!all&&index<8);selectAll.textContent=all?"Select up to 8":"Clear selection";});
+  selectAll?.addEventListener("click",()=>{
+    const boxes=[...modelList.querySelectorAll('input[type="checkbox"]')];
+    const hasSelection=boxes.some(el=>el.checked);
+    boxes.forEach(el=>el.checked=false);
+    if(!hasSelection){
+      const providers=new Set();
+      for(const box of boxes){if(providers.size>=3)break;if(!providers.has(box.dataset.provider)){box.checked=true;providers.add(box.dataset.provider);}}
+      selectAll.textContent="Clear selection";
+    }else selectAll.textContent="Use recommended";
+    updateProviderCounts();
+  });
+  modelList?.addEventListener("change",event=>{
+    if(event.target?.type!=="checkbox")return;
+    if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}
+    updateProviderCounts();
+  });
   modelList?.addEventListener("change",event=>{if(event.target?.type!=="checkbox"||!event.target.checked)return;if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}});
   function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.append(el);return el;}
   function render(data,originalText){
