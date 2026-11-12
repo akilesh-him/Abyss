@@ -293,9 +293,15 @@
 
   /* ---------- events ---------- */
   function bind() {
-    window.addEventListener('hashchange', function () { if (!document.body.classList.contains('landing')) route(); });
+    window.addEventListener('hashchange', function () {
+      if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash) && window.enterUBGMain) {
+        window.enterUBGMain();
+        return;
+      }
+      if (!document.body.classList.contains('landing')) route();
+    });
     window.addEventListener('ubgenter', function () {
-      history.replaceState(null, '', '#home');
+      if (!/^#account(?:\/|$)/.test(location.hash)) history.replaceState(null, '', '#home');
       route();
     });
     window.addEventListener('ubgrecent', function () { if (!$('#v-home').hidden) renderHome(); });
@@ -493,6 +499,17 @@
 
   function init() {
     buildThemeMenus(); bind(); renderHome(); renderApps();
+    // Direct account links must bypass the opening screen; otherwise the shell stays hidden
+    // and route() is intentionally skipped while body.landing is active.
+    if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash)) {
+      if (window.enterUBGMain) window.enterUBGMain();
+      else {
+        document.body.classList.remove('landing');
+        var shell = document.getElementById('shell');
+        if (shell) shell.inert = false;
+        route();
+      }
+    }
     loadApps().then(function () { if (!document.body.classList.contains('landing')) route(); });
     if (!document.body.classList.contains('landing')) route();
   }
