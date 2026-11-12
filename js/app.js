@@ -26,11 +26,11 @@
   function route() {
     var h = decodeURIComponent((location.hash || '#account/signin').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
     var layout = window.UBG.settings.layout;
-    if (layout === 'games' && (!['games', 'play', 'settings', 'chat'].includes(a) || (a === 'play' && !byId(rest)))) {
+    if (layout === 'games' && (!['games', 'play', 'settings', 'chat', 'billing'].includes(a) || (a === 'play' && !byId(rest)))) {
       location.hash = 'games';
       return;
     }
-    if (layout === 'proxy' && !['browser', 'settings', 'chat'].includes(a)) {
+    if (layout === 'proxy' && !['browser', 'settings', 'chat', 'billing'].includes(a)) {
       location.hash = 'browser';
       return;
     }
@@ -42,6 +42,7 @@
     if (a === 'ai') return showView('v-ai');
     if (a === 'apps') return showApps('all');
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
+    if (a === 'billing') return showView('v-billing');
     if (a === 'browser') return showView('v-browser');
     if (a === 'movies') return showView('v-movies');
     if (a === 'chat') { showView('v-chat'); return; }
