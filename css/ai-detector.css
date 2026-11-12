@@ -84,3 +84,33 @@
 #v-ai .ai-detector-provider-model-list .ai-detector-model-copy small { font-size:9px; }
 #v-ai .ai-detector-provider-model-list .ai-detector-model-option input { width:13px; height:13px; }
 @media(max-width:620px) { #v-ai .ai-detector-models { grid-template-columns:1fr !important; } #v-ai .ai-detector-provider-summary { min-height:51px; } }
+
+
+/* Clean AI toolbar: remove the divider that runs behind the controls. */
+#v-ai .ai-main > .ai-page-head {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 64px !important;
+  margin: 0 auto 18px !important;
+  padding: 10px 0 !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+#v-ai .ai-main > .ai-page-head::before,
+#v-ai .ai-main > .ai-page-head::after {
+  content: none !important;
+  display: none !important;
+}
+#v-ai .ai-main > .ai-page-head .ai-mode-switch,
+#v-ai .ai-main > .ai-page-head .ai-effort-control,
+#v-ai .ai-main > .ai-page-head #ai-signin-action {
+  position: relative !important;
+  z-index: 1 !important;
+  flex: 0 0 auto !important;
+}
+#v-ai .ai-main > .ai-page-head .ai-effort-control {
+  margin-inline: auto !important;
+}
