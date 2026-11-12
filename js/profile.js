@@ -521,51 +521,6 @@
     };
   }
 
-  function renderAccountPage(mode) {
-    var page = document.getElementById('v-account');
-    if (!page) return;
-    var creating = mode === 'signup';
-    var unavailable = !accountAuthAvailable;
-    page.innerHTML =
-      '<div class="account-page">' +
-        '<header class="account-page-header">' +
-          '<a class="account-page-brand" href="#home" aria-label="Tardigrade home"><img src="img/tardigrade-logo.png" alt="" width="34" height="34"><span>Tardigrade</span></a>' +
-          '<a class="account-page-back" href="#home"><span aria-hidden="true">←</span> Back to Tardigrade</a>' +
-        '</header>' +
-        '<main class="account-page-grid">' +
-          '<section class="account-page-intro">' +
-            '<span class="account-page-kicker"><i></i> YOUR TARDIGRADE ACCOUNT</span>' +
-            '<h1>' + (creating ? 'A better place to pick up where you left off.' : 'Welcome back to your world.') + '</h1>' +
-            '<p>' + (creating ? 'One free account brings your profile, favorites, progress, AI, and community chat together.' : 'Sign in once to get back to your AI workspace, community chat, and synced profile.') + '</p>' +
-            '<div class="account-benefits">' +
-              '<div><span class="account-benefit-icon">↗</span><span><b>Pick up anywhere</b><small>Your profile and progress stay in sync.</small></span></div>' +
-              '<div><span class="account-benefit-icon">✦</span><span><b>Unlock your workspace</b><small>Use Tardigrade AI and community chat.</small></span></div>' +
-              '<div><span class="account-benefit-icon">◈</span><span><b>Keep your collection</b><small>Favorites, history, and profile travel with you.</small></span></div>' +
-            '</div>' +
-            '<div class="account-page-orbit" aria-hidden="true"><span></span><span></span><span></span></div>' +
-          '</section>' +
-          '<section class="account-auth-panel" aria-labelledby="account-auth-title">' +
-            '<div class="account-auth-panel-top"><span class="account-auth-mark">T</span><span>SECURE ACCOUNT ACCESS</span><span class="account-auth-lock" aria-hidden="true">▣</span></div>' +
-            '<div class="account-auth-heading"><p>' + (creating ? 'GET STARTED' : 'GOOD TO SEE YOU') + '</p><h2 id="account-auth-title">' + (creating ? 'Create your account' : 'Sign in') + '</h2><span>' + (creating ? 'It only takes a minute.' : 'Enter your details to continue.') + '</span></div>' +
-            (unavailable
-              ? '<div class="account-auth-error" role="alert">Account sign-in could not load. Please refresh the page and try again.</div>'
-              : '<form id="p-account-form" class="account-auth-form">' +
-                  '<label class="account-field" for="p-account-email-input"><span>Email address</span><input id="p-account-email-input" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></label>' +
-                  '<label class="account-field" for="p-account-password"><span>Password</span><span class="account-password-wrap"><input id="p-account-password" name="password" type="password" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" minlength="8" placeholder="' + (creating ? 'At least 8 characters' : 'Enter your password') + '" required><button id="p-account-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></span></label>' +
-                  (creating ? '<p class="account-password-hint">Use at least 8 characters for your password.</p>' : '') +
-                  '<button class="account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '<span aria-hidden="true">→</span></button>' +
-                '</form>') +
-            '<p id="p-account-status" class="account-auth-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
-            '<div id="p-account-session" class="account-auth-session" hidden><span class="account-session-check">✓</span><div><b>You’re signed in</b><span id="p-account-email"></span></div><button class="account-session-signout" id="p-account-signout" type="button">Sign out</button></div>' +
-            '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create a free account</a>') + '</div>' +
-            '<p class="account-auth-legal">By continuing, you agree to use Tardigrade responsibly.</p>' +
-          '</section>' +
-        '</main>' +
-        '<footer class="account-page-footer"><span>© Tardigrade</span><span>One account. Your whole workspace.</span></footer>' +
-      '</div>';
-    wireAccount(page);
-    updateAccountPage();
-  }
   function openAccount() {
     tab = 'profile & account';
     render();
@@ -574,7 +529,6 @@
     render: render,
     renderSettings: renderSettingsProfile,
     openAccount: openAccount,
-    renderAccount: renderAccountPage,
     signOutFromSettings: signOutFromSettings,
     applySettings: applySettings
   };
