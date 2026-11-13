@@ -64,6 +64,7 @@
     try { Object.defineProperty(targetWindow, "__tardigradePopupBridgeInstalled", { value: true }); } catch (_) {}
     var nativeOpen = targetWindow.open;
     function route(raw, source) {
+      if (raw == null || String(raw).trim() === "") return null;
       var base = "";
       try { base = typeof getBaseUrl === "function" ? getBaseUrl() : targetWindow.location.href; } catch (_) {}
       var candidate = "";
@@ -104,7 +105,7 @@
       var anchor = anchorFromEvent(event);
       if (!anchor) return;
       var target = String(anchor.getAttribute("target") || "").toLowerCase();
-      if (!target || target === "_self" || target === "_parent" || target === "_top") return;
+      if (!target || target === "_self" || target === "_parent" || target === "_top" || anchor.hasAttribute("download")) return;
       var child = route(anchor.href, targetWindow);
       if (!child) return;
       event.preventDefault();
@@ -113,6 +114,24 @@
     try {
       targetWindow.document.addEventListener("click", handleLink, true);
       targetWindow.document.addEventListener("auxclick", handleLink, true);
+      targetWindow.document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!form || !form.getAttribute) return;
+        var target = String(form.getAttribute("target") || "").toLowerCase();
+        if (!target || target === "_self" || target === "_parent" || target === "_top") return;
+        if (String(form.method || "get").toLowerCase() !== "get") return;
+        var action = validUrl(form.action || "", typeof getBaseUrl === "function" ? getBaseUrl() : targetWindow.location.href);
+        if (!action) return;
+        var destination = new URL(action);
+        try {
+          new FormData(form).forEach(function (value, key) {
+            if (typeof value === "string") destination.searchParams.append(key, value);
+          });
+        } catch (_) { return; }
+        if (!route(destination.href, targetWindow)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
     } catch (_) {}
   }
   function installFrame(frame, getBaseUrl, unrewriteUrl) {
