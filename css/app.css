@@ -2677,3 +2677,6 @@ body[data-wallpaper="custom"] {
  .community-chat-layout{grid-template-columns:52px minmax(0,1fr)!important}
  .community-chat-sidebar{display:none!important}
 }
+
+/* Keep the header call action hidden until a recipient is selected; never expose a dead control. */
+#chat-header-btn-call{display:none!important}
