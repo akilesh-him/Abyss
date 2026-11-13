@@ -106,7 +106,8 @@
       list.push(sameOrigin);
     }
     var fallbacks = [
-      "wss://slipstream-fr.duckdns.org/wisp/",
+      "wss://new_base-of-work.onrender.com/",
+      "wss://new_base-of-work.onrender.com/wisp/",
       "wss://base-of-work.onrender.com/wisp/"
     ];
     for (var i = 0; i < fallbacks.length; i++) {
@@ -188,8 +189,7 @@
       });
       await v1Controller.init();
       await registerRootWorker("Browser");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
       await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
       return v1Controller;
@@ -209,8 +209,7 @@
         await loadScript("/scramjet-v2/scramjet_bundled.js");
       if (!window.$scramjetController)
         await loadScript("/controller-v2/controller.api.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       var Transport = await window.SlipstreamV2TransportReady;
       if (!Transport) throw new Error("Scramjet v2 transport is unavailable.");
       var transport = new Transport({ wisp: url });
@@ -246,8 +245,7 @@
       if (!window.$sherpaLoadController)
         await loadScript("/sherpa/sherpa.all.js");
       if (!window.BareMux) await loadScript("/baremux/index.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       var registration = await navigator.serviceWorker.register(
         "/proxy-sherpa/sw.js",
         {
@@ -287,8 +285,7 @@
         await loadScript("/uv/uv.config.js");
       if (!window.BareMux)
         await loadScript("/baremux/index.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       await registerRootWorker("Ultraviolet");
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
       await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
@@ -310,8 +307,7 @@
         await loadScript("/uv/uv.config.js");
       if (!window.BareMux)
         await loadScript("/baremux/index.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       await registerRootWorker("Dynamic");
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
       await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
@@ -333,8 +329,7 @@
         await loadScript("/uv/uv.config.js");
       if (!window.BareMux)
         await loadScript("/baremux/index.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       await registerRootWorker("Aero");
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
       await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
@@ -356,8 +351,7 @@
         await loadScript("/uv/uv.config.js");
       if (!window.BareMux)
         await loadScript("/baremux/index.js");
-      var url = wispURL();
-      await checkWisp(url);
+      var url = await ensureWisp();
       await registerRootWorker("HolyWisp");
       var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
       await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);

@@ -1,3 +1,3 @@
 window.SlipstreamProxyConfig = {
-  wispURL: "",
+  wispURL: "wss://new_base-of-work.onrender.com/",
 };
