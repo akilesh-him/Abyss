@@ -38,7 +38,7 @@
 
 			@unauthorized status 401
 			handle_response @unauthorized {
-				redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+				redir * /oauth2/sign_in?rd=https://{host}{uri}
 			}
 		}
 
