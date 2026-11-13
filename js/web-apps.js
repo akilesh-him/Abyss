@@ -72,4 +72,13 @@ window.SlipstreamApps = [
     description: "The free encyclopedia.",
     proxy_url: "https://en.wikipedia.org/",
   },
+    {
+      id: "slipstream-tiktok",
+      name: "tiktok",
+      category: "Reference",
+      developer: "TikTok",
+      img: "https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png",
+      description: "Watch and Post videos.",
+      proxy_url: "https://www.tiktok.com/",
+    },
 ];
