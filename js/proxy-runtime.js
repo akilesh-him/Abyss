@@ -12,9 +12,9 @@
   var holyWispReady;
   var activeEngine;
   var preferredEngine = window.UBGUI
-    ? window.UBGUI.ls("tardigrade_proxy_engine", "fusion")
-    : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "fusion";
+    ? window.UBGUI.ls("tardigrade_proxy_engine", "v2")
+    : "v2";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "v2";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -75,14 +75,17 @@
   function checkWisp(url) {
     return new Promise(function (resolve, reject) {
       var socket = new WebSocket(url);
-      var timer = setTimeout(function () { finish(new Error("The browsing server did not respond. Check the Wisp backend and WebSocket routing.")); }, 10000);
+      var timer = setTimeout(function () { finish(new Error("The browsing server did not respond. Check the Wisp backend and WebSocket routing.")); }, 4000);
       function finish(error) {
         clearTimeout(timer);
-        socket.onmessage = socket.onerror = socket.onclose = null;
+        socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
         socket.close();
         if (error) reject(error);
         else resolve();
       }
+      socket.onopen = function () {
+        finish();
+      };
       socket.onmessage = function (event) {
         if (typeof event.data === "string") finish(new Error("The browsing endpoint returned an invalid Wisp handshake."));
         else finish();
@@ -91,6 +94,53 @@
         finish(new Error("Could not connect to the browsing server. The host must route WebSocket requests to Wisp."));
       };
     });
+  }
+
+  function wispCandidates() {
+    var list = [];
+    if (window.SlipstreamProxyConfig?.wispURL) {
+      list.push(window.SlipstreamProxyConfig.wispURL);
+    }
+    var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
+    if (!list.includes(sameOrigin)) {
+      list.push(sameOrigin);
+    }
+    var fallbacks = [
+      "wss://slipstream-fr.duckdns.org/wisp/",
+      "wss://base-of-work.onrender.com/wisp/"
+    ];
+    for (var i = 0; i < fallbacks.length; i++) {
+      if (!list.includes(fallbacks[i])) {
+        list.push(fallbacks[i]);
+      }
+    }
+    return list;
+  }
+
+  var cachedWispURL = null;
+
+  async function ensureWisp() {
+    if (cachedWispURL) {
+      try {
+        await checkWisp(cachedWispURL);
+        return cachedWispURL;
+      } catch (e) {
+        cachedWispURL = null;
+      }
+    }
+    var candidates = wispCandidates();
+    var lastError = null;
+    for (var i = 0; i < candidates.length; i++) {
+      var candidate = candidates[i];
+      try {
+        await checkWisp(candidate);
+        cachedWispURL = candidate;
+        return candidate;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error("Could not connect to any browsing server.");
   }
 
   async function waitForWorker(registration, engineName) {
