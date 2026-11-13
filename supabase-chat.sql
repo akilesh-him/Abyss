@@ -5,6 +5,32 @@
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
 
+-- Remove prior chat policies by table, including older policy names from previous schema revisions.
+-- The policies below are recreated explicitly, so this migration remains safe to rerun.
+do $cleanup$
+declare
+  existing_policy record;
+begin
+  for existing_policy in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = any (array[
+        'profiles','servers','server_members','channels',
+        'direct_messages','friendships','messages','message_reactions',
+        'chat_registered_names'
+      ])
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      existing_policy.policyname,
+      existing_policy.schemaname,
+      existing_policy.tablename
+    );
+  end loop;
+end $cleanup$;
+
+
 -- ------------------------------------------------------------------------------
 -- 1. PROFILES TABLE & AUTOMATIC AUTH TRIGGER
 -- ------------------------------------------------------------------------------
