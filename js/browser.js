@@ -44,12 +44,12 @@
     return "Fusion Hybrid";
   }
 
-  async function initializeFrame() {
+  async function initializeFrame(initialUrl) {
     if (frame) return frame;
     if (initializing) return initializing;
     var generation = frameGeneration;
     var element = $("ubgb-frame");
-    initializing = window.SlipstreamProxy.createFrame(element)
+    initializing = window.SlipstreamProxy.createFrame(element, initialUrl)
       .then(function (client) {
         if (generation !== frameGeneration) return null;
         frame = client;
@@ -86,7 +86,7 @@
       var url = destination(value);
       $("browser-address").value = url;
       status("Connecting…");
-      var client = await initializeFrame();
+      var client = await initializeFrame(url);
       if (!client || generation !== frameGeneration) return;
       $("browser-welcome").hidden = true;
       $("ubgb-frame").hidden = false;
