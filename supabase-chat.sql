@@ -159,7 +159,7 @@ revoke all on function public.is_server_member(uuid, uuid) from public;
 grant execute on function public.is_server_member(uuid, uuid) to authenticated;
 
 -- Default Public Server ID
-do $$
+do $chat$$
 declare
   default_server_id uuid := '00000000-0000-0000-0000-000000000001';
 begin
@@ -482,6 +482,6 @@ begin
       end if;
     end loop;
   end if;
-end $;
+end $chat$;
 
 -- Only the GENERAL chat is available in the legacy public chat interface.
