@@ -498,7 +498,11 @@
           if (!context.isTopLevel) return;
           var bridge = context.window.parent && context.window.parent.SlipstreamPopupBridge;
           if (bridge && typeof bridge.installWindow === "function")
-            bridge.installWindow(context.window, function () { return context.client.url.href; });
+            bridge.installWindow(
+              context.window,
+              function () { return context.client.url.href; },
+              function (url) { return context.client.unrewriteUrl(url); }
+            );
         });
       }
     }
@@ -558,7 +562,13 @@
   function decorateFrame(client, element, initialUrl) {
     var currentUrl = String(initialUrl || "");
     if (window.SlipstreamPopupBridge && element)
-      window.SlipstreamPopupBridge.installFrame(element, function () { return currentUrl; });
+      window.SlipstreamPopupBridge.installFrame(
+        element,
+        function () { return currentUrl; },
+        client && typeof client.unrewriteUrl === "function"
+          ? function (url) { return client.unrewriteUrl(url); }
+          : null
+      );
     var originalGo = client && client.go;
     if (typeof originalGo === "function") client.go = function (url) {
       currentUrl = String(url || currentUrl);
