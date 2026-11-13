@@ -80,5 +80,13 @@ window.SlipstreamApps = [
       img: "https://sf-static.tiktokcdn.com/obj/eden-sg/uhtyvueh7nulogpoguhm/tiktok-icon2.png",
       description: "Watch and Post videos.",
       proxy_url: "https://www.tiktok.com/",
+
+      id: "slipstream-crk",
+            name: "CRK",
+            category: "Reference",
+            developer: "CRK",
+            img: "https://res.ldrescdn.com/rms/ldplayer/process/img/783684fec9af4200b572a4976f24aa311728464789.png",
+            description: "Play CRK for fun and login via google",
+            proxy_url: "https://web.cloudmoonapp.com/game/com.devsisters.ck/",
     },
 ];
