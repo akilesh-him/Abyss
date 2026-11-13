@@ -3028,3 +3028,8 @@ body[data-wallpaper="custom"] {
   #v-chat .community-chat-main .community-chat-message{grid-template-columns:31px minmax(0,1fr)!important;column-gap:8px!important;padding:7px 3px!important}
   #v-chat .community-chat-main .community-chat-message>.chat-message-avatar{width:29px!important;height:29px!important;min-width:29px!important}
 }
+
+/* Keep the emoji panel closed until the click handler opens it. */
+#v-chat .chat-emoji-picker{display:none!important}
+#v-chat .chat-emoji-picker[style*="display: block"]{display:flex!important}
+#v-chat .chat-emoji-picker[hidden]{display:none!important}
