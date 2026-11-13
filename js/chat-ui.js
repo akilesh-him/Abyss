@@ -49,7 +49,7 @@
   const messageNode = text => { const p = document.createElement('p'); p.textContent = text; return p; };
 
   document.addEventListener('click', async event => {
-    const target = event.target.closest('button');
+    const target = event.target.closest('button, #chat-emoji-picker span');
     if (!target) return;
     try {
       if (target.matches('#chat-nav-friends')) { setView('friends'); return; }
