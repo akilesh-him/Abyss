@@ -466,7 +466,7 @@ grant execute on function public.get_registered_chat_users() to authenticated;
 grant execute on function public.leave_chat_presence(text) to authenticated;
 
 -- Realtime Setup: add only the chat tables; never drop the project's shared publication.
-do $
+do $chat$
 declare
   v_table text;
 begin
