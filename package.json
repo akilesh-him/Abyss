@@ -11,6 +11,7 @@
     "config:azion": "node tools/configure-azion.mjs",
     "sync:proxy-assets": "node tools/sync-proxy-assets.mjs",
     "surge:add": "node tools/add-surge-mirrors.mjs",
+    "surge:deploy": "node --env-file-if-exists=.env tools/deploy-surge-mirrors.mjs",
     "adsterra": "node tools/adsterra-automation.mjs"
   },
   "dependencies": {

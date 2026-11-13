@@ -569,59 +569,293 @@
     <!-- Account sign-in and registration (built by js/profile.js) -->
     <section class="view" id="v-account" hidden></section>
 
-    <!-- Community chat workspace -->
+    <!-- Community chat workspace (Discord Glassmorphism Edition) -->
     <section class="view community-chat-page" id="v-chat" hidden aria-labelledby="community-chat-title">
       <div class="community-chat-layout">
-        <aside class="community-chat-sidebar" aria-label="Chat navigation">
-          <div class="chat-sidebar-search"><span>⌕</span><input type="search" placeholder="Find or start a conversation" aria-label="Find or start a conversation"></div>
-          <div class="chat-primary-nav">
-            <button class="chat-primary-item" type="button" data-chat-view="friends"><span>♙</span> Friends</button>
-            <button class="chat-primary-item active" type="button" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count">2</span></button>
+
+        <!-- 1. SERVER / SPACE RAIL (Far Left) -->
+        <nav class="chat-server-rail" aria-label="Servers and Direct Messages">
+          <button class="chat-rail-icon active" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm">
+            <span class="chat-rail-badge-pill"></span>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
+          </button>
+          <div class="chat-rail-divider"></div>
+          <div class="chat-rail-server-list" id="chat-rail-server-list">
+            <button class="chat-rail-icon" type="button" title="Tardigrade Community" data-server-id="00000000-0000-0000-0000-000000000001">
+              <span class="chat-rail-badge-pill"></span>
+              <span class="chat-rail-abbr">TC</span>
+            </button>
           </div>
+          <button class="chat-rail-icon chat-rail-add" id="chat-rail-add-server" type="button" title="Add a Server">
+            <span>＋</span>
+          </button>
+        </nav>
+
+        <!-- 2. CHANNEL & DM SIDEBAR (Inner Left) -->
+        <aside class="community-chat-sidebar" aria-label="Chat navigation">
+          <!-- Sidebar Top Header -->
+          <div class="chat-sidebar-header" id="chat-sidebar-header">
+            <h2 class="chat-sidebar-title" id="chat-sidebar-title">TARDIGRADE COMMUNITY</h2>
+            <button class="chat-sidebar-menu-btn" id="chat-server-menu-btn" type="button" title="Server Options">⌄</button>
+          </div>
+
+          <!-- Sidebar Search -->
+          <div class="chat-sidebar-search">
+            <span>⌕</span>
+            <input type="search" id="chat-sidebar-search-input" placeholder="Find or start a conversation" aria-label="Find or start a conversation">
+          </div>
+
+          <!-- Direct Messages View Navigation -->
+          <div class="chat-primary-nav" id="chat-primary-nav">
+            <button class="chat-primary-item active" type="button" id="chat-nav-friends" data-chat-view="friends"><span>♙</span> Friends</button>
+            <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
+          </div>
+
           <div class="chat-sidebar-divider"></div>
-          <div class="chat-sidebar-section">
-            <div class="chat-section-heading"><span>DIRECT MESSAGES</span><button type="button" title="New message" aria-label="New message">＋</button></div>
+
+          <!-- DM List Section -->
+          <div class="chat-sidebar-section" id="chat-section-dms">
+            <div class="chat-section-heading">
+              <span>DIRECT MESSAGES</span>
+              <button type="button" id="btn-add-friend-trigger" title="Direct Message User" aria-label="Direct Message User">＋</button>
+            </div>
             <div class="chat-dm-list" id="chat-dm-list">
-              <button class="chat-dm-item active" type="button" data-chat-dm="general"><span class="chat-dm-avatar">T</span><span class="chat-dm-copy"><b>Tardigrade Community</b><small># general · Public room</small></span><i class="chat-online-dot"></i></button>
-              <button class="chat-dm-item" type="button" data-chat-dm="members"><span class="chat-dm-avatar purple">C</span><span class="chat-dm-copy"><b>Community members</b><small>Start a conversation</small></span></button>
+              <button class="chat-dm-item active" type="button" data-chat-dm="general">
+                <span class="chat-dm-avatar">T</span>
+                <span class="chat-dm-copy"><b>Tardigrade Community</b><small># general · Public room</small></span>
+                <i class="chat-online-dot online"></i>
+              </button>
             </div>
           </div>
-          <div class="chat-server-section">
-            <div class="chat-server-title"><span>⌄</span> TARDIGRADE COMMUNITY</div>
-            <p class="chat-sidebar-label">TEXT CHANNELS</p>
-            <button class="chat-room-current" type="button"><span>#</span><span>general</span><i>●</i></button>
-            <button class="chat-room-link" type="button"><span>#</span> introductions</button>
-            <button class="chat-room-link" type="button"><span>#</span> gaming</button>
-            <button class="chat-room-link" type="button"><span>#</span> help-and-support</button>
-            <p class="chat-sidebar-label chat-voice-label">VOICE CHANNELS</p>
-            <div class="chat-room-link"><span>◖))</span> Lounge</div>
+
+          <!-- Channels Section -->
+          <div class="chat-server-section" id="chat-section-channels">
+            <div class="chat-section-heading">
+              <span>TEXT CHANNELS</span>
+              <button type="button" id="btn-create-channel-trigger" title="Create Channel">＋</button>
+            </div>
+            <div id="chat-text-channels-list">
+              <button class="chat-room-current chat-room-link active" type="button" data-channel-id="11111111-1111-1111-1111-111111111111" data-channel-name="general">
+                <span>#</span><span>general</span><i class="chat-active-channel-dot">●</i>
+              </button>
+              <button class="chat-room-link" type="button" data-channel-id="22222222-2222-2222-2222-222222222222" data-channel-name="introductions"><span>#</span> introductions</button>
+              <button class="chat-room-link" type="button" data-channel-id="33333333-3333-3333-3333-333333333333" data-channel-name="gaming"><span>#</span> gaming</button>
+            </div>
+
+            <div class="chat-section-heading chat-voice-heading" style="margin-top: 14px;">
+              <span>VOICE CHANNELS</span>
+            </div>
+            <div id="chat-voice-channels-list">
+              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge">
+                <span>🔊</span> Lounge
+              </button>
+            </div>
           </div>
-          <div id="community-chat-setup" class="community-chat-setup">
-            <div class="chat-current-user"><span class="chat-user-avatar">Y</span><span><b id="chat-user-label">You</b><small>Online</small></span><button type="button" title="User settings">⚙</button></div>
-            <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
-            <p class="community-chat-note">Your name is visible to people in public chat.</p>
+
+          <!-- Pinned User Control Bar at Bottom -->
+          <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar">
+            <div class="chat-current-user">
+              <div class="chat-user-avatar-wrap">
+                <span class="chat-user-avatar" id="chat-self-avatar">Y</span>
+                <span class="chat-status-badge online" id="chat-self-status-badge"></span>
+              </div>
+              <div class="chat-user-details">
+                <b id="chat-user-label">You</b>
+                <small id="chat-user-custom-status">Online</small>
+              </div>
+              <div class="chat-user-controls">
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone">🎤</button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio">🎧</button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-settings" title="User Settings">⚙</button>
+              </div>
+            </div>
+            <div class="chat-display-name-field" style="display:none;">
+              <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
+              <p class="community-chat-note">Your name is visible to people in public chat.</p>
+            </div>
           </div>
         </aside>
+
+        <!-- 3. MAIN STAGE (Center) -->
         <main class="community-chat-main">
+          <!-- Top Header Bar -->
           <header class="community-chat-header">
-            <div class="chat-heading-main"><span class="chat-hash">#</span><div><h1 id="community-chat-title">general</h1><p id="community-chat-status">Connecting to the public chat…</p><a class="btn outline chat-signin-action" id="chat-signin-action" href="#account/signin" hidden>Sign in / Create account</a></div></div>
-            <div class="chat-header-actions"><button type="button" title="Notifications">♧</button><button type="button" title="Pinned messages">♧</button><button type="button" title="Member list">♙</button><label class="chat-header-search"><span>⌕</span><input type="search" placeholder="Search" aria-label="Search messages"></label><button type="button" title="Inbox">▤</button><a href="#home" title="Back to Tardigrade home">⌂</a></div>
+            <div class="chat-heading-main">
+              <span class="chat-hash" id="chat-header-icon">#</span>
+              <div>
+                <h1 id="community-chat-title">general</h1>
+                <p id="community-chat-status">Connecting to public chat…</p>
+                <a class="btn outline chat-signin-action" id="chat-signin-action" href="#account/signin" hidden>Sign in / Create account</a>
+              </div>
+            </div>
+            <div class="chat-header-actions">
+              <button type="button" id="chat-header-btn-call" title="Start Voice Call" style="display:none;">📞</button>
+              <button type="button" id="chat-header-btn-pins" title="Pinned Messages">📌</button>
+              <button type="button" id="chat-header-btn-members" title="Toggle Member Panel">👥</button>
+              <label class="chat-header-search">
+                <span>⌕</span>
+                <input type="search" id="chat-message-search-input" placeholder="Search messages" aria-label="Search messages">
+              </label>
+              <a href="#home" title="Back to Tardigrade home">⌂</a>
+            </div>
           </header>
+
+          <!-- FRIENDS STAGE (Shown when Friends View selected) -->
+          <section id="chat-friends-stage" class="chat-friends-stage" style="display:none;">
+            <div class="friends-header-tabs">
+              <button class="friends-tab active" type="button" data-friends-tab="online">Online</button>
+              <button class="friends-tab" type="button" data-friends-tab="all">All</button>
+              <button class="friends-tab" type="button" data-friends-tab="pending">Pending</button>
+              <button class="friends-tab add-friend-btn" type="button" data-friends-tab="add">Add Friend</button>
+            </div>
+            <div class="friends-content-area" id="friends-content-area">
+              <!-- Add Friend Input Panel -->
+              <div id="friends-add-panel" class="friends-add-panel" style="display:none;">
+                <h3>ADD FRIEND</h3>
+                <p>You can add friends with their Tardigrade Username or User ID.</p>
+                <form id="form-add-friend" class="friends-add-form">
+                  <input type="text" id="input-add-friend-target" placeholder="You can add friends with their Username..." required>
+                  <button type="submit" class="btn primary">Send Friend Request</button>
+                </form>
+                <div id="add-friend-result" class="add-friend-result"></div>
+              </div>
+              <!-- Friends Roster List -->
+              <div id="friends-roster-list" class="friends-roster-list">
+                <p class="muted">No friends added yet. Click "Add Friend" to connect!</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- CHAT ROOM MESSAGE FEED & COMPOSER -->
           <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
-            <div class="chat-welcome" id="chat-welcome"><div class="chat-welcome-icon">#</div><h2>Welcome to #general!</h2><p>This is the beginning of the <b>#general</b> channel.</p></div>
+            <!-- Channel Welcome Header -->
+            <div class="chat-welcome" id="chat-welcome">
+              <div class="chat-welcome-icon">#</div>
+              <h2 id="chat-welcome-title">Welcome to #general!</h2>
+              <p id="chat-welcome-desc">This is the start of the <b>#general</b> channel.</p>
+            </div>
+
+            <!-- Scrollable Message Feed -->
             <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
+
+            <!-- Reply Banner (Shown when replying to a message) -->
+            <div id="chat-reply-banner" class="chat-reply-banner" style="display:none;">
+              <span>Replying to <b id="chat-reply-user">User</b></span>
+              <button type="button" id="chat-reply-cancel">✕</button>
+            </div>
+
+            <!-- Typing Indicator Bar -->
+            <div id="chat-typing-indicator" class="chat-typing-indicator"></div>
+
+            <!-- Floating Glassmorphic Message Composer -->
             <form class="community-chat-compose" id="community-chat-compose">
-              <button class="chat-compose-add" type="button" aria-label="Add attachment">＋</button>
-              <input id="community-chat-input" maxlength="500" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
-              <button class="chat-compose-tool" type="button" title="GIF">GIF</button><button class="chat-compose-tool" type="button" title="Emoji">☺</button>
+              <button class="chat-compose-add" id="chat-compose-attach-btn" type="button" aria-label="Add attachment" title="Add Attachment">＋</button>
+              <input type="file" id="chat-file-input" style="display:none;" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+              <input id="community-chat-input" maxlength="1000" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
+              <button class="chat-compose-tool" id="chat-emoji-btn" type="button" title="Emoji">☺</button>
               <button class="chat-compose-send" id="community-chat-send" type="button" aria-label="Send message" title="Send">➤</button>
             </form>
+
+            <!-- Emoji Picker Popover -->
+            <div id="chat-emoji-picker" class="chat-emoji-picker" style="display:none;">
+              <span>👍</span><span>❤️</span><span>😂</span><span>🔥</span><span>🎉</span><span>😮</span><span>😢</span><span>🙌</span><span>🚀</span><span>✨</span>
+            </div>
           </section>
         </main>
-        <aside class="community-chat-members" aria-label="People in this room">
+
+        <!-- 4. MEMBER & PROFILE PANEL (Right Sidebar) -->
+        <aside class="community-chat-members" id="community-chat-members" aria-label="People in this room">
           <div class="chat-members-heading">MEMBERS — <span id="chat-member-total">0</span></div>
           <div id="community-chat-members-list"><p class="chat-member-empty">Loading members…</p></div>
         </aside>
+      </div>
+
+      <!-- FLOATING GLASSMORPHIC USER PROFILE POPOUT -->
+      <div id="chat-user-popout" class="chat-user-popout glass-card" style="display:none;">
+        <div class="popout-banner" id="popout-banner"></div>
+        <div class="popout-body">
+          <div class="popout-avatar-wrap">
+            <span class="popout-avatar" id="popout-avatar">U</span>
+            <span class="popout-status-badge online" id="popout-status-badge"></span>
+          </div>
+          <div class="popout-info">
+            <h3 id="popout-username">Username</h3>
+            <p id="popout-custom-status" class="popout-custom-status">Online</p>
+            <div class="popout-divider"></div>
+            <h4>ABOUT ME</h4>
+            <p id="popout-bio" class="popout-bio">No bio set.</p>
+            <h4>ROLES</h4>
+            <div id="popout-roles" class="popout-roles"><span class="role-badge">Member</span></div>
+          </div>
+          <form id="popout-quick-dm-form" class="popout-quick-dm">
+            <input type="text" id="popout-quick-dm-input" placeholder="Message @username..." autocomplete="off">
+            <button type="submit" class="btn primary small">Send</button>
+          </form>
+          <div class="popout-actions">
+            <button type="button" id="popout-btn-dm" class="btn outline small">Direct Message</button>
+            <button type="button" id="popout-btn-call" class="btn outline small">Call</button>
+          </div>
+        </div>
+        <button type="button" class="popout-close-btn" id="popout-close-btn">✕</button>
+      </div>
+
+      <!-- WEBRTC VOICE & VIDEO CALL FLOATING OVERLAY -->
+      <div id="chat-call-overlay" class="chat-call-overlay glass-card" style="display:none;">
+        <div class="call-header">
+          <span class="call-title" id="call-title">Voice Channel: Lounge</span>
+          <span class="call-timer" id="call-timer">00:00</span>
+        </div>
+        <div class="call-grid" id="call-grid">
+          <div class="call-participant-card speaking">
+            <span class="call-avatar">Y</span>
+            <span class="call-name">You</span>
+          </div>
+        </div>
+        <div class="call-controls">
+          <button type="button" class="call-btn" id="call-btn-mic" title="Toggle Mic">🎤</button>
+          <button type="button" class="call-btn" id="call-btn-cam" title="Toggle Camera">📹</button>
+          <button type="button" class="call-btn" id="call-btn-screen" title="Share Screen">🖥️</button>
+          <button type="button" class="call-btn danger" id="call-btn-disconnect" title="Disconnect">📞</button>
+        </div>
+      </div>
+
+      <!-- CREATE SERVER MODAL -->
+      <div id="modal-create-server" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Your Server</h3>
+          <p>Your server is where you and your friends hang out. Make yours and start talking.</p>
+          <form id="form-create-server">
+            <label>SERVER NAME
+              <input type="text" id="input-server-name" placeholder="Tardigrade Realm" required minlength="2" maxlength="50">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-server">Cancel</button>
+              <button type="submit" class="btn primary">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- CREATE CHANNEL MODAL -->
+      <div id="modal-create-channel" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Channel</h3>
+          <form id="form-create-channel">
+            <label>CHANNEL TYPE
+              <select id="select-channel-type">
+                <option value="text">Text Channel (#)</option>
+                <option value="voice">Voice Channel (🔊)</option>
+              </select>
+            </label>
+            <label>CHANNEL NAME
+              <input type="text" id="input-channel-name" placeholder="new-channel" required minlength="1" maxlength="40">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-channel">Cancel</button>
+              <button type="submit" class="btn primary">Create Channel</button>
+            </div>
+          </form>
+        </div>
       </div>
     </section>
   </main>
