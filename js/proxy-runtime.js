@@ -561,14 +561,27 @@
 
   function decorateFrame(client, element, initialUrl) {
     var currentUrl = String(initialUrl || "");
+    var unrewrite = client && typeof client.unrewriteUrl === "function"
+      ? function (url) { return client.unrewriteUrl(url); }
+      : null;
+    if (!unrewrite && ["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine)) {
+      var uvConfig = window["__uv$config"];
+      if (uvConfig && typeof uvConfig.decodeUrl === "function")
+        unrewrite = function (value) {
+          try {
+            var parsed = new URL(value, location.href);
+            if (parsed.pathname.startsWith(uvConfig.prefix))
+              return uvConfig.decodeUrl(parsed.pathname.slice(uvConfig.prefix.length));
+          } catch (_) {}
+          return value;
+        };
+    }
+    if (!unrewrite && activeEngine === "v1" && v1Controller) {
+      var decode = v1Controller.decodeUrl || v1Controller.unrewriteUrl;
+      if (typeof decode === "function") unrewrite = function (url) { return decode.call(v1Controller, url); };
+    }
     if (window.SlipstreamPopupBridge && element)
-      window.SlipstreamPopupBridge.installFrame(
-        element,
-        function () { return currentUrl; },
-        client && typeof client.unrewriteUrl === "function"
-          ? function (url) { return client.unrewriteUrl(url); }
-          : null
-      );
+      window.SlipstreamPopupBridge.installFrame(element, function () { return currentUrl; }, unrewrite);
     var originalGo = client && client.go;
     if (typeof originalGo === "function") client.go = function (url) {
       currentUrl = String(url || currentUrl);
