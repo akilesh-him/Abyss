@@ -9,7 +9,7 @@
     activity: [],
     requests: [],
     achievements: [],
-    settings: { compact: false, reducedMotion: false, dynamicBg: true, accent: 'violet' },
+    settings: { compact: false, reducedMotion: false, dynamicBg: true, accent: 'violet', noNsfwContent: false },
     lastVisit: null
   };
   function clone(v){ return JSON.parse(JSON.stringify(v)); }
