@@ -896,6 +896,11 @@
         p_body: message.text,
       });
       if (error) throw error;
+      fetch('/api/webhook/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'chat', name: message.name, text: message.text, userId: message.userId })
+      }).catch(() => {});
       addMessage(message);
       input.value = '';
       if (!messageErrorShown && !presenceWarningShown) setStatus('Public chat • messages are visible to everyone.');

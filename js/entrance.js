@@ -65,11 +65,12 @@
     if (entered) return;
     entered = true;
     video.pause();
+    location.hash = 'home';
     window.enterUBGMain();
   }
   document.getElementById('entrance-menu').onclick = function () {
     if (entered) return;
-    if (!ageDialog.open) ageDialog.showModal();
+    enter();
   };
   document.getElementById('age-form').onsubmit = function (event) {
     event.preventDefault();

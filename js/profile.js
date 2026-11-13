@@ -100,12 +100,14 @@
     if (link) {
       link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';
       link.href = signedIn ? '#profile/account' : '#account/signin';
-      link.hidden = false;
+      link.hidden = signedIn;
     }
     if (description) description.textContent = signedIn
       ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'
       : 'Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.';
     if (signout) signout.hidden = !signedIn;
+    var profileHub = document.getElementById('settings-profile-hub-btn');
+    if (profileHub) profileHub.hidden = !signedIn;
   }
 
   async function signOutFromSettings() {
@@ -478,6 +480,13 @@
           ? await accountClient.auth.signUp({ email: email, password: password })
           : await accountClient.auth.signInWithPassword({ email: email, password: password });
         if (result.error) throw result.error;
+        if (creating) {
+          fetch('/api/webhook/log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'account', email: email })
+          }).catch(() => {});
+        }
         if (status) status.textContent = creating && !result.data.session
           ? 'Check your email to confirm your account, then sign in.'
           : (creating ? 'Account created. Syncing your profile…' : 'Signed in. Syncing your profile…');

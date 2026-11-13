@@ -240,13 +240,13 @@
     <section class="view" id="v-settings" hidden>
       <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
       <div class="settings">
-        <section class="card" id="settings-profile"></section>
+        <section class="card" id="settings-profile" hidden></section>
         <section class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(22,143,134,0.15)); border-color:rgba(88,101,242,0.35);">
           <h2>Account & Profile</h2>
           <p class="muted" id="settings-account-description">Checking your Tardigrade account…</p>
           <div class="field-row" style="margin-top:14px;gap:10px;flex-wrap:wrap;">
             <a class="btn accent" id="settings-account-link" href="#account/signin">Create account / Sign in</a>
-            <a class="btn outline" href="#settings">Open Profile & Shop Hub</a>
+            <a class="btn outline" href="#settings" id="settings-profile-hub-btn">Open Profile & Shop Hub</a>
             <a class="btn outline" href="#billing">Billing & Plans</a>
             <button class="btn outline" id="settings-account-signout" type="button" hidden onclick="window.UBGProfile && window.UBGProfile.signOutFromSettings()">Sign out</button>
           </div>
@@ -308,8 +308,8 @@
           </div>
         </section>
         <section class="card">
-          <h2>Content</h2>
-          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox" checked/><span class="tg"></span><span><b>No NSFW content</b><small>The homepage banner remains on. The Smartlink popup uses the link for this setting; other ad formats stay disabled. Third-party ad content cannot be guaranteed NSFW-free.</small></span></label>
+          <h2>Ads & Content</h2>
+          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox" checked/><span class="tg"></span><span><b>No Ads</b><small>Disable Smartlink and popunder ads across the portal.</small></span></label>
         </section>
         <section class="card" data-text-cloak-control>
           <h2>Text cloaking</h2>

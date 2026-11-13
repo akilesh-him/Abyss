@@ -1060,13 +1060,6 @@ test("home web searches open in Browser after its route is initialized", async (
     url: "https://example.com",
   });
 });
-test("site asks for confirmation before the browser closes or reloads the page", async () => {
-  const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
-  assert.match(
-    app,
-    /window\.addEventListener\('beforeunload', function \(event\) \{\s*event\.preventDefault\(\);\s*event\.returnValue = '';\s*\}\)/,
-  );
-});
 test("home uses a centered search-first landing without changing the glass navigation", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const styles = await readFile(new URL("../css/slipstream.css", import.meta.url), "utf8");

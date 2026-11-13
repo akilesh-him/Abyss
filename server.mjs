@@ -216,6 +216,38 @@ export function createSlipstreamServer() {
           low_confidence: successful.length < 2 || successful.some(item => item.confidence === "low"),
           text: isUrl ? "" : input });
       }
+      if (url.pathname === "/api/webhook/log") {
+        if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 10000) break;
+          chunks.push(chunk);
+        }
+        try {
+          const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+          const webhookUrl = "https://discord.com/api/webhooks/1570599910271881367/sEoKDDcl8tMT2Jt-RNy4NszGrOnTz-jK0beLJplfv9Y3FXkdGpzdRjxAn-tP_rbGxBeF";
+          const clientIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown";
+          let messageContent = "";
+          if (body.type === "chat") {
+            messageContent = `💬 **[Chat Log]** \`${body.name || "User"}\` (ID: \`${body.userId || "guest"}\` | IP: \`${clientIp}\`):\n> ${body.text || ""}`;
+          } else if (body.type === "account") {
+            messageContent = `👤 **[New Account Log]** New account registered with email: \`${body.email || "unknown"}\` (IP: \`${clientIp}\`)`;
+          }
+          if (messageContent) {
+            await fetch(webhookUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ content: messageContent }),
+              signal: AbortSignal.timeout(5000),
+            });
+          }
+        } catch (e) {
+          console.warn("Webhook log forwarding failed:", e.message);
+        }
+        return json(res, 200, { ok: true });
+      }
       if (url.pathname === "/api/ai") {
         if (req.method !== "POST")
           return json(res, 405, { error: "Use POST." });

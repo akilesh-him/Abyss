@@ -24,7 +24,7 @@
   window.showView = showView;
 
   function route() {
-    var h = decodeURIComponent((location.hash || '#account/signin').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
+    var h = decodeURIComponent((location.hash || '#home').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
     var layout = window.UBG.settings.layout;
     if (layout === 'games' && (!['games', 'play', 'settings', 'chat', 'billing', 'account'].includes(a) || (a === 'play' && !byId(rest)))) {
       location.hash = 'games';
@@ -513,10 +513,6 @@
     loadApps().then(function () { if (!document.body.classList.contains('landing')) route(); });
     if (!document.body.classList.contains('landing')) route();
   }
-  window.addEventListener('beforeunload', function (event) {
-    event.preventDefault();
-    event.returnValue = '';
-  });
   document.addEventListener('DOMContentLoaded', init);
   window.UBGApp = { route: route, apps: function () { return apps; } };
 })();

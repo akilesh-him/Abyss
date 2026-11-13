@@ -9,11 +9,12 @@
   var ultravioletReady;
   var dynamicReady;
   var aeroReady;
+  var holyWispReady;
   var activeEngine;
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("tardigrade_proxy_engine", "fusion")
     : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "fusion"].includes(preferredEngine)) preferredEngine = "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "fusion";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -294,6 +295,29 @@
     return aeroReady;
   }
 
+  function initializeHolyWisp() {
+    if (holyWispReady) return holyWispReady;
+    holyWispReady = (async function () {
+      if (!navigator.serviceWorker)
+        throw new Error("Use localhost or HTTPS to open this page.");
+      if (!window.Ultraviolet)
+        await loadScript("/uv/uv.bundle.js");
+      if (!window["__uv$config"])
+        await loadScript("/uv/uv.config.js");
+      if (!window.BareMux)
+        await loadScript("/baremux/index.js");
+      var url = wispURL();
+      await checkWisp(url);
+      await registerRootWorker("HolyWisp");
+      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+    })().catch(function (error) {
+      holyWispReady = null;
+      throw error;
+    });
+    return holyWispReady;
+  }
+
   async function initialize() {
     var requestedEngine = activeEngine || preferredEngine;
     if (requestedEngine === "v1") {
@@ -311,6 +335,10 @@
     if (requestedEngine === "aero") {
       activeEngine = "aero";
       return initializeAero();
+    }
+    if (requestedEngine === "holywisp") {
+      activeEngine = "holywisp";
+      return initializeHolyWisp();
     }
     if (requestedEngine === "fusion") {
       try {
@@ -334,13 +362,19 @@
               return;
             } catch (eAero) {
               try {
-                var sherpa = await initializeSherpa();
-                activeEngine = "sherpa";
-                return sherpa;
-              } catch (eSherpa) {
-                var v1 = await initializeV1();
-                activeEngine = "v1";
-                return v1;
+                await initializeHolyWisp();
+                activeEngine = "holywisp";
+                return;
+              } catch (eHw) {
+                try {
+                  var sherpa = await initializeSherpa();
+                  activeEngine = "sherpa";
+                  return sherpa;
+                } catch (eSherpa) {
+                  var v1 = await initializeV1();
+                  activeEngine = "v1";
+                  return v1;
+                }
               }
             }
           }
@@ -470,8 +504,8 @@
       return activeEngine || preferredEngine;
     },
     setEngine: function (engine) {
-      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "fusion"].includes(engine))
-        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, or Fusion.");
+      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(engine))
+        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, or Fusion.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
@@ -479,7 +513,7 @@
     createFrame: async function (element) {
       await initialize();
       if (activeEngine === "v1") return v1Controller.createFrame(element);
-      if (activeEngine === "ultraviolet" || activeEngine === "dynamic" || activeEngine === "aero")
+      if (activeEngine === "ultraviolet" || activeEngine === "dynamic" || activeEngine === "aero" || activeEngine === "holywisp")
         return createUltravioletFrame(element);
       if (activeEngine === "sherpa") {
         try {

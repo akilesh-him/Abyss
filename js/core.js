@@ -80,10 +80,10 @@
     layout: ls('stash_layout', 'desktop'),
     tabName: ls('stash_tab_name', 'Tardigrade'),
     tabIcon: ls('stash_tab_icon', 'img/tardigrade-favicon.png'),
-    panicKey: ls('stash_panic_key', '`'),
+    panicKey: ls('stash_panic_key', 'F1'),
     panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
     panicMode: ls('stash_panic_mode', 'mask'),
-    panicEnabled: ls('stash_panic_enabled', 'true') !== 'false'
+    panicEnabled: ls('stash_panic_enabled', 'false') === 'true'
   };
   // Normalize legacy redirect settings to the built-in visual Classroom mock.
   if (settings.panicMode !== 'mask') {
@@ -248,7 +248,9 @@
 
   document.addEventListener('keydown', function (e) {
     if (!settings.panicEnabled) return;
-    var activeKey = settings.panicKey || '`';
+    var tag = (e.target || {}).tagName || '';
+    if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.target?.isContentEditable) return;
+    var activeKey = settings.panicKey || 'F1';
     var isMatch = false;
     if (activeKey === '`') {
       isMatch = e.key === '`' || e.code === 'Backquote';
@@ -258,8 +260,6 @@
       isMatch = e.key.toLowerCase() === activeKey.toLowerCase();
     }
     if (isMatch) {
-      var tag = (e.target || {}).tagName || '';
-      if (/INPUT|TEXTAREA|SELECT/.test(tag) && e.key !== 'Escape' && activeKey !== '`') return;
       e.preventDefault();
       triggerPanic();
     }

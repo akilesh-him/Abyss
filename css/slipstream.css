@@ -2785,6 +2785,34 @@ input[type="radio"] {
 #v-settings .settings {
   width: 100%;
   max-width: none;
+  display: grid;
+  gap: 28px;
+  padding-bottom: 80px;
+}
+#v-settings .settings .card {
+  padding: 28px;
+  border-radius: 22px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  box-shadow: 0 12px 40px #0003;
+  backdrop-filter: blur(16px);
+  position: relative;
+  z-index: 2;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+#v-settings .settings .card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--edge));
+}
+#v-settings .settings h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+  margin-bottom: 8px;
+}
+#v-settings .settings .muted {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 16px;
 }
 .p-picture-field .p-picture-upload {
   display: inline-flex;
@@ -4716,7 +4744,7 @@ body.effects-reduced::before,
 
 #shell {
   position: relative;
-  z-index: 1;
+  z-index: 10;
 }
 
 .tardigrade-swimmer {

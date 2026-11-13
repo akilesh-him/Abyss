@@ -3,6 +3,42 @@
 
   var updates = [
     {
+      id: "markdown-to-ai",
+      date: "2026-11-08",
+      title: "Markdown To AI",
+      message: "Added markdown to AI! Now you can see bolded text, tables, etc.",
+    },
+    {
+      id: "majorly-improved-ai",
+      date: "2026-11-08",
+      title: "Majorly Improved AI",
+      message: "Our humanizer can now get past GPTZero's Advanced AI Scan. In the best case scenarios you can expect 30-0% AI detection.",
+    },
+    {
+      id: "moderation-improvement",
+      date: "2026-11-08",
+      title: "Moderation Improvement",
+      message: "We swapped our current moderation system with a smarter model and improved log webhooks.",
+    },
+    {
+      id: "ai-skills",
+      date: "2026-11-08",
+      title: "Skills",
+      message: "The AI can now pull from 15+ built-in skills (terminal commands, writing CER, etc.) dynamically.",
+    },
+    {
+      id: "ad-free-plus",
+      date: "2026-11-08",
+      title: "AD Free",
+      message: "Plus members now enjoy an ad-free experience.",
+    },
+    {
+      id: "staff-badges-profiles",
+      date: "2026-11-08",
+      title: "Staff & Discord Profile Cards",
+      message: "Added Staff, Partnered Server, Certified Moderator, Link Dropper, Giveaway Winner, and Social Media Manager badges along with Discord-style profile cards.",
+    },
+    {
       id: "ai-subagents",
       date: "2026-11-08",
       title: "Subagents",
