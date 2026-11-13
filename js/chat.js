@@ -291,6 +291,7 @@
     const initial = String(username || 'P').charAt(0).toUpperCase();
     const avatarEl = modal.querySelector('#profile-card-avatar');
     if (avatarEl) {
+      avatarEl.replaceChildren();
       avatarEl.textContent = initial;
       const seed = String(userId || username || 'tardigrade');
       const image = document.createElement('img');
