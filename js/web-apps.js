@@ -83,7 +83,7 @@ window.SlipstreamApps = [
 
       id: "slipstream-crk",
             name: "CRK",
-            category: "Reference",
+            category: "Gaming",
             developer: "CRK",
             img: "https://res.ldrescdn.com/rms/ldplayer/process/img/783684fec9af4200b572a4976f24aa311728464789.png",
             description: "Play CRK for fun and login via google",
