@@ -21,6 +21,7 @@
 
   function close() {
     generation++;
+    window.SlipstreamPopup?.close();
     frame = null;
     history = null;
     var element = $("player-iframe");
@@ -35,6 +36,7 @@
   }
 
   async function open(app) {
+    window.SlipstreamPopup?.close();
     var current = ++generation;
     frame = null;
     history = new window.SlipstreamFrameHistory();
@@ -57,7 +59,7 @@
     };
     try {
       if (app.proxy_url) {
-        var client = await window.SlipstreamProxy.createFrame(element);
+        var client = await window.SlipstreamProxy.createFrame(element, app.proxy_url);
         if (current !== generation) return;
         frame = client;
         history.visit(app.proxy_url);
