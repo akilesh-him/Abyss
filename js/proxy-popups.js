@@ -59,14 +59,19 @@
     });
     return childWindow;
   }
-  function installWindow(targetWindow, getBaseUrl) {
+  function installWindow(targetWindow, getBaseUrl, unrewriteUrl) {
     if (!targetWindow || targetWindow.__tardigradePopupBridgeInstalled) return;
     try { Object.defineProperty(targetWindow, "__tardigradePopupBridgeInstalled", { value: true }); } catch (_) {}
     var nativeOpen = targetWindow.open;
     function route(raw, source) {
       var base = "";
       try { base = typeof getBaseUrl === "function" ? getBaseUrl() : targetWindow.location.href; } catch (_) {}
-      var destination = validUrl(raw, base);
+      var candidate = "";
+      try { candidate = new URL(String(raw || ""), base || targetWindow.location.href).href; } catch (_) { return null; }
+      try {
+        if (typeof unrewriteUrl === "function") candidate = unrewriteUrl(candidate) || candidate;
+      } catch (_) {}
+      var destination = validUrl(candidate, base);
       if (!destination) return null;
       var host = targetWindow.parent;
       if (!host || !host.SlipstreamPopup) return null;
@@ -110,13 +115,13 @@
       targetWindow.document.addEventListener("auxclick", handleLink, true);
     } catch (_) {}
   }
-  function installFrame(frame, getBaseUrl) {
+  function installFrame(frame, getBaseUrl, unrewriteUrl) {
     if (!frame || frame.__tardigradePopupLoadHook) return;
     frame.__tardigradePopupLoadHook = true;
     frame.addEventListener("load", function () {
       try {
         if (frame.contentWindow && frame.contentWindow.location.href !== "about:blank")
-          installWindow(frame.contentWindow, getBaseUrl);
+          installWindow(frame.contentWindow, getBaseUrl, unrewriteUrl);
       } catch (_) {}
     });
   }
