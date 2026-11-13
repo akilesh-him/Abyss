@@ -437,6 +437,13 @@
         avatar.className = 'chat-member-avatar';
         avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
         avatar.setAttribute('aria-hidden', 'true');
+        const avatarSeed = String(member.user_id || member.id || member.display_name || 'tardigrade');
+        const avatarImage = document.createElement('img');
+        avatarImage.alt = '';
+        avatarImage.loading = 'lazy';
+        avatarImage.src = 'https://api.dicebear.com/9.x/thumbs/svg?seed=' + encodeURIComponent(avatarSeed);
+        avatarImage.onerror = () => { avatarImage.remove(); };
+        avatar.appendChild(avatarImage);
 
         const indicator = document.createElement('span');
         indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
@@ -449,7 +456,8 @@
           const callBtn = document.createElement('button');
           callBtn.type = 'button';
           callBtn.className = 'chat-member-call-btn';
-          callBtn.textContent = '📞 Call';
+          callBtn.textContent = 'Call';
+          callBtn.setAttribute('aria-label', 'Call ' + member.display_name);
           callBtn.title = `Call ${member.display_name}`;
           callBtn.onclick = (e) => {
             e.stopPropagation();
