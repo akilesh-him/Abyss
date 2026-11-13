@@ -290,7 +290,17 @@
 
     const initial = String(username || 'P').charAt(0).toUpperCase();
     const avatarEl = modal.querySelector('#profile-card-avatar');
-    if (avatarEl) avatarEl.textContent = initial;
+    if (avatarEl) {
+      avatarEl.replaceChildren();
+      avatarEl.textContent = initial;
+      const seed = String(userId || username || 'tardigrade');
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.src = 'https://api.dicebear.com/9.x/thumbs/svg?seed=' + encodeURIComponent(seed);
+      image.onerror = () => image.remove();
+      avatarEl.appendChild(image);
+    }
 
     const nameEl = modal.querySelector('#profile-card-name');
     if (nameEl) nameEl.textContent = username || 'Player';
@@ -373,6 +383,13 @@
     avatar.className = 'chat-message-avatar' + (isMine ? ' mine' : '');
     avatar.textContent = (String(message.name || 'G').trim().charAt(0) || 'G').toUpperCase();
     avatar.setAttribute('aria-hidden', 'true');
+    const avatarSeed = String(message.userId || message.name || 'tardigrade');
+    const avatarImage = document.createElement('img');
+    avatarImage.alt = '';
+    avatarImage.loading = 'lazy';
+    avatarImage.src = 'https://api.dicebear.com/9.x/thumbs/svg?seed=' + encodeURIComponent(avatarSeed);
+    avatarImage.onerror = () => avatarImage.remove();
+    avatar.appendChild(avatarImage);
 
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -437,6 +454,13 @@
         avatar.className = 'chat-member-avatar';
         avatar.textContent = (String(member.display_name || 'P').trim().charAt(0) || 'P').toUpperCase();
         avatar.setAttribute('aria-hidden', 'true');
+        const avatarSeed = String(member.user_id || member.id || member.display_name || 'tardigrade');
+        const avatarImage = document.createElement('img');
+        avatarImage.alt = '';
+        avatarImage.loading = 'lazy';
+        avatarImage.src = 'https://api.dicebear.com/9.x/thumbs/svg?seed=' + encodeURIComponent(avatarSeed);
+        avatarImage.onerror = () => { avatarImage.remove(); };
+        avatar.appendChild(avatarImage);
 
         const indicator = document.createElement('span');
         indicator.className = `chat-member-indicator${status === 'offline' ? ' offline' : ''}`;
@@ -449,7 +473,8 @@
           const callBtn = document.createElement('button');
           callBtn.type = 'button';
           callBtn.className = 'chat-member-call-btn';
-          callBtn.textContent = '📞 Call';
+          callBtn.textContent = 'Call';
+          callBtn.setAttribute('aria-label', 'Call ' + member.display_name);
           callBtn.title = `Call ${member.display_name}`;
           callBtn.onclick = (e) => {
             e.stopPropagation();

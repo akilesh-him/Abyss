@@ -5,6 +5,32 @@
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
 
+-- Remove prior chat policies by table, including older policy names from previous schema revisions.
+-- The policies below are recreated explicitly, so this migration remains safe to rerun.
+do $cleanup$
+declare
+  existing_policy record;
+begin
+  for existing_policy in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename = any (array[
+        'profiles','servers','server_members','channels',
+        'direct_messages','friendships','messages','message_reactions',
+        'chat_registered_names'
+      ])
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      existing_policy.policyname,
+      existing_policy.schemaname,
+      existing_policy.tablename
+    );
+  end loop;
+end $cleanup$;
+
+
 -- ------------------------------------------------------------------------------
 -- 1. PROFILES TABLE & AUTOMATIC AUTH TRIGGER
 -- ------------------------------------------------------------------------------
@@ -60,13 +86,62 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- Profiles RLS Policies
-create policy "Profiles are viewable by authenticated users"
-  on public.profiles for select
-  to authenticated using (true);
+drop policy if exists "Profiles are viewable by authenticated users" on public.profiles;
+create policy "Profiles are viewable by authenticated users" on public.profiles for select
+  to authenticated using (
+    exists (select 1 from public.messages m where m.id = message_id)
+  );
 
-create policy "Users can update their own profile"
-  on public.profiles for update
+drop policy if exists "Users can update their own profile" on public.profiles;
+create policy "Users can update their own profile" on public.profiles for update
   to authenticated using (auth.uid() = id);
+
+-- Preserve the account's original public chat name for the legacy chat UI.
+create table if not exists public.chat_registered_names (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null check (char_length(trim(display_name)) between 2 and 32),
+  created_at timestamptz not null default now()
+);
+alter table public.chat_registered_names enable row level security;
+drop policy if exists "Registered chat names are visible to signed-in users" on public.chat_registered_names;
+create policy "Registered chat names are visible to signed-in users"
+  on public.chat_registered_names for select to authenticated using (auth.uid() is not null);
+
+create or replace function public.capture_chat_registered_name()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare
+  v_name text;
+begin
+  select left(trim(coalesce(
+    auth_user.raw_user_meta_data ->> 'username',
+    auth_user.raw_user_meta_data ->> 'display_name',
+    auth_user.raw_user_meta_data ->> 'name',
+    split_part(coalesce(auth_user.email, ''), '@', 1),
+    'User_' || left(auth_user.id::text, 6)
+  )), 32)
+  into v_name
+  from auth.users as auth_user
+  where auth_user.id = new.id;
+
+  if char_length(coalesce(v_name, '')) < 2 then
+    v_name := 'User_' || left(new.id::text, 6);
+  end if;
+
+  insert into public.chat_registered_names (user_id, display_name)
+  values (new.id, v_name)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$;
+
+drop trigger if exists capture_chat_registered_name on auth.users;
+create trigger capture_chat_registered_name
+  after insert on auth.users
+  for each row execute function public.capture_chat_registered_name();
 
 -- ------------------------------------------------------------------------------
 -- 2. SERVERS & SERVER MEMBERS
@@ -75,11 +150,12 @@ create table if not exists public.servers (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(trim(name)) between 2 and 50),
   icon_url    text default '',
-  owner_id    uuid not null references public.profiles(id) on delete cascade,
+  owner_id    uuid references public.profiles(id) on delete set null,
   created_at  timestamptz not null default now()
 );
 
 alter table public.servers enable row level security;
+alter table public.servers alter column owner_id drop not null;
 
 create table if not exists public.server_members (
   id          uuid primary key default gen_random_uuid(),
@@ -92,46 +168,66 @@ create table if not exists public.server_members (
 
 alter table public.server_members enable row level security;
 
+-- RLS helper: SECURITY DEFINER avoids recursive server_members policy evaluation.
+create or replace function public.is_server_member(p_server_id uuid, p_user_id uuid default auth.uid())
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.server_members sm
+    where sm.server_id = p_server_id and sm.user_id = p_user_id
+  );
+$;
+revoke all on function public.is_server_member(uuid, uuid) from public;
+grant execute on function public.is_server_member(uuid, uuid) to authenticated;
+
 -- Default Public Server ID
-do $$
+do $chat$$
 declare
   default_server_id uuid := '00000000-0000-0000-0000-000000000001';
 begin
   if not exists (select 1 from public.servers where id = default_server_id) then
     insert into public.servers (id, name, icon_url, owner_id)
-    values (default_server_id, 'Tardigrade Community', '', '00000000-0000-0000-0000-000000000000')
+    values (default_server_id, 'Tardigrade Community', '', null)
     on conflict do nothing;
   end if;
 end $$;
 
-create policy "Servers viewable by members or default public server"
-  on public.servers for select
+drop policy if exists "Servers viewable by members or default public server" on public.servers;
+create policy "Servers viewable by members or default public server" on public.servers for select
   to authenticated using (
     id = '00000000-0000-0000-0000-000000000001'::uuid
-    or exists (select 1 from public.server_members sm where sm.server_id = id and sm.user_id = auth.uid())
+    or public.is_server_member(id, auth.uid())
   );
 
-create policy "Authenticated users can create servers"
-  on public.servers for insert
+drop policy if exists "Authenticated users can create servers" on public.servers;
+create policy "Authenticated users can create servers" on public.servers for insert
   to authenticated with check (auth.uid() = owner_id);
 
-create policy "Server owners can update their servers"
-  on public.servers for update
+drop policy if exists "Server owners can update their servers" on public.servers;
+create policy "Server owners can update their servers" on public.servers for update
   to authenticated using (auth.uid() = owner_id);
 
-create policy "Server members viewable by server participants"
-  on public.server_members for select
+drop policy if exists "Server members viewable by server participants" on public.server_members;
+create policy "Server members viewable by server participants" on public.server_members for select
   to authenticated using (
     server_id = '00000000-0000-0000-0000-000000000001'::uuid
-    or exists (select 1 from public.server_members sm where sm.server_id = server_id and sm.user_id = auth.uid())
+    or public.is_server_member(server_id, auth.uid())
   );
 
-create policy "Users can join servers"
-  on public.server_members for insert
-  to authenticated with check (user_id = auth.uid());
+drop policy if exists "Users can join servers" on public.server_members;
+create policy "Users can join servers" on public.server_members for insert
+  to authenticated with check (
+    user_id = auth.uid()
+    and role = 'member'
+    and exists (select 1 from public.servers s where s.id = server_id)
+  );
 
-create policy "Owners/Admins can delete members or users can leave"
-  on public.server_members for delete
+drop policy if exists "Owners/Admins can delete members or users can leave" on public.server_members;
+create policy "Owners/Admins can delete members or users can leave" on public.server_members for delete
   to authenticated using (
     user_id = auth.uid() or
     exists (select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid())
@@ -160,15 +256,15 @@ values
   ('44444444-4444-4444-4444-444444444444', '00000000-0000-0000-0000-000000000001', 'Lounge', 'voice', 'VOICE CHANNELS')
 on conflict (id) do nothing;
 
-create policy "Channels viewable by server members"
-  on public.channels for select
+drop policy if exists "Channels viewable by server members" on public.channels;
+create policy "Channels viewable by server members" on public.channels for select
   to authenticated using (
     server_id = '00000000-0000-0000-0000-000000000001'::uuid
     or exists (select 1 from public.server_members sm where sm.server_id = server_id and sm.user_id = auth.uid())
   );
 
-create policy "Server owners can manage channels"
-  on public.channels for insert
+drop policy if exists "Server owners can manage channels" on public.channels;
+create policy "Server owners can manage channels" on public.channels for insert
   to authenticated with check (
     exists (select 1 from public.servers s where s.id = server_id and s.owner_id = auth.uid())
   );
@@ -186,12 +282,12 @@ create table if not exists public.direct_messages (
 
 alter table public.direct_messages enable row level security;
 
-create policy "Users can view their DM threads"
-  on public.direct_messages for select
+drop policy if exists "Users can view their DM threads" on public.direct_messages;
+create policy "Users can view their DM threads" on public.direct_messages for select
   to authenticated using (auth.uid() in (user1_id, user2_id));
 
-create policy "Users can initiate DM threads"
-  on public.direct_messages for insert
+drop policy if exists "Users can initiate DM threads" on public.direct_messages;
+create policy "Users can initiate DM threads" on public.direct_messages for insert
   to authenticated with check (auth.uid() in (user1_id, user2_id));
 
 create table if not exists public.friendships (
@@ -205,20 +301,20 @@ create table if not exists public.friendships (
 
 alter table public.friendships enable row level security;
 
-create policy "Users can view their friendships"
-  on public.friendships for select
+drop policy if exists "Users can view their friendships" on public.friendships;
+create policy "Users can view their friendships" on public.friendships for select
   to authenticated using (auth.uid() in (requester_id, addressee_id));
 
-create policy "Users can send or update friend requests"
-  on public.friendships for insert
+drop policy if exists "Users can send or update friend requests" on public.friendships;
+create policy "Users can send or update friend requests" on public.friendships for insert
   to authenticated with check (auth.uid() = requester_id);
 
-create policy "Users can respond to friend requests"
-  on public.friendships for update
+drop policy if exists "Users can respond to friend requests" on public.friendships;
+create policy "Users can respond to friend requests" on public.friendships for update
   to authenticated using (auth.uid() in (requester_id, addressee_id));
 
-create policy "Users can remove friendships"
-  on public.friendships for delete
+drop policy if exists "Users can remove friendships" on public.friendships;
+create policy "Users can remove friendships" on public.friendships for delete
   to authenticated using (auth.uid() in (requester_id, addressee_id));
 
 -- ------------------------------------------------------------------------------
@@ -242,15 +338,15 @@ alter table public.messages enable row level security;
 create index if not exists messages_channel_idx on public.messages (channel_id, created_at desc);
 create index if not exists messages_dm_idx on public.messages (dm_id, created_at desc);
 
-create policy "Users can read channel or DM messages they belong to"
-  on public.messages for select
+drop policy if exists "Users can read channel or DM messages they belong to" on public.messages;
+create policy "Users can read channel or DM messages they belong to" on public.messages for select
   to authenticated using (
     (channel_id is not null and (
       channel_id in (select id from public.channels where server_id = '00000000-0000-0000-0000-000000000001'::uuid)
       or exists (
         select 1 from public.channels c
-        join public.server_members sm on sm.server_id = c.server_id
-        where c.id = channel_id and sm.user_id = auth.uid()
+        where c.id = channel_id
+          and public.is_server_member(c.server_id, auth.uid())
       )
     ))
     or
@@ -260,16 +356,32 @@ create policy "Users can read channel or DM messages they belong to"
     ))
   );
 
-create policy "Users can send messages to accessible channels/DMs"
-  on public.messages for insert
-  to authenticated with check (auth.uid() = sender_id);
+drop policy if exists "Users can send messages to accessible channels/DMs" on public.messages;
+create policy "Users can send messages to accessible channels/DMs" on public.messages for insert
+  to authenticated with check (
+    auth.uid() = sender_id
+    and (
+      (channel_id is not null and exists (
+        select 1 from public.channels c
+        where c.id = channel_id
+          and (
+            c.server_id = '00000000-0000-0000-0000-000000000001'::uuid
+            or public.is_server_member(c.server_id, auth.uid())
+          )
+      ))
+      or (dm_id is not null and exists (
+        select 1 from public.direct_messages dm
+        where dm.id = dm_id and auth.uid() in (dm.user1_id, dm.user2_id)
+      ))
+    )
+  );
 
-create policy "Users can edit or delete their own messages"
-  on public.messages for update
+drop policy if exists "Users can edit or delete their own messages" on public.messages;
+create policy "Users can edit or delete their own messages" on public.messages for update
   to authenticated using (auth.uid() = sender_id);
 
-create policy "Users can delete their own messages"
-  on public.messages for delete
+drop policy if exists "Users can delete their own messages" on public.messages;
+create policy "Users can delete their own messages" on public.messages for delete
   to authenticated using (auth.uid() = sender_id);
 
 -- Message Reactions
@@ -284,16 +396,16 @@ create table if not exists public.message_reactions (
 
 alter table public.message_reactions enable row level security;
 
-create policy "Reactions viewable by message audience"
-  on public.message_reactions for select
+drop policy if exists "Reactions viewable by message audience" on public.message_reactions;
+create policy "Reactions viewable by message audience" on public.message_reactions for select
   to authenticated using (true);
 
-create policy "Users can add reactions"
-  on public.message_reactions for insert
+drop policy if exists "Users can add reactions" on public.message_reactions;
+create policy "Users can add reactions" on public.message_reactions for insert
   to authenticated with check (auth.uid() = user_id);
 
-create policy "Users can remove reactions"
-  on public.message_reactions for delete
+drop policy if exists "Users can remove reactions" on public.message_reactions;
+create policy "Users can remove reactions" on public.message_reactions for delete
   to authenticated using (auth.uid() = user_id);
 
 -- Legacy Compatibility RPCs for public room
@@ -310,7 +422,8 @@ begin
       m.created_at
     from public.messages m
     left join public.profiles p on p.id = m.sender_id
-    where m.channel_id = '11111111-1111-1111-1111-111111111111'::uuid
+    where auth.uid() is not null
+      and m.channel_id = '11111111-1111-1111-1111-111111111111'::uuid
     order by m.created_at asc
     limit least(greatest(coalesce(p_limit, 300), 1), 300);
 end $$;
@@ -322,22 +435,20 @@ language plpgsql security definer set search_path = public as $$
 declare
   v_uid uuid;
 begin
-  if auth.uid() is not null then
-    v_uid := auth.uid();
-  else
-    begin
-      v_uid := p_user::uuid;
-    exception when others then
-      v_uid := '00000000-0000-0000-0000-000000000000'::uuid;
-    end;
+  v_uid := auth.uid();
+  if v_uid is null then
+    raise exception 'Sign in to send chat messages' using errcode = '42501';
+  end if;
+  if p_body is null or char_length(trim(p_body)) = 0 or char_length(p_body) > 1000 then
+    raise exception 'Message must contain 1 to 1000 characters' using errcode = '22023';
   end if;
 
   insert into public.messages (id, channel_id, sender_id, content)
-  values (coalesce(p_id, gen_random_uuid()), '11111111-1111-1111-1111-111111111111'::uuid, v_uid, p_body)
+  values (coalesce(p_id, gen_random_uuid()), '11111111-1111-1111-1111-111111111111'::uuid, v_uid, trim(p_body))
   on conflict (id) do nothing;
 end $$;
 
-create or replace function public.refresh_chat_presence(p_user text, p_name text)
+drop function if exists public.refresh_chat_presence(text, text);\ncreate or replace function public.refresh_chat_presence(p_user text, p_name text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -356,6 +467,7 @@ begin
     p.status <> 'offline' as online,
     auth.uid() = p.id as is_you
   from public.profiles p
+  where auth.uid() is not null
   order by (p.status <> 'offline') desc, p.username asc;
 end $$;
 
@@ -368,14 +480,34 @@ begin
   end if;
 end $$;
 
-grant execute on function public.post_chat_message(uuid, text, text, text, text) to anon, authenticated;
-grant execute on function public.get_chat_messages(text, int) to anon, authenticated;
-grant execute on function public.refresh_chat_presence(text, text) to anon, authenticated;
-grant execute on function public.get_registered_chat_users() to anon, authenticated;
-grant execute on function public.leave_chat_presence(text) to anon, authenticated;
+revoke all on function public.post_chat_message(uuid, text, text, text, text) from public, anon;
+revoke all on function public.get_chat_messages(text, int) from public, anon;
+revoke all on function public.refresh_chat_presence(text, text) from public, anon;
+revoke all on function public.get_registered_chat_users() from public, anon;
+revoke all on function public.leave_chat_presence(text) from public, anon;
+grant execute on function public.post_chat_message(uuid, text, text, text, text) to authenticated;
+grant execute on function public.get_chat_messages(text, int) to authenticated;
+grant execute on function public.refresh_chat_presence(text, text) to authenticated;
+grant execute on function public.get_registered_chat_users() to authenticated;
+grant execute on function public.leave_chat_presence(text) to authenticated;
 
--- Realtime Setup
-begin;
-  drop publication if exists supabase_realtime;
-  create publication supabase_realtime for table public.messages, public.message_reactions, public.profiles, public.friendships;
-commit;
+-- Realtime Setup: add only the chat tables; never drop the project's shared publication.
+do $chat$
+declare
+  v_table text;
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    foreach v_table in array array['messages','message_reactions','profiles','friendships'] loop
+      if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime'
+          and schemaname = 'public'
+          and tablename = v_table
+      ) then
+        execute format('alter publication supabase_realtime add table public.%I', v_table);
+      end if;
+    end loop;
+  end if;
+end $chat$;
+
+-- Only the GENERAL chat is available in the legacy public chat interface.
