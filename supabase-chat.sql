@@ -422,7 +422,7 @@ begin
   on conflict (id) do nothing;
 end $$;
 
-create or replace function public.refresh_chat_presence(p_user text, p_name text)
+drop function if exists public.refresh_chat_presence(text, text);\ncreate or replace function public.refresh_chat_presence(p_user text, p_name text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
