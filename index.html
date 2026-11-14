@@ -930,6 +930,18 @@
     </div>
   </div>
 
+  <section class="proxy-popup" id="proxy-popup" hidden role="dialog" aria-modal="false" aria-label="App popup">
+    <header class="proxy-popup-bar" id="proxy-popup-drag">
+      <div class="proxy-popup-heading"><span class="proxy-popup-mark">↗</span><span id="proxy-popup-title">App window</span></div>
+      <div class="proxy-popup-actions">
+        <button type="button" id="proxy-popup-back" aria-label="Back" title="Back" disabled>←</button>
+        <button type="button" id="proxy-popup-forward" aria-label="Forward" title="Forward" disabled>→</button>
+        <button type="button" id="proxy-popup-reload" aria-label="Reload" title="Reload">↻</button>
+        <button type="button" id="proxy-popup-close" aria-label="Close popup" title="Close">×</button>
+      </div>
+    </header>
+    <div class="proxy-popup-stage" id="proxy-popup-stage"></div>
+  </section>
   <!-- Mobile tab bar + sheet -->
   <nav class="tabbar" id="tabbar" aria-label="Primary">
     <a data-nav="home" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
@@ -969,6 +981,7 @@
 <script src="js/links-data.js"></script>
 <script src="js/proxy-config.js"></script>
 <script src="js/proxy-runtime.js"></script>
+<script src="js/proxy-popups.js"></script>
 <script type="module" src="js/proxy-v2-transport.mjs"></script>
 <script src="js/frame-history.js"></script>
 <script src="js/app-player.js"></script>

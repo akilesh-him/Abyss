@@ -490,8 +490,24 @@
       }
     }
 
+    class ProxyPopupPlugin extends ManagedPlugin {
+      constructor() { super("tardigrade-proxy-popups", []); }
+      install(frame) {
+        super.install(frame);
+        this.tap(frame.hooks.init.post, (context) => {
+          if (!context.isTopLevel) return;
+          var bridge = context.window.parent && context.window.parent.SlipstreamPopupBridge;
+          if (bridge && typeof bridge.installWindow === "function")
+            bridge.installWindow(
+              context.window,
+              function () { return context.client.url.href; },
+              function (url) { return context.client.unrewriteUrl(url); }
+            );
+        });
+      }
+    }
     var frame = v2Controller.createFrame(element, {
-      plugins: [new UrlWatcher()],
+      plugins: [new UrlWatcher(), new ProxyPopupPlugin()],
     });
     return {
       go: function (url) { return frame.go(url); },
@@ -543,6 +559,37 @@
     };
   }
 
+  function decorateFrame(client, element, initialUrl) {
+    var currentUrl = String(initialUrl || "");
+    var unrewrite = client && typeof client.unrewriteUrl === "function"
+      ? function (url) { return client.unrewriteUrl(url); }
+      : null;
+    if (!unrewrite && ["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine)) {
+      var uvConfig = window["__uv$config"];
+      if (uvConfig && typeof uvConfig.decodeUrl === "function")
+        unrewrite = function (value) {
+          try {
+            var parsed = new URL(value, location.href);
+            if (parsed.pathname.startsWith(uvConfig.prefix))
+              return uvConfig.decodeUrl(parsed.pathname.slice(uvConfig.prefix.length));
+          } catch (_) {}
+          return value;
+        };
+    }
+    if (!unrewrite && activeEngine === "v1" && v1Controller) {
+      var decode = v1Controller.decodeUrl || v1Controller.unrewriteUrl;
+      if (typeof decode === "function") unrewrite = function (url) { return decode.call(v1Controller, url); };
+    }
+    if (window.SlipstreamPopupBridge && element)
+      window.SlipstreamPopupBridge.installFrame(element, function () { return currentUrl; }, unrewrite);
+    var originalGo = client && client.go;
+    if (typeof originalGo === "function") client.go = function (url) {
+      currentUrl = String(url || currentUrl);
+      return originalGo.call(client, url);
+    };
+    return client;
+  }
+
   window.SlipstreamProxy = {
     getEngine: function () {
       return activeEngine || preferredEngine;
@@ -554,45 +601,36 @@
       activeEngine = null;
       window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
     },
-    createFrame: async function (element) {
+    createFrame: async function (element, initialUrl) {
       await initialize();
-      if (activeEngine === "v1") return v1Controller.createFrame(element);
-      if (activeEngine === "ultraviolet" || activeEngine === "dynamic" || activeEngine === "aero" || activeEngine === "holywisp")
-        return createUltravioletFrame(element);
-      if (activeEngine === "sherpa") {
-        try {
-          return sherpaController.createFrame(element);
-        } catch (sherpaError) {
+      var client;
+      if (activeEngine === "v1") client = v1Controller.createFrame(element);
+      else if (["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine))
+        client = createUltravioletFrame(element);
+      else if (activeEngine === "sherpa") {
+        try { client = sherpaController.createFrame(element); }
+        catch (sherpaError) {
           console.warn("Sherpa could not create a frame; trying the v1 backup.", sherpaError);
           activeEngine = "v1";
-          try {
-            await initializeV1();
-            return v1Controller.createFrame(element);
-          } catch (v1Error) {
+          try { await initializeV1(); client = v1Controller.createFrame(element); }
+          catch (v1Error) {
             activeEngine = null;
-            throw new Error(
-              "Sherpa could not create a frame (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").",
-              { cause: v1Error },
-            );
+            throw new Error("Sherpa could not create a frame (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").", { cause: v1Error });
+          }
+        }
+      } else {
+        try { client = createV2Frame(element); }
+        catch (v2Error) {
+          console.warn("Scramjet v2 could not create a frame; trying the v1 backup.", v2Error);
+          activeEngine = "v1";
+          try { await initializeV1(); client = v1Controller.createFrame(element); }
+          catch (v1Error) {
+            activeEngine = null;
+            throw new Error("Scramjet v2 could not create a frame (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").", { cause: v1Error });
           }
         }
       }
-      try {
-        return createV2Frame(element);
-      } catch (v2Error) {
-        console.warn("Scramjet v2 could not create a frame; trying the v1 backup.", v2Error);
-        activeEngine = "v1";
-        try {
-          await initializeV1();
-          return v1Controller.createFrame(element);
-        } catch (v1Error) {
-          activeEngine = null;
-          throw new Error(
-            "Scramjet v2 could not create a frame (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
-            { cause: v1Error },
-          );
-        }
-      }
+      return decorateFrame(client, element, initialUrl);
     },
   };
 })();
