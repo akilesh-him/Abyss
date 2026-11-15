@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
 import { getAIAccountAccess } from "./ai-account-access.mjs";
+import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs } from "./vm-service.mjs";
+import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -46,6 +48,22 @@ function json(res, status, data) {
   });
   res.end(JSON.stringify(data));
 }
+async function readJsonBody(req, limit = 100000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Error("Request body is too large.");
+    chunks.push(chunk);
+  }
+  const text = Buffer.concat(chunks).toString("utf8").trim();
+  if (!text) return {};
+  const body = JSON.parse(text);
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    throw new Error("Invalid request.");
+  return body;
+}
+
 async function serveGameProxy(req, res, url) {
   if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
   const provider = url.searchParams.get('provider') || '';
@@ -350,6 +368,57 @@ export function createSlipstreamServer() {
           });
         }
       }
+      if (url.pathname === "/api/vms" || url.pathname.startsWith("/api/vms/")) {
+        const segments = url.pathname.split("/").filter(Boolean); // api, vms, resource, action
+        const resource = segments[2];
+        const action = segments[3];
+        try {
+          if (!resource) {
+            if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
+            return json(res, 200, { vms: await getVMList() });
+          }
+          if (resource === "bulk-create") {
+            if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+            const body = await readJsonBody(req);
+            return json(res, 201, {
+              vms: await bulkCreateVMs({
+                count: body.count,
+                templateId: body.templateId,
+                prefix: body.prefix,
+              }),
+            });
+          }
+          if (resource === "bulk-delete") {
+            if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+            const body = await readJsonBody(req);
+            const ids = Array.isArray(body.ids)
+              ? body.ids.filter((id) => typeof id === "string" && id)
+              : [];
+            return json(res, 200, await bulkDeleteVMs(ids));
+          }
+          const vmId = decodeURIComponent(resource);
+          if (action) {
+            if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+            if (!["start", "stop", "restart"].includes(action))
+              return json(res, 404, { error: "Unknown VM action." });
+            if (action === "restart") {
+              const vm = await updateVMStatus(vmId, "Restarting");
+              setTimeout(() => updateVMStatus(vmId, "Running").catch(() => {}), 1500);
+              return json(res, 200, { vm });
+            }
+            return json(res, 200, {
+              vm: await updateVMStatus(vmId, action === "stop" ? "Stopped" : "Running"),
+            });
+          }
+          if (req.method !== "DELETE") return json(res, 405, { error: "Use DELETE." });
+          return json(res, 200, await deleteVM(vmId));
+        } catch (error) {
+          const missing = /not found/i.test(String(error.message));
+          return json(res, missing ? 404 : 400, {
+            error: String(error.message || "VM request failed."),
+          });
+        }
+      }
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
       if (!["GET", "HEAD"].includes(req.method))
         return json(res, 405, { error: "Method not allowed." });
@@ -403,6 +472,7 @@ export function createSlipstreamServer() {
   });
   server.on("upgrade", (req, socket, head) => {
     try {
+      if (handleVMWebSocketUpgrade(req, socket, head)) return;
       if (
         ["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname) &&
         allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
@@ -418,6 +488,7 @@ export function createSlipstreamServer() {
   });
   return server;
 }
+export const createTardigradeCCServer = createSlipstreamServer;
 const server = createSlipstreamServer();
 export default server;
 

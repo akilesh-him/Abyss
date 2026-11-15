@@ -10,7 +10,7 @@ COPY --from=oauth2-proxy /bin/oauth2-proxy /usr/local/bin/oauth2-proxy
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY server.mjs server-origins.mjs ai-service.mjs ai-account-access.mjs ./
+COPY server.mjs server-origins.mjs ai-service.mjs ai-account-access.mjs vm-service.mjs vm-ws-proxy.mjs ./
 COPY index.html sw.js ./
 COPY js ./js
 COPY css ./css
@@ -22,12 +22,13 @@ COPY game-pictures ./game-pictures
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY auth-entrypoint.sh /app/auth-entrypoint.sh
 
-RUN chmod 0755 /app/auth-entrypoint.sh
+RUN chmod 0755 /app/auth-entrypoint.sh && mkdir -p /app/data && chown node:node /app/data
 
 ENV NODE_ENV=production \
     HOST=127.0.0.1 \
     NODE_PORT=8080 \
-    PORT=10000
+    PORT=10000 \
+    VM_STATE_FILE=/app/data/vm-state.json
 
 USER node
 EXPOSE 10000

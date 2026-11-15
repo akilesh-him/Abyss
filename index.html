@@ -62,7 +62,8 @@
       <h2>Our global community</h2>
       <div><p class="entrance-stat">20+ locations abroad</p><a href="https://www.harvard.edu/about/harvard-in-the-world/">Explore Harvard around the world <span aria-hidden="true">→</span></a></div>
     </section>
-  </main>
+  
+</main>
 </section>
 
 <!-- ============ App shell ============ -->
@@ -75,6 +76,7 @@
       <a data-nav="apps" href="#apps">Aplicaciones</a>
       <a data-nav="movies" href="#movies">Películas</a>
       <a data-nav="browser" href="#browser">Navegador</a>
+    <a data-nav="vms" href="#vms">Virtual Machines</a>
       <a data-nav="ai" href="#ai" class="ai-nav">Agente <span class="nav-new">↗</span></a>
     </nav>
 
@@ -858,7 +860,15 @@
         </div>
       </div>
     </section>
-  </main>
+  <section class="view" id="v-vms" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Virtual Machines</h1>
+      <p>Manage your virtual machines and Linux environments.</p>
+    </div>
+  </div>
+</section>
+</main>
 
   <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
     <button class="os-start-button" id="os-start-button" type="button" aria-label="Open Start menu" aria-expanded="false" aria-controls="os-start-menu">
@@ -1153,5 +1163,15 @@
     </main>
   </div>
 </div>
+<script type="module">
+  import { mountVMDashboard } from './js/vm-dashboard.mjs';
+  let vmDashboardMounted = false;
+  window.addEventListener('slipstreamnavigate', (event) => {
+    if (event.detail?.view === 'v-vms' && !vmDashboardMounted) {
+      mountVMDashboard(document);
+      vmDashboardMounted = true;
+    }
+  });
+</script>
 </body>
 </html>
