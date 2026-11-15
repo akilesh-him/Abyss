@@ -120,6 +120,10 @@ export function normalizeVM(raw = {}) {
     ipAddress: String(firstValue(source, ["ip", "ip_address", "ipAddress", "public_ip", "host"]) ?? "—"),
     vncPort: Number(firstValue(source, ["vnc_port", "port", "ssh_port"]) ?? 0) || null,
     vncUrl: `/api/vms/${id}/ws`,
+    // The platform's own TLS-terminated console for this VM. It streams the
+    // guest desktop over wss:// so the client never touches the raw VNC port.
+    connectCode: String(firstValue(source, ["connect_code", "connectCode"]) ?? ""),
+    consoleUrl: String(firstValue(source, ["url", "console_url", "consoleUrl"]) ?? ""),
     createdAt: firstValue(source, ["created_at", "createdAt", "created"]) ?? Date.now(),
     provider: "xcloud",
   };

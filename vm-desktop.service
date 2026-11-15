@@ -1,0 +1,63 @@
+[Unit]
+Description=Tardigrade Cloud Desktop (sandboxed noVNC/KasmVNC + XFCE)
+Documentation=file:///usr/share/doc/vm-desktop
+After=network-online.target
+Wants=network-online.target
+
+# Auto-restart on crash/reboot so the desktop is always available to visitors.
+Restart=always
+RestartSec=5
+StartLimitBurst=10
+StartLimitIntervalSec=60
+
+[Service]
+# Run as a restricted, non-root guest user with NO sudo and no access to
+# xCloud system files. Create this user first: adduser --disabled-password vmguest
+User=vmguest
+Group=vmguest
+Home=/home/vmguest
+
+# Hardening: no new privileges, private /tmp, drop capabilities.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full        # make /usr, /boot, /etc read-only
+ProtectHome=read-only     # guest cannot write outside its own home via the service
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=false  # needed by some X/VNC JIT paths; tighten later if possible
+
+# Working directory where the VNC session lives.
+WorkingDirectory=/home/vmguest
+
+# Environment for the XFCE / VNC session.
+Environment=DISPLAY=:1
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=HOME=/home/vmguest
+Environment=USER=vmguest
+
+# Start the lightweight desktop + VNC server + websockify (bound to 127.0.0.1 only).
+# Replace /usr/bin/xfce4-session with your chosen session (xfce4 or lxqt/lxde).
+ExecStartPre=/usr/bin/mkdir -p /home/vmguest/.vnc /run/user/1000
+ExecStartPre=/bin/chown -R vmguest:vmguest /home/vmguest /run/user/1000
+ExecStart=/bin/sh -c '\
+  vncserver :1 -geometry 1920x1080 -depth 24 -localhost -nolisten tcp && \
+  websockify --web /usr/share/novnc/ 6901 127.0.0.1:5901'
+
+# Stop the VNC session cleanly on shutdown.
+ExecStop=/bin/sh -c 'vncserver -kill :1 2>/dev/null || true'
+
+# File descriptors / processes limits for a single desktop.
+LimitNOFILE=65536
+LimitNPROC=4096
+
+# CPU / RAM ceiling for the single desktop (tune to your VM size).
+# Example for a small VM: 2 CPU, 2GB RAM. Adjust per your plan.
+CPUQuota=200%
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target

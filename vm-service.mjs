@@ -133,3 +133,55 @@ export async function bulkDeleteVMs(ids = []) {
   await saveVMs(vms);
   return { success: true, deletedCount: ids.length };
 }
+
+const DESKTOP_BOOT_TIMEOUT_MS = 45000;
+const DESKTOP_POLL_MS = 2500;
+
+/** The provider reports the lifecycle state as a human label ("Running"). */
+function isRunningState(vm) {
+  return /^(running|active|started|online|ready)$/i.test(String(vm?.status || "").trim());
+}
+
+/**
+ * Returns the VM whose desktop visitors should see, booting it first when the
+ * platform has stopped it (the free tier auto-stops after a few idle minutes).
+ *
+ * The caller receives the platform console URL, which is served over TLS and
+ * streams the guest desktop over a WebSocket. The raw VNC port stays bound to
+ * the loopback interface on the VM and is never exposed to the browser.
+ */
+export async function ensureDesktopVM() {
+  const vms = await getVMList();
+  const candidates = vms.filter((vm) => vm.consoleUrl);
+  if (!candidates.length) {
+    throw new Error("No cloud desktop is attached to this account yet.");
+  }
+
+  let target = candidates.find(isRunningState) || candidates[0];
+
+  if (!isRunningState(target)) {
+    try {
+      await updateVMStatus(target.id, "Running");
+    } catch (error) {
+      throw new Error(`The cloud desktop could not be started: ${error.message}`);
+    }
+    const deadline = Date.now() + DESKTOP_BOOT_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, DESKTOP_POLL_MS));
+      const fresh = await getVMList();
+      const found = fresh.find((vm) => vm.id === target.id);
+      if (!found) break;
+      target = found;
+      if (isRunningState(found)) break;
+    }
+  }
+
+  return {
+    id: target.id,
+    name: target.name,
+    status: target.status,
+    consoleUrl: target.consoleUrl,
+    connectCode: target.connectCode,
+    running: isRunningState(target),
+  };
+}

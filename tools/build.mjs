@@ -41,6 +41,8 @@ for (const entry of [
   "links",
   "terminal",
   "game-pictures",
+  "vm",
+  "vm-desktop.html",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
 if (process.env.WISP_URL) {

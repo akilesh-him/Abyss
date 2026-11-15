@@ -11,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 COPY server.mjs server-origins.mjs ai-service.mjs ai-account-access.mjs vm-service.mjs vm-ws-proxy.mjs xcloud-provider.mjs ./
-COPY index.html sw.js ./
+COPY index.html sw.js vm-desktop.html ./
 COPY js ./js
 COPY css ./css
 COPY img ./img
@@ -19,6 +19,7 @@ COPY apps ./apps
 COPY links ./links
 COPY terminal ./terminal
 COPY game-pictures ./game-pictures
+COPY vm ./vm
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY auth-entrypoint.sh /app/auth-entrypoint.sh
 

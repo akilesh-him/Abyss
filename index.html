@@ -14,6 +14,7 @@
 <link href="css/billing.css?v=3" rel="stylesheet"/>
 <link href="css/ai-detector.css?v=2" rel="stylesheet"/>
 <link href="css/entrance.css" rel="stylesheet"/>
+<link href="css/vm-desktop.css?v=1" rel="stylesheet"/>
 <link href="css/movies.css" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -77,6 +78,7 @@
       <a data-nav="movies" href="#movies">Películas</a>
       <a data-nav="browser" href="#browser">Navegador</a>
     <a data-nav="vms" href="#vms">Virtual Machines</a>
+      <a data-nav="vm" href="#vm">Cloud Desktop</a>
       <a data-nav="ai" href="#ai" class="ai-nav">Agente <span class="nav-new">↗</span></a>
     </nav>
 
@@ -868,6 +870,36 @@
     </div>
   </div>
 </section>
+
+    <!-- Full-screen cloud desktop: the real xCloud machine streamed over a
+         secure WebSocket, with an in-browser Linux as the automatic fallback. -->
+    <section class="view" id="v-vm" hidden aria-label="Cloud desktop">
+      <div class="vm-stage">
+        <iframe class="vm-frame" id="vm-desktop-frame" title="Cloud desktop"
+                allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad"
+                referrerpolicy="no-referrer"></iframe>
+
+        <div class="vm-local" id="vm-desktop-local" hidden>
+          <div id="screen_container"></div>
+        </div>
+
+        <div class="vm-overlay" id="vm-desktop-overlay" data-tone="loading">
+          <div class="vm-spinner" aria-hidden="true"></div>
+          <div class="vm-overlay-title">Waking the cloud desktop</div>
+          <div class="vm-overlay-detail">Starting the remote machine if it is idle.</div>
+          <div class="vm-overlay-actions">
+            <button class="vm-btn primary" id="vm-desktop-retry" type="button">Retry</button>
+            <button class="vm-btn" id="vm-desktop-local-btn" type="button">Use in-browser Linux instead</button>
+          </div>
+        </div>
+
+        <div class="vm-bar" id="vm-desktop-bar">
+          <p class="vm-status" id="vm-status" role="status" aria-live="polite" data-state="">Starting…</p>
+          <button class="vm-btn" id="vm-desktop-local-btn-2" type="button">Local Linux</button>
+          <button class="vm-btn" id="vm-desktop-exit" type="button">Exit</button>
+        </div>
+      </div>
+    </section>
 </main>
 
   <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
@@ -1173,5 +1205,7 @@
     }
   });
 </script>
+<script type="module" src="js/inbrowser-vm.mjs"></script>
+<script type="module" src="js/vm-desktop.mjs"></script>
 </body>
 </html>

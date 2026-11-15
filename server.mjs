@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
 import { getAIAccountAccess } from "./ai-account-access.mjs";
-import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs } from "./vm-service.mjs";
+import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM } from "./vm-service.mjs";
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
@@ -396,6 +396,10 @@ export function createSlipstreamServer() {
               : [];
             return json(res, 200, await bulkDeleteVMs(ids));
           }
+          if (resource === "desktop") {
+            if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
+            return json(res, 200, await ensureDesktopVM());
+          }
           const vmId = decodeURIComponent(resource);
           if (action) {
             if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
@@ -437,8 +441,8 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           pathname === "/uv/uv.config.js" ||
-          /^(index\.html|sw\.js)$/.test(relative) ||
-          /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal)\//.test(relative)
+          /^(index\.html|sw\.js|vm-desktop\.html)$/.test(relative) ||
+          /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal|vm)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });

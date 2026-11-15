@@ -4,7 +4,7 @@
   var U = window.UBGUI, $ = U.$, $$ = U.$$, esc = U.escapeHtml, G = function () { return window.UBGGames; };
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai' };
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -26,11 +26,11 @@
   function route() {
     var h = decodeURIComponent((location.hash || '#home').slice(1)), p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
     var layout = window.UBG.settings.layout;
-    if (layout === 'games' && (!['games', 'play', 'settings', 'chat', 'billing', 'account', 'vms'].includes(a) || (a === 'play' && !byId(rest)))) {
+    if (layout === 'games' && (!['games', 'play', 'settings', 'chat', 'billing', 'account', 'vms', 'vm'].includes(a) || (a === 'play' && !byId(rest)))) {
       location.hash = 'games';
       return;
     }
-    if (layout === 'proxy' && !['browser', 'settings', 'chat', 'billing', 'account', 'vms'].includes(a)) {
+    if (layout === 'proxy' && !['browser', 'settings', 'chat', 'billing', 'account', 'vms', 'vm'].includes(a)) {
       location.hash = 'browser';
       return;
     }
@@ -45,6 +45,7 @@
     if (a === 'billing') return showView('v-billing');
     if (a === 'browser') return showView('v-browser');
  if (a === 'vms') return showView('v-vms');
+ if (a === 'vm') return showView('v-vm');
     if (a === 'movies') return showView('v-movies');
     if (a === 'chat') { showView('v-chat'); return; }
     if (a === 'profile') { location.hash = 'settings'; return; }
