@@ -18,26 +18,41 @@ async function saveVMs(vms) {
   await writeFile(STATE_FILE, JSON.stringify(vms, null, 2), "utf8");
 }
 
-export async function getVMList() {
-  if (xcloud.isXCloudEnabled()) return await xcloud.listVMs();
-  return await loadVMs();
+function withLocalProvider(vm) {
+  return { ...vm, provider: "local" };
 }
 
-export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAULT_TEMPLATE_ID || "ubuntu-22.04-cloud", prefix = "lab-vm-" }) {
+export async function getVMList() {
+  const local = (await loadVMs()).map(withLocalProvider);
+  if (!xcloud.isXCloudEnabled()) return local;
+  try {
+    const cloud = await xcloud.listVMs();
+    return [...local, ...cloud];
+  } catch (error) {
+    console.error("Could not load X-Cloud VMs:", error.message);
+    return local;
+  }
+}
+
+export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAULT_TEMPLATE_ID || "ubuntu-22.04-cloud", prefix = "lab-vm-", provider = "local" }) {
   const num = Math.min(Math.max(1, Number(count) || 1), MAX_ALLOWED_VM_COUNT);
 
-  if (xcloud.isXCloudEnabled()) {
+  if (provider === "xcloud") {
+    if (!xcloud.isXCloudEnabled()) {
+      throw new Error("X-Cloud is not configured. Set XCLOUD_API_KEY to deploy cloud VMs.");
+    }
     const existing = await xcloud.listVMs();
     if (existing.length + num > MAX_ALLOWED_VM_COUNT) {
       throw new Error(`Exceeds maximum allowed VM limit of ${MAX_ALLOWED_VM_COUNT}. Current active: ${existing.length}`);
     }
+    // X-Cloud API does not accept template/name; VMs are provisioned with provider defaults.
     return await xcloud.createVMs({ count: num });
   }
 
   const vms = await loadVMs();
 
   if (vms.length + num > MAX_ALLOWED_VM_COUNT) {
-    throw new Error(`Exceeds maximum allowed VM limit of ${MAX_ALLOWED_VM_COUNT}. Current active: ${vms.length}`);
+    throw new Error(`Exceeds maximum allowed local VM limit of ${MAX_ALLOWED_VM_COUNT}. Current active: ${vms.length}`);
   }
 
   const created = [];
@@ -65,6 +80,7 @@ export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAUL
       vncPort,
       vncUrl: `/api/vms/${id}/ws`,
       createdAt: Date.now(),
+      provider: "local",
     };
     vms.push(vm);
     created.push(vm);
@@ -85,53 +101,65 @@ export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAUL
     if (changed) await saveVMs(current);
   }, 3000);
 
-  return created;
+  return created.map(withLocalProvider);
 }
 
 export async function updateVMStatus(id, status) {
+  const vms = await loadVMs();
+  const local = vms.find((v) => v.id === id);
+  if (local) {
+    local.status = status;
+    await saveVMs(vms);
+    return withLocalProvider(local);
+  }
+
   if (xcloud.isXCloudEnabled()) {
     const action = status === "Running" ? "start" : status === "Stopped" ? "stop" : "restart";
     return await xcloud.vmAction(id, action, status);
   }
 
-  const vms = await loadVMs();
-  const vm = vms.find((v) => v.id === id);
-  if (!vm) throw new Error("VM not found.");
-  vm.status = status;
-  await saveVMs(vms);
-  return vm;
+  throw new Error("VM not found.");
 }
 
 export async function deleteVM(id) {
-  if (xcloud.isXCloudEnabled()) return await xcloud.deleteVM(id);
-
   let vms = await loadVMs();
-  const exists = vms.some((v) => v.id === id);
-  if (!exists) throw new Error("VM not found.");
-  vms = vms.filter((v) => v.id !== id);
-  await saveVMs(vms);
-  return { success: true, id };
+  if (vms.some((v) => v.id === id)) {
+    vms = vms.filter((v) => v.id !== id);
+    await saveVMs(vms);
+    return { success: true, id };
+  }
+
+  if (xcloud.isXCloudEnabled()) {
+    return await xcloud.deleteVM(id);
+  }
+
+  throw new Error("VM not found.");
 }
 
 export async function bulkDeleteVMs(ids = []) {
-  if (xcloud.isXCloudEnabled()) {
-    let deletedCount = 0;
-    for (const id of ids) {
+  const idSet = new Set(ids);
+  let vms = await loadVMs();
+  const localIds = new Set(vms.filter((v) => idSet.has(v.id)).map((v) => v.id));
+  if (localIds.size) {
+    vms = vms.filter((v) => !localIds.has(v.id));
+    await saveVMs(vms);
+  }
+
+  let deletedCount = localIds.size;
+  const remoteIds = ids.filter((id) => !localIds.has(id));
+  if (remoteIds.length && xcloud.isXCloudEnabled()) {
+    for (const id of remoteIds) {
       try {
         await xcloud.deleteVM(id);
         deletedCount += 1;
       } catch {
-        /* The VM is already gone remotely. */
+        /* The VM is already gone remotely or unknown. */
       }
     }
-    return { success: true, deletedCount };
+  } else {
+    deletedCount += remoteIds.length;
   }
-
-  let vms = await loadVMs();
-  const idSet = new Set(ids);
-  vms = vms.filter((v) => !idSet.has(v.id));
-  await saveVMs(vms);
-  return { success: true, deletedCount: ids.length };
+  return { success: true, deletedCount };
 }
 
 const DESKTOP_BOOT_TIMEOUT_MS = 45000;
@@ -157,7 +185,23 @@ export async function ensureDesktopVM() {
     throw new Error("No cloud desktop is attached to this account yet.");
   }
 
-  let target = candidates.find(isRunningState) || candidates[0];
+  // An explicit pin wins, then a VM the owner deliberately linked, then a
+  // running one. Without this the account can end up serving a stray VM.
+  const pinned = String(process.env.DESKTOP_VM_ID || process.env.DESKTOP_CONNECT_CODE || "").trim();
+  const pick = (vm) => {
+    if (!pinned) return 0;
+    const code = String(vm.connectCode || "");
+    return vm.id === pinned || code === pinned ? 3 : 0;
+  };
+  candidates.sort((a, b) => {
+    const byPin = pick(b) - pick(a);
+    if (byPin) return byPin;
+    const byLinked = Number(Boolean(b.isLinked)) - Number(Boolean(a.isLinked));
+    if (byLinked) return byLinked;
+    return Number(isRunningState(b)) - Number(isRunningState(a));
+  });
+
+  let target = candidates[0];
 
   if (!isRunningState(target)) {
     try {
@@ -182,6 +226,7 @@ export async function ensureDesktopVM() {
     status: target.status,
     consoleUrl: target.consoleUrl,
     connectCode: target.connectCode,
+    isLinked: Boolean(target.isLinked),
     running: isRunningState(target),
   };
 }

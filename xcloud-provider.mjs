@@ -124,6 +124,7 @@ export function normalizeVM(raw = {}) {
     // guest desktop over wss:// so the client never touches the raw VNC port.
     connectCode: String(firstValue(source, ["connect_code", "connectCode"]) ?? ""),
     consoleUrl: String(firstValue(source, ["url", "console_url", "consoleUrl"]) ?? ""),
+    isLinked: Boolean(firstValue(source, ["is_linked", "isLinked"])),
     createdAt: firstValue(source, ["created_at", "createdAt", "created"]) ?? Date.now(),
     provider: "xcloud",
   };
