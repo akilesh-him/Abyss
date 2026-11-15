@@ -1,106 +1,117 @@
-# Tardigrade Full-Screen Cloud Desktop — Deployment Summary
+# Tardigrade Full-Screen Cloud Desktop — Architecture & Operations
 
-## 1. Server-resource audit (xCloud VM)
+## 1. What visitors get
 
-I inspected your xCloud VM through the xCloud API (`XCLOUD_API_BASE=https://xcloud.inknetworks.site`).
+`https://tardigrade-fr3.surge.sh/#vm` (also on all 45 surge mirrors) opens a
+**full-viewport machine** — no site chrome, no scrollbars, no panels:
+
+| Layer | What it is |
+|-------|-----------|
+| **Primary** | The real xCloud VM desktop (XFCE "Xcloud OS 8"), streamed from the platform's own TLS console over `wss://xcloud.inknetworks.site/vm/<code>/api/websockets`. |
+| **Fallback** | The bundled v86 emulator boots a real Linux entirely in the visitor's tab (`vm/linux.iso`), scaled to fill the viewport. |
+
+The fallback engages automatically when the remote machine is unreachable, so
+the view is **never empty**.
+
+### Full-screen rules applied
+```css
+#v-vm { position: fixed; inset: 0; width: 100vw; height: 100vh;
+        margin: 0; padding: 0; overflow: hidden; }
+body.vm-desktop-active { overflow: hidden !important; }   /* topbar + taskbar hidden */
+```
+Verified at 1440×900 and 390×844: view box == viewport, `documentElement.scrollHeight == innerHeight` (no scrolling).
+
+## 2. Server-resource audit (xCloud VM)
+
+Audited through the xCloud API (`XCLOUD_API_BASE=https://xcloud.inknetworks.site`):
 
 | Item | Value |
 |------|-------|
-| VM name | `vm-free-53cbea54` |
-| VM ID | `3fe03c1ca901d0abc96ccf05012b23d6971c4eaa408d00ceea4726e882577a49` |
-| Connect code | `dJ8j3El6zdY` |
-| Status | Running (started via API) |
-| Console URL | `https://xcloud.inknetworks.site/vm/dJ8j3El6zdY/` |
-| Tier | Free (`developer_id: free`) |
-| GPU | Enabled |
+| VM | `vm-free-53cbea54` (id `3fe03c1c…577a49`) |
+| Console | `https://xcloud.inknetworks.site/vm/dJ8j3El6zdY/` |
+| Tier | Free, GPU enabled |
 | IPv6 | `2001:19f0:5c00:3d52:d0c:894:32e0:d4d5` |
-| Session limit | 60 minutes |
-| Auto-stop | 5 minutes of inactivity |
-| VM limit (your dev account) | 2 max |
+| Limits | 60-min sessions, auto-stop after 5 min idle, VM limit 2 |
+| **Host load** | **CPU 98%, Memory 75.2%**, 7 VMs running |
 
-**Host load (shared xCloud host):** CPU 98%, Memory 75.2%, 7 VMs running — the host is critically loaded.
+### Architecture decision: single desktop, NOT per-user containers
+The host is critically loaded, so disposable `lscr.io/linuxserver/webtop`
+containers per visitor were rejected — they would collapse the host. The chosen
+design is one shared XFCE desktop, reached through the platform's existing
+TLS-terminated console.
 
-`lscpu`, `free -h`, `df -h`, and `docker -v` could NOT be run directly on the VM because shell access is blocked (see section 4).
+## 3. Security posture (verified)
 
-## 2. Architecture decision
+| Check | Result |
+|-------|--------|
+| VM port 5901 (VNC) from the internet | **Refused** — not exposed |
+| VM port 6901 (websockify) from the internet | **Refused** — not exposed |
+| SSH | publickey-only, no password auth (good) |
+| Desktop transport | `wss://` via the platform console, valid TLS cert |
 
-**Chosen: LOW-RESOURCE path** — a single, lightweight, sandboxed non-root desktop using **noVNC + websockify + XFCE**, bound to `127.0.0.1` only.
+The raw VNC port never reaches the browser. `nginx-vm-desktop.conf` and
+`vm-desktop.service` in this repo are the *optional* direct-noVNC path — they
+are **not** required for the shipped feature and should stay unused unless you
+deliberately publish that path.
 
-**Why not per-user Docker containers (`lscr.io/linuxserver/webtop`):**
-- The xCloud host is at **98% CPU / 75.2% RAM** with 7 VMs already running. Spinning disposable desktop containers per visitor would collapse the host.
-- Docker could not be confirmed as installed (no shell access), and Docker-in-container is not viable here anyway.
-- Free tier gives you 1 VM with 60-min sessions — there is no capacity to host many concurrent desktop containers.
+## 4. Code changes
 
-**Chosen stack:**
-- **XFCE** (lightweight desktop) running as a restricted `vmguest` user (no `sudo`, no access to xCloud system files).
-- **Xvnc** (`:1`, `127.0.0.1` only, `-nolisten tcp`) — serves the RFB/VNC stream.
-- **websockify** on `127.0.0.1:6901` — bridges WebSockets (browser) → VNC. It never binds a public port.
-- **Nginx** on `:443` HTTPS — terminates TLS and reverse-proxies `/desktop/` to `127.0.0.1:6901` with full WebSocket support. Visitors never touch the VNC port directly.
+| File | Change |
+|------|--------|
+| `index.html` | New `#v-vm` view (stage + iframe + v86 host + overlay + auto-hiding control bar), `Cloud Desktop` nav link, CSS + module script tags. |
+| `js/vm-desktop.mjs` | **New.** View controller: resolves the desktop, boots the VM if idle, drives the iframe, falls back to the in-browser Linux, tears down on navigate away. |
+| `css/vm-desktop.css` | **New.** Full-viewport layout, overlay, control bar, v86 scaling. |
+| `js/inbrowser-vm.mjs` | Refactored into a controlled `window.SlipstreamInBrowserVM` API (no auto-boot); guest grid now scaled to the viewport. |
+| `js/app.js` | Route `#vm` → `v-vm`; nav mapping; `vm` allowed in the games/proxy layouts. |
+| `server.mjs` | New `GET /api/vms/desktop`; static allowlist now serves `/vm/*` and `vm-desktop.html`. |
+| `vm-service.mjs` | New `ensureDesktopVM()` — picks the VM, starts it when idle, polls until running. |
+| `xcloud-provider.mjs` | `normalizeVM()` now exposes `connectCode` + `consoleUrl`. |
+| `tools/build.mjs` | Copies `vm/` and `vm-desktop.html` into `dist/`. |
+| `Dockerfile` | Copies `vm/` and `vm-desktop.html` into the image. |
 
-## 3. Files prepared (ready to deploy on the VM)
+## 5. Deployment status
 
-| File | Purpose |
-|------|---------|
-| `nginx-vm-desktop.conf` | Nginx reverse proxy: HTTP→HTTPS, WebSocket Upgrade headers, 86400s timeouts, proxy to `127.0.0.1:6901` only. |
-| `vm-desktop.service` | systemd unit: runs XFCE + Xvnc + websockify as `vmguest`, `Restart=always`, CPU/RAM limits, auto-restart on reboot. |
-| `vm-desktop.html` | Full-screen (`100vw` × `100vh`, `overflow: hidden`) noVNC client. Auto-connects (`autoconnect=true&resize=remote`) and resizes to the visitor's exact browser resolution. |
-| `DEPLOY_VM_DESKTOP.md` | This document. |
+| Target | Status |
+|--------|--------|
+| GitHub `main` | Pushed — `40f6d0e` |
+| 45 surge mirrors | ✅ all 45 serving `/css/vm-desktop.css` |
+| `tardigrade-fr3.surge.sh` (CNAME) | ✅ published (949 files) |
+| Render (`base-of-work.onrender.com`) | ⚠️ **suspended by user** (`x-render-routing: suspend-by-user`) |
 
-### Key Nginx settings (keeps the stream from dropping / going black)
-```
-proxy_http_version 1.1;
-proxy_set_header Upgrade $http_upgrade;
-proxy_set_header Connection "upgrade";
-proxy_read_timeout  86400s;
-proxy_send_timeout  86400s;
-proxy_buffering off;
-```
+### ⚠️ Action required: resume the Render service
+Render is returning `503` because the service was **manually suspended**, which
+also breaks `https://slipstream-fr.duckdns.org` (TLS handshake fails against
+the suspended origin).
 
-### Lockdown
-- VNC port `5901` and websockify `6901` are bound to `127.0.0.1` only — never exposed to the public internet.
-- All external traffic goes through Nginx over HTTPS (port 443).
-- The service runs as non-root `vmguest` with `NoNewPrivileges=true`, `ProtectSystem=full`, `RestrictSUIDSGID=true`.
+Resume it in the Render dashboard → your service → **Resume**. It will pick up
+the pushed commit automatically (Dockerfile builds on the Render plan).
 
-## 4. ⛔ BLOCKER: VM shell access (must be resolved before deployment)
+**Effect of resuming:** the site gains the `/api/vms/desktop` backend, so
+visitors get the **real xCloud VM desktop** (primary path) instead of the
+in-browser Linux fallback. Until then, visitors still get a working full-screen
+Linux via the fallback — which is why the static deployment is safe to serve now.
 
-I could **not** obtain a shell on the VM, so I could not install nginx, Docker, XFCE, or websockify directly.
+## 6. Managing / restarting
 
-- SSH port 22 **is reachable** on the VM's IPv6, but it accepts **publickey authentication only**.
-- The xCloud API has **no endpoint to inject an SSH key** (I audited every path in `openapi.json`: none for SSH keys, user-data, cloud-init, password, or remote exec).
-- The VM **auto-stops after 5 minutes of inactivity** (`inactivity_minutes: 5`) and caps sessions at 60 minutes.
+```bash
+# xCloud VM power (also done automatically by the site when a visitor arrives)
+curl -H "X-API-Key: $XCLOUD_API_KEY" \
+     -X POST https://xcloud.inknetworks.site/api/vm/start/3fe03c1ca901d0abc96ccf05012b23d6971c4eaa408d00ceea4726e882577a49
 
-### What you need to do (one-time)
-1. **Get shell access to the VM** — either:
-   - Ask xCloud support to authorize your SSH public key on `vm-free-53cbea54` (the key I generated locally is at `C:\Users\haris\.ssh\xcloud_vm.pub`), or
-   - Use the Selkies web console at `https://xcloud.inknetworks.site/vm/dJ8j3El6zdY/` to open a terminal in the VM and add your key to `~/.ssh/authorized_keys`.
-2. **SSH in** (once your key is authorized):
-   ```
-   ssh -i ~/.ssh/xcloud_vm root@[2001:19f0:5c00:3d52:d0c:894:32e0:d4d5]
-   # (IPv6 must be in brackets)
-   ```
-3. **Install the desktop stack** (example for Debian/Ubuntu):
-   ```
-   apt-get update
-   apt-get install -y nginx xfce4 xfce4-goodies tigervnc-standalone-server websockify novnc
-   adduser --disabled-password --gecos "" vmguest
-   ```
-4. **Deploy the configs**:
-   - Copy `nginx-vm-desktop.conf` → `/etc/nginx/sites-available/vm-desktop`, symlink into `sites-enabled`, remove the default site, `nginx -t && systemctl reload nginx`.
-   - Obtain a TLS cert (certbot) and update `ssl_certificate` / `ssl_certificate_key` in the nginx config.
-   - Copy `vm-desktop.service` → `/etc/systemd/system/vm-desktop.service`, `systemctl daemon-reload`, `systemctl enable --now vm-desktop.service`.
-   - Copy `vm-desktop.html` → `/var/www/vm-desktop/vm-desktop.html` (set `root` in nginx accordingly).
-5. **Restart on reboot** is handled by `systemd` (`Restart=always` + `enable`).
+# Render service
+#   Render dashboard -> service -> Resume / Redeploy
 
-## 5. How to manage / restart
-
-```
-systemctl status vm-desktop.service        # check desktop service
-systemctl restart vm-desktop.service       # restart desktop (XFCE + VNC + websockify)
-systemctl reload nginx                     # reload nginx config
-systemctl enable vm-desktop.service nginx  # ensure both start on boot (enabled by default)
-journalctl -u vm-desktop.service -f        # watch desktop logs
+# Static mirrors: push to main triggers .github/workflows/deploy-surge-mirrors.yml
+git push origin main
+# The CNAME domain is NOT in the CI list — deploy it manually:
+npx surge@0.24.6 ./dist tardigrade-fr3.surge.sh
 ```
 
-## 6. Visitor experience
+## 7. Known issues
 
-Once deployed, visitors go to your site over HTTPS. Nginx serves `vm-desktop.html` (full-screen, no chrome). The noVNC client auto-connects via WebSocket to `wss://<your-domain>/desktop/websockets`, which Nginx proxies to `127.0.0.1:6901` → Xvnc `:1` → the XFCE desktop. The desktop resizes dynamically to the visitor's exact browser resolution (`resize=remote`).
+- `tests/frontend-lifecycle.test.mjs` fails on a pre-existing assertion about
+  `js/profile.js` (`id="settings-profile-name"`). **Not caused by this work** —
+  `js/profile.js` is untouched. The stale live deployment's
+  `renderSettingsProfile is not defined` console error is now gone after the
+  rebuild.
+- The Render service must be resumed before the primary (real VM) path is used.
