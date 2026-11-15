@@ -58,3 +58,14 @@ Thumbs.db
 artifacts/
 azion.config.json
 .azion/
+
+# Local clones, editor backups, and runtime VM state
+temp-ugs/
+temp_ugs_repo/
+ugs_temp/
+.artifacts/
+vm-state.json
+temp-oc.json
+*.vm-backup
+*.vm-fix-backup
+*~
