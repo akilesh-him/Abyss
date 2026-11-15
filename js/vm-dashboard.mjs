@@ -17,12 +17,19 @@ export function mountVMDashboard(document) {
 
       <section style="background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 24px; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
         <h3 style="margin: 0 0 16px; font-size: 16px; color: var(--text);">Deploy New VM Batch</h3>
-        <form id="vm-deploy-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) 160px; gap: 16px; align-items: flex-end;">
+        <form id="vm-deploy-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) 160px; gap: 16px; align-items: flex-end;">
+          <div>
+            <label class="p-label" style="display:block; margin-bottom:6px; font-size:12px; color:var(--muted);">Provider</label>
+            <select class="input" id="vm-provider-select" style="width:100%; padding:10px 12px; background:var(--bg); border:1px solid var(--edge); color:var(--text); border-radius:8px;">
+              <option value="local">Local / Lab (template, console bridge)</option>
+              <option value="xcloud">X-Cloud (provider-managed)</option>
+            </select>
+          </div>
           <div>
             <label class="p-label" style="display:block; margin-bottom:6px; font-size:12px; color:var(--muted);">Number of VMs (1 - 20)</label>
             <input class="input" id="vm-count-input" type="number" min="1" max="20" value="3" required style="width:100%; padding:10px 12px; background:var(--bg); border:1px solid var(--edge); color:var(--text); border-radius:8px;">
           </div>
-          <div>
+          <div id="vm-template-field">
             <label class="p-label" style="display:block; margin-bottom:6px; font-size:12px; color:var(--muted);">OS Template</label>
             <select class="input" id="vm-template-select" style="width:100%; padding:10px 12px; background:var(--bg); border:1px solid var(--edge); color:var(--text); border-radius:8px;">
               <option value="ubuntu-22.04-cloud">Ubuntu 22.04 LTS Cloud</option>
@@ -31,7 +38,7 @@ export function mountVMDashboard(document) {
               <option value="fedora-40">Fedora Server 40</option>
             </select>
           </div>
-          <div>
+          <div id="vm-prefix-field">
             <label class="p-label" style="display:block; margin-bottom:6px; font-size:12px; color:var(--muted);">Naming Prefix</label>
             <input class="input" id="vm-prefix-input" type="text" value="lab-vm-" required style="width:100%; padding:10px 12px; background:var(--bg); border:1px solid var(--edge); color:var(--text); border-radius:8px;">
           </div>
@@ -45,13 +52,16 @@ export function mountVMDashboard(document) {
       </div>
 
       <div id="vm-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px;">
-        <p style="color: var(--muted); grid-column: 1 / -1; text-align: center; padding: 40px;">Loading virtual machine instances…</p>
+        <p style="color: var(--muted); grid-column: 1 / -1; text-align: center; padding: 40px;">Loading virtual machine instances...</p>
       </div>
     </div>
   `;
 
   const form = document.getElementById("vm-deploy-form");
   const grid = document.getElementById("vm-grid");
+  const providerSelect = document.getElementById("vm-provider-select");
+  const templateField = document.getElementById("vm-template-field");
+  const prefixField = document.getElementById("vm-prefix-field");
   const countInput = document.getElementById("vm-count-input");
   const templateSelect = document.getElementById("vm-template-select");
   const prefixInput = document.getElementById("vm-prefix-input");
@@ -62,6 +72,21 @@ export function mountVMDashboard(document) {
 
   const activeSockets = new Map();
   const consoleLogs = new Map();
+  const reconnectTimers = new Map();
+  const deletedVMs = new Set();
+
+  function updateProviderFields() {
+    const isXcloud = providerSelect.value === "xcloud";
+    templateField.style.display = isXcloud ? "none" : "";
+    prefixField.style.display = isXcloud ? "none" : "";
+    if (isXcloud) {
+      statusEl.textContent = "X-Cloud VMs are provider-managed (template/name assigned by X-Cloud).";
+    } else if (statusEl.textContent.startsWith("X-Cloud VMs are provider-managed")) {
+      statusEl.textContent = "";
+    }
+  }
+  providerSelect.addEventListener("change", updateProviderFields);
+  updateProviderFields();
 
   function paintConsole(vmId) {
     const box = document.getElementById(`console-${vmId}`);
@@ -118,6 +143,8 @@ export function mountVMDashboard(document) {
       card.style.cssText = "background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15);";
 
       const statusColor = vm.status === "Running" ? "#10b981" : vm.status === "Provisioning" ? "#f59e0b" : "#ef4444";
+      const provider = vm.provider || "local";
+      const providerLabel = provider === "xcloud" ? "X-Cloud" : "Local";
 
       card.innerHTML = `
         <div style="padding: 14px 16px; background: var(--panel2); border-bottom: 1px solid var(--edge); display: flex; justify-content: space-between; align-items: center;">
@@ -125,16 +152,19 @@ export function mountVMDashboard(document) {
             <span style="width: 8px; height: 8px; border-radius: 50%; background: ${statusColor};"></span>
             <strong style="font-size: 14px; color: var(--text);">${vm.name}</strong>
           </div>
-          <span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, ${statusColor} 15%, transparent); color: ${statusColor}; font-weight: 600;">${vm.status}</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--edge); color: var(--text); font-weight: 600;">${providerLabel}</span>
+            <span style="font-size: 11px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, ${statusColor} 15%, transparent); color: ${statusColor}; font-weight: 600;">${vm.status}</span>
+          </div>
         </div>
         <div style="padding: 12px 16px; font-size: 12px; color: var(--muted); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-bottom: 1px solid var(--edge); background: var(--bg);">
           <div>ID: <strong style="color:var(--text);">${vm.id}</strong></div>
-          <div>IP: <strong style="color:var(--text);">${vm.ipAddress}</strong></div>
+          <div>IP: <strong style="color:var(--text);">${vm.ipAddress ?? "-"}</strong></div>
           <div>Template: <strong style="color:var(--text);">${vm.templateId}</strong></div>
-          <div>VNC Port: <strong style="color:var(--text);">${vm.vncPort}</strong></div>
+          <div>VNC Port: <strong style="color:var(--text);">${vm.vncPort ?? "-"}</strong></div>
         </div>
         <div style="padding: 12px; background: #080b11; flex: 1; min-height: 120px; max-height: 180px; overflow-y: auto; font-family: monospace; font-size: 11px; color: #34d399;" id="console-${vm.id}">
-          <div style="color: #6b7280; margin-bottom: 4px;">Connecting to WebSocket VNC bridge for ${vm.id}…</div>
+          <div style="color: #6b7280; margin-bottom: 4px;">Connecting to WebSocket VNC bridge for ${vm.id}...</div>
         </div>
         <div style="padding: 12px 16px; background: var(--panel2); border-top: 1px solid var(--edge); display: flex; gap: 8px; align-items: center;">
           <button class="pip-btn vm-action-btn" data-action="start" data-id="${vm.id}" style="padding: 5px 12px; font-size: 11px; background: transparent; color: var(--text); border: 1px solid var(--edge);">Start</button>
@@ -149,7 +179,26 @@ export function mountVMDashboard(document) {
     });
   }
 
-  function connectVMWebSocket(vmId) {
+  function clearReconnect(vmId) {
+    const timer = reconnectTimers.get(vmId);
+    if (timer) {
+      clearTimeout(timer);
+      reconnectTimers.delete(vmId);
+    }
+  }
+
+  function scheduleReconnect(vmId, attempt) {
+    if (deletedVMs.has(vmId) || reconnectTimers.has(vmId) || activeSockets.has(vmId)) return;
+    const delay = Math.min(1000 * Math.pow(2, attempt), 15000);
+    const timer = setTimeout(() => {
+      reconnectTimers.delete(vmId);
+      connectVMWebSocket(vmId, attempt);
+    }, delay);
+    reconnectTimers.set(vmId, timer);
+  }
+
+  function connectVMWebSocket(vmId, attempt = 0) {
+    if (deletedVMs.has(vmId)) return;
     if (activeSockets.has(vmId)) {
       paintConsole(vmId);
       return;
@@ -160,38 +209,55 @@ export function mountVMDashboard(document) {
       const ws = new WebSocket(wsUrl);
       activeSockets.set(vmId, ws);
 
+      ws.onopen = () => {
+        clearReconnect(vmId);
+        if (attempt > 0) writeConsole(vmId, "[console] Reconnected.");
+      };
 
       ws.onmessage = (event) => {
         let text = event.data;
         try {
           const msg = JSON.parse(event.data);
           text = msg.data || msg.message || event.data;
+          if (msg && msg.error && /not found|session expired/i.test(String(msg.error))) {
+            deletedVMs.add(vmId);
+            clearReconnect(vmId);
+          }
         } catch {
           /* Plain text frames are shown as-is. */
         }
         writeConsole(vmId, text);
       };
 
+      ws.onerror = () => {
+        /* Close handler will schedule reconnect if needed. */
+      };
+
       ws.onclose = () => {
-        activeSockets.delete(vmId);
+        if (activeSockets.get(vmId) === ws) activeSockets.delete(vmId);
+        if (deletedVMs.has(vmId)) return;
+        if (attempt === 0) writeConsole(vmId, "[console] Connection lost. Reconnecting...");
+        scheduleReconnect(vmId, Math.min(attempt + 1, 6));
       };
     } catch (e) {
       console.error("WebSocket connection error for VM:", vmId, e);
+      if (!deletedVMs.has(vmId)) scheduleReconnect(vmId, Math.min(attempt + 1, 6));
     }
   }
 
   form.onsubmit = async (e) => {
     e.preventDefault();
+    const provider = providerSelect.value;
     const count = Number(countInput.value) || 1;
     const templateId = templateSelect.value;
     const prefix = prefixInput.value;
 
-    statusEl.textContent = `Deploying batch of ${count} virtual machine(s)…`;
+    statusEl.textContent = `Deploying batch of ${count} virtual machine(s) via ${provider === "xcloud" ? "X-Cloud" : "local"}...`;
     try {
       const res = await fetch("/api/vms/bulk-create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ count, templateId, prefix }),
+        body: JSON.stringify({ count, templateId, prefix, provider }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Deployment failed.");
@@ -210,6 +276,8 @@ export function mountVMDashboard(document) {
 
     if (action === "delete") {
       if (!confirm(`Are you sure you want to destroy virtual machine ${id}?`)) return;
+      deletedVMs.add(id);
+      clearReconnect(id);
       activeSockets.get(id)?.close();
       activeSockets.delete(id);
       consoleLogs.delete(id);
@@ -231,6 +299,7 @@ export function mountVMDashboard(document) {
     const ids = (data.vms || []).map((v) => v.id);
     if (!ids.length) return;
 
+    ids.forEach((id) => { deletedVMs.add(id); clearReconnect(id); });
     activeSockets.forEach((socket) => socket.close());
     activeSockets.clear();
     consoleLogs.clear();

@@ -10,7 +10,7 @@ COPY --from=oauth2-proxy /bin/oauth2-proxy /usr/local/bin/oauth2-proxy
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY server.mjs server-origins.mjs ai-service.mjs ai-account-access.mjs vm-service.mjs vm-ws-proxy.mjs xcloud-provider.mjs ./
+COPY server.mjs server-origins.mjs ai-service.mjs ai-account-access.mjs vm-service.mjs vm-ws-proxy.mjs vm-docker.mjs xcloud-provider.mjs ./
 COPY index.html sw.js vm-desktop.html ./
 COPY js ./js
 COPY css ./css

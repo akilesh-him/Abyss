@@ -1,14 +1,18 @@
 /**
  * Adapter for the X-Cloud VM API (Xcloud UGB&P Cloud API 3.0.0).
  *
- * Enabled as soon as XCLOUD_API_KEY is present. Requests authenticate with the
- * developer API key in the X-API-Key header, as described in the provider's
- * OpenAPI security schemes, and are sent through the Caddy gateway at /xcloud.
- * When no key is configured the app keeps using the local simulated fleet in
- * vm-service.mjs, so development needs no credentials.
+ * Enabled as soon as one or more XCLOUD_API_KEY / XCLOUD_API_KEYS values are
+ * present (comma/space/newline separated). Requests authenticate with the
+ * developer API key in the X-API-Key header and are sent through the Caddy
+ * gateway at /xcloud. When no key is configured the app keeps using the local
+ * simulated fleet in vm-service.mjs, so development needs no credentials.
  */
 const GATEWAY_PREFIX = "/xcloud";
 const REQUEST_TIMEOUT_MS = 25000;
+
+/** VM id -> X-Cloud API key (kept server-side, never sent to clients). */
+const vmKeyMap = new Map();
+let rrIndex = 0;
 
 /**
  * Calls go through the container's Caddy gateway on this same listener, so no
@@ -22,19 +26,26 @@ function apiBase() {
   return `http://127.0.0.1:${port}${GATEWAY_PREFIX}`;
 }
 
-function config() {
-  const key = String(process.env.XCLOUD_API_KEY || "").trim();
-  return { base: apiBase(), key, enabled: Boolean(key) };
+function apiKeys() {
+  const raw = [process.env.XCLOUD_API_KEYS, process.env.XCLOUD_API_KEY].filter(Boolean).join(",");
+  const seen = new Set();
+  const keys = [];
+  for (const part of raw.split(/[\s,]+/)) {
+    const key = part.trim();
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  return keys;
 }
 
 export function isXCloudEnabled() {
-  return config().enabled;
+  return apiKeys().length > 0;
 }
 
-async function request(path, { method = "GET", body } = {}) {
-  const { base, key } = config();
-  if (!key) throw new Error("X-Cloud is not configured. Set XCLOUD_API_KEY.");
-
+async function requestWithKey(key, path, { method = "GET", body } = {}) {
+  const base = apiBase();
   const headers = { Accept: "application/json", "X-API-Key": key };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -136,11 +147,45 @@ function extractVMs(payload) {
   return Array.isArray(list) ? list : [];
 }
 
-export async function listVMs() {
-  const payload = await request("/api/vm/list");
+async function listVMsForKey(key) {
+  const payload = await requestWithKey(key, "/api/vm/list");
   return extractVMs(payload)
     .map((item) => normalizeVM(item))
-    .filter((vm) => vm.id);
+    .filter((vm) => vm.id)
+    .map((vm) => {
+      vmKeyMap.set(vm.id, key);
+      return vm;
+    });
+}
+
+export async function listVMs() {
+  const keys = apiKeys();
+  if (!keys.length) return [];
+  const results = await Promise.allSettled(keys.map((key) => listVMsForKey(key)));
+  const vms = [];
+  const seen = new Set();
+  let hadSuccess = false;
+  let lastError = null;
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      hadSuccess = true;
+      for (const vm of result.value) {
+        if (seen.has(vm.id)) continue;
+        seen.add(vm.id);
+        vms.push(vm);
+      }
+    } else {
+      lastError = result.reason;
+    }
+  }
+  if (!hadSuccess && lastError) {
+    throw new Error(String(lastError.message || lastError));
+  }
+  if (!hadSuccess) return [];
+  if (lastError) {
+    console.error("Could not load VMs from one or more X-Cloud keys:", String(lastError.message || lastError));
+  }
+  return vms;
 }
 
 async function findVM(id) {
@@ -148,22 +193,57 @@ async function findVM(id) {
   return vms.find((vm) => vm.id === id) || null;
 }
 
+async function resolveKeyForVm(id) {
+  const cached = vmKeyMap.get(id);
+  if (cached) return cached;
+  await listVMs();
+  return vmKeyMap.get(id) || null;
+}
+
 /**
  * The provider's create endpoint takes no name or template, so a batch is
  * created one VM at a time and the new records are read back from the listing.
+ * With multiple keys/accounts, VMs are distributed across keys round-robin.
  */
 export async function createVMs({ count = 1 } = {}) {
+  const keys = apiKeys();
+  if (!keys.length) throw new Error("X-Cloud is not configured. Set XCLOUD_API_KEY(S).");
   const total = Math.max(1, Number(count) || 1);
-  const before = await listVMs();
-  const known = new Set(before.map((vm) => vm.id));
+  const created = [];
+  const errors = [];
+  let cursor = rrIndex % keys.length;
 
   for (let index = 0; index < total; index += 1) {
-    await request("/api/vm/create", { method: "POST", body: {} });
+    let made = false;
+    for (let attempt = 0; attempt < keys.length; attempt += 1) {
+      const key = keys[(cursor + attempt) % keys.length];
+      try {
+        const before = await listVMsForKey(key).catch(() => []);
+        const known = new Set(before.map((vm) => vm.id));
+        await requestWithKey(key, "/api/vm/create", { method: "POST", body: {} });
+        const after = await listVMsForKey(key);
+        const added = after.filter((vm) => !known.has(vm.id));
+        created.push(...(added.length ? added : after.slice(0, 1)));
+        cursor = (cursor + attempt + 1) % keys.length;
+        made = true;
+        break;
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+    if (!made) {
+      const last = errors[errors.length - 1];
+      throw new Error(last ? String(last.message || last) : "X-Cloud VM creation failed for all configured keys.");
+    }
   }
 
-  const after = await listVMs();
-  const added = after.filter((vm) => !known.has(vm.id));
-  return added.length ? added : after.slice(0, total);
+  rrIndex = cursor;
+  const seen = new Set();
+  return created.filter((vm) => {
+    if (!vm || !vm.id || seen.has(vm.id)) return false;
+    seen.add(vm.id);
+    return true;
+  });
 }
 
 const ACTION_PATHS = {
@@ -175,8 +255,10 @@ const ACTION_PATHS = {
 export async function vmAction(id, action, fallbackStatus) {
   const path = ACTION_PATHS[action];
   if (!path) throw new Error(`Unsupported VM action: ${action}.`);
+  const key = await resolveKeyForVm(id);
+  if (!key) throw new Error("VM not found.");
 
-  await request(`${path}${encodeURIComponent(id)}`, { method: "POST", body: {} });
+  await requestWithKey(key, `${path}${encodeURIComponent(id)}`, { method: "POST", body: {} });
 
   const current = await findVM(id);
   if (current) return current;
@@ -184,6 +266,9 @@ export async function vmAction(id, action, fallbackStatus) {
 }
 
 export async function deleteVM(id) {
-  await request(`/api/vm/delete/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const key = await resolveKeyForVm(id);
+  if (!key) throw new Error("VM not found.");
+  await requestWithKey(key, `/api/vm/delete/${encodeURIComponent(id)}`, { method: "DELETE" });
+  vmKeyMap.delete(id);
   return { success: true, id };
 }

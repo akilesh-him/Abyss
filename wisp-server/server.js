@@ -7,8 +7,14 @@ import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 const srv = http.createServer((req, res) => {
   // Serve Ultraviolet static files natively
   if (req.url.startsWith("/uv/")) {
-    const targetFile = req.url.split("?")[0].replace("/uv/", "");
-    const filePath = path.join(uvPath, targetFile);
+    const targetFile = req.url.split("?")[0].slice("/uv/".length);
+    const uvRoot = path.resolve(uvPath);
+    const filePath = path.resolve(uvRoot, targetFile);
+    if (filePath !== uvRoot && !filePath.startsWith(uvRoot + path.sep)) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("Not Found");
+      return;
+    }
 
     fs.readFile(filePath, (err, data) => {
       if (err) {

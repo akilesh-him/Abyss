@@ -65,7 +65,7 @@
     }
     if (frame) frame.hidden = true;
     if (localWrap) localWrap.hidden = false;
-    overlayTitle('Booting an in-browser Linux', 'The remote machine is not reachable, so a local Linux is starting instead.', 'loading');
+    overlayTitle('Booting an in-browser Linux', message || 'The remote machine is not reachable, so a local Linux is starting instead.', 'loading');
     local.boot(localHost, function (text, state) {
       setStatus(text, state);
       if (state === 'ready' || state === 'error') hideOverlay();
@@ -89,6 +89,7 @@
 
     frame.onload = function () {
       if (token !== generation) return;
+      clearTimer();
       // The console document is up; give the media pipeline a moment before
       // dropping the overlay so the visitor never sees a flash of empty chrome.
       setTimeout(function () {
@@ -112,6 +113,24 @@
     frame.src = url;
   }
 
+  /* The VM API is authenticated. Visitors browsing through the sign-in proxy
+     already carry a session cookie; visitors signed in with a Tardigrade
+     account send their Supabase access token. */
+  async function authHeaders() {
+    var headers = { accept: 'application/json' };
+    try {
+      var client = window.UBG_SUPABASE;
+      if (client && client.auth && typeof client.auth.getSession === 'function') {
+        var result = await client.auth.getSession();
+        var session = result && result.data ? result.data.session : null;
+        if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+      }
+    } catch (error) {
+      /* Fall back to the cookie session. */
+    }
+    return headers;
+  }
+
   async function connect() {
     if (!view) return;
     var token = ++generation;
@@ -121,7 +140,10 @@
     overlayTitle('Waking the cloud desktop', 'Starting the remote machine if it is idle.', 'loading');
 
     try {
-      var res = await fetch('/api/vms/desktop', { headers: { accept: 'application/json' } });
+      var res = await fetch('/api/vms/desktop', {
+        headers: await authHeaders(),
+        credentials: 'same-origin',
+      });
       var data = null;
       try { data = await res.json(); } catch (error) { data = null; }
       if (token !== generation) return;

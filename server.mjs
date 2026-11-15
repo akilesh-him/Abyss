@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
 import { getAIAccountAccess } from "./ai-account-access.mjs";
-import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM } from "./vm-service.mjs";
+import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM, getVMForUser, reapOrphanDockerVMs } from "./vm-service.mjs";
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
@@ -62,6 +62,53 @@ async function readJsonBody(req, limit = 100000) {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new Error("Invalid request.");
   return body;
+}
+
+async function getVMUser(req) {
+  const forwardedEmail = String(req.headers["x-forwarded-email"] || req.headers["x-auth-request-email"] || "").trim().toLowerCase();
+  const forwardedUser = String(req.headers["x-forwarded-user"] || req.headers["x-auth-request-user"] || "").trim().toLowerCase();
+  if (forwardedEmail) return { id: forwardedEmail, source: "proxy" };
+  if (forwardedUser) return { id: forwardedUser, source: "proxy" };
+
+  const authorization = req.headers.authorization || "";
+  const tokenMatch = /^Bearer ([^\s]{1,8192})$/i.exec(authorization);
+  if (tokenMatch) {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseKey) throw new Error("Account verification is not configured for VMs.");
+    const accountBase = new URL(supabaseUrl);
+    if (accountBase.protocol !== "https:" || accountBase.username || accountBase.password)
+      throw new Error("Invalid account verification URL.");
+    const response = await fetch(new URL("/auth/v1/user", accountBase), {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: "Bearer " + tokenMatch[1],
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) {
+      const err = new Error("Sign in to access your VM.");
+      err.status = 401;
+      throw err;
+    }
+    const user = await response.json().catch(() => ({}));
+    const id = String(user.email || user.id || "").trim().toLowerCase();
+    if (!id) {
+      const err = new Error("Sign in to access your VM.");
+      err.status = 401;
+      throw err;
+    }
+    return { id, source: "supabase" };
+  }
+
+  const requireAuth = /^(1|true|yes)$/i.test(String(process.env.VM_REQUIRE_AUTH || "")) || process.env.NODE_ENV === "production";
+  if (requireAuth) {
+    const err = new Error("Sign in to access your VM.");
+    err.status = 401;
+    throw err;
+  }
+  // Unauthenticated local/dev access: preserve shared fleet behavior for development/tests.
+  return null;
 }
 
 async function serveGameProxy(req, res, url) {
@@ -240,12 +287,12 @@ export function createSlipstreamServer() {
         let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
-          if (size > 10000) break;
+          if (size > 10000) continue;
           chunks.push(chunk);
         }
         try {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-          const webhookUrl = "https://discord.com/api/webhooks/1570599910271881367/sEoKDDcl8tMT2Jt-RNy4NszGrOnTz-jK0beLJplfv9Y3FXkdGpzdRjxAn-tP_rbGxBeF";
+          const webhookUrl = process.env.DISCORD_LOG_WEBHOOK_URL || "";
           const clientIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown";
           let messageContent = "";
           if (body.type === "chat") {
@@ -253,7 +300,7 @@ export function createSlipstreamServer() {
           } else if (body.type === "account") {
             messageContent = `👤 **[New Account Log]** New account registered with email: \`${body.email || "unknown"}\` (IP: \`${clientIp}\`)`;
           }
-          if (messageContent) {
+          if (messageContent && webhookUrl) {
             await fetch(webhookUrl, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -274,7 +321,7 @@ export function createSlipstreamServer() {
         )
           return json(res, 403, { error: "Origin not allowed." });
         const authorization = req.headers.authorization || "";
-        const tokenMatch = /^Bearer ([^\\s]{1,8192})$/.exec(authorization);
+        const tokenMatch = /^Bearer ([^\s]{1,8192})$/.exec(authorization);
         if (!tokenMatch)
           return json(res, 401, { error: "Sign in to a Tardigrade account to use AI." });
         const supabaseUrl = process.env.SUPABASE_URL;
@@ -373,9 +420,11 @@ export function createSlipstreamServer() {
         const resource = segments[2];
         const action = segments[3];
         try {
+          const vmUser = await getVMUser(req);
+          const vmUserId = vmUser ? vmUser.id : undefined;
           if (!resource) {
             if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
-            return json(res, 200, { vms: await getVMList() });
+            return json(res, 200, { vms: await getVMList(vmUserId) });
           }
           if (resource === "bulk-create") {
             if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
@@ -385,6 +434,8 @@ export function createSlipstreamServer() {
                 count: body.count,
                 templateId: body.templateId,
                 prefix: body.prefix,
+                provider: body.provider,
+                userId: vmUserId,
               }),
             });
           }
@@ -394,11 +445,11 @@ export function createSlipstreamServer() {
             const ids = Array.isArray(body.ids)
               ? body.ids.filter((id) => typeof id === "string" && id)
               : [];
-            return json(res, 200, await bulkDeleteVMs(ids));
+            return json(res, 200, await bulkDeleteVMs(ids, vmUserId));
           }
           if (resource === "desktop") {
             if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
-            return json(res, 200, await ensureDesktopVM());
+            return json(res, 200, await ensureDesktopVM(vmUserId));
           }
           const vmId = decodeURIComponent(resource);
           if (action) {
@@ -406,17 +457,21 @@ export function createSlipstreamServer() {
             if (!["start", "stop", "restart"].includes(action))
               return json(res, 404, { error: "Unknown VM action." });
             if (action === "restart") {
-              const vm = await updateVMStatus(vmId, "Restarting");
-              setTimeout(() => updateVMStatus(vmId, "Running").catch(() => {}), 1500);
+              const vm = await updateVMStatus(vmId, "Restarting", vmUserId);
+              // Local simulated VMs auto-transition back to Running; provider-managed VMs handle restart state themselves.
+              if ((vm.provider || "local") === "local") {
+                setTimeout(() => updateVMStatus(vmId, "Running", vmUserId).catch(() => {}), 1500);
+              }
               return json(res, 200, { vm });
             }
             return json(res, 200, {
-              vm: await updateVMStatus(vmId, action === "stop" ? "Stopped" : "Running"),
+              vm: await updateVMStatus(vmId, action === "stop" ? "Stopped" : "Running", vmUserId),
             });
           }
           if (req.method !== "DELETE") return json(res, 405, { error: "Use DELETE." });
-          return json(res, 200, await deleteVM(vmId));
+          return json(res, 200, await deleteVM(vmId, vmUserId));
         } catch (error) {
+          if (error.status === 401) return json(res, 401, { error: error.message || "Unauthorized." });
           const missing = /not found/i.test(String(error.message));
           return json(res, missing ? 404 : 400, {
             error: String(error.message || "VM request failed."),
@@ -495,6 +550,16 @@ export function createSlipstreamServer() {
 export const createTardigradeCCServer = createSlipstreamServer;
 const server = createSlipstreamServer();
 export default server;
+
+/* Housekeeping for the per-user Docker containers on the remote XCloud VMs.
+   Without this, containers from finished sessions accumulate on each engine
+   until the per-VM capacity is exhausted. */
+const reapTimer = setInterval(() => {
+  reapOrphanDockerVMs().catch((error) => {
+    console.error("Docker reaper failed:", error.message);
+  });
+}, 5 * 60 * 1000);
+reapTimer.unref?.();
 
 if (process.argv[1] === fileURLToPath(import.meta.url))
   server.listen(

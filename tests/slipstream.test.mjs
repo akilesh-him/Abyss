@@ -1236,6 +1236,7 @@ test("opening screen reveals the hub only on Menu, not search, visibility or mot
         events[name] = handler;
       },
     },
+    location: { hash: "" },
     matchMedia() {
       return motion;
     },
