@@ -107,7 +107,20 @@ git push origin main
 npx surge@0.24.6 ./dist tardigrade-fr3.surge.sh
 ```
 
-## 7. Known issues
+## 7. Choosing which VM is shown
+
+An account can hold more than one machine. The site auto-selects in this order:
+
+1. `DESKTOP_VM_ID` / `DESKTOP_CONNECT_CODE` if set (a VM id or connect code),
+2. an explicitly **linked** VM (`is_linked`),
+3. a running VM.
+
+To pin the machine explicitly, add to the Render service environment:
+```
+DESKTOP_CONNECT_CODE=dJ8j3El6zdY
+```
+
+## 8. Known issues
 
 - `tests/frontend-lifecycle.test.mjs` fails on a pre-existing assertion about
   `js/profile.js` (`id="settings-profile-name"`). **Not caused by this work** —
