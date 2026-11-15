@@ -105,16 +105,6 @@
     if (!list.includes(sameOrigin)) {
       list.push(sameOrigin);
     }
-    var fallbacks = [
-      "wss://new_base-of-work.onrender.com/",
-      "wss://new_base-of-work.onrender.com/wisp/",
-      "wss://base-of-work.onrender.com/wisp/"
-    ];
-    for (var i = 0; i < fallbacks.length; i++) {
-      if (!list.includes(fallbacks[i])) {
-        list.push(fallbacks[i]);
-      }
-    }
     return list;
   }
 

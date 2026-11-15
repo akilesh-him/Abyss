@@ -371,7 +371,7 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
     createFrame(element, options) {
       frameCalls++;
       assert.equal(element, "browser");
-      assert.equal(options.plugins.length, 1);
+      assert.equal(options.plugins.length, 2);
       return {
         go: (url) => url,
         back: () => "back",
