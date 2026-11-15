@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import * as xcloud from "./xcloud-provider.mjs";
 
 const STATE_FILE = process.env.VM_STATE_FILE || resolve(process.cwd(), "vm-state.json");
 const MAX_ALLOWED_VM_COUNT = Number(process.env.MAX_VM_COUNT || 20);
@@ -18,11 +19,21 @@ async function saveVMs(vms) {
 }
 
 export async function getVMList() {
+  if (xcloud.isXCloudEnabled()) return await xcloud.listVMs();
   return await loadVMs();
 }
 
 export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAULT_TEMPLATE_ID || "ubuntu-22.04-cloud", prefix = "lab-vm-" }) {
   const num = Math.min(Math.max(1, Number(count) || 1), MAX_ALLOWED_VM_COUNT);
+
+  if (xcloud.isXCloudEnabled()) {
+    const existing = await xcloud.listVMs();
+    if (existing.length + num > MAX_ALLOWED_VM_COUNT) {
+      throw new Error(`Exceeds maximum allowed VM limit of ${MAX_ALLOWED_VM_COUNT}. Current active: ${existing.length}`);
+    }
+    return await xcloud.createVMs({ count: num });
+  }
+
   const vms = await loadVMs();
 
   if (vms.length + num > MAX_ALLOWED_VM_COUNT) {
@@ -78,6 +89,11 @@ export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAUL
 }
 
 export async function updateVMStatus(id, status) {
+  if (xcloud.isXCloudEnabled()) {
+    const action = status === "Running" ? "start" : status === "Stopped" ? "stop" : "restart";
+    return await xcloud.vmAction(id, action, status);
+  }
+
   const vms = await loadVMs();
   const vm = vms.find((v) => v.id === id);
   if (!vm) throw new Error("VM not found.");
@@ -87,6 +103,8 @@ export async function updateVMStatus(id, status) {
 }
 
 export async function deleteVM(id) {
+  if (xcloud.isXCloudEnabled()) return await xcloud.deleteVM(id);
+
   let vms = await loadVMs();
   const exists = vms.some((v) => v.id === id);
   if (!exists) throw new Error("VM not found.");
@@ -96,6 +114,19 @@ export async function deleteVM(id) {
 }
 
 export async function bulkDeleteVMs(ids = []) {
+  if (xcloud.isXCloudEnabled()) {
+    let deletedCount = 0;
+    for (const id of ids) {
+      try {
+        await xcloud.deleteVM(id);
+        deletedCount += 1;
+      } catch {
+        /* The VM is already gone remotely. */
+      }
+    }
+    return { success: true, deletedCount };
+  }
+
   let vms = await loadVMs();
   const idSet = new Set(ids);
   vms = vms.filter((v) => !idSet.has(v.id));

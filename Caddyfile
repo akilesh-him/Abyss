@@ -19,6 +19,24 @@
 		}
 	}
 
+	# X-Cloud VM API gateway. The app calls /xcloud/api/... on this listener,
+	# so no upstream host is baked into application code. Loopback only: the app
+	# reaches it from 127.0.0.1 while public clients are rejected.
+	handle /xcloud/* {
+		route {
+			@not_loopback not remote_ip 127.0.0.1
+			respond @not_loopback "Forbidden" 403
+
+			uri strip_prefix /xcloud
+			reverse_proxy https://xcloud.inknetworks.site {
+				header_up Host xcloud.inknetworks.site
+				header_up X-Real-IP {remote_host}
+				header_up X-Forwarded-Proto https
+				header_up X-Forwarded-Host {host}
+			}
+		}
+	}
+
 	handle {
 		# Never trust identity headers supplied by the public client.
 		request_header -X-Forwarded-User
