@@ -1,0 +1,104 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+const STATE_FILE = process.env.VM_STATE_FILE || resolve(process.cwd(), "vm-state.json");
+const MAX_ALLOWED_VM_COUNT = Number(process.env.MAX_VM_COUNT || 20);
+
+async function loadVMs() {
+  try {
+    const data = await readFile(STATE_FILE, "utf8");
+    return JSON.parse(data);
+  } catch {
+    return [];
+  }
+}
+
+async function saveVMs(vms) {
+  await writeFile(STATE_FILE, JSON.stringify(vms, null, 2), "utf8");
+}
+
+export async function getVMList() {
+  return await loadVMs();
+}
+
+export async function bulkCreateVMs({ count = 1, templateId = process.env.DEFAULT_TEMPLATE_ID || "ubuntu-22.04-cloud", prefix = "lab-vm-" }) {
+  const num = Math.min(Math.max(1, Number(count) || 1), MAX_ALLOWED_VM_COUNT);
+  const vms = await loadVMs();
+
+  if (vms.length + num > MAX_ALLOWED_VM_COUNT) {
+    throw new Error(`Exceeds maximum allowed VM limit of ${MAX_ALLOWED_VM_COUNT}. Current active: ${vms.length}`);
+  }
+
+  const created = [];
+  const start = vms.length;
+  const basePort = (Number(process.env.DEFAULT_VNC_BASE_PORT) || 5900) + start;
+  const usedPorts = new Set(vms.map((item) => item.vncPort));
+  const usedIps = new Set(vms.map((item) => item.ipAddress));
+
+  for (let i = 0; i < num; i++) {
+    const id = "vm-" + Math.random().toString(36).substring(2, 9);
+    const name = `${prefix}${start + i + 1}`;
+    let vncPort = basePort + i;
+    while (usedPorts.has(vncPort)) vncPort += 1;
+    usedPorts.add(vncPort);
+    let host = 100 + start + i;
+    while (usedIps.has(`10.0.0.${host}`)) host += 1;
+    const ipAddress = `10.0.0.${host}`;
+    usedIps.add(ipAddress);
+    const vm = {
+      id,
+      name,
+      templateId,
+      status: "Provisioning",
+      ipAddress,
+      vncPort,
+      vncUrl: `/api/vms/${id}/ws`,
+      createdAt: Date.now(),
+    };
+    vms.push(vm);
+    created.push(vm);
+  }
+
+  await saveVMs(vms);
+
+  // Simulate asynchronous provisioning transition to Running
+  setTimeout(async () => {
+    const current = await loadVMs();
+    let changed = false;
+    current.forEach((item) => {
+      if (created.some((c) => c.id === item.id) && item.status === "Provisioning") {
+        item.status = "Running";
+        changed = true;
+      }
+    });
+    if (changed) await saveVMs(current);
+  }, 3000);
+
+  return created;
+}
+
+export async function updateVMStatus(id, status) {
+  const vms = await loadVMs();
+  const vm = vms.find((v) => v.id === id);
+  if (!vm) throw new Error("VM not found.");
+  vm.status = status;
+  await saveVMs(vms);
+  return vm;
+}
+
+export async function deleteVM(id) {
+  let vms = await loadVMs();
+  const exists = vms.some((v) => v.id === id);
+  if (!exists) throw new Error("VM not found.");
+  vms = vms.filter((v) => v.id !== id);
+  await saveVMs(vms);
+  return { success: true, id };
+}
+
+export async function bulkDeleteVMs(ids = []) {
+  let vms = await loadVMs();
+  const idSet = new Set(ids);
+  vms = vms.filter((v) => !idSet.has(v.id));
+  await saveVMs(vms);
+  return { success: true, deletedCount: ids.length };
+}
