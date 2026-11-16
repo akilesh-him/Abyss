@@ -83,7 +83,7 @@
     panicKey: ls('stash_panic_key', 'F1'),
     panicUrl: ls('stash_panic_url', 'https://classroom.google.com'),
     panicMode: ls('stash_panic_mode', 'mask'),
-    panicEnabled: ls('stash_panic_enabled', 'false') === 'true'
+    panicEnabled: ls('stash_panic_enabled', 'true') === 'true'
   };
   // Normalize legacy redirect settings to the built-in visual Classroom mock.
   if (settings.panicMode !== 'mask') {
@@ -241,9 +241,62 @@
     settings.panicMode = 'mask';
     lsSet('stash_panic_mode', 'mask');
   }
+  var panicHandlers = { mouseleave: null, blur: null, visibilitychange: null, focus: null, mouseenter: null, focusout: null, hasFocusCheck: null };
+  function attachPanicTriggers() {
+    if (!settings.panicEnabled) return;
+    function autoPanic() {
+      if (!settings.panicEnabled) return;
+      var mask = document.getElementById('gc-stealth-mask');
+      if (mask && !mask.hidden) return;
+      triggerPanic();
+    }
+    function autoRestore() {
+      if (!settings.panicEnabled) return;
+      var mask = document.getElementById('gc-stealth-mask');
+      if (mask && !mask.hidden) toggleStealthMask(false);
+    }
+    panicHandlers.mouseleave = autoPanic;
+    panicHandlers.blur = autoPanic;
+    panicHandlers.visibilitychange = function () {
+      if (document.visibilityState === 'hidden') autoPanic();
+      else if (document.visibilityState === 'visible') autoRestore();
+    };
+    panicHandlers.focus = autoRestore;
+    panicHandlers.mouseenter = autoRestore;
+    // Detect focus leaving document (browser chrome, address bar, etc)
+    panicHandlers.focusout = function (e) {
+      if (!document.hasFocus() || e.relatedTarget === null) {
+        autoPanic();
+      }
+    };
+    // Polling fallback for cases where blur doesn't fire
+    panicHandlers.hasFocusCheck = setInterval(function () {
+      if (!document.hasFocus()) {
+        var mask = document.getElementById('gc-stealth-mask');
+        if (mask && mask.hidden) autoPanic();
+      }
+    }, 500);
+    document.addEventListener('mouseleave', panicHandlers.mouseleave);
+    window.addEventListener('blur', panicHandlers.blur);
+    document.addEventListener('visibilitychange', panicHandlers.visibilitychange);
+    window.addEventListener('focus', panicHandlers.focus);
+    document.addEventListener('mouseenter', panicHandlers.mouseenter);
+    document.addEventListener('focusout', panicHandlers.focusout);
+  }
+  function detachPanicTriggers() {
+    if (panicHandlers.mouseleave) document.removeEventListener('mouseleave', panicHandlers.mouseleave);
+    if (panicHandlers.blur) window.removeEventListener('blur', panicHandlers.blur);
+    if (panicHandlers.visibilitychange) document.removeEventListener('visibilitychange', panicHandlers.visibilitychange);
+    if (panicHandlers.focus) window.removeEventListener('focus', panicHandlers.focus);
+    if (panicHandlers.mouseenter) document.removeEventListener('mouseenter', panicHandlers.mouseenter);
+    if (panicHandlers.focusout) document.removeEventListener('focusout', panicHandlers.focusout);
+    if (panicHandlers.hasFocusCheck) clearInterval(panicHandlers.hasFocusCheck);
+    panicHandlers.mouseleave = panicHandlers.blur = panicHandlers.visibilitychange = panicHandlers.focus = panicHandlers.mouseenter = panicHandlers.focusout = panicHandlers.hasFocusCheck = null;
+  }
   function setPanicEnabled(enabled) {
     settings.panicEnabled = !!enabled;
     lsSet('stash_panic_enabled', String(!!enabled));
+    if (enabled) attachPanicTriggers(); else detachPanicTriggers();
   }
 
   document.addEventListener('keydown', function (e) {
@@ -264,7 +317,7 @@
       triggerPanic();
     }
   });
-
+  
   /* ---------- time on site ---------- */
   var playSeconds = parseInt(ls('stash_playtime_seconds', '0'), 10) || 0;
   function paintPlaytime() {
@@ -280,13 +333,14 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, icons: ICONS, tabPresets: TAB_PRESETS, applyTabPreset: applyTabPreset, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, setTabIcon: setTabIcon, saveTabName: saveTabName, triggerPanic: triggerPanic, toggleStealthMask: toggleStealthMask, openAboutBlank: openAboutBlank, setPanicKey: setPanicKey, setPanicUrl: setPanicUrl, setPanicMode: setPanicMode, setPanicEnabled: setPanicEnabled, paintPlaytime: paintPlaytime, tick: tick };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, icons: ICONS, tabPresets: TAB_PRESETS, applyTabPreset: applyTabPreset, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, setTabIcon: setTabIcon, saveTabName: saveTabName, triggerPanic: triggerPanic, toggleStealthMask: toggleStealthMask, openAboutBlank: openAboutBlank, setPanicKey: setPanicKey, setPanicUrl: setPanicUrl, setPanicMode: setPanicMode, setPanicEnabled: setPanicEnabled, attachPanicTriggers: attachPanicTriggers, detachPanicTriggers: detachPanicTriggers, paintPlaytime: paintPlaytime, tick: tick };
 
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);
   setLayout(settings.layout, false);
   setTabIcon(settings.tabIcon, false);
   if (settings.tabName) { document.title = settings.tabName; }
+  if (settings.panicEnabled) attachPanicTriggers();
   document.addEventListener('DOMContentLoaded', function () { tick(); paintPlaytime(); });
 
   window.enterUBGMain = function () {

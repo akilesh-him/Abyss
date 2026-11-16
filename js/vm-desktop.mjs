@@ -1,4 +1,4 @@
-/* Full-screen cloud desktop view.
+/* Full-screen cloud desktop view with multiplayer support.
  *
  * Primary path: the platform console (HTTPS + WebSocket) streams the guest
  * desktop straight into the browser, so the visitor gets the real machine.
@@ -7,15 +7,19 @@
  * a visitor always gets a working full-screen machine even while the remote
  * VM is asleep (the free tier auto-stops after a few idle minutes).
  *
- * The raw VNC port never reaches the browser: it stays bound to the loopback
- * interface on the VM and is only reachable through the platform's TLS console.
+ * Multiplayer: Shared cursors, control arbitration, text/voice chat via
+ * WebSocket signaling and WebRTC mesh.
  */
 (function () {
   'use strict';
 
   var VIEW_ID = 'v-vm';
-  var CONNECT_TIMEOUT_MS = 30000;
+  var CONNECT_TIMEOUT_MS = 12000;
   var GRACE_MS = 1500;
+  /* The local desktop takes about a minute to boot, so it starts while the
+     console is still connecting instead of after it gives up. A visitor then
+     waits for the boot alone rather than for the boot plus the timeout. */
+  var WARMUP_MS = 3000;
 
   var view = null;
   var frame = null;
@@ -24,9 +28,18 @@
   var overlay = null;
   var statusEl = null;
   var timer = null;
+  var warmupTimer = null;
   var local = null;
+  var localWarming = false;
+  var localShown = false;
   var active = false;
   var generation = 0;
+
+  // Multiplayer
+  var multiplayerClient = null;
+  var cursorOverlay = null;
+  var chat = null;
+  var currentRoomId = null;
 
   function el(id) { return document.getElementById(id); }
 
@@ -52,9 +65,22 @@
     if (timer) { clearTimeout(timer); timer = null; }
   }
 
+  function clearWarmup() {
+    if (warmupTimer) { clearTimeout(warmupTimer); warmupTimer = null; }
+  }
+
   /* ---------- fallback: in-browser Linux ---------- */
 
-  function startLocal(message) {
+  /* Reveal the local machine. Used both for a chosen fallback and for the
+     warm-up boot that was already running behind the connecting frame. */
+  function showLocal(message) {
+    localShown = true;
+    if (frame) frame.hidden = true;
+    if (localWrap) localWrap.hidden = false;
+    overlayTitle('Booting an in-browser Linux', message || 'The remote machine is not reachable, so a local Linux is starting instead.', 'loading');
+  }
+
+  function startLocal(message, silent) {
     if (!localHost) return;
     if (!local) {
       local = window.SlipstreamInBrowserVM;
@@ -63,16 +89,19 @@
         return;
       }
     }
-    if (frame) frame.hidden = true;
-    if (localWrap) localWrap.hidden = false;
-    overlayTitle('Booting an in-browser Linux', message || 'The remote machine is not reachable, so a local Linux is starting instead.', 'loading');
+    if (!silent) showLocal(message);
+    // A warm-up boot may already be running; show it rather than starting over.
+    if (localWarming) return;
+    localWarming = true;
     local.boot(localHost, function (text, state) {
       setStatus(text, state);
-      if (state === 'ready' || state === 'error') hideOverlay();
+      if (localShown && (state === 'ready' || state === 'error')) hideOverlay();
     });
   }
 
   function stopLocal() {
+    localWarming = false;
+    localShown = false;
     if (local && local.destroy) local.destroy();
   }
 
@@ -90,8 +119,9 @@
     frame.onload = function () {
       if (token !== generation) return;
       clearTimer();
-      // The console document is up; give the media pipeline a moment before
-      // dropping the overlay so the visitor never sees a flash of empty chrome.
+      clearWarmup();
+      // The real desktop arrived, so the warm-up machine is no longer needed.
+      stopLocal();
       setTimeout(function () {
         if (token !== generation) return;
         hideOverlay();
@@ -135,6 +165,7 @@
     if (!view) return;
     var token = ++generation;
     clearTimer();
+    clearWarmup();
     stopLocal();
     setStatus('Waking the cloud desktop…', 'loading');
     overlayTitle('Waking the cloud desktop', 'Starting the remote machine if it is idle.', 'loading');
@@ -149,11 +180,93 @@
       if (token !== generation) return;
       if (!res.ok) throw new Error((data && data.error) || 'The cloud desktop is unavailable.');
       if (!data || !data.consoleUrl) throw new Error('No remote console is configured for this machine.');
+      currentVmData = data;
       startRemote(data.consoleUrl);
     } catch (error) {
       if (token !== generation) return;
       startLocal(error.message || 'The cloud desktop is unavailable.');
     }
+  }
+
+  /* ---------- Multiplayer ---------- */
+
+  var currentVmData = null;
+
+  function getRoomId() {
+    // Room ID is based on the VM ID from the URL hash or API
+    // Format: #vm/:vmId or from the connected VM data
+    var hash = location.hash.slice(1);
+    var parts = hash.split('/');
+    if (parts[0] === 'vm' && parts[1]) {
+      return 'vm-' + parts[1];
+    }
+    // Fallback: try to get from the VM data
+    if (currentVmData && currentVmData.id) {
+      return 'vm-' + currentVmData.id;
+    }
+    return 'vm-default';
+  }
+
+  function initMultiplayer(roomId) {
+    if (multiplayerClient) {
+      multiplayerClient.destroy();
+    }
+    if (cursorOverlay) {
+      cursorOverlay.destroy();
+      cursorOverlay = null;
+    }
+    if (chat) {
+      chat.destroy();
+      chat = null;
+    }
+
+    currentRoomId = roomId;
+
+    // Dynamic import to ensure modules are loaded
+    if (!window.MultiplayerClient || !window.VMMultiplayerOverlay || !window.MultiplayerChat) {
+      console.warn('Multiplayer modules not loaded yet');
+      return;
+    }
+
+    multiplayerClient = new window.MultiplayerClient(roomId);
+    multiplayerClient.connect().catch(function (err) {
+      console.error('Multiplayer connection failed:', err);
+    });
+
+    // Initialize cursor overlay
+    var viewport = frame || localWrap;
+    var container = view.querySelector('.vm-stage');
+    if (viewport && container) {
+      cursorOverlay = new window.VMMultiplayerOverlay({
+        multiplayerClient: multiplayerClient,
+        viewport: viewport,
+        container: container,
+      });
+      cursorOverlay.init();
+    }
+
+    // Initialize chat sidebar
+    chat = new window.MultiplayerChat({
+      multiplayerClient: multiplayerClient,
+      container: document.body,
+    });
+    chat.init();
+  }
+
+  function cleanupMultiplayer() {
+    if (cursorOverlay) {
+      cursorOverlay.destroy();
+      cursorOverlay = null;
+    }
+    if (chat) {
+      chat.destroy();
+      chat = null;
+    }
+    if (multiplayerClient) {
+      multiplayerClient.destroy();
+      multiplayerClient = null;
+    }
+    currentRoomId = null;
   }
 
   /* ---------- lifecycle ---------- */
@@ -165,12 +278,22 @@
         active = true;
         document.body.classList.add('vm-desktop-active');
         connect();
+
+        // Initialize multiplayer after connection
+        var roomId = getRoomId();
+        if (roomId && window.MultiplayerClient) {
+          // Small delay to ensure DOM is ready
+          setTimeout(function () { initMultiplayer(roomId); }, 100);
+        }
       }
     } else if (active) {
       active = false;
       generation++;
       clearTimer();
+      clearWarmup();
       stopLocal();
+      cleanupMultiplayer();
+      currentVmData = null;
       if (frame) { frame.onload = null; frame.onerror = null; frame.removeAttribute('src'); }
       document.body.classList.remove('vm-desktop-active');
       hideOverlay();
@@ -215,7 +338,7 @@
     bindBar();
 
     window.addEventListener('slipstreamnavigate', onNavigate);
-    window.addEventListener('pagehide', function () { generation++; clearTimer(); stopLocal(); });
+    window.addEventListener('pagehide', function () { generation++; clearTimer(); stopLocal(); cleanupMultiplayer(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);

@@ -8,7 +8,7 @@
 | Layer | What it is |
 |-------|-----------|
 | **Primary** | The real xCloud VM desktop (XFCE "Xcloud OS 8"), streamed from the platform's own TLS console over `wss://xcloud.inknetworks.site/vm/<code>/api/websockets`. |
-| **Fallback** | The bundled v86 emulator boots a real Linux entirely in the visitor's tab (`vm/linux.iso`), scaled to fill the viewport. |
+| **Fallback** | The bundled v86 emulator boots Damn Small Linux entirely in the visitor's tab (`vm/dsl.iso`, ~51 MB) — a Fluxbox desktop with windows, a mouse pointer and apps, scaled to fill the viewport. |
 
 The fallback engages automatically when the remote machine is unreachable, so
 the view is **never empty**.
@@ -61,7 +61,7 @@ deliberately publish that path.
 | `index.html` | New `#v-vm` view (stage + iframe + v86 host + overlay + auto-hiding control bar), `Cloud Desktop` nav link, CSS + module script tags. |
 | `js/vm-desktop.mjs` | **New.** View controller: resolves the desktop, boots the VM if idle, drives the iframe, falls back to the in-browser Linux, tears down on navigate away. |
 | `css/vm-desktop.css` | **New.** Full-viewport layout, overlay, control bar, v86 scaling. |
-| `js/inbrowser-vm.mjs` | Refactored into a controlled `window.SlipstreamInBrowserVM` API (no auto-boot); guest grid now scaled to the viewport. |
+| `js/inbrowser-vm.mjs` | Refactored into a controlled `window.SlipstreamInBrowserVM` API (no auto-boot); boots the graphical `vm/dsl.iso` desktop (canvas mode, 256 MiB RAM, auto-Enter past the isolinux prompt). |
 | `js/app.js` | Route `#vm` → `v-vm`; nav mapping; `vm` allowed in the games/proxy layouts. |
 | `server.mjs` | New `GET /api/vms/desktop`; static allowlist now serves `/vm/*` and `vm-desktop.html`. |
 | `vm-service.mjs` | New `ensureDesktopVM()` — picks the VM, starts it when idle, polls until running. |

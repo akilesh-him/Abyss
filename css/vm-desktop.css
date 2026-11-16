@@ -87,8 +87,16 @@ body.vm-desktop-active .whats-new {
   white-space: pre;
 }
 
+/* The guest desktop draws into the canvas. v86 hides it in text mode by
+   setting display: none inline, so this block is only the graphics-mode look. */
 .vm-local #screen_container canvas {
-  display: none !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000;
+  cursor: default;
+  touch-action: none;
+  image-rendering: pixelated;
 }
 
 /* Loading / status veil. */

@@ -23,7 +23,8 @@
     "@mercuryworkshop/wisp-js": "0.4.1",
     "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
     "ai": "^7.0.162",
-    "sherpa": "https://github.com/bitball41/sherpa/releases/download/v1.1.0/sherpa-1.1.0.tgz"
+    "sherpa": "https://github.com/bitball41/sherpa/releases/download/v1.1.0/sherpa-1.1.0.tgz",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "playwright": "^1.65.0"

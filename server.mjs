@@ -11,6 +11,7 @@ import { answer, availableModels, resolveModel, validateMessages } from "./ai-se
 import { getAIAccountAccess } from "./ai-account-access.mjs";
 import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM, getVMForUser, reapOrphanDockerVMs } from "./vm-service.mjs";
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
+import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMultiplayerWebSocketUpgrade } from "./multiplayer-server.mjs";
 import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -626,9 +627,12 @@ export function createSlipstreamServer() {
         mime[extname(file)] || "application/octet-stream",
       );
       res.setHeader("Content-Length", info.size);
+      // The emulator payload under /vm/ is large (the disk image alone is
+      // ~51 MB) and effectively immutable, so browsers may keep it instead of
+      // re-downloading it on every visit. Other files stay uncached.
       res.setHeader(
         "Cache-Control",
-        "no-store",
+        relative.startsWith("vm/") ? "public, max-age=86400" : "no-store",
       );
       if (pathname === "/sw.js") res.setHeader("Service-Worker-Allowed", "/");
       if (req.method === "HEAD") return res.end();
@@ -641,6 +645,7 @@ export function createSlipstreamServer() {
   server.on("upgrade", (req, socket, head) => {
     try {
       if (handleVMWebSocketUpgrade(req, socket, head)) return;
+      if (handleMultiplayerWebSocketUpgrade(req, socket, head)) return;
       if (
         ["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname) &&
         allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
