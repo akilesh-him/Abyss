@@ -171,6 +171,52 @@ async function countSessions(target) {
  * degrades the service instead of failing the request, and ties break evenly
  * so 40 visitors spread across the 3 VMs.
  */
+/** Sessions currently open on a host (empty when it cannot be reached). */
+export async function listSessions(target) {
+  try {
+    const result = await request(target, "GET", "/sessions");
+    return Array.isArray(result?.sessions) ? result.sessions : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Host order for a new session.
+ *
+ * The visitor's own host comes first, so one person never ends up with two
+ * homes on two machines. Everyone else is ordered by load (fewest sessions
+ * first, random tie-break), so new visitors land on the emptiest host instead
+ * of all stacking on the first one. Full hosts are kept last, as a last
+ * resort, rather than being dropped entirely.
+ */
+export function orderPlacementTargets(healthy, sessions = {}, { owner = "", capacity = LIMITS.capacity } = {}) {
+  const mine = [];
+  const spare = [];
+  const full = [];
+  for (const target of healthy) {
+    const open = Array.isArray(sessions[target.id]) ? sessions[target.id] : [];
+    if (owner && open.some((session) => session && session.userKey === owner)) mine.push(target);
+    else if (open.length < capacity) spare.push({ target, count: open.length });
+    else full.push(target);
+  }
+  spare.sort((a, b) => a.count - b.count || Math.random() - 0.5);
+  return [...mine, ...spare.map((entry) => entry.target), ...full];
+}
+
+/** Healthy hosts in placement order for this visitor. */
+export async function placementTargets(owner = "") {
+  const healthy = await healthyDockerTargets();
+  if (!healthy.length) return [];
+  const sessions = {};
+  await Promise.all(
+    healthy.map(async (target) => {
+      sessions[target.id] = await listSessions(target);
+    }),
+  );
+  return orderPlacementTargets(healthy, sessions, { owner });
+}
+
 export async function selectDockerTarget(excludeIds = []) {
   const healthy = await healthyDockerTargets();
   if (!healthy.length) return null;

@@ -8253,3 +8253,140 @@ body.ai-active #v-ai.ai-code-mode .ai-page-layout {
   .proxy-popup-bar { min-height:52px; padding:7px 8px 7px 12px; }
   .proxy-popup-actions { gap:4px; } .proxy-popup-actions button { width:32px; height:32px; }
 }
+
+/* Navigation dock: pinned to the bottom of the screen. */
+.topbar {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0;
+  transform: none;
+  margin: 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  max-height: none;
+  padding: 10px 14px;
+  gap: 10px;
+  border-radius: 28px;
+}
+
+.topnav {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  height: auto;
+  gap: 3px;
+}
+
+.topnav a {
+  flex: none;
+  width: 62px;
+  height: 56px;
+}
+
+.dock-selection {
+  left: 0;
+  top: 0;
+  height: 56px;
+}
+
+.top-actions {
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  padding: 0 0 0 10px;
+  border-top: 0;
+  border-left: 1px solid #ffffff16;
+}
+
+.top-search,
+.top-search:focus-within {
+  position: absolute;
+  inset: auto 0 calc(100% + 20px) auto;
+  transform: none;
+}
+
+.pop {
+  position: absolute;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+}
+
+#app {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-bottom: 124px;
+}
+
+body.ai-active #v-ai {
+  inset: 0 0 108px 0;
+  height: auto;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .topnav a {
+    width: 54px;
+  }
+
+  .top-actions {
+    gap: 0;
+    padding-left: 8px;
+  }
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    padding: 8px;
+    gap: 6px;
+    border-radius: 22px;
+  }
+
+  .brand,
+  .top-actions {
+    display: none;
+  }
+
+  .dock-mobile-settings {
+    display: grid;
+  }
+
+  .topnav {
+    flex: 1;
+    gap: 1px;
+  }
+
+  .topnav a {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 52px;
+  }
+
+  .dock-selection {
+    height: 52px;
+  }
+
+  #app {
+    width: 100%;
+    margin: 0;
+    padding: 24px 18px 112px;
+  }
+
+  body.ai-active #v-ai {
+    inset: 0 0 96px 0;
+    height: auto;
+  }
+}

@@ -18,15 +18,19 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       '<path d="m10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 3 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
     ai: '<path d="M4 4h16v13H10l-6 4V4Z"/><path d="M8 9h8m-8 4h5"/>',
     movies: '<path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v4m8-4v4M8 8v12m8-12v12"/>',
+    vm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6m-3-4v4"/>',
   };
+  var navNames = { ai: "AI", vm: "Cloud Desktop" };
+  var navShortLabels = { vm: "Desktop" };
 
   document.querySelectorAll(".topnav a").forEach(function (link) {
-    var label = link.dataset.nav === "ai" ? "AI" : link.textContent.trim();
+    var navKey = link.dataset.nav;
+    var label = navNames[navKey] || link.textContent.trim();
     link.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
-      paths[link.dataset.nav] +
+      (paths[navKey] || '') +
       "</svg><span>" +
-      label +
+      (navShortLabels[navKey] || label) +
       "</span>";
     link.setAttribute("aria-label", label);
   });
@@ -51,7 +55,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
     }
     old.hidden = !selected;
     if (selected) {
-      old.style.transform = "translateY(" + selected.offsetTop + "px)";
+      old.style.transform = "translateX(" + selected.offsetLeft + "px)";
       old.style.width = selected.offsetWidth + "px";
     }
   }

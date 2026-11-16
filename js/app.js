@@ -459,14 +459,14 @@
     function positionThemePopover() {
       var popover = $('#theme-pop');
       if (popover.hidden) return;
+      var wrap = popover.closest('.theme-wrap');
+      if (!wrap) return;
       var rect = $('#btn-theme').getBoundingClientRect();
-      var left = Math.min(rect.right + 12, window.innerWidth - popover.offsetWidth - 12);
-      var top = Math.max(12, Math.min(
-        rect.top + rect.height / 2 - popover.offsetHeight / 2,
-        window.innerHeight - popover.offsetHeight - 12
-      ));
-      popover.style.left = Math.max(12, left) + 'px';
-      popover.style.top = top + 'px';
+      var wrapRect = wrap.getBoundingClientRect();
+      var anchorLeft = rect.width - popover.offsetWidth;
+      var left = Math.max(12, Math.min(wrapRect.left + anchorLeft, window.innerWidth - popover.offsetWidth - 12));
+      popover.style.left = left - wrapRect.left + 'px';
+      popover.style.top = -(popover.offsetHeight + 20) + 'px';
     }
     $('#btn-theme').addEventListener('click', function (e) {
       e.stopPropagation();

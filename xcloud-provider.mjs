@@ -40,6 +40,40 @@ function apiKeys() {
   return keys;
 }
 
+/**
+ * Keys the platform has rejected are parked for a while instead of being
+ * retried on every listing. One revoked key then costs a single warning
+ * instead of an "Invalid API Key" line per poll, and the healthy keys keep
+ * serving the fleet.
+ */
+const KEY_COOLDOWN_MS = 10 * 60 * 1000;
+const keyCooldownUntil = new Map();
+const reportedFailures = new Set();
+
+function isAuthFailure(message) {
+  return /invalid api key|api key|unauthori[sz]ed|forbidden|re-?log|401|403/i.test(String(message || ""));
+}
+
+function noteKeyFailure(key, error) {
+  const message = String((error && error.message) || error || "Unknown X-Cloud error");
+  const rejected = isAuthFailure(message);
+  if (rejected) keyCooldownUntil.set(key, Date.now() + KEY_COOLDOWN_MS);
+  if (reportedFailures.has(message)) return;
+  reportedFailures.add(message);
+  if (rejected) {
+    console.warn(
+      `X-Cloud rejected a configured API key (${message}). That key is skipped for ${KEY_COOLDOWN_MS / 60000} minutes; the other keys keep serving VMs.`,
+    );
+  } else {
+    console.warn("X-Cloud request failed:", message);
+  }
+}
+
+function activeKeys() {
+  const now = Date.now();
+  return apiKeys().filter((key) => (keyCooldownUntil.get(key) || 0) <= now);
+}
+
 export function isXCloudEnabled() {
   return apiKeys().length > 0;
 }
@@ -159,14 +193,15 @@ async function listVMsForKey(key) {
 }
 
 export async function listVMs() {
-  const keys = apiKeys();
+  const keys = activeKeys();
   if (!keys.length) return [];
   const results = await Promise.allSettled(keys.map((key) => listVMsForKey(key)));
   const vms = [];
   const seen = new Set();
   let hadSuccess = false;
   let lastError = null;
-  for (const result of results) {
+  for (let index = 0; index < results.length; index += 1) {
+    const result = results[index];
     if (result.status === "fulfilled") {
       hadSuccess = true;
       for (const vm of result.value) {
@@ -175,15 +210,12 @@ export async function listVMs() {
         vms.push(vm);
       }
     } else {
+      noteKeyFailure(keys[index], result.reason);
       lastError = result.reason;
     }
   }
   if (!hadSuccess && lastError) {
     throw new Error(String(lastError.message || lastError));
-  }
-  if (!hadSuccess) return [];
-  if (lastError) {
-    console.error("Could not load VMs from one or more X-Cloud keys:", String(lastError.message || lastError));
   }
   return vms;
 }
@@ -206,8 +238,14 @@ async function resolveKeyForVm(id) {
  * With multiple keys/accounts, VMs are distributed across keys round-robin.
  */
 export async function createVMs({ count = 1 } = {}) {
-  const keys = apiKeys();
-  if (!keys.length) throw new Error("X-Cloud is not configured. Set XCLOUD_API_KEY(S).");
+  const keys = activeKeys();
+  if (!keys.length) {
+    throw new Error(
+      apiKeys().length
+        ? "Every configured X-Cloud key was rejected by the platform. Update XCLOUD_API_KEYS."
+        : "X-Cloud is not configured. Set XCLOUD_API_KEY(S).",
+    );
+  }
   const total = Math.max(1, Number(count) || 1);
   const created = [];
   const errors = [];
@@ -228,6 +266,7 @@ export async function createVMs({ count = 1 } = {}) {
         made = true;
         break;
       } catch (error) {
+        noteKeyFailure(key, error);
         errors.push(error);
       }
     }

@@ -2,12 +2,14 @@ import * as sandbox from "./vm-sandbox.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import * as xcloud from "./xcloud-provider.mjs";
 
 const STATE_FILE = process.env.VM_STATE_FILE || resolve(process.cwd(), "vm-state.json");
 const ASSIGNMENTS_FILE = process.env.VM_ASSIGNMENTS_FILE || resolve(process.cwd(), "vm-assignments.json");
 const FS_ROOT = process.env.VM_FS_ROOT || resolve(process.cwd(), "data", "vm-fs");
 const MAX_ALLOWED_VM_COUNT = Number(process.env.MAX_VM_COUNT || 20);
+let lastCloudError = "";
 
 async function loadJSON(file, fallback) {
   try {
@@ -46,6 +48,19 @@ function normalizeUserId(userId) {
   return id.slice(0, 200);
 }
 
+/**
+ * Directory/name stem for a user's private workspace.
+ *
+ * The readable part alone is not enough: two accounts can share a long prefix
+ * ("alice@work.example" / "alice@home.example"), and truncating it would put
+ * both people in one directory. The digest of the full id keeps them apart.
+ */
+function workspaceSlug(uid) {
+  const raw = String(uid || "");
+  const slug = raw.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+  return `${slug || "user"}-${createHash("sha256").update(raw).digest("hex").slice(0, 8)}`;
+}
+
 function withLocalProvider(vm) {
   return { ...vm, provider: vm.provider || "local" };
 }
@@ -81,7 +96,11 @@ async function getFleet() {
     const cloud = await xcloud.listVMs();
     return { local, cloud, all: [...local, ...cloud] };
   } catch (error) {
-    console.error("Could not load X-Cloud VMs:", error.message);
+    const message = String(error.message || error);
+    if (message !== lastCloudError) {
+      lastCloudError = message;
+      console.error("Could not load X-Cloud VMs:", message);
+    }
     return { local, cloud: [], all: local };
   }
 }
@@ -122,7 +141,7 @@ export async function reapOrphanDockerVMs({ force = false } = {}) {
 
 async function ensureDockerVMForUser(uid) {
   const vms = await loadVMs();
-  const safe = uid.replace(/[^a-z0-9]+/g, "-").slice(0, 20) || "user";
+  const safe = workspaceSlug(uid);
   const id = "vm-dkr-" + Math.random().toString(36).substring(2, 9);
   const name = `docker-${safe}-${id.slice(-4)}`;
   const vm = {
@@ -138,10 +157,12 @@ async function ensureDockerVMForUser(uid) {
     owner: uid,
   };
 
-  // Spread users over the healthy XCloud VMs. The scheduler prefers the VM
-  // with the fewest managed containers and skips any VM that is full or
-  // unreachable, so one failing VM degrades instead of failing the request.
-  const targets = await sandbox.healthyDockerTargets();
+  // Spread users over the healthy XCloud VMs. The visitor's own host comes
+  // first so one person never holds sessions on two machines; everybody else
+  // is placed on the emptiest host, so a new visitor does not land on an
+  // instance that is already busy. Full or unreachable hosts are skipped, so
+  // one failing VM degrades instead of failing the request.
+  const targets = await sandbox.placementTargets(uid);
   if (!targets.length) return null;
 
   const tried = [];
@@ -165,7 +186,7 @@ async function ensureDockerVMForUser(uid) {
 
 async function ensureFsVMForUser(uid) {
   const vms = await loadVMs();
-  const safe = uid.replace(/[^a-z0-9]+/g, "-").slice(0, 20) || "user";
+  const safe = workspaceSlug(uid);
   const id = "vm-fs-" + Math.random().toString(36).substring(2, 9);
   const name = `workspace-${safe}`;
   const fsPath = join(FS_ROOT, safe + "-" + id.slice(-4));
@@ -253,7 +274,21 @@ async function ensureAssignedVM(userId) {
 
   if (record && record.vmId) {
     const found = all.find((vm) => vm.id === record.vmId);
-    if (found) return { vm: found, assignments, record, created: false };
+    // Never hand one account the machine of another: a stale or copied
+    // assignment that names somebody else's VM is replaced with a fresh one.
+    if (found && (!found.owner || found.owner === uid)) {
+      if (!found.owner && found.provider !== "xcloud") {
+        found.owner = uid;
+        const stored = await loadVMs();
+        const index = stored.findIndex((vm) => vm.id === found.id);
+        if (index !== -1) {
+          stored[index] = { ...stored[index], owner: uid };
+          await saveVMs(stored);
+        }
+      }
+      return { vm: found, assignments, record, created: false };
+    }
+    if (found) console.warn(`Assigning ${uid} a fresh VM: ${found.id} belongs to another account.`);
   }
 
   // Each user gets their own dedicated isolated environment (no file overlap):
@@ -325,6 +360,9 @@ export async function getVMForUser(userId, vmId) {
   const { all } = await getFleet();
   const vm = all.find((item) => item.id === vmId);
   if (!vm) throw new Error("VM not found.");
+  // The owner check is the last line of defence: even a corrupted assignment
+  // table cannot grant access to another person's workspace.
+  if (vm.owner && vm.owner !== uid) throw new Error("VM not found.");
   return vm;
 }
 
