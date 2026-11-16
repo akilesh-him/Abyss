@@ -43,6 +43,8 @@ for (const entry of [
   "game-pictures",
   "vm",
   "vm-desktop.html",
+  "vm-agent",
+  "vm-sandbox.mjs",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
 if (process.env.WISP_URL) {

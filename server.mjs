@@ -3,6 +3,7 @@ import { aiPolicy } from "./js/ai-policy.mjs";
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 import { dirname, resolve, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
@@ -27,6 +28,45 @@ const mime = {
   ".woff2": "font/woff2",
   ".webm": "video/webm",
   ".bin": "application/octet-stream",
+  ".ico": "image/x-icon",
+  ".gif": "image/gif",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".mp3": "audio/mpeg",
+  ".zip": "application/zip",
+  ".txt": "text/plain; charset=utf-8",
+  ".map": "application/json",
+};
+// Web ports are whole game folders (wasm, asset chunks, service workers) that
+// need one origin: relative assets, range requests and service worker scopes
+// only work when the page and its files share a host. Each source maps a
+// /game-assets/<key>/ path prefix onto a public repository folder.
+const gameAssetSources = {
+  "web-port": {
+    base: "https://cdn.jsdelivr.net/gh/genizy/web-port@main/",
+    fallback: "https://raw.githubusercontent.com/genizy/web-port/main/",
+  },
+  "bandit-undertale": {
+    base: "https://cdn.jsdelivr.net/gh/bandit968thegamer-ops/undertale@main/",
+    fallback: "https://raw.githubusercontent.com/bandit968thegamer-ops/undertale/main/",
+  },
+  "mollomm1": {
+    base: "https://raw.githubusercontent.com/Mollomm1/test/main/",
+  },
+  "smg": {
+    base: "https://raw.githubusercontent.com/T4ctica1YT/SMGwebport/main/",
+    coi: true,
+  },
+  "nawsif": {
+    base: "https://raw.githubusercontent.com/Nawsif/html/main/",
+  },
+  "s3wp": {
+    base: "https://cdn.jsdelivr.net/gh/thirstygithub/s3wp@main/",
+    fallback: "https://raw.githubusercontent.com/thirstygithub/s3wp/main/",
+  },
+  "brotato": {
+    file: "https://github.com/degloved-net/brotato-web/releases/download/2/web-lite.html",
+  },
 };
 const routes = {
   "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
@@ -129,6 +169,74 @@ async function serveGameProxy(req, res, url) {
     res.end(html);
   } catch {
     json(res, 502, { error: 'Game source could not be reached. Please retry.' });
+  }
+}
+
+function mountBase(key, rest) {
+  const cut = rest.lastIndexOf('/');
+  const dir = cut === -1 ? '' : rest.slice(0, cut + 1);
+  return '/game-assets/' + key + '/' + dir;
+}
+
+async function serveGameAssets(req, res, url) {
+  if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: 'Use GET or HEAD.' });
+  const parts = url.pathname.split('/').filter(Boolean);
+  const key = parts[1] || '';
+  const source = gameAssetSources[key];
+  if (!source) return json(res, 404, { error: 'Not found.' });
+  const rest = parts.slice(2).map(decodeURIComponent).join('/');
+  if (!rest && !source.file) return json(res, 404, { error: 'Not found.' });
+  if (rest.split('/').some((part) => !part || part.startsWith('.') || part === '..')) {
+    return json(res, 404, { error: 'Not found.' });
+  }
+  const encoded = rest.split('/').map((part) => encodeURIComponent(part)).join('/');
+  const targets = source.file
+    ? [source.file]
+    : [source.base + encoded, source.fallback ? source.fallback + encoded : ''].filter(Boolean);
+  const headers = { 'User-Agent': 'Mozilla/5.0 (compatible; SlipstreamWebPorts/1.0)' };
+  if (req.headers.range) headers.Range = req.headers.range;
+  let response = null;
+  let target = targets[0];
+  for (const candidate of targets) {
+    try {
+      const attempt = await fetch(candidate, { headers, redirect: 'follow', signal: AbortSignal.timeout(60000) });
+      if (attempt.ok || attempt.status === 206) { response = attempt; target = candidate; break; }
+      if (attempt.status !== 403 && attempt.status !== 404) { response = attempt; target = candidate; break; }
+    } catch {}
+  }
+  if (!response) return json(res, 502, { error: 'Game source could not be reached. Please retry.' });
+  const extension = extname(target.split('?')[0]).toLowerCase();
+  const isHtml = extension === '.html' || extension === '.htm';
+  const base = mountBase(key, rest);
+  try {
+    if (isHtml) {
+      const original = await response.text();
+      const rewritten = /<base\b[^>]*>/i.test(original)
+        ? original.replace(/<base\b[^>]*>/i, '<base href="' + base + '">')
+        : /<head\b[^>]*>/i.test(original)
+          ? original.replace(/<head\b[^>]*>/i, (match) => match + '<base href="' + base + '">')
+          : '<base href="' + base + '">' + original;
+      const outHeaders = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' };
+      if (source.coi) {
+        outHeaders['Cross-Origin-Opener-Policy'] = 'same-origin';
+        outHeaders['Cross-Origin-Embedder-Policy'] = 'require-corp';
+        outHeaders['Cross-Origin-Resource-Policy'] = 'same-origin';
+      }
+      res.writeHead(200, outHeaders);
+      res.end(req.method === 'HEAD' ? '' : rewritten);
+      return;
+    }
+    const outHeaders = {
+      'Content-Type': mime[extension] || response.headers.get('content-type') || 'application/octet-stream',
+      'Cache-Control': 'public, max-age=3600',
+    };
+    if (response.status === 206) outHeaders['Content-Range'] = response.headers.get('content-range') || '';
+    res.writeHead(response.status, outHeaders);
+    if (req.method === 'HEAD' || !response.body) return res.end();
+    Readable.fromWeb(response.body).pipe(res);
+  } catch {
+    if (!res.headersSent) json(res, 502, { error: 'Game source could not be reached. Please retry.' });
+    else res.end();
   }
 }
 
@@ -479,6 +587,7 @@ export function createSlipstreamServer() {
         }
       }
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
+      if (url.pathname.startsWith('/game-assets/')) return await serveGameAssets(req, res, url);
       if (!["GET", "HEAD"].includes(req.method))
         return json(res, 405, { error: "Method not allowed." });
       const pathname = decodeURIComponent(url.pathname);

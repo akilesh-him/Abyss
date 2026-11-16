@@ -1,4 +1,4 @@
-﻿import * as docker from "./vm-docker.mjs";
+import * as sandbox from "./vm-sandbox.mjs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { spawn } from "node:child_process";
@@ -51,10 +51,10 @@ function withLocalProvider(vm) {
 }
 
 async function syncDockerVM(vm) {
-  if (!vm || vm.provider !== "docker") return vm;
+  if (!vm || vm.provider !== "sandbox") return vm;
   try {
-    if (!(await docker.isDockerAvailable())) return { ...vm, status: vm.status || "Stopped" };
-    const info = await docker.inspectDockerVM(vm);
+    if (!(await sandbox.isDockerAvailable())) return { ...vm, status: vm.status || "Stopped" };
+    const info = await sandbox.inspectDockerVM(vm);
     if (!info) return { ...vm, status: "Stopped" };
     return { ...vm, ...info };
   } catch {
@@ -67,7 +67,7 @@ async function getFleet() {
   const local = [];
   let changed = false;
   for (const item of rawLocal.map(withLocalProvider)) {
-    if (item.provider === "docker") {
+    if (item.provider === "sandbox") {
       const synced = await syncDockerVM(item);
       local.push(synced);
       if (synced.status !== item.status || synced.containerId !== item.containerId || synced.ipAddress !== item.ipAddress) changed = true;
@@ -109,14 +109,14 @@ export async function reapOrphanDockerVMs({ force = false } = {}) {
   const knownNames = new Set(known.map((vm) => vm.containerName).filter(Boolean));
 
   let removed = 0;
-  for (const target of await docker.healthyDockerTargets()) {
-    const containers = await docker.listManagedContainers(target);
+  for (const target of await sandbox.healthyDockerTargets()) {
+    const containers = await sandbox.listManagedContainers(target);
     for (const container of containers) {
       if (knownIds.has(container.id) || knownNames.has(container.name)) continue;
-      if (await docker.removeContainerById(target, container.id)) removed += 1;
+      if (await sandbox.removeContainerById(target, container.id)) removed += 1;
     }
   }
-  if (removed) console.log(`Reaped ${removed} orphaned Docker container(s).`);
+  if (removed) console.log(`Reaped ${removed} orphaned sandbox session(s).`);
   return { removed, skipped: false };
 }
 
@@ -128,26 +128,26 @@ async function ensureDockerVMForUser(uid) {
   const vm = {
     id,
     name,
-    templateId: docker.getDockerImage(),
+    templateId: sandbox.getDockerImage(),
     status: "Provisioning",
     ipAddress: "127.0.0.1",
     vncPort: null,
     vncUrl: `/api/vms/${id}/ws`,
     createdAt: Date.now(),
-    provider: "docker",
+    provider: "sandbox",
     owner: uid,
   };
 
   // Spread users over the healthy XCloud VMs. The scheduler prefers the VM
   // with the fewest managed containers and skips any VM that is full or
   // unreachable, so one failing VM degrades instead of failing the request.
-  const targets = await docker.healthyDockerTargets();
+  const targets = await sandbox.healthyDockerTargets();
   if (!targets.length) return null;
 
   const tried = [];
   for (const target of targets) {
     try {
-      const info = await docker.createDockerVM(vm, target);
+      const info = await sandbox.createDockerVM(vm, target);
       Object.assign(vm, info || {}, {
         status: (info && info.status) || "Running",
         dockerTarget: target.id,
@@ -157,10 +157,10 @@ async function ensureDockerVMForUser(uid) {
       return withLocalProvider(vm);
     } catch (error) {
       tried.push(`${target.id}: ${error.message}`);
-      console.error(`Docker target ${target.id} failed for ${uid}:`, error.message);
+      console.error(`Sandbox host ${target.id} failed for ${uid}:`, error.message);
     }
   }
-  throw new Error(`Could not create your Docker VM on any XCloud VM (${tried.join("; ") || "no engine available"}).`);
+  throw new Error(`Could not create your sandbox on any XCloud VM (${tried.join("; ") || "no engine available"}).`);
 }
 
 async function ensureFsVMForUser(uid) {
@@ -264,12 +264,12 @@ async function ensureAssignedVM(userId) {
   let targetProvider = null;
 
   const dockerVm = await ensureDockerVMForUser(uid).catch((e) => {
-    console.error("Docker per-user VM unavailable:", e.message);
+    console.error("Per-user sandbox unavailable:", e.message);
     return null;
   });
   if (dockerVm) {
     target = dockerVm;
-    targetProvider = "docker";
+    targetProvider = "sandbox";
   }
 
   if (!target) {
@@ -358,12 +358,12 @@ export async function updateVMStatus(id, status, userId) {
   const vms = await loadVMs();
   const local = vms.find((v) => v.id === id);
   if (local) {
-    if ((local.provider || "local") === "docker") {
-      if (!(await docker.isDockerAvailable())) throw new Error("Docker is not available on this host.");
+    if ((local.provider || "local") === "sandbox") {
+      if (!(await sandbox.isDockerAvailable())) throw new Error("The sandbox host is not available.");
       const action = status === "Running" ? "start" : status === "Stopped" ? "stop" : "restart";
-      const info = action === "start" ? await docker.startDockerVM(local)
-        : action === "stop" ? await docker.stopDockerVM(local)
-        : await docker.restartDockerVM(local);
+      const info = action === "start" ? await sandbox.startDockerVM(local)
+        : action === "stop" ? await sandbox.stopDockerVM(local)
+        : await sandbox.restartDockerVM(local);
       Object.assign(local, info || {}, { status: (info && info.status) || status });
     } else {
       local.status = status;
@@ -390,8 +390,8 @@ export async function deleteVM(id, userId) {
   let vms = await loadVMs();
   const local = vms.find((v) => v.id === id);
   if (local) {
-    if ((local.provider || "local") === "docker" && await docker.isDockerAvailable()) {
-      await docker.removeDockerVM(local).catch(() => {});
+    if ((local.provider || "local") === "sandbox" && await sandbox.isDockerAvailable()) {
+      await sandbox.removeDockerVM(local).catch(() => {});
     }
     vms = vms.filter((v) => v.id !== id);
     await saveVMs(vms);
@@ -429,8 +429,8 @@ export async function bulkDeleteVMs(ids = [], userId) {
   const localIds = new Set(localTargets.map((v) => v.id));
   if (localTargets.length) {
     for (const vm of localTargets) {
-      if ((vm.provider || "local") === "docker" && await docker.isDockerAvailable()) {
-        await docker.removeDockerVM(vm).catch(() => {});
+      if ((vm.provider || "local") === "sandbox" && await sandbox.isDockerAvailable()) {
+        await sandbox.removeDockerVM(vm).catch(() => {});
       }
     }
     vms = vms.filter((v) => !localIds.has(v.id));
@@ -503,9 +503,9 @@ export async function execVMCommand(id, command, userId) {
   }
   if (!vm) throw new Error("VM not found.");
 
-  if ((vm.provider || "local") === "docker") {
-    if (!(await docker.isDockerAvailable())) throw new Error("Docker is not available on this host.");
-    return await docker.execDockerCommand(vm, command);
+  if ((vm.provider || "local") === "sandbox") {
+    if (!(await sandbox.isDockerAvailable())) throw new Error("The sandbox host is not available.");
+    return await sandbox.execDockerCommand(vm, command);
   }
   if ((vm.provider || "local") === "local-fs") {
     const cwd = vm.fsPath || FS_ROOT;
@@ -548,13 +548,13 @@ export async function ensureDesktopVM(userId) {
 
   if (!target) throw new Error("No VM is available for this user.");
 
-  if ((target.provider || "local") === "docker") {
+  if ((target.provider || "local") === "sandbox") {
     try {
       await updateVMStatus(target.id, "Running", userId);
       const { all } = await getFleet();
       target = all.find((item) => item.id === target.id) || target;
     } catch (error) {
-      console.error("Could not start Docker VM for desktop:", error.message);
+      console.error("Could not start the sandbox for the desktop:", error.message);
     }
   } else if (!isRunningState(target) && (target.provider === "xcloud" || target.consoleUrl)) {
     try {

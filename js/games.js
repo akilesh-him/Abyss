@@ -17,7 +17,7 @@
   var root = null;
   var all = [], byId = {}, filtered = [], rendered = 0, query = '', letter = 'ALL', observer = null;
   var favs = readList(FAV_KEY), recents = readList(REC_KEY);
-  var activeId = null, activeBlob = null;
+  var activeId = null, activeBlob = null, activeGame = null;
   var providerPriority = {};
   (window.UBG_GAME_PROVIDERS || []).forEach(function (p) {
     providerPriority[p.id] = p.priority == null ? 99 : p.priority;
@@ -46,6 +46,7 @@
     var cover = g.cover || null;
     var c = name.charAt(0).toUpperCase();
     return { id: id, name: name, provider: g.provider || 'ugs', file: file, cover: cover,
+      mount: g.mount || null, direct: g.direct || null, external: g.external || null,
       search: (name + ' ' + id.replace(/^cl/i, '')).toLowerCase(), letter: /[A-Z]/.test(c) ? c : '#', norm: normId(id) };
   }
   function setGames(games) {
@@ -290,7 +291,13 @@
     el.querySelector('#game-reload').onclick = function () { if (activeId) play(activeId, true); };
     el.querySelector('#game-fav').onclick = function () { if (activeId) toggleFav(activeId); };
     el.querySelector('#game-full').onclick = function () { var f = el.querySelector('#game-frame'); (f.requestFullscreen || f.webkitRequestFullscreen || function () {}).call(f); };
-    el.querySelector('#game-newtab').onclick = function () { if (activeId === 'wispcraft') window.open(wispcraftUrl(), '_blank'); else if (activeBlob) window.open(activeBlob, '_blank'); };
+    el.querySelector('#game-newtab').onclick = function () {
+      if (activeId === 'wispcraft') return window.open(wispcraftUrl(), '_blank');
+      if (activeGame && activeGame.external) return window.open(activeGame.external, '_blank', 'noopener');
+      if (activeGame && activeGame.mount) return window.open(new URL(activeGame.mount, location.href).href, '_blank');
+      if (activeGame && activeGame.direct) return window.open(activeGame.direct, '_blank', 'noopener');
+      if (activeBlob) window.open(activeBlob, '_blank');
+    };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el.hidden && !document.fullscreenElement) closeGame(); });
     return el;
   }
@@ -321,6 +328,19 @@
     if (!isReload) {
       pushRecent(id);
       if (window.UBGStore) { window.UBGStore.addHistory(g.name); window.UBGStore.addActivity('Played ' + g.name); }
+    }
+    if (g.external) {
+      window.open(g.external, '_blank', 'noopener');
+      closeGame();
+      return;
+    }
+    if (g.mount || g.direct) {
+      frame.onload = function () {
+        if (activeId !== id) return;
+        frame.style.visibility = 'visible'; status('');
+      };
+      frame.src = g.mount || g.direct;
+      return;
     }
     if (id === 'wispcraft') {
       frame.onload = function () { if (activeId === id) { frame.style.visibility = 'visible'; status(''); } };
