@@ -7,6 +7,16 @@ export function parsePublicOrigins(value) {
   }));
 }
 
+export function parseWispUrls(value) {
+  return value.split(',').map(value => value.trim()).filter(Boolean).map(value => {
+    const url = new URL(value);
+    if (!['wss:', 'ws:'].includes(url.protocol) || url.username || url.password || url.hash)
+      throw new Error('WISP_URLS must contain comma-separated WebSocket (ws:// or wss://) URLs without credentials or a fragment.');
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    return url.href;
+  });
+}
+
 export function allowedOrigin(origin, host, publicOrigins) {
   if (!origin) return true;
   if (origin === 'http://' + host || origin === 'https://' + host || publicOrigins.has(origin))

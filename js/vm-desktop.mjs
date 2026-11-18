@@ -333,7 +333,23 @@
       if (useLocal) useLocal.addEventListener('click', function () { startLocal('You chose the in-browser Linux.'); });
     });
     var exit = el('vm-desktop-exit');
-    if (exit) exit.addEventListener('click', function () { location.hash = 'home'; });
+    if (exit) exit.addEventListener('click', function () {
+      // Explicit cleanup when exiting via button
+      if (active) {
+        active = false;
+        generation++;
+        clearTimer();
+        clearWarmup();
+        stopLocal();
+        try { if (multiplayerClient && typeof multiplayerClient.destroy === 'function') multiplayerClient.destroy(); } catch (e) {}
+        multiplayerClient = null;
+        currentVmData = null;
+        if (frame) { frame.onload = null; frame.onerror = null; frame.removeAttribute('src'); }
+        document.body.classList.remove('vm-desktop-active');
+        hideOverlay();
+      }
+      location.hash = 'home';
+    });
 
     bindBar();
 

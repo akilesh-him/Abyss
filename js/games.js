@@ -17,7 +17,7 @@
   var root = null;
   var all = [], byId = {}, filtered = [], rendered = 0, query = '', letter = 'ALL', observer = null;
   var favs = readList(FAV_KEY), recents = readList(REC_KEY);
-  var activeId = null, activeBlob = null, activeGame = null;
+  var activeId = null, activeBlob = null, activeGame = null, pendingRender = false;
   var providerPriority = {};
   (window.UBG_GAME_PROVIDERS || []).forEach(function (p) {
     providerPriority[p.id] = p.priority == null ? 99 : p.priority;
@@ -75,7 +75,7 @@
 
   /* ---------- cover art ---------- */
   function positionCoveredTile(tile, loaded) {
-    var list = root && root.querySelector('#g-list');
+    var list = root && root.querySelector('#games-lumin');
     if (!tile || !list || tile.parentNode !== list) return;
     tile.classList.toggle('has-cover', !!loaded);
     if (loaded) {
@@ -178,7 +178,8 @@
       '<div class="g-bar"><label class="g-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<input id="g-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search games" aria-label="Search games"/><kbd aria-hidden="true">/</kbd></label>' +
         '<button type="button" class="btn accent" id="g-surprise">Surprise me</button></div>' +
-      '<div id="g-shelves"></div><div id="g-list" class="g-grid"></div><div id="g-sentinel" style="height:1px"></div>';
+      '<div class="games-lumin-wrap"><div id="games-lumin" class="games-lumin g-grid"></div><div id="games-lumin-error" class="games-error" hidden></div></div>' +
+      '<div id="g-shelves"></div>';
 
     var input = root.querySelector('#g-search'), t = null;
     input.addEventListener('input', function (e) { var v = e.target.value; clearTimeout(t); t = setTimeout(function () { query = v.trim().toLowerCase(); applyFilter(); }, 100); });
@@ -186,32 +187,61 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && !root.hidden && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); input.focus(); }
     });
-    if ('IntersectionObserver' in window) {
-      observer = new IntersectionObserver(function (en) { if (en[0].isIntersecting) renderMore(); }, { rootMargin: '700px 0px' });
-      observer.observe(root.querySelector('#g-sentinel'));
-    }
-    applyFilter();
+    initGrid();
+    // The grid lives in a hidden view; build it only once the Games page is shown.
+    window.addEventListener('slipstreamnavigate', function (e) {
+      if (!e.detail || e.detail.view !== 'v-games') return;
+      if (pendingRender) { pendingRender = false; applyFilter(); }
+      else if (rendered < filtered.length) renderMore();
+    });
+  }
+  function initGrid() {
+    refreshLive();
   }
   function applyFilter() {
+    if (!root) return;
     filtered = all.filter(function (g) { return !query || g.search.indexOf(query) !== -1; });
     rendered = 0;
-    var list = root.querySelector('#g-list'); list.innerHTML = '';
-    var c = root.querySelector('#g-count');
-    c.textContent = filtered.length.toLocaleString() + ' games';
+    if (observer) { observer.disconnect(); observer = null; }
+    var list = document.getElementById('games-lumin'); list.innerHTML = '';
+    var c = document.getElementById('g-count');
+    if (c) c.textContent = filtered.length.toLocaleString() + ' games';
     renderShelves();
+    // Nothing is rendered until the Games view is actually on screen, so a
+    // background catalog refresh cannot build thousands of offscreen tiles.
+    if (root.hidden) { pendingRender = true; return; }
+    pendingRender = false;
     if (!filtered.length) {
       list.innerHTML = '<div class="empty"><b>No games found</b>Nothing matches “' + esc(query) + '”. Try a different search.<br><button type="button" class="btn outline" id="g-clear">Clear search</button></div>';
-      list.querySelector('#g-clear').onclick = function () { root.querySelector('#g-search').value = ''; query = ''; applyFilter(); };
+      list.querySelector('#g-clear').onclick = function () { document.getElementById('g-search').value = ''; query = ''; applyFilter(); };
       return;
     }
     renderMore();
   }
   function renderMore() {
-    if (!root || rendered >= filtered.length) return;
-    var list = root.querySelector('#g-list'), slice = filtered.slice(rendered, rendered + PAGE);
-    slice.forEach(function (g) { list.insertAdjacentHTML('beforeend', tileHtml(g)); });
+    if (!root || root.hidden || rendered >= filtered.length) return;
+    var list = document.getElementById('games-lumin'), slice = filtered.slice(rendered, rendered + PAGE);
+    if (!slice.length) return;
+    var html = '';
+    for (var i = 0; i < slice.length; i++) html += tileHtml(slice[i]);
+    list.insertAdjacentHTML('beforeend', html);
     rendered += slice.length;
-    if (!observer && rendered < filtered.length) setTimeout(renderMore, 40);
+    if (rendered < filtered.length) watchMore(list);
+  }
+  // Render the next page only when the end of the list approaches the viewport.
+  function watchMore(list) {
+    var last = list.lastElementChild;
+    if (!last) return;
+    if (!('IntersectionObserver' in window)) { setTimeout(renderMore, 60); return; }
+    if (!observer) {
+      observer = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) { observer.disconnect(); renderMore(); return; }
+        }
+      }, { rootMargin: '800px 0px' });
+    }
+    observer.disconnect();
+    observer.observe(last);
   }
   function openWith(q) {
     if (!root) return;

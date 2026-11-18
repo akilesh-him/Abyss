@@ -163,13 +163,13 @@ test("OpenRouter discovery lists only free variants and marks image/tool support
           id: "provider/vision-free:free",
           name: "Vision Model (Free)",
           architecture: { input_modalities: ["text", "image"] },
-          supported_parameters: ["tools", "tool_choice"],
+          supported_parameters: ["tools", "tool_choice", "response_format"],
         },
         {
           id: "provider/text-free:free",
           name: "Text Model Free",
           architecture: { input_modalities: ["text"] },
-          supported_parameters: [],
+          supported_parameters: ["response_format"],
         },
         {
           id: "provider/paid-model",
@@ -191,7 +191,9 @@ test("OpenRouter discovery lists only free variants and marks image/tool support
     );
     assert.equal(catalog.models[0].supportsVision, true);
     assert.equal(catalog.models[0].supportsTools, true);
+    assert.equal(catalog.models[0].supportsStructuredOutputs, true);
     assert.equal(catalog.models[1].supportsVision, false);
+    assert.equal(catalog.models[1].supportsStructuredOutputs, true);
     assert.doesNotMatch(catalog.models[0].name, /Free/i);
     assert.doesNotMatch(catalog.models[0].name, /\(\s*\)/);
     assert.doesNotMatch(catalog.models[0].name, /OpenRouter/);
@@ -245,6 +247,110 @@ test("OpenRouter sends selected free model with its server-side key", async () =
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("OpenRouter sends response_format for structured output when the model supports it", async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(options.headers.Authorization, "Bearer openrouter-test");
+    const body = JSON.parse(options.body);
+    assert.deepEqual(body.response_format, {
+      type: "json_schema",
+      json_schema: {
+        name: "weather",
+        strict: true,
+        schema: {
+          type: "object",
+          properties: {
+            location: { type: "string", description: "City or location name" },
+            temperature: { type: "number", description: "Temperature in Celsius" },
+            conditions: { type: "string", description: "Weather conditions description" },
+          },
+          required: ["location", "temperature", "conditions"],
+          additionalProperties: false,
+        },
+      },
+    });
+    return Response.json({
+      choices: [{
+        message: {
+          role: "assistant",
+          content: JSON.stringify({
+            location: "London",
+            temperature: 18,
+            conditions: "Partly cloudy with light drizzle",
+          }),
+        },
+      }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: "user", content: "What's the weather like in London?" }],
+      "openrouter-test",
+      undefined,
+      "",
+      undefined,
+      undefined,
+      { provider: "openrouter", model: "provider/text-free:free" },
+      [{
+        provider: "openrouter",
+        id: "provider/text-free:free",
+        name: "Text Model Free",
+        supportsTools: false,
+        supportsVision: false,
+        supportsStructuredOutputs: true,
+      }],
+      {},
+      {
+        type: "json_schema",
+        json_schema: {
+          name: "weather",
+          strict: true,
+          schema: {
+            type: "object",
+            properties: {
+              location: { type: "string", description: "City or location name" },
+              temperature: { type: "number", description: "Temperature in Celsius" },
+              conditions: { type: "string", description: "Weather conditions description" },
+            },
+            required: ["location", "temperature", "conditions"],
+            additionalProperties: false,
+          },
+        },
+      },
+    );
+    assert.match(result.content, /London/);
+    assert.equal(result.provider, "openrouter");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("answer rejects response_format when the model does not support structured output", async () => {
+  await assert.rejects(
+    () =>
+      answer(
+        [{ role: "user", content: "Hi" }],
+        "openrouter-test",
+        undefined,
+        "",
+        undefined,
+        undefined,
+        { provider: "openrouter", model: "provider/text-free:free" },
+        [{
+          provider: "openrouter",
+          id: "provider/text-free:free",
+          name: "Text Model Free",
+          supportsTools: false,
+          supportsVision: false,
+        }],
+        {},
+        { type: "json_schema", json_schema: { name: "weather", strict: true, schema: { type: "object" } } },
+      ),
+    /not available for this model/,
+  );
 });
 
 test("OpenRouter rate-limit errors include safe retry and upstream details", async () => {

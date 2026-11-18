@@ -1,0 +1,19 @@
+✖ Exa web search uses the recommended request and returns cited sources (67.8904ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 258.885
+
+✖ failing tests:
+
+test at tests\exa-search.test.mjs:4:1
+✖ Exa web search uses the recommended request and returns cited sources (67.8904ms)
+  Error: Web search returned no readable results. Try Wikipedia or retry later.
+      at research (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/ai-service.mjs:610:11)
+      at async TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/exa-search.test.mjs:26:19)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

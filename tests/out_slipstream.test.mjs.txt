@@ -1,0 +1,63 @@
+✔ AI uses the selected Workers AI vision and tool model (2.1129ms)
+✔ AI reports empty provider completions instead of returning a fake answer (8.7622ms)
+✔ AI extracts text from multimodal completion content blocks (1.1243ms)
+✔ AI model picker only exposes configured providers and excludes unsupported models (2.1085ms)
+✔ AI discovers active chat models only and records provider capabilities (4.6955ms)
+✔ OpenRouter discovery lists only free variants and marks image/tool support (3.7501ms)
+✔ OpenRouter sends selected free model with its server-side key (1.4676ms)
+✔ OpenRouter rate-limit errors include safe retry and upstream details (2.3696ms)
+✔ Requesty discovery lists chat models and reads tool and vision capabilities (1.4809ms)
+✔ Requesty sends chat requests and images to its OpenAI-compatible endpoint (1.3949ms)
+✔ Requesty credit errors include a safe provider message (1.1717ms)
+✔ AI omits tools for Groq Allam 2 7B (0.9912ms)
+✔ AI identifies models that return HTTP 410 (0.6824ms)
+✔ AI omits unsupported tools and rejects images for discovered text-only models (1.1131ms)
+✔ AI identifies Cloudflare request errors and redacts credential-like text (2.9289ms)
+✔ AI sends Gateway requests using a server-side key and selected model (0.9011ms)
+✔ AI sends Groq requests using the server-side key and selected model (0.904ms)
+✔ AI explains that the selected Groq model cannot accept image attachments (0.596ms)
+✔ Groq Qwen accepts screen images and returns visual guidance (0.8405ms)
+✔ AI explains Gateway model access failures without exposing provider details (0.707ms)
+✔ AI terminal continuations cannot be resumed with a different model (4.8456ms)
+✔ AI model endpoint lists configured choices without exposing provider keys (82.4493ms)
+✔ AI rejects injected roles, oversized content, and excess history (0.7978ms)
+✔ AI forwards trusted tool results and returns sources with requested model (3.9571ms)
+✔ AI handles provider credit errors without exposing credentials (0.6553ms)
+✔ HTTP serves proxy runtime and denies private paths and traversal (8092.0162ms)
+✔ Browser defaults to Google and encodes search without allowing script URLs (12.2053ms)
+✔ home web searches open in Browser after its route is initialized (7.8301ms)
+✔ home uses a centered search-first landing without changing the glass navigation (7.9584ms)
+✔ proxy worker shares initialization and leaves normal app requests native (6.914ms)
+✔ leaderboard renders ten positions with safe profile names and picture URLs (42.4683ms)
+✖ opening screen reveals the hub only on Menu, not search, visibility or motion changes (7.7858ms)
+✔ AI accepts image attachments at 512 KiB and rejects oversized or remote images (17.0665ms)
+✔ Chat image limits count images across the conversation (0.5567ms)
+✔ Workers AI rejects missing account configuration before sending credentials (0.5028ms)
+✔ Workers AI stops on usage limits without retrying a paid fallback (0.5252ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 35
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8841.5062
+
+✖ failing tests:
+
+test at tests\slipstream.test.mjs:1173:1
+✖ opening screen reveals the hub only on Menu, not search, visibility or motion changes (7.7858ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/slipstream.test.mjs:1253:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

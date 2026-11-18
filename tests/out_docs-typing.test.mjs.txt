@@ -1,0 +1,13 @@
+✔ Docs typing is limited to secure Google Docs document URLs (2.6051ms)
+✔ Docs typing uses bounded text and a visible steady pace (2.6215ms)
+✔ Docs extension has no broad website access or external message entry point (15.434ms)
+✔ Docs extension types only into the active Google Docs tab after a request (30.8563ms)
+✔ Docs extension rejects non-Docs tabs and oversized drafts before attaching (2.0917ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 258.3016

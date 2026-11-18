@@ -1,0 +1,12 @@
+✔ screen guidance parses bounded target markers and leaves readable steps (3.0805ms)
+✔ screen sharing supports only models explicitly marked as vision capable (0.5277ms)
+✔ screen guide is available from the composer and renders a local guidance overlay (15.5209ms)
+✔ voice features require explicit controls and leave dictation for user review (8.177ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 227.8969

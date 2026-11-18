@@ -1,0 +1,11 @@
+✔ saved workspace round-trips the active game and local route (5.5894ms)
+✔ workspace storage preserves browser URLs but rejects unsafe or malformed state (1.2828ms)
+✔ workspace persistence reports storage failures to its caller (1.2064ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 233.8827

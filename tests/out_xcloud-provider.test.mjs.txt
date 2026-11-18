@@ -1,0 +1,63 @@
+✔ provider mode is active when a key is configured (2.0921ms)
+✔ lists provider VMs mapped to the dashboard shape (56.2463ms)
+✖ creates a batch and returns only the new VMs (14.109ms)
+✔ start and stop hit the provider action endpoints (56.9914ms)
+✖ delete and bulk delete call the provider (24.2512ms)
+✔ provider errors surface to the API layer (10.6613ms)
+✔ uses the Caddy /xcloud gateway when no base URL is configured (11.613ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3359.8822
+
+✖ failing tests:
+
+test at tests\xcloud-provider.test.mjs:96:1
+✖ creates a batch and returns only the new VMs (14.109ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'vm-r4wu209',
+  +   'vm-vvwtnqx'
+  -   'ctr-new-3',
+  -   'ctr-new-4'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/xcloud-provider.test.mjs:99:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'vm-r4wu209', 'vm-vvwtnqx' ],
+    expected: [ 'ctr-new-3', 'ctr-new-4' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\xcloud-provider.test.mjs:119:1
+✖ delete and bulk delete call the provider (24.2512ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   deletedCount: 0,
+  -   deletedCount: 2,
+      success: true
+    }
+  
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/xcloud-provider.test.mjs:124:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { success: true, deletedCount: 0 },
+    expected: { success: true, deletedCount: 2 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

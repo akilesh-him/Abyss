@@ -1,0 +1,23 @@
+✔ bundled providers contain distinct playable destinations and accurate counts (21.5987ms)
+✔ additional games load when all external catalog requests fail (828.8027ms)
+✔ game proxy rejects arbitrary URLs and preserves relative asset locations (105.7983ms)
+✖ providers are enabled when the catalog arrives before the Games view mounts (662.5111ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2119.7753
+
+✖ failing tests:
+
+test at tests\game-providers.test.mjs:36:1
+✖ providers are enabled when the catalog arrives before the Games view mounts (662.5111ms)
+  TypeError: Cannot read properties of null (reading '0')
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/game-providers.test.mjs:43:71)
+      at runNextTicks (node:internal/process/task_queues:64:5)
+      at process.processTimers (node:internal/timers:538:9)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)

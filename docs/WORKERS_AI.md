@@ -39,6 +39,37 @@ OPENROUTER_API_KEY=your-openrouter-api-key
 
 Tardigrade filters the OpenRouter catalog to model IDs ending in `:free`; it does not add paid-model fallbacks. Vision and tool support are read from each model's catalog metadata, so screen sharing is offered only for free variants that advertise image input. Free model availability, throughput, and rate limits can change; an OpenRouter key does not guarantee every free model is always available. Keep the key server-side and restart/redeploy after changing it. See [OpenRouter's free model variant docs](https://openrouter.ai/docs/guides/routing/model-variants/free).
 
+### Structured JSON output (OpenRouter)
+
+OpenRouter free models whose catalog entry lists `response_format` in `supported_parameters` support schema-constrained responses. Include `response_format` in the `/api/ai` request body:
+
+```json
+{
+  "messages": [{ "role": "user", "content": "What's the weather like in London?" }],
+  "provider": "openrouter",
+  "model": "provider/text-free:free",
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "weather",
+      "strict": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "location": { "type": "string", "description": "City or location name" },
+          "temperature": { "type": "number", "description": "Temperature in Celsius" },
+          "conditions": { "type": "string", "description": "Weather conditions description" }
+        },
+        "required": ["location", "temperature", "conditions"],
+        "additionalProperties": false
+      }
+    }
+  }
+}
+```
+
+The model then returns JSON matching the schema instead of free-form text; the completion `content` is the raw JSON string. Use `strict: true` and `additionalProperties: false`. If the selected model does not advertise `response_format` support, the server rejects the request before contacting OpenRouter. Providers other than OpenRouter ignore `response_format` in this integration. See [OpenRouter's structured outputs guide](https://openrouter.ai/docs/guides/routing/structured-outputs).
+
 ## Requesty
 
 Set the server-only `REQUESTY_API_KEY` environment variable to discover Requesty's available chat models:

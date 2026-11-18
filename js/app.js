@@ -2,9 +2,10 @@
 (function () {
   'use strict';
   var U = window.UBGUI, $ = U.$, $$ = U.$$, esc = U.escapeHtml, G = function () { return window.UBGGames; };
+  function on(el, event, handler) { if (el) el.addEventListener(event, handler); }
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -44,6 +45,25 @@
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
     if (a === 'billing') return showView('v-billing');
     if (a === 'browser') return showView('v-browser');
+    if (a === 'scram') {
+      showView('v-scram');
+      if (window.UBGScram) {
+        window.UBGScram.init();
+        window.UBGScram.loadCatalog().then(function () { window.UBGScram.renderGrid(); });
+      }
+      return;
+    }
+    if (a === 'play-scram' && rest) {
+      showView('v-scram');
+      if (window.UBGScram) {
+        window.UBGScram.init();
+        window.UBGScram.loadCatalog().then(function () {
+          var g = window.UBGScram.games.find(function (x) { return x.id === rest; });
+          if (g) window.UBGScram.launch(g.id, g.scramjet.urls, g.name || g.id);
+        });
+      }
+      return;
+    }
  if (a === 'vms') return showView('v-vms');
  if (a === 'vm') return showView('v-vm');
     if (a === 'movies') return showView('v-movies');
@@ -270,73 +290,64 @@
     $('#theme-grid').innerHTML = Object.keys(T).map(function (k) { var t = T[k]; return '<button type="button" class="theme-card' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('');
     $('#wallpaper-grid').innerHTML = Object.keys(window.UBG.wallpapers).map(function (k) { var wallpaper = window.UBG.wallpapers[k]; return '<button type="button" class="wallpaper-card' + (S.wallpaper === k ? ' on' : '') + '" data-wallpaper-key="' + k + '" aria-pressed="' + (S.wallpaper === k) + '"><span class="wallpaper-preview wallpaper-' + k + '" aria-hidden="true"></span><b>' + wallpaper.name + '</b></button>'; }).join('');
     $('#layout-select').innerHTML = Object.keys(window.UBG.layouts).map(function (k) { return '<option value="' + k + '"' + (S.layout === k ? ' selected' : '') + '>' + window.UBG.layouts[k].name + '</option>'; }).join('');
-    $('#tab-icons').innerHTML = window.UBG.icons.map(function (i) { return '<button type="button" class="icon-pick' + (S.tabIcon === i[1] ? ' on' : '') + '" data-icon="' + esc(i[1]) + '" title="' + i[0] + '" aria-label="' + i[0] + '"><img src="' + esc(i[1]) + '" alt=""></button>'; }).join('');
-    $('#tab-name-input').value = S.tabName === 'Tardigrade' ? '' : S.tabName;
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
     var contentSettings = window.UBGStore.get().settings || {};
     $('#toggle-no-nsfw').checked = contentSettings.noNsfwContent !== false;
-    if ($('#panic-key-btn')) $('#panic-key-btn').textContent = S.panicKey || '`';
-    if ($('#panic-mode-select')) $('#panic-mode-select').value = S.panicMode || 'mask';
-    if ($('#panic-url-input')) $('#panic-url-input').value = S.panicUrl || 'https://classroom.google.com';
-    if ($('#toggle-panic-enabled')) $('#toggle-panic-enabled').checked = S.panicEnabled !== false;
-    if ($('#tab-presets-grid') && window.UBG.tabPresets) {
-      $('#tab-presets-grid').innerHTML = window.UBG.tabPresets.map(function (p) {
-        return '<button type="button" class="preset-chip" data-preset="' + esc(p.id) + '"><img src="' + esc(p.icon) + '" alt="" onerror="this.style.display=\'none\'"><span>' + esc(p.name) + '</span></button>';
-      }).join('');
-    }
     window.UBG.paintPlaytime();
     if (window.UBGProfile) window.UBGProfile.renderSettings();
   }
   function buildThemeMenus() {
     var T = window.UBG.themes, S = window.UBG.settings;
-    $('#theme-pop').innerHTML = '<h3>Theme</h3><div class="theme-dots">' + Object.keys(T).map(function (k) { return '<button type="button" class="theme-dot' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><i style="background:linear-gradient(135deg,' + T[k].accent + ',' + T[k].accent2 + ')"></i>' + T[k].name + '</button>'; }).join('') + '</div>';
-    $('#sheet-themes').innerHTML = Object.keys(T).map(function (k) { return '<button type="button" class="' + (S.theme === k ? 'on' : '') + '" data-theme-key="' + k + '" aria-label="' + T[k].name + '" style="background:linear-gradient(135deg,' + T[k].accent + ',' + T[k].accent2 + ')"></button>'; }).join('');
+    var themePop = $('#theme-pop');
+    if (themePop) themePop.innerHTML = '<h3>Theme</h3><div class="theme-dots">' + Object.keys(T).map(function (k) { return '<button type="button" class="theme-dot' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><i style="background:linear-gradient(135deg,' + T[k].accent + ',' + T[k].accent2 + ')"></i>' + T[k].name + '</button>'; }).join('') + '</div>';
+    var sheetThemes = $('#sheet-themes');
+    if (sheetThemes) sheetThemes.innerHTML = Object.keys(T).map(function (k) { return '<button type="button" class="' + (S.theme === k ? 'on' : '') + '" data-theme-key="' + k + '" aria-label="' + T[k].name + '" style="background:linear-gradient(135deg,' + T[k].accent + ',' + T[k].accent2 + ')"></button>'; }).join('');
   }
 
   /* ---------- events ---------- */
   function bind() {
-    window.addEventListener('hashchange', function () {
+    on(window, 'hashchange', function () {
       if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash) && window.enterUBGMain) {
         window.enterUBGMain();
         return;
       }
       if (!document.body.classList.contains('landing')) route();
     });
-    window.addEventListener('ubgenter', function () {
+    on(window, 'ubgenter', function () {
       if (!/^#account(?:\/|$)/.test(location.hash)) history.replaceState(null, '', '#home');
       route();
     });
-    window.addEventListener('ubgrecent', function () { if (!$('#v-home').hidden) renderHome(); });
-    window.addEventListener('ubggames', function () { renderHome(); });
-    window.addEventListener('ubgstatechange', function () { if (!$('#v-home').hidden) { var eb = $('#hero-eyebrow'); var name = window.UBGStore.get().profile.name; if (eb) eb.textContent = name && name !== 'Player' ? 'Welcome back, ' + name : ''; } });
+    on(window, 'ubgrecent', function () { if (!$('#v-home').hidden) renderHome(); });
+    on(window, 'ubggames', function () { renderHome(); });
+    on(window, 'ubgstatechange', function () { if (!$('#v-home').hidden) { var eb = $('#hero-eyebrow'); var name = window.UBGStore.get().profile.name; if (eb) eb.textContent = name && name !== 'Player' ? 'Welcome back, ' + name : ''; } });
 
     // top search
     var input = $('#search-input');
-    $('#top-search').addEventListener('submit', function (e) { e.preventDefault(); var b = $('#suggest .sel'); if (b) return b.click(); goSearch(input.value); });
-    input.addEventListener('input', function () { showSuggest(input.value); });
-    input.addEventListener('keydown', function (e) {
+    on($('#top-search'), 'submit', function (e) { e.preventDefault(); var b = $('#suggest .sel'); if (b) return b.click(); goSearch(input.value); });
+    on(input, 'input', function () { showSuggest(input.value); });
+    on(input, 'keydown', function (e) {
       var items = $$('#suggest button'); if (!items.length) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items.forEach(function (b, i) { b.classList.toggle('sel', i === sel); }); }
       if (e.key === 'Escape') hideSuggest();
     });
-    $('#suggest').addEventListener('mousedown', function (e) { e.preventDefault(); });
-    $('#suggest').addEventListener('click', function (e) {
+    on($('#suggest'), 'mousedown', function (e) { e.preventDefault(); });
+    on($('#suggest'), 'click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.g) { hideSuggest(); input.value = ''; G().play(b.dataset.g); }
       else if (b.dataset.a) { hideSuggest(); input.value = ''; location.hash = 'app/' + b.dataset.a; }
       else goSearch(input.value);
     });
-    input.addEventListener('blur', function () { setTimeout(hideSuggest, 120); });
-    document.addEventListener('keydown', function (e) {
+    on(input, 'blur', function () { setTimeout(hideSuggest, 120); });
+    on(document, 'keydown', function (e) {
       if (e.key === '/' && document.body.classList.contains('landing') === false && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && $('#v-games').hidden) { e.preventDefault(); input.focus(); }
       if (e.key === 'Escape' && !$('#v-player').hidden && !document.fullscreenElement) closePlayer();
     });
 
     // hero
-    $('#hero-form').addEventListener('submit', function (e) { e.preventDefault(); window.SlipstreamBrowser.open($('#hero-input').value); });
-    $('#hero-surprise').addEventListener('click', function () { G().surprise(); });
-    $('#hero-shuffle').addEventListener('click', renderCollage);
-    $('#daily-portal-play').addEventListener('click', function () {
+    on($('#hero-form'), 'submit', function (e) { e.preventDefault(); window.SlipstreamBrowser.open($('#hero-input').value); });
+    on($('#hero-surprise'), 'click', function () { G().surprise(); });
+    on($('#hero-shuffle'), 'click', renderCollage);
+    on($('#daily-portal-play'), 'click', function () {
       var id = this.getAttribute('data-game-id'), game = G();
       if (!id || !game) return;
       game.play(id);
@@ -345,31 +356,31 @@
     });
 
     // apps page
-    $('#cat-chips').addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; var c = b.getAttribute('data-cat'); location.hash = c === 'all' ? 'apps' : 'category/' + encodeURIComponent(c); });
-    $('#sort-select').addEventListener('change', function (e) { sortKey = e.target.value; shown = 24; sortApps(); renderApps(); });
-    $('#apps-more').addEventListener('click', function () { shown += 24; renderApps(); });
+    on($('#cat-chips'), 'click', function (e) { var b = e.target.closest('.chip'); if (!b) return; var c = b.getAttribute('data-cat'); location.hash = c === 'all' ? 'apps' : 'category/' + encodeURIComponent(c); });
+    on($('#sort-select'), 'change', function (e) { sortKey = e.target.value; shown = 24; sortApps(); renderApps(); });
+    on($('#apps-more'), 'click', function () { shown += 24; renderApps(); });
 
     // details + player
-    $('#app-back').addEventListener('click', function () { location.hash = 'apps'; });
-    $('#detail-play').addEventListener('click', function () { launchPlayer(true); });
-    $('#detail-download').addEventListener('click', function () {
+    on($('#app-back'), 'click', function () { location.hash = 'apps'; });
+    on($('#detail-play'), 'click', function () { launchPlayer(true); });
+    on($('#detail-download'), 'click', function () {
       if (!current) return; var t = current.download_url || current.app_url; if (!t) return U.toast('No download available for this app');
       var a = document.createElement('a'); a.href = t; a.download = current.name || 'download'; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove();
     });
-    $('#detail-desc-btn').addEventListener('click', function () { var w = $('#detail-desc-wrapper'), open = w.classList.toggle('clamp'); this.textContent = open ? 'Read more' : 'Show less'; });
-    $('#versions-timeline-container').addEventListener('click', function (e) { var b = e.target.closest('[data-ver]'); if (!b) return; var n = $('#vn-' + b.getAttribute('data-ver')); if (n) n.hidden = !n.hidden; });
+    on($('#detail-desc-btn'), 'click', function () { var w = $('#detail-desc-wrapper'), open = w.classList.toggle('clamp'); this.textContent = open ? 'Read more' : 'Show less'; });
+    on($('#versions-timeline-container'), 'click', function (e) { var b = e.target.closest('[data-ver]'); if (!b) return; var n = $('#vn-' + b.getAttribute('data-ver')); if (n) n.hidden = !n.hidden; });
 
     // settings
     var settingsEl = $('#v-settings');
-    settingsEl.addEventListener('click', function (e) {
+    on(settingsEl, 'click', function (e) {
       var th = e.target.closest('[data-theme-key]'); if (th) return window.UBG.setSiteTheme(th.getAttribute('data-theme-key'));
       var wallpaper = e.target.closest('[data-wallpaper-key]'); if (wallpaper) return window.UBG.setWallpaper(wallpaper.getAttribute('data-wallpaper-key'));
       var ic = e.target.closest('.icon-pick'); if (ic) { window.UBG.setTabIcon(ic.getAttribute('data-icon')); }
     });
-    $('#tab-name-save').addEventListener('click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
-    $('#toggle-ram-opt').addEventListener('change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); });
-    $('#toggle-ult-opt').addEventListener('change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); });
-    $('#toggle-no-nsfw').addEventListener('change', function (e) {
+    on($('#tab-name-save'), 'click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
+    on($('#toggle-ram-opt'), 'change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); });
+    on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); });
+    on($('#toggle-no-nsfw'), 'change', function (e) {
       var state = window.UBGStore.get();
       var settings = state.settings || (state.settings = {});
       var previous = settings.noNsfwContent !== false;
@@ -380,60 +391,10 @@
         U.toast('Browser storage is unavailable. This setting could not be saved.');
       }
     });
-    $('#layout-select').addEventListener('change', function () { window.UBG.setLayout(this.value); });
-
-    // panic & stealth handlers
-    if ($('#btn-panic')) $('#btn-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
-    if ($('#btn-test-panic')) $('#btn-test-panic').addEventListener('click', function () { window.UBG.triggerPanic(); });
-    if ($('#btn-open-about-blank')) $('#btn-open-about-blank').addEventListener('click', function () { window.UBG.openAboutBlank(); });
-
-    if ($('#panic-key-btn')) {
-      $('#panic-key-btn').addEventListener('click', function () {
-        var btn = this;
-        btn.textContent = 'Press any key…';
-        function onKey(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          var key = e.key === ' ' ? 'Space' : e.key;
-          window.UBG.setPanicKey(key);
-          btn.textContent = key;
-          window.removeEventListener('keydown', onKey, true);
-          U.toast('Panic key set to "' + key + '"');
-        }
-        window.addEventListener('keydown', onKey, true);
-      });
-    }
-
-    if ($('#panic-mode-select')) {
-      $('#panic-mode-select').addEventListener('change', function () {
-        window.UBG.setPanicMode(this.value);
-        U.toast('Panic action updated');
-      });
-    }
-    if ($('#panic-url-save')) {
-      $('#panic-url-save').addEventListener('click', function () {
-        var url = ($('#panic-url-input').value || '').trim() || 'https://classroom.google.com';
-        window.UBG.setPanicUrl(url);
-        U.toast('Panic URL saved');
-      });
-    }
-    if ($('#toggle-panic-enabled')) {
-      $('#toggle-panic-enabled').addEventListener('change', function (e) {
-        window.UBG.setPanicEnabled(e.target.checked);
-        U.toast('Panic key ' + (e.target.checked ? 'enabled' : 'disabled'));
-      });
-    }
-
-    if ($('#tab-presets-grid')) {
-      $('#tab-presets-grid').addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-preset]');
-        if (!btn) return;
-        window.UBG.applyTabPreset(btn.getAttribute('data-preset'));
-      });
-    }
+    on($('#layout-select'), 'change', function () { window.UBG.setLayout(this.value); });
 
     if ($('#custom-wallpaper-url-btn')) {
-      $('#custom-wallpaper-url-btn').addEventListener('click', function () {
+      on($('#custom-wallpaper-url-btn'), 'click', function () {
         var url = ($('#custom-wallpaper-url-input').value || '').trim();
         if (!url) return U.toast('Enter an image URL first');
         window.UBG.setWallpaper('custom', true, url);
@@ -442,7 +403,7 @@
     }
 
     if ($('#custom-wallpaper-file-input')) {
-      $('#custom-wallpaper-file-input').addEventListener('change', function (e) {
+      on($('#custom-wallpaper-file-input'), 'change', function (e) {
         var file = e.target.files && e.target.files[0];
         if (!file) return;
         if (file.size > 8 * 1024 * 1024) return U.toast('File is too large (max 8 MB)');
@@ -458,27 +419,32 @@
     // theme popover + mobile sheet
     function positionThemePopover() {
       var popover = $('#theme-pop');
-      if (popover.hidden) return;
+      if (!popover || popover.hidden) return;
       var wrap = popover.closest('.theme-wrap');
       if (!wrap) return;
-      var rect = $('#btn-theme').getBoundingClientRect();
+      var btnTheme = $('#btn-theme');
+      if (!btnTheme) return;
+      var rect = btnTheme.getBoundingClientRect();
       var wrapRect = wrap.getBoundingClientRect();
       var anchorLeft = rect.width - popover.offsetWidth;
       var left = Math.max(12, Math.min(wrapRect.left + anchorLeft, window.innerWidth - popover.offsetWidth - 12));
       popover.style.left = left - wrapRect.left + 'px';
       popover.style.top = -(popover.offsetHeight + 20) + 'px';
     }
-    $('#btn-theme').addEventListener('click', function (e) {
+    on($('#btn-theme'), 'click', function (e) {
       e.stopPropagation();
       var popover = $('#theme-pop');
+      if (!popover) return;
       popover.hidden = !popover.hidden;
       this.setAttribute('aria-expanded', String(!popover.hidden));
       positionThemePopover();
     });
-    window.addEventListener('resize', positionThemePopover);
-    document.addEventListener('click', function (e) {
+    on(window, 'resize', positionThemePopover);
+    on(document, 'click', function (e) {
       var th = e.target.closest('#theme-pop [data-theme-key],#sheet-themes [data-theme-key]'); if (th) window.UBG.setSiteTheme(th.getAttribute('data-theme-key'));
-      if (!e.target.closest('.theme-wrap')) { $('#theme-pop').hidden = true; $('#btn-theme').setAttribute('aria-expanded', 'false'); }
+      var themePop = $('#theme-pop');
+      var btnTheme = $('#btn-theme');
+      if (!e.target.closest('.theme-wrap')) { if (themePop) themePop.hidden = true; if (btnTheme) btnTheme.setAttribute('aria-expanded', 'false'); }
       if (e.target.closest('[data-close="sheet"]')) $('#sheet').hidden = true;
       var op = e.target.closest('[data-open]');
       if (op) { if (op.getAttribute('data-open') === 'chat') window.openCommunityChat && window.openCommunityChat(); else $('#sheet').hidden = false; }
@@ -489,14 +455,14 @@
       if (location.hash !== '#chat') location.hash = 'chat';
       else route();
     });
-    document.addEventListener('click', function (e) {
+    on(document, 'click', function (e) {
       var chatLink = e.target.closest('a[data-nav="chat"],a[href="#chat"]');
       if (!chatLink) return;
       e.preventDefault();
       if (location.hash !== '#chat') location.hash = 'chat';
       else route();
     });
-    window.addEventListener('ubgtheme', function () { buildThemeMenus(); if (!$('#v-settings').hidden) renderSettings(); });
+    on(window, 'ubgtheme', function () { buildThemeMenus(); if (!$('#v-settings').hidden) renderSettings(); });
   }
 
   function init() {

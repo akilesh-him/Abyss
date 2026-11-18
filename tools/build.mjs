@@ -47,11 +47,23 @@ for (const entry of [
   "vm-sandbox.mjs",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
+const wispUrls = [];
 if (process.env.WISP_URL) {
   const wispURL = new URL(process.env.WISP_URL);
   if (wispURL.protocol !== 'wss:' || wispURL.username || wispURL.password || wispURL.hash)
     throw new Error('WISP_URL must be a secure WebSocket URL without credentials or a fragment.');
-  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURL: wispURL.href }) + ';\n');
+  wispUrls.push(wispURL.href);
+}
+if (process.env.WISP_URLS) {
+  for (const raw of process.env.WISP_URLS.split(',')) {
+    const wispURL = new URL(raw.trim());
+    if (wispURL.protocol !== 'wss:' || wispURL.username || wispURL.password || wispURL.hash)
+      throw new Error('WISP_URLS must contain secure WebSocket URLs without credentials or a fragment.');
+    wispUrls.push(wispURL.href);
+  }
+}
+if (wispUrls.length) {
+  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs }) + ';\n');
 }
 for (const [name, path] of Object.entries({
   scramjet: "scramjet",

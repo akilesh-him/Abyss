@@ -307,6 +307,89 @@ body.effects-reduced .collage .tile {
   gap: 22px 16px;
   grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
 }
+/* Games page grid layout */
+.games-lumin-wrap {
+  margin-top: 24px;
+  min-height: 400px;
+}
+.games-lumin {
+  width: 100%;
+}
+.games-lumin .tile {
+  width: 100%;
+}
+/* Search bar in games page */
+.g-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+.g-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  max-width: 480px;
+  padding: 8px 14px;
+  background: var(--glass, rgba(255,255,255,0.06));
+  border: 1px solid var(--edge, rgba(255,255,255,0.12));
+  border-radius: 12px;
+}
+.g-search input {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  outline: none;
+  flex: 1;
+}
+.g-search kbd {
+  font-size: 11px;
+  opacity: 0.5;
+  padding: 2px 6px;
+  border: 1px solid var(--edge, rgba(255,255,255,0.15));
+  border-radius: 5px;
+}
+.g-count {
+  font-size: 13px;
+  opacity: 0.6;
+  margin-left: auto;
+}
+.g-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+/* Shelves section */
+.g-shelves {
+  margin-top: 40px;
+}
+.g-shelf {
+  margin-bottom: 36px;
+}
+.g-shelf h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  padding-left: 4px;
+}
+/* Empty state */
+.games-lumin.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  text-align: center;
+  color: var(--muted, #888);
+}
+.games-error {
+  color: #ff6b6b;
+  text-align: center;
+  padding: 20px;
+  font-size: 14px;
+}
 .g-section {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;

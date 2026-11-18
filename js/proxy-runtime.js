@@ -36,8 +36,9 @@
   }
 
   function wispURL() {
-    return window.SlipstreamProxyConfig?.wispURL ||
-      (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
+    const configured = window.SlipstreamProxyConfig?.wispURLs || [];
+    if (configured.length) return configured[0];
+    return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
   }
 
   async function registerRootWorker(engineName) {
@@ -98,8 +99,9 @@
 
   function wispCandidates() {
     var list = [];
-    if (window.SlipstreamProxyConfig?.wispURL) {
-      list.push(window.SlipstreamProxyConfig.wispURL);
+    var configured = window.SlipstreamProxyConfig?.wispURLs || [];
+    for (var i = 0; i < configured.length; i++) {
+      if (!list.includes(configured[i])) list.push(configured[i]);
     }
     var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
     if (!list.includes(sameOrigin)) {
@@ -167,14 +169,14 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$scramjetLoadController)
-        await loadScript("/scramjet/scramjet.all.js");
-      if (!window.BareMux) await loadScript("/baremux/index.js");
+        await loadScript("/代理引擎/scramjet.all.js");
+      if (!window.BareMux) await loadScript("/裸代理/index.js");
       v1Controller = new (window.$scramjetLoadController().ScramjetController)({
         prefix: "/proxy/",
         files: {
-          all: "/scramjet/scramjet.all.js",
-          sync: "/scramjet/scramjet.sync.js",
-          wasm: "/scramjet/scramjet.wasm.wasm",
+          all: "/代理引擎/scramjet.all.js",
+          sync: "/代理引擎/scramjet.sync.js",
+          wasm: "/代理引擎/scramjet.wasm.wasm",
         },
       });
       await v1Controller.init();
@@ -196,9 +198,9 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$scramjet)
-        await loadScript("/scramjet-v2/scramjet_bundled.js");
+        await loadScript("/代理引擎V2/scramjet_bundled.js");
       if (!window.$scramjetController)
-        await loadScript("/controller-v2/controller.api.js");
+        await loadScript("/控制器V2/controller.api.js");
       var url = await ensureWisp();
       var Transport = await window.SlipstreamV2TransportReady;
       if (!Transport) throw new Error("Scramjet v2 transport is unavailable.");
@@ -213,9 +215,9 @@
         transport: transport,
         config: {
           prefix: "/proxy-v2/",
-          scramjetPath: "/scramjet-v2/scramjet_bundled.js",
-          injectPath: "/controller-v2/controller.inject.js",
-          wasmPath: "/scramjet-v2/scramjet.wasm",
+          scramjetPath: "/代理引擎V2/scramjet_bundled.js",
+          injectPath: "/控制器V2/controller.inject.js",
+          wasmPath: "/代理引擎V2/scramjet.wasm",
         },
       });
       await v2Controller.wait();
@@ -234,7 +236,7 @@
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$sherpaLoadController)
         await loadScript("/sherpa/sherpa.all.js");
-      if (!window.BareMux) await loadScript("/baremux/index.js");
+      if (!window.BareMux) await loadScript("/裸代理/index.js");
       var url = await ensureWisp();
       var registration = await navigator.serviceWorker.register(
         "/proxy-sherpa/sw.js",
@@ -254,7 +256,7 @@
         },
       });
       await sherpaController.init();
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
+      var connection = new BareMux.BareMuxConnection("/裸代理/worker.js");
       await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
       return sherpaController;
     })().catch(function (error) {
@@ -270,15 +272,15 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
-        await loadScript("/uv/uv.bundle.js");
+        await loadScript("/紫外/uv.bundle.js");
       if (!window["__uv$config"])
-        await loadScript("/uv/uv.config.js");
+        await loadScript("/紫外/uv.config.js");
       if (!window.BareMux)
-        await loadScript("/baremux/index.js");
+        await loadScript("/裸代理/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Ultraviolet");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection("/裸代理/worker.js");
+      await connection.setTransport("/环氧/index.mjs", [{ wisp: url }]);
     })().catch(function (error) {
       ultravioletReady = null;
       throw error;
@@ -292,15 +294,15 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
-        await loadScript("/uv/uv.bundle.js");
+        await loadScript("/紫外/uv.bundle.js");
       if (!window["__uv$config"])
-        await loadScript("/uv/uv.config.js");
+        await loadScript("/紫外/uv.config.js");
       if (!window.BareMux)
-        await loadScript("/baremux/index.js");
+        await loadScript("/裸代理/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Dynamic");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection("/裸代理/worker.js");
+      await connection.setTransport("/环氧/index.mjs", [{ wisp: url }]);
     })().catch(function (error) {
       dynamicReady = null;
       throw error;
@@ -314,15 +316,15 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
-        await loadScript("/uv/uv.bundle.js");
+        await loadScript("/紫外/uv.bundle.js");
       if (!window["__uv$config"])
-        await loadScript("/uv/uv.config.js");
+        await loadScript("/紫外/uv.config.js");
       if (!window.BareMux)
-        await loadScript("/baremux/index.js");
+        await loadScript("/裸代理/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Aero");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection("/裸代理/worker.js");
+      await connection.setTransport("/环氧/index.mjs", [{ wisp: url }]);
     })().catch(function (error) {
       aeroReady = null;
       throw error;
@@ -336,15 +338,15 @@
       if (!navigator.serviceWorker)
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
-        await loadScript("/uv/uv.bundle.js");
+        await loadScript("/紫外/uv.bundle.js");
       if (!window["__uv$config"])
-        await loadScript("/uv/uv.config.js");
+        await loadScript("/紫外/uv.config.js");
       if (!window.BareMux)
-        await loadScript("/baremux/index.js");
+        await loadScript("/裸代理/index.js");
       var url = await ensureWisp();
       await registerRootWorker("HolyWisp");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection("/裸代理/worker.js");
+      await connection.setTransport("/环氧/index.mjs", [{ wisp: url }]);
     })().catch(function (error) {
       holyWispReady = null;
       throw error;

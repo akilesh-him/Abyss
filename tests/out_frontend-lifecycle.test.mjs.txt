@@ -1,0 +1,224 @@
+✖ profile essentials live in Settings and legacy profile links redirect there (21.5926ms)
+✔ Adsterra Popunder and Smartlink use the current Tardigrade placements (14.3113ms)
+✔ tardigrades swim continuously behind the existing wallpaper (6.5108ms)
+✖ wallpaper choices persist and invalid choices reset to plain (7.7728ms)
+✔ daily portal pick is stable for the UTC day and handles an empty catalog (7.7606ms)
+✔ attachment readiness waits for reads and preserves the image in the outgoing payload (1.0501ms)
+✔ reset invalidates a pending image and queue recovers after read errors (0.5185ms)
+✔ upload and paste use the same inclusive file size and count limits (0.5448ms)
+✔ chat follows new replies only when pinned and jump resumes following (0.6009ms)
+✔ frame history preserves forward navigation and drops it on a new destination (6.9799ms)
+✔ proxy falls back to v1 when the v2 bundle is unavailable (11.4988ms)
+✔ proxy can initialize v2 and adapts its frame methods (7.0788ms)
+✔ proxy can initialize Sherpa and create a compatible frame (5.2633ms)
+✔ proxy can initialize Ultraviolet and navigate encoded frames (4.9208ms)
+✔ proxy reports the asset URL when an engine script fails to load (4.3495ms)
+✔ continuous row recycles without changing card count and restarts after reset (2.04ms)
+✔ profile uploads reject unsupported or oversized pictures before decoding (4.3201ms)
+✔ avatar cosmetics preserve ownership, charge coins once, and equip safely (2.3095ms)
+✔ game launches award local cosmetic coins without changing XP progression (5.3954ms)
+✔ storage reports write failure to callers without breaking state notifications (5.8673ms)
+✔ closing an app during proxy initialization cannot reopen it (8.6999ms)
+✔ bottom row enters from the left and moves right without a boundary pause (0.7494ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 20
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 328.9402
+
+✖ failing tests:
+
+test at tests\frontend-lifecycle.test.mjs:16:1
+✖ profile essentials live in Settings and legacy profile links redirect there (21.5926ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="settings-profile-name"/. Input:
+  
+  '/* UBGForever profile and account settings. */\r\n' +
+    '(function () {\r\n' +
+    "  'use strict';\r\n" +
+    '  var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;\r\n' +
+    "  var root = null, tab = 'overview';\r\n" +
+    "  var TABS = ['Overview', 'Profile & Account', 'Avatar', 'Shop', 'Social', 'Challenges', 'Updates'];\r\n" +
+    '  var accountClient = window.UBG_SUPABASE;\r\n' +
+    '  var accountAuthAvailable = accountClient && accountClient.auth &&\r\n' +
+    "    typeof accountClient.auth.signInWithPassword === 'function' &&\r\n" +
+    "    typeof accountClient.auth.signUp === 'function';\r\n" +
+    "  var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };\r\n" +
+    '  var accountSyncPromise = accountClient\r\n' +
+    "    ? import('./account-sync.mjs').then(function (module) {\r\n" +
+    '        return module.createAccountSync({\r\n' +
+    '          client: accountClient,\r\n' +
+    '          getData: function () { return JSON.parse(store.export()); },\r\n' +
+    '          setData: function (data) {\r\n' +
+    '            var previous = store.export();\r\n' +
+    '            store.import(JSON.stringify(data));\r\n' +
+    '            if (!store.save()) {\r\n' +
+    '              store.import(previous);\r\n' +
+    "              throw new Error('Browser storage is full or unavailable. Account data was not loaded.');\r\n" +
+    '            }\r\n' +
+    '          },\r\n' +
+    '          onStatus: function (next) {\r\n' +
+    '            accountSnapshot = next;\r\n' +
+    '            updateAccountPanel();\r\n' +
+    '            updateAccountPage();\r\n' +
+    '            updateSettingsAccount();\r\n' +
+    '          }\r\n' +
+    '        });\r\n' +
+    '      }).catch(function (error) {\r\n' +
+    "        accountSnapshot = { status: 'Account sync could not start: ' + error.message, user: null };\r\n" +
+    '        updateAccountPanel();\r\n' +
+    '        updateAccountPage();\r\n' +
+    '        updateSettingsAccount();\r\n' +
+    '        return null;\r\n' +
+    '      })\r\n' +
+    '    : Promise.resolve(null);\r\n' +
+    '\r\n' +
+    '  function state() { return store.get(); }\r\n' +
+    '  function download(name, data, type) {\r\n' +
+    "    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; a.click();\r\n" +
+    '    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);\r\n' +
+    '  }\r\n' +
+    '  function applySettings() {\r\n' +
+    '    var s = state().settings || {};\r\n' +
+    "    document.body.classList.toggle('compact', !!s.compact);\r\n" +
+    "    document.documentElement.classList.toggle('reduce-motion', !!s.reducedMotion);\r\n" +
+    '  }\r\n' +
+    '  function achievements() {\r\n' +
+    '    var s = state();\r\n' +
+    "    return [s.history.length >= 1 && 'First launch', s.history.length >= 5 && 'Getting started', s.favorites.length >= 5 && 'Curator', s.collections.length >= 1 && 'Collector', s.profile.xp >= 500 && 'XP hunter'].filter(Boolean);\r\n" +
+    '  }\r\n' +
+    '  function uniqueToday() { return new Set(state().history.filter(function (x) { return Date.now() - x.time < 86400000; }).map(function (x) { return x.name; })).size; }\r\n' +
+    `  function row(left, right) { return '<div class="p-row"><span>' + left + '</span>' + (right || '') + '</div>'; }\r\n` +
+    "  function empty(t) { return '<p>' + t + '</p>'; }\r\n" +
+    '  function updateAccountPanel() {\r\n' +
+    "    if (!root || root.hidden || tab !== 'profile & account') return;\r\n" +
+    "    var status = root.querySelector('#p-account-status');\r\n" +
+    "    var form = root.querySelector('#p-account-form');\r\n" +
+    "    var session = root.querySelector('#p-account-session');\r\n" +
+    "    var email = root.querySelector('#p-account-email');\r\n" +
+    '    if (status) status.textContent = accountSnapshot.status;\r\n' +
+    '    if (form) form.hidden = !!accountSnapshot.user;\r\n' +
+    '    if (session) session.hidden = !accountSnapshot.user;\r\n' +
+    "    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';\r\n" +
+    '  }\r\n' +
+    '  function updateAccountPage() {\r\n' +
+    "    var page = document.getElementById('v-account');\r\n" +
+    '    if (!page) return;\r\n' +
+    "    var status = page.querySelector('#p-account-status');\r\n" +
+    "    var form = page.querySelector('#p-account-form');\r\n" +
+    "    var session = page.querySelector('#p-account-session');\r\n" +
+    "    var email = page.querySelector('#p-account-email');\r\n" +
+    "    var nav = document.querySelector('.account-nav');\r\n" +
+    '    if (status) status.textContent = accountSnapshot.status;\r\n' +
+    '    if (form) form.hidden = !!accountSnapshot.user;\r\n' +
+    '    if (session) session.hidden = !accountSnapshot.user;\r\n' +
+    "    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';\r\n" +
+    "    if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';\r\n" +
+    '  }\r\n' +
+    '\r\n' +
+    '  function renderSettingsProfile() {\r\n' +
+    '    // The global settings page is rendered by app.js; this keeps account status\r\n' +
+    '    // in sync without depending on a profile-only renderer that no longer exists.\r\n' +
+    '    updateSettingsAccount();\r\n' +
+    '    applySettings();\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  function updateSettingsAccount() {\r\n' +
+    "    var status = document.getElementById('settings-account-status');\r\n" +
+    "    var link = document.getElementById('settings-account-link');\r\n" +
+    "    var description = document.getElementById('settings-account-description');\r\n" +
+    "    var signout = document.getElementById('settings-account-signout');\r\n" +
+    '    var signedIn = !!accountSnapshot.user;\r\n' +
+    '    if (status) status.textContent = signedIn\r\n' +
+    '      ? accountSnapshot.status\r\n' +
+    '      : accountSnapshot.status;\r\n' +
+    '    if (link) {\r\n' +
+    "      link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';\r\n" +
+    "      link.href = signedIn ? '#profile/account' : '#account/signin';\r\n" +
+    '      link.hidden = signedIn;\r\n' +
+    '    }\r\n' +
+    '    if (description) description.textContent = signedIn\r\n' +
+    "      ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'\r\n" +
+    "      : 'Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.';\r\n" +
+    '    if (signout) signout.hidden = !signedIn;\r\n' +
+    "    var profileHub = document.getElementById('settings-profile-hub-btn');\r\n" +
+    '    if (profileHub) profileHub.hidden = !signedIn;\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  async function signOutFromSettings() {\r\n' +
+    '    if (!accountClient || !accountClient.auth) return;\r\n' +
+    "    var button = document.getElementById('settings-account-signout');\r\n" +
+    "    if (button) { button.disabled = true; button.textContent = 'Signing out…'; }\r\n" +
+    '    try {\r\n' +
+    '      var result = await accountClient.auth.signOut();\r\n' +
+    '      if (result.error) throw result.error;\r\n' +
+    "      accountSnapshot = { status: 'Not signed in.', user: null };\r\n" +
+    '      updateSettingsAccount();\r\n' +
+    "      toast('Signed out of your Tardigrade account.');\r\n" +
+    '    } catch (error) {\r\n' +
+    "      toast(error.message || 'Could not sign out.');\r\n" +
+    '    } finally {\r\n' +
+    "      if (button) { button.disabled = false; button.textContent = 'Sign out'; }\r\n" +
+    '    }\r\n' +
+    '  }\r\n' +
+    '\r\n' +
+    '  var panels = {\r\n' +
+    '    overview: function () {\r\n' +
+    '      var s = state(), xp = s.profile.xp || 0, lvl = s.profile.level || 1;\r\n' +
+    '      var rec = (s.history.length ? s.history.map(function (x) { return x.name; }) : []);\r\n' +
+    '      rec = rec.filter(function (n, i) { return rec.indexOf(n) === i; }).slice(0, 5);\r\n' +
+    '      var counts = s.history.reduce(function (a, x) { a[x.name] = (a[x.name] || 0) + 1; return a; }, {});\r\n' +
+    '      var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];\r\n' +
+    `      return '<div class="p-grid">' +\r\n` +
+    `        '<div class="p-card"><span class="p-pill">Level ' + lvl + '</span><div class="p-stat">' + xp + ' XP</div><div class="p-meter"><i style="width:' + ((xp % 250) / 250 * 100) + '%"></i></div><p style="margin-top:10px">' + (250 - (xp % 250)) + ' XP until the next level.</p></div>' +\r\n` +
+    `        '<div class="p-card"><h3>Favorites</h3><div class="p-stat">' + s.favorites.length + '</div><p>Games you marked to revisit.</p></div>' +\r\n` +
+    `        '<div class="p-card"><h3>Play history</h3><div class="p-stat">' + s.history.length + '</div><p>Recent games tracked on this device.</p></div>' +\r\n` +
+    `        '<div class="p-card wide"><h3>Play again</h3><div class="p-list">' + (rec.map(function (n) { return row(esc(n), '<span class="p-pill">Recent</span>'); }).join('') || empty('Play a few games and they will show up here.')) + '</div></div>' +\r\n` +
+    `        '<div class="p-card"><h3>Top game</h3><p>' + (top ? esc(top) + ': ' + counts[top] + ' play' + (counts[top] === 1 ? '' : 's') + '.' : 'Start playing to build mastery.') + '</p></div>' +\r\n` +
+    `        '<div class="p-card"><h3>Daily challenge</h3><p>Play 3 different games today: ' + Math.min(uniqueToday(), 3) + '/3</p></div></div>';\r\n` +
+    '    },\r\n' +
+    "    'profile & account': function () {\r\n" +
+    '      var s = state();\r\n' +
+    `      return '<div class="p-grid">' +\r\n` +
+    `        '<div class="p-card wide"><h3>Player profile</h3>' +\r\n` +
+    `        '<label class="p-label">Name<input class="input" id="p-name" maxlength="40" value="' + esc(s.profile.name) + '"></label>' +\r\n` +
+    `        '<div class="p-picture-field"><span class="p-label">Profile picture</span><button class="p-btn p-picture-upload" id="p-open-avatar" type="button">Open Avatar Studio</button><p class="muted">Build a portrait, add cosmetics and save it on this browser.</p></div>' +\r\n` +
+    `        '<label class="p-label">Bio<input class="input" id="p-bio" value="' + esc(s.profile.bio) + '"></label>' +\r\n` +
+    `        '<div class="p-actions"><button class="p-btn primary" id="p-save" type="button">Save profile</button><button class="p-btn" id="p-export" type="button">Export profile</button></div></div>' +\r\n` +
+    `        '<div class="p-card wide"><h3>Tardigrade account & Cloud Sync</h3><p>Sign in with email and password to keep your profile data synced across devices.</p>' +\r\n` +
+    '        (accountAuthAvailable\r\n' +
+    `          ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +\r\n` +
+    `        '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +\r\n` +
+    `        '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><a class="p-btn" href="#account/signup">Create account</a></div></form>' +\r\n` +
+    `        '<div id="p-account-session" class="p-account-session" hidden><p>Signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>'\r\n` +
+    "          : '<p "... 23969 more characters
+  
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/frontend-lifecycle.test.mjs:35:10)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: `/* UBGForever profile and account settings. */\r\n(function () {\r\n  'use strict';\r\n  var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;\r\n  var root = null, tab = 'overview';\r\n  var TABS = ['Overview', 'Profile & Account', 'Avatar', 'Shop', 'Social', 'Challenges', 'Updates'];\r\n  var accountClient = window.UBG_SUPABASE;\r\n  var accountAuthAvailable = accountClient && accountClient.auth &&\r\n    typeof accountClient.auth.signInWithPassword === 'function' &&\r\n    typeof accountClient.auth.signUp === 'function';\r\n  var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };\r\n  var accountSyncPromise = accountClient\r\n    ? import('./account-sync.mjs').then(function (module) {\r\n        return module.createAccountSync({\r\n          client: accountClient,\r\n          getData: function () { return JSON.parse(store.export()); },\r\n          setData: function (data) {\r\n            var previous = store.export();\r\n            store.import(JSON.stringify(data));\r\n            if (!store.save()) {\r\n              store.import(previous);\r\n              throw new Error('Browser storage is full or unavailable. Account data was not loaded.');\r\n            }\r\n          },\r\n          onStatus: function (next) {\r\n            accountSnapshot = next;\r\n            updateAccountPanel();\r\n            updateAccountPage();\r\n            updateSettingsAccount();\r\n          }\r\n        });\r\n      }).catch(function (error) {\r\n        accountSnapshot = { status: 'Account sync could not start: ' + error.message, user: null };\r\n        updateAccountPanel();\r\n        updateAccountPage();\r\n        updateSettingsAccount();\r\n        return null;\r\n      })\r\n    : Promise.resolve(null);\r\n\r\n  function state() { return store.get(); }\r\n  function download(name, data, type) {\r\n    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name; a.click();\r\n    setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);\r\n  }\r\n  function applySettings() {\r\n    var s = state().settings || {};\r\n    document.body.classList.toggle('compact', !!s.compact);\r\n    document.documentElement.classList.toggle('reduce-motion', !!s.reducedMotion);\r\n  }\r\n  function achievements() {\r\n    var s = state();\r\n    return [s.history.length >= 1 && 'First launch', s.history.length >= 5 && 'Getting started', s.favorites.length >= 5 && 'Curator', s.collections.length >= 1 && 'Collector', s.profile.xp >= 500 && 'XP hunter'].filter(Boolean);\r\n  }\r\n  function uniqueToday() { return new Set(state().history.filter(function (x) { return Date.now() - x.time < 86400000; }).map(function (x) { return x.name; })).size; }\r\n  function row(left, right) { return '<div class="p-row"><span>' + left + '</span>' + (right || '') + '</div>'; }\r\n  function empty(t) { return '<p>' + t + '</p>'; }\r\n  function updateAccountPanel() {\r\n    if (!root || root.hidden || tab !== 'profile & account') return;\r\n    var status = root.querySelector('#p-account-status');\r\n    var form = root.querySelector('#p-account-form');\r\n    var session = root.querySelector('#p-account-session');\r\n    var email = root.querySelector('#p-account-email');\r\n    if (status) status.textContent = accountSnapshot.status;\r\n    if (form) form.hidden = !!accountSnapshot.user;\r\n    if (session) session.hidden = !accountSnapshot.user;\r\n    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';\r\n  }\r\n  function updateAccountPage() {\r\n    var page = document.getElementById('v-account');\r\n    if (!page) return;\r\n    var status = page.querySelector('#p-account-status');\r\n    var form = page.querySelector('#p-account-form');\r\n    var session = page.querySelector('#p-account-session');\r\n    var email = page.querySelector('#p-account-email');\r\n    var nav = document.querySelector('.account-nav');\r\n    if (status) status.textContent = accountSnapshot.status;\r\n    if (form) form.hidden = !!accountSnapshot.user;\r\n    if (session) session.hidden = !accountSnapshot.user;\r\n    if (email) email.textContent = accountSnapshot.user ? accountSnapshot.user.email || '' : '';\r\n    if (nav) nav.textContent = accountSnapshot.user ? 'Account' : 'Sign in';\r\n  }\r\n\r\n  function renderSettingsProfile() {\r\n    // The global settings page is rendered by app.js; this keeps account status\r\n    // in sync without depending on a profile-only renderer that no longer exists.\r\n    updateSettingsAccount();\r\n    applySettings();\r\n  }\r\n\r\n  function updateSettingsAccount() {\r\n    var status = document.getElementById('settings-account-status');\r\n    var link = document.getElementById('settings-account-link');\r\n    var description = document.getElementById('settings-account-description');\r\n    var signout = document.getElementById('settings-account-signout');\r\n    var signedIn = !!accountSnapshot.user;\r\n    if (status) status.textContent = signedIn\r\n      ? accountSnapshot.status\r\n      : accountSnapshot.status;\r\n    if (link) {\r\n      link.textContent = signedIn ? 'Manage account' : 'Create account / Sign in';\r\n      link.href = signedIn ? '#profile/account' : '#account/signin';\r\n      link.hidden = signedIn;\r\n    }\r\n    if (description) description.textContent = signedIn\r\n      ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'\r\n      : 'Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.';\r\n    if (signout) signout.hidden = !signedIn;\r\n    var profileHub = document.getElementById('settings-profile-hub-btn');\r\n    if (profileHub) profileHub.hidden = !signedIn;\r\n  }\r\n\r\n  async function signOutFromSettings() {\r\n    if (!accountClient || !accountClient.auth) return;\r\n    var button = document.getElementById('settings-account-signout');\r\n    if (button) { button.disabled = true; button.textContent = 'Signing out…'; }\r\n    try {\r\n      var result = await accountClient.auth.signOut();\r\n      if (result.error) throw result.error;\r\n      accountSnapshot = { status: 'Not signed in.', user: null };\r\n      updateSettingsAccount();\r\n      toast('Signed out of your Tardigrade account.');\r\n    } catch (error) {\r\n      toast(error.message || 'Could not sign out.');\r\n    } finally {\r\n      if (button) { button.disabled = false; button.textContent = 'Sign out'; }\r\n    }\r\n  }\r\n\r\n  var panels = {\r\n    overview: function () {\r\n      var s = state(), xp = s.profile.xp || 0, lvl = s.profile.level || 1;\r\n      var rec = (s.history.length ? s.history.map(function (x) { return x.name; }) : []);\r\n      rec = rec.filter(function (n, i) { return rec.indexOf(n) === i; }).slice(0, 5);\r\n      var counts = s.history.reduce(function (a, x) { a[x.name] = (a[x.name] || 0) + 1; return a; }, {});\r\n      var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];\r\n      return '<div class="p-grid">' +\r\n        '<div class="p-card"><span class="p-pill">Level ' + lvl + '</span><div class="p-stat">' + xp + ' XP</div><div class="p-meter"><i style="width:' + ((xp % 250) / 250 * 100) + '%"></i></div><p style="margin-top:10px">' + (250 - (xp % 250)) + ' XP until the next level.</p></div>' +\r\n        '<div class="p-card"><h3>Favorites</h3><div class="p-stat">' + s.favorites.length + '</div><p>Games you marked to revisit.</p></div>' +\r\n        '<div class="p-card"><h3>Play history</h3><div class="p-stat">' + s.history.length + '</div><p>Recent games tracked on this device.</p></div>' +\r\n        '<div class="p-card wide"><h3>Play again</h3><div class="p-list">' + (rec.map(function (n) { return row(esc(n), '<span class="p-pill">Recent</span>'); }).join('') || empty('Play a few games and they will show up here.')) + '</div></div>' +\r\n        '<div class="p-card"><h3>Top game</h3><p>' + (top ? esc(top) + ': ' + counts[top] + ' play' + (counts[top] === 1 ? '' : 's') + '.' : 'Start playing to build mastery.') + '</p></div>' +\r\n        '<div class="p-card"><h3>Daily challenge</h3><p>Play 3 different games today: ' + Math.min(uniqueToday(), 3) + '/3</p></div></div>';\r\n    },\r\n    'profile & account': function () {\r\n      var s = state();\r\n      return '<div class="p-grid">' +\r\n        '<div class="p-card wide"><h3>Player profile</h3>' +\r\n        '<label class="p-label">Name<input class="input" id="p-name" maxlength="40" value="' + esc(s.profile.name) + '"></label>' +\r\n        '<div class="p-picture-field"><span class="p-label">Profile picture</span><button class="p-btn p-picture-upload" id="p-open-avatar" type="button">Open Avatar Studio</button><p class="muted">Build a portrait, add cosmetics and save it on this browser.</p></div>' +\r\n        '<label class="p-label">Bio<input class="input" id="p-bio" value="' + esc(s.profile.bio) + '"></label>' +\r\n        '<div class="p-actions"><button class="p-btn primary" id="p-save" type="button">Save profile</button><button class="p-btn" id="p-export" type="button">Export profile</button></div></div>' +\r\n        '<div class="p-card wide"><h3>Tardigrade account & Cloud Sync</h3><p>Sign in with email and password to keep your profile data synced across devices.</p>' +\r\n        (accountAuthAvailable\r\n          ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +\r\n        '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +\r\n        '<div class="p-actions"><button class="p-btn primary" id="p-account-signin" type="submit">Sign in</button><a class="p-btn" href="#account/signup">Create account</a></div></form>' +\r\n        '<div id="p-account-session" class="p-account-session" hidden><p>Signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>'\r\n          : '<p `... 23969 more characters,
+    expected: /id="settings-profile-name"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\frontend-lifecycle.test.mjs:124:1
+✖ wallpaper choices persist and invalid choices reset to plain (7.7728ms)
+  evalmachine.<anonymous>:280
+      window.addEventListener('blur', panicHandlers.blur);
+             ^
+  
+  TypeError: window.addEventListener is not a function
+      at attachPanicTriggers (evalmachine.<anonymous>:280:12)
+      at evalmachine.<anonymous>:343:30
+      at evalmachine.<anonymous>:359:3
+      at Script.runInContext (node:vm:149:12)
+      at Script.runInNewContext (node:vm:154:17)
+      at Object.runInNewContext (node:vm:310:38)
+      at TestContext.<anonymous> (file:///C:/Users/haris/StudioProjects/Tardigrade-FR3/tests/frontend-lifecycle.test.mjs:152:6)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7)

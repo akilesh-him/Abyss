@@ -89,4 +89,13 @@ window.SlipstreamApps = [
             description: "Play CRK for fun and login via google",
             proxy_url: "https://web.cloudmoonapp.com/game/com.devsisters.ck/",
     },
+    {
+      id: "slipstream-instagram",
+      name: "Instagram",
+      category: "Social",
+      developer: "Meta",
+      img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtpqj3LOBjOPQV7yHL_rcLpvIJvUxsmyQy7d17u4lcRA&s=10",
+      description: "Share photos, videos, and stories with friends and followers.",
+      proxy_url: "https://www.instagram.com/",
+    },
 ];

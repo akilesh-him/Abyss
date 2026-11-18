@@ -110,6 +110,13 @@ async function handleRequest({ request, env }) {
     return json({ error: error.message || "Invalid request." }, 400, origin);
   }
 
+  let responseFormat;
+  try {
+    responseFormat = normalizeResponseFormat(body.response_format);
+  } catch (error) {
+    return json({ error: error.message }, 400, origin);
+  }
+
   let messages;
   let selection;
   try {
@@ -141,6 +148,7 @@ async function handleRequest({ request, env }) {
       selection,
       catalog.models,
       env,
+      responseFormat,
     ), 200, origin);
   } catch (error) {
     return json({
@@ -149,6 +157,30 @@ async function handleRequest({ request, env }) {
         : error.message,
     }, 502, origin);
   }
+}
+
+function normalizeResponseFormat(value) {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    value.type !== "json_schema" ||
+    typeof value.json_schema !== "object" ||
+    value.json_schema === null ||
+    Array.isArray(value.json_schema) ||
+    typeof value.json_schema.name !== "string" ||
+    value.json_schema.name.trim() === "" ||
+    value.json_schema.strict !== true ||
+    typeof value.json_schema.schema !== "object" ||
+    value.json_schema.schema === null ||
+    Array.isArray(value.json_schema.schema)
+  ) {
+    throw new Error(
+      "Invalid response_format. Use { type: 'json_schema', json_schema: { name, strict: true, schema: {...} } }.",
+    );
+  }
+  return value;
 }
 
 export function onRequest(context) {

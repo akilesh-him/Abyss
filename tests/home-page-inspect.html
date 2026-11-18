@@ -1,0 +1,1053 @@
+<!DOCTYPE html><html lang="en" id="ubg-root" style="--bg: #120f16; --bg2: #181420; --panel: #221d2c; --panel2: #2e273b; --text: #f6f4f8; --muted: #b0a6c0; --accent: #a68369; --accent2: #9fb0e0; --on-accent: #ffffff;" data-chat-submit-bound="true"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+<meta content="#120f16" name="theme-color">
+<title id="site-tab-title">Tardigrade</title>
+<link href="img/tardigrade-favicon.png" id="site-favicon" rel="icon" type="image/png">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="css/app.css?v=3" rel="stylesheet">
+<link href="css/slipstream.css?v=3" rel="stylesheet">
+<link href="css/billing.css?v=3" rel="stylesheet">
+<link href="css/ai-detector.css?v=2" rel="stylesheet">
+<link href="css/entrance.css" rel="stylesheet">
+<link href="css/vm-desktop.css?v=1" rel="stylesheet">
+  <link href="css/movies.css" rel="stylesheet">
+  <link href="css/multiplayer.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/multiplayer-client.mjs" type="module"></script>
+  <script src="js/vm-multiplayer-overlay.mjs" type="module"></script>
+  <script src="js/multiplayer-chat.mjs" type="module"></script>
+  <script src="js/scram-game.mjs" type="module"></script>
+  <script src="js/scram-ui.mjs" type="module"></script>
+  <script src="js/ads.js" defer=""></script>
+<script data-cfasync="false" src="https://abscloud.org/1/efe30146e99ef9c281a3548c245350ec"></script><script src="/scram/scramjet.js"></script><script src="/scram/controller/controller.api.js"></script></head>
+<body class="" data-wallpaper="plain" data-layout="desktop">
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"></feGaussianBlur><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"></feTurbulence><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg>
+
+<div class="tardigrade-school" aria-hidden="true">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-a">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-b">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-c">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-d">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-e">
+  <img src="img/tardigrade-swimmer.svg" alt="" class="tardigrade-swimmer swimmer-f">
+</div>
+
+
+
+<section aria-label="University opening screen" id="landing">
+  <header class="entrance-header">
+    <a class="entrance-brand" href="https://www.harvard.edu/" aria-label="Harvard University"><img src="img/landing/harvard-logo.svg" alt="Harvard University" width="200" height="50"></a>
+    <a class="entrance-notice" href="https://www.harvard.edu/federal-lawsuits/"><span aria-hidden="true"></span>Learn about our lawsuits to protect our students and researchers</a>
+    <div class="entrance-actions">
+      <button id="entrance-search-toggle" type="button" aria-expanded="false" aria-controls="entrance-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle><path d="m15 15 7 7"></path></svg><span>Search</span></button>
+      <button id="entrance-menu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h20M2 17h20"></path></svg><span>Menu</span></button>
+    </div>
+    <form id="entrance-search" action="https://www.harvard.edu/search/" method="get" role="search" hidden="">
+      <label class="sr-only" for="entrance-query">Search Harvard</label>
+      <input id="entrance-query" name="q_as" type="search" placeholder="Search Harvard" required="">
+      <button type="submit">Search</button>
+    </form>
+  </header>
+  <main>
+    <section class="entrance-hero" aria-labelledby="entrance-title">
+      <video id="entrance-globe" autoplay="" muted="" loop="" playsinline="" preload="none" poster="img/landing/globe.webp" aria-hidden="true"><source data-src="img/landing/globe.webm" type="video/webm" src="img/landing/globe.webm"></video>
+      <div class="entrance-shade"></div>
+      <div class="entrance-copy">
+        <h1 id="entrance-title">Harvard in the World</h1>
+        <p>Our community is working across all seven continents to build a better future<br class="entrance-wide-break"> through research, technology, and scholarship.</p>
+        <a class="entrance-cta" href="https://worldwide.harvard.edu/events/worldwide-week-harvard-home/"><span aria-hidden="true">→</span>Learn about Worldwide Week</a>
+      </div>
+      <button id="entrance-motion" type="button" aria-label="Play background video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 5 12 7-12 7z"></path></svg></button>
+    </section>
+    <section class="entrance-community">
+      <h2>Our global community</h2>
+      <div><p class="entrance-stat">20+ locations abroad</p><a href="https://www.harvard.edu/about/harvard-in-the-world/">Explore Harvard around the world <span aria-hidden="true">→</span></a></div>
+    </section>
+  
+</main>
+</section>
+
+<!-- ============ App shell ============ -->
+<div id="shell">
+  <header class="topbar" id="topbar" aria-label="Taskbar">
+    <a class="brand" href="#home" aria-label="Tardigrade home"><img alt="" src="img/tardigrade-logo.png"><span>Tardigrade</span></a>
+    <nav class="topnav" id="topnav" aria-label="主导航"><i class="dock-selection" aria-hidden="true" style="transform: translateX(0px); width: 62px;"></i>
+      <a data-nav="home" href="#home" aria-label="首页" class="on"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"></path></svg><span>首页</span></a>
+      <a data-nav="games" href="#games" aria-label="游戏"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6h10c3 0 4 3 4 7s-1 5-3 4l-3-2H9l-3 2c-2 1-3-1-3-4s1-7 4-7Z"></path><path d="M6 11h5m-2.5-2.5v5m7-3h.1m2 2h.1"></path></svg><span>游戏</span></a>
+      <a data-nav="apps" href="#apps" aria-label="应用"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect></svg><span>应用</span></a>
+      <a data-nav="movies" href="#movies" aria-label="电影"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"></path><path d="M4 8h16M8 4v4m8-4v4M8 8v12m8-12v12"></path></svg><span>电影</span></a>
+      <a data-nav="browser" href="#browser" aria-label="浏览器"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"></path></svg><span>浏览器</span></a>
+      <a data-nav="vm" href="#vm" aria-label="Cloud Desktop"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M9 20h6m-3-4v4"></path></svg><span>Desktop</span></a>
+      <a data-nav="ai" href="#ai" class="ai-nav" aria-label="AI"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v13H10l-6 4V4Z"></path><path d="M8 9h8m-8 4h5"></path></svg><span>AI</span></a>
+      <a data-nav="scram" href="#scram" class="ai-nav" aria-label="Scramjet 代理 ↗"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></svg><span>Scramjet 代理 ↗</span></a>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="dock-search" aria-label="Search games and apps" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="7"></circle><path d="m16 16 5 5"></path></svg></button>
+      <form class="top-search" id="top-search" role="search" autocomplete="off" hidden="">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
+        <input id="search-input" type="search" placeholder="Search games and apps" aria-label="Search games and apps" spellcheck="false">
+        <div class="suggest" id="suggest" hidden=""></div>
+      </form>
+      <time class="clock" id="clock" aria-label="Current time">8:42 PM</time>
+      <button class="icon-btn" id="btn-chat" type="button" aria-label="Community chat" title="Community chat">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"></path></svg>
+      </button>
+      <a class="icon-btn" href="#settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"></path></svg>
+      </a>
+    </div>
+    <button class="dock-mobile-settings" data-open="sheet" aria-label="More" type="button">•••</button>
+  </header>
+
+  <main id="app">
+
+    <!-- Home -->
+    <section class="view" id="v-home">
+      <div class="os-desktop-widgets" id="os-desktop-widgets">
+        <div class="os-widget os-clock-widget">
+          <small>Clock</small>
+          <strong id="os-desktop-time">8:42 PM</strong>
+          <span id="os-desktop-date">Tuesday, November 17</span>
+        </div>
+        <div class="os-widget os-weather-widget">
+          <small>Weather</small>
+          <span id="os-weather-city-label">Set your city</span>
+          <div class="os-weather-form" id="os-weather-form">
+            <input type="text" id="os-weather-input" placeholder="City" aria-label="City" autocomplete="off">
+            <button type="button" id="os-weather-go">Go</button>
+          </div>
+          <button type="button" class="btn outline" id="os-weather-gps" style="width:100%;margin-top:6px;font-size:11px;padding:4px;">Use my location</button>
+          <div id="os-weather-result" style="margin-top:6px;font-size:12px;color:rgba(255,255,255,.8);" hidden=""></div>
+        </div>
+      </div>
+      <div class="hero" id="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="hero-eyebrow"></p>
+          <div class="hero-identity"><img class="hero-logo" src="img/tardigrade-logo.png" alt="Tardigrade logo" width="225" height="154"><h1 tabindex="-1">Tardigrade</h1></div>
+          <p class="hero-sub"><b id="hx-count">4,317</b> games · <b id="hx-apps">13</b> apps</p>
+          <form class="hero-search" id="hero-form" role="search" autocomplete="off">
+            <svg class="hero-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="m16 16 5 5"></path></svg>
+            <input id="hero-input" type="search" placeholder="Search the web or enter a website" aria-label="Search the web or enter a website" spellcheck="false">
+            <button type="submit" aria-label="搜索"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+          </form>
+          <p class="home-online" id="home-online" aria-live="polite" aria-atomic="true">
+            <span id="home-online-count">1 person on Tardigrade</span>
+          </p>
+          <div class="hero-actions">
+            <button class="btn dark" id="hero-surprise" type="button">Surprise me</button>
+            <a class="btn outline-dark" href="#games">Browse all games</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="Random game picks">
+          <div class="collage" id="collage"><div class="collage-row"><div class="collage-track"><div class="tile turning" role="button" tabindex="0" data-game-id="cldrivemad" data-game-name="Drive Mad"><span class="flip-face"><span class="cover"><span class="mono" aria-hidden="true">DR</span><img class="cover-img" src="game-pictures/cldrivemad.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Drive Mad</span></span><span class="flip-face flip-back"><span class="cover"><span class="mono" aria-hidden="true">BA</span><img class="cover-img" src="game-pictures/clbadtimesimulator.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Bad Time Simulator</span></span></div><div class="tile turning" role="button" tabindex="0" data-game-id="clretrobowl" data-game-name="Retro Bowl"><span class="flip-face"><span class="cover"><span class="mono" aria-hidden="true">RE</span><img class="cover-img" src="game-pictures/clretrobowl.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Retro Bowl</span></span><span class="flip-face flip-back"><span class="cover"><span class="mono" aria-hidden="true">SU</span><img class="cover-img" src="game-pictures/clsuperbomberman5.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Super Bomberman 5</span></span></div><div class="tile" role="button" tabindex="0" data-game-id="clslope" data-game-name="Slope"><span class="cover"><span class="mono" aria-hidden="true">SL</span><img class="cover-img" src="game-pictures/clslope.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Slope</span></div><div class="tile turning" role="button" tabindex="0" data-game-id="clallbossesin1" data-game-name="All Bosses In 1"><span class="flip-face"><span class="cover"><span class="mono" aria-hidden="true">AL</span><img class="cover-img" src="game-pictures/clallbossesin1.jpg" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">All Bosses In 1</span></span><span class="flip-face flip-back"><span class="cover"><span class="mono" aria-hidden="true">DA</span><img class="cover-img" src="game-pictures/cldadish.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Dadish</span></span></div></div></div><div class="collage-row"><div class="collage-track"><div class="tile" role="button" tabindex="0" data-game-id="clgunmayhem2" data-game-name="Gun Mayhem 2"><span class="cover"><span class="mono" aria-hidden="true">GU</span><img class="cover-img" src="game-pictures/clgunmayhem2.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Gun Mayhem 2</span></div><div class="tile turning" role="button" tabindex="0" data-game-id="cl1v1lol" data-game-name="1v1lol"><span class="flip-face"><span class="cover"><span class="mono" aria-hidden="true">1V</span><img class="cover-img" src="game-pictures/cl1v1lol.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">1v1lol</span></span><span class="flip-face flip-back"><span class="cover"><span class="mono" aria-hidden="true">BU</span><img class="cover-img" src="game-pictures/clBusterJam.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Buster Jam</span></span></div><div class="tile turning" role="button" tabindex="0" data-game-id="clbitlife" data-game-name="Bit Life"><span class="flip-face"><span class="cover"><span class="mono" aria-hidden="true">BI</span><img class="cover-img" src="game-pictures/clbitlife.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Bit Life</span></span><span class="flip-face flip-back"><span class="cover"><span class="mono" aria-hidden="true">WO</span><img class="cover-img" src="game-pictures/clwolfchild.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Wolf Child</span></span></div><div class="tile" role="button" tabindex="0" data-game-id="clbasketballstars" data-game-name="Basketball Stars"><span class="cover"><span class="mono" aria-hidden="true">BA</span><img class="cover-img" src="game-pictures/clbasketballstars.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Basketball Stars</span></div></div></div></div>
+          <button class="shuffle" id="hero-shuffle" type="button">Shuffle picks</button>
+        </div>
+      </div>
+
+      <section class="block" id="blk-continue" hidden="">
+        <div class="block-head"><h2>Recently played</h2></div>
+        <div class="row-track" id="continue-track"></div>
+      </section>
+
+      <section class="daily-portal" id="daily-portal" aria-labelledby="daily-portal-title">
+        <div class="daily-portal-copy"><p class="eyebrow">One world, one pick, every day</p><h2 id="daily-portal-title">Daily Portal</h2><p id="daily-portal-description">A fresh discovery from the Tardigrade game universe.</p></div>
+        <div class="daily-portal-pick"><span id="daily-portal-date">Shared daily pick · November 18</span><strong id="daily-portal-game">Slope</strong><button class="btn accent" id="daily-portal-play" type="button" data-game-id="clslope">Open today's portal</button></div>
+      </section>
+
+
+
+      <section class="block">
+        <div class="block-head"><h2>Featured games</h2><a class="more" href="#games">All games →</a></div>
+        <div class="row-track" id="home-games"><div class="tile" data-game-id="cldrivemad" data-game-name="Drive Mad"><button class="tile-launch" type="button" aria-label="Play Drive Mad"><span class="cover"><span class="mono" aria-hidden="true">DR</span><img class="cover-img" src="game-pictures/cldrivemad.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Drive Mad</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clretrobowl" data-game-name="Retro Bowl"><button class="tile-launch" type="button" aria-label="Play Retro Bowl"><span class="cover"><span class="mono" aria-hidden="true">RE</span><img class="cover-img" src="game-pictures/clretrobowl.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Retro Bowl</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clslope" data-game-name="Slope"><button class="tile-launch" type="button" aria-label="Play Slope"><span class="cover"><span class="mono" aria-hidden="true">SL</span><img class="cover-img" src="game-pictures/clslope.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Slope</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl1v1lol" data-game-name="1v1lol"><button class="tile-launch" type="button" aria-label="Play 1v1lol"><span class="cover"><span class="mono" aria-hidden="true">1V</span><img class="cover-img" src="game-pictures/cl1v1lol.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">1v1lol</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clbitlife" data-game-name="Bit Life"><button class="tile-launch" type="button" aria-label="Play Bit Life"><span class="cover"><span class="mono" aria-hidden="true">BI</span><img class="cover-img" src="game-pictures/clbitlife.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Bit Life</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clbasketballstars" data-game-name="Basketball Stars"><button class="tile-launch" type="button" aria-label="Play Basketball Stars"><span class="cover"><span class="mono" aria-hidden="true">BA</span><img class="cover-img" src="game-pictures/clbasketballstars.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Basketball Stars</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cltunnelrush" data-game-name="Tunnel Rush"><button class="tile-launch" type="button" aria-label="Play Tunnel Rush"><span class="cover"><span class="mono" aria-hidden="true">TU</span><img class="cover-img" src="game-pictures/cltunnelrush.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Tunnel Rush</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clcookieclicker" data-game-name="Cookie Clicker"><button class="tile-launch" type="button" aria-label="Play Cookie Clicker"><span class="cover"><span class="mono" aria-hidden="true">CO</span><img class="cover-img" src="game-pictures/clcookieclicker.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Cookie Clicker</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="clrun3" data-game-name="Run 3"><button class="tile-launch" type="button" aria-label="Play Run 3"><span class="cover"><span class="mono" aria-hidden="true">RU</span><img class="cover-img" src="game-pictures/clrun3.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">Run 3</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl2048" data-game-name="2048"><button class="tile-launch" type="button" aria-label="Play 2048"><span class="cover"><span class="mono" aria-hidden="true">20</span><img class="cover-img" src="game-pictures/cl2048.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">2048</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl3dash" data-game-name="3 Dash"><button class="tile-launch" type="button" aria-label="Play 3 Dash"><span class="cover"><span class="mono" aria-hidden="true">3D</span><img class="cover-img" src="game-pictures/cl3dash.png" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">3 Dash</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl1on1soccer" data-game-name="1 On 1 Soccer"><button class="tile-launch" type="button" aria-label="Play 1 On 1 Soccer"><span class="cover"><span class="mono" aria-hidden="true">1O</span><img class="cover-img" src="game-pictures/cl1on1soccer.webp" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">1 On 1 Soccer</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl2Dshooting" data-game-name="2Dshooting"><button class="tile-launch" type="button" aria-label="Play 2Dshooting"><span class="cover"><span class="mono" aria-hidden="true">2D</span><img class="cover-img" src="game-pictures/cl2Dshooting.jpg" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">2Dshooting</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div><div class="tile" data-game-id="cl3dasheditor" data-game-name="3 Dash Editor"><button class="tile-launch" type="button" aria-label="Play 3 Dash Editor"><span class="cover"><span class="mono" aria-hidden="true">3D</span><img class="cover-img" src="game-pictures/cl3dasheditor.png" alt="" loading="lazy" decoding="async" onload="window.UBGGames&amp;&amp;window.UBGGames.coverLoaded(this)" onerror="window.UBGGames&amp;&amp;window.UBGGames.coverFailed(this)"></span><span class="tile-name">3 Dash Editor</span></button><button type="button" class="fav" aria-pressed="false" aria-label="Add to favorites"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9 .8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg></button></div></div>
+      </section>
+
+      <section class="block" id="blk-trending">
+        <div class="block-head"><h2>Your web apps</h2><a class="more" href="#apps">All apps →</a></div>
+        <ol class="ranked" id="trending"><li><a class="rank-item" href="#app/slipstream-desmos"><span class="rank-n">1</span><img class="rank-ph" src="img/apps/desmos.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Desmos Calculator</b><small>Tools</small></div></a></li><li><a class="rank-item" href="#app/slipstream-youtube"><span class="rank-n">2</span><img class="rank-ph" src="img/apps/youtube.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>YouTube</b><small>Video</small></div></a></li><li><a class="rank-item" href="#app/slipstream-twitch"><span class="rank-n">3</span><img class="rank-ph" src="img/apps/twitch.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Twitch</b><small>Video</small></div></a></li><li><a class="rank-item" href="#app/slipstream-discord"><span class="rank-n">4</span><img class="rank-ph" src="img/apps/discord.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Discord</b><small>Social</small></div></a></li><li><a class="rank-item" href="#app/slipstream-spotify"><span class="rank-n">5</span><img class="rank-ph" src="img/apps/spotify.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Spotify</b><small>Music</small></div></a></li><li><a class="rank-item" href="#app/slipstream-reddit"><span class="rank-n">6</span><img class="rank-ph" src="img/apps/reddit.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Reddit</b><small>Social</small></div></a></li></ol>
+      </section>
+
+    </section>
+
+    <!-- Games (built by js/games.js) -->
+    <section class="view" id="v-games" hidden=""><div class="g-head"><h1>Games</h1><span class="g-count" id="g-count">4,317 games</span></div><div class="g-bar"><label class="g-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><input id="g-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search games" aria-label="Search games"><kbd aria-hidden="true">/</kbd></label><button type="button" class="btn accent" id="g-surprise">Surprise me</button></div><div class="games-lumin-wrap"><div id="games-lumin" class="games-lumin g-grid"></div><div id="games-lumin-error" class="games-error" hidden=""></div></div><div id="g-shelves"></div></section>
+
+    <!-- Apps -->
+    <section class="view" id="v-apps" hidden="">
+      <div class="page-head">
+        <div><p class="eyebrow">Library</p><h1 id="apps-title">All apps</h1></div>
+        <label class="select"><span>Sort</span>
+          <select id="sort-select" aria-label="Sort apps">
+            <option value="alphabetical">A to Z</option>
+            <option value="downloads">Most downloaded</option>
+            <option value="likes">Most liked</option>
+            <option value="newest">Newest</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" id="cat-chips" role="group" aria-label="Category"><button type="button" class="chip on" data-cat="all">All</button><button type="button" class="chip" data-cat="Game">Game</button><button type="button" class="chip" data-cat="Gaming">Gaming</button><button type="button" class="chip" data-cat="Music">Music</button><button type="button" class="chip" data-cat="Reference">Reference</button><button type="button" class="chip" data-cat="Social">Social</button><button type="button" class="chip" data-cat="Tools">Tools</button><button type="button" class="chip" data-cat="Video">Video</button></div>
+      <div class="app-grid" id="apps-grid"><a class="app-tile" href="#app/slipstream-crk"><img class="app-ico" src="https://res.ldrescdn.com/rms/ldplayer/process/img/783684fec9af4200b572a4976f24aa311728464789.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>CRK</b><small>Gaming</small><p>Play CRK for fun and login via google</p></div></a><a class="app-tile" href="#app/slipstream-desmos"><img class="app-ico" src="img/apps/desmos.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Desmos Calculator</b><small>Tools</small><p>Plot functions, explore graphs, and solve equations.</p></div></a><a class="app-tile" href="#app/slipstream-discord"><img class="app-ico" src="img/apps/discord.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Discord</b><small>Social</small><p>Your communities, conversations, and friends.</p></div></a><a class="app-tile" href="#app/1"><div class="app-ico"></div><div><b>Example App</b><small>Game</small><p>Delete me once your real apps are added.</p></div></a><a class="app-tile" href="#app/2"><div class="app-ico"></div><div><b>Example App</b><small>Game</small><p>Delete me once your real apps are added.</p></div></a><a class="app-tile" href="#app/3"><div class="app-ico"></div><div><b>Example App</b><small>Game</small><p>Delete me once your real apps are added.</p></div></a><a class="app-tile" href="#app/slipstream-editor"><img class="app-ico" src="img/apps/editor.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>HTML editor</b><small>Tools</small><p>Write HTML, CSS, and JavaScript with a live preview. Your draft stays on this device.</p></div></a><a class="app-tile" href="#app/slipstream-instagram"><img class="app-ico" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtpqj3LOBjOPQV7yHL_rcLpvIJvUxsmyQy7d17u4lcRA&amp;s=10" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Instagram</b><small>Social</small><p>Share photos, videos, and stories with friends and followers.</p></div></a><a class="app-tile" href="#app/slipstream-reddit"><img class="app-ico" src="img/apps/reddit.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Reddit</b><small>Social</small><p>Explore communities and conversations.</p></div></a><a class="app-tile" href="#app/slipstream-spotify"><img class="app-ico" src="img/apps/spotify.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Spotify</b><small>Music</small><p>Listen to your music in the Spotify web player.</p></div></a><a class="app-tile" href="#app/slipstream-twitch"><img class="app-ico" src="img/apps/twitch.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Twitch</b><small>Video</small><p>Watch live streams and follow your channels.</p></div></a><a class="app-tile" href="#app/slipstream-wikipedia"><img class="app-ico" src="img/apps/wikipedia.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>Wikipedia</b><small>Reference</small><p>The free encyclopedia.</p></div></a><a class="app-tile" href="#app/slipstream-youtube"><img class="app-ico" src="img/apps/youtube.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>YouTube</b><small>Video</small><p>Watch videos and browse your subscriptions.</p></div></a></div>
+      <div class="more-wrap"><button class="btn outline" id="apps-more" type="button" hidden="">Show more</button></div>
+    </section>
+
+    <!-- Search -->
+    <section class="view" id="v-search" hidden="">
+      <div class="page-head"><div><p class="eyebrow">Search</p><h1 id="search-title">Results</h1></div></div>
+      <div id="search-body"></div>
+    </section>
+
+    <!-- App details -->
+    <section class="view" id="v-app" hidden="">
+      <button class="back" id="app-back" type="button">← Back</button>
+      <div class="app-hero">
+        <img alt="" id="detail-app-img" src="">
+        <div class="app-hero-body">
+          <p class="eyebrow" id="detail-cat">App</p>
+          <h1 id="detail-app-title"></h1>
+          <p class="app-by" id="detail-by"></p>
+          <div class="hero-actions">
+            <button class="btn accent" id="detail-play" type="button">Play now</button>
+            <button class="btn outline" id="detail-download" type="button">Download</button>
+          </div>
+        </div>
+      </div>
+      <dl class="stats" id="detail-stats">
+        <div><dt>Downloads</dt><dd id="detail-stat-downloads">—</dd></div>
+        <div><dt>Size</dt><dd id="detail-stat-filesize">—</dd></div>
+        <div><dt>Category</dt><dd id="detail-stat-category">—</dd></div>
+        <div><dt>Developer</dt><dd id="detail-stat-developer">—</dd></div>
+        <div><dt>Submitted by</dt><dd id="detail-stat-submittedby">—</dd></div>
+      </dl>
+      <div class="two-col">
+        <div>
+          <h2 class="sub">About</h2>
+          <div class="desc clamp" id="detail-desc-wrapper"><div id="detail-desc-content"></div></div>
+          <button class="link-btn" id="detail-desc-btn" type="button" hidden="">Read more</button>
+        </div>
+        <div>
+          <h2 class="sub">Version history</h2>
+          <div class="timeline" id="versions-timeline-container"></div>
+        </div>
+      </div>
+      <h2 class="sub">More like this</h2>
+      <div class="app-grid small" id="related-apps-grid"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="v-settings" hidden="">
+      <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
+      <div class="settings">
+        <section class="card" id="settings-profile" hidden=""></section>
+        <section class="card" style="background:linear-gradient(135deg,rgba(88,101,242,0.18),rgba(22,143,134,0.15)); border-color:rgba(88,101,242,0.35);">
+          <h2>Account &amp; Profile</h2>
+          <p class="muted" id="settings-account-description">Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.</p>
+          <div class="field-row" style="margin-top:14px;gap:10px;flex-wrap:wrap;">
+            <a class="btn accent" id="settings-account-link" href="#account/signin">Create account / Sign in</a>
+            <a class="btn outline" href="#settings" id="settings-profile-hub-btn" hidden="">Open Profile &amp; Shop Hub</a>
+            <a class="btn outline" href="#billing">Billing &amp; Plans</a>
+            <button class="btn outline" id="settings-account-signout" type="button" hidden="" onclick="window.UBGProfile &amp;&amp; window.UBGProfile.signOutFromSettings()">Sign out</button>
+          </div>
+        </section>
+        
+        <section class="card">
+          <h2>Appearance</h2>
+          <p class="muted">Pick a color theme. It applies everywhere and is saved on this device.</p>
+          <div class="theme-grid" id="theme-grid"></div>
+          <h3 class="settings-subhead">Background</h3>
+          <p class="muted">Choose a subtle backdrop for the app. Your selection is saved on this device.</p>
+          <div class="wallpaper-grid" id="wallpaper-grid" aria-label="Background choices"></div>
+          <div class="field-row" style="margin-top:14px;">
+            <input class="input" id="custom-wallpaper-url-input" placeholder="Custom image URL (e.g. https://...)" aria-label="Custom image URL">
+            <button class="btn accent" id="custom-wallpaper-url-btn" type="button">Set Image URL</button>
+            <label class="btn outline" style="cursor:pointer;display:inline-flex;align-items:center;">
+              Upload File
+              <input type="file" id="custom-wallpaper-file-input" accept="image/*" hidden="">
+            </label>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Layout</h2>
+          <p class="muted">Switch between the full dashboard, a Windows-inspired desktop with a Start menu and taskbar, or focused games and proxy views. Settings stay available in every layout.</p>
+          <label class="layout-select"><span>Workspace layout</span><select id="layout-select" aria-label="Workspace layout"></select></label>
+        </section>
+        <section class="card">
+          <h2>Tab disguise</h2>
+          <p class="muted">Change the name and icon shown on this browser tab.</p>
+          <div class="icon-row" id="tab-icons"></div>
+          <div class="field-row">
+            <input class="input" id="tab-name-input" maxlength="40" placeholder="Tab name" aria-label="Tab name">
+            <button class="btn accent" id="tab-name-save" type="button">Save name</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Ads &amp; Content</h2>
+          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox"><span class="tg"></span><span><b>No Ads</b><small>Disable Smartlink and popunder ads across the portal.</small></span></label>
+        </section>
+        <section class="card">
+          <h2>Performance</h2>
+          <label class="toggle"><input id="toggle-ram-opt" type="checkbox"><span class="tg"></span><span><b>Free memory when closing apps</b><small>Unloads an app as soon as you leave its player.</small></span></label>
+          <label class="toggle"><input id="toggle-ult-opt" type="checkbox"><span class="tg"></span><span><b>Hide loading text</b><small>Keep app loading screens minimal.</small></span></label>
+          <label class="toggle"><input id="toggle-effects" type="checkbox"><span class="tg"></span><span><b>Reduce effects</b><small>Pause animated tiles and simplify glass.</small></span></label>
+        </section>
+        <section class="card">
+          <h2>Time on site</h2>
+          <p class="big" id="total-playtime-counter">0m 3s</p>
+          <p class="muted">Total time spent on Tardigrade on this device.</p>
+        </section>
+        <p class="muted center">Tardigrade · v2.0</p>
+      </div>
+    </section>
+
+    <!-- Billing and AI usage -->
+    <section class="view" id="v-billing" hidden="">
+      <div class="billing-shell">
+        <header class="billing-header">
+          <div><p class="billing-eyebrow">TARDIGRADE MEMBERSHIP</p><h1>Billing</h1><span class="billing-current-plan">Free plan</span></div>
+          <div class="billing-switch" role="tablist" aria-label="Billing sections">
+            <button type="button" class="is-active" id="billing-tab-plans" role="tab" aria-selected="true">Billing</button>
+            <button type="button" id="billing-tab-usage" role="tab" aria-selected="false">AI usage</button>
+          </div>
+        </header>
+        <section id="billing-plans-panel" class="billing-panel" role="tabpanel" aria-labelledby="billing-tab-plans">
+          <div class="billing-plans">
+            <article class="billing-plan billing-plan-plus">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">MORE ROOM TO CREATE</span><h2>Plus</h2></div><span class="billing-plan-mark">✦</span></div>
+              <div class="billing-price"><strong>$1.99</strong><span>first month</span></div>
+              <p class="billing-renewal">Then $5/month</p>
+              <ul class="billing-features">
+                <li>60 AI images a month</li>
+                <li>7 more AI models, including Claude Sonnet 5.5, GPT-6.1 Terra, Gemini 3.8 Flash, Grok 4.3 and more</li>
+                <li>$0.40 AI usage every 5 hours, $1.00 a week</li>
+                <li>AI detector and rewrite</li>
+                <li>25 generated links a day, 3 at a time</li>
+                <li>Ad-free experience</li>
+                <li>Verdant crown set in Tardigrade Chat</li>
+                <li>10,000 chat coins daily</li>
+              </ul>
+              <a class="billing-cta" href="#account/signin"><span aria-hidden="true">↗</span> Sign in to subscribe</a>
+              <p class="billing-footnote">Secure account sign-in required. Subscription checkout will be available when billing launches.</p>
+            </article>
+            <article class="billing-plan billing-plan-pro">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">THE FULL EXPERIENCE</span><h2>Pro</h2></div><span class="billing-coming-soon">COMING SOON</span></div>
+              <div class="billing-price"><strong>0.5¢</strong><span>first month</span></div>
+              <p class="billing-renewal">Then 0.6¢ / month</p>
+              <ul class="billing-features">
+                <li>Everything in Plus</li>
+                <li>100 AI images a month with Nano Banana</li>
+                <li>The top models: Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Argon, Grok 4.7 and more</li>
+                <li>$0.80 AI usage every 5 hours, $2.00 a week</li>
+                <li>60 generated links a day, 5 at a time</li>
+                <li>25,000 chat coins daily</li>
+                <li>Pro badge in Tardigrade Chat</li>
+                <li>20 link checks a minute</li>
+              </ul>
+              <button class="billing-cta billing-cta-disabled" type="button" disabled="" aria-disabled="true">Pro is coming soon</button>
+              <p class="billing-footnote">Pro cannot be purchased yet.</p>
+            </article>
+          </div>
+        </section>
+        <section id="billing-usage-panel" class="billing-usage-panel" role="tabpanel" aria-labelledby="billing-tab-usage" hidden="">
+          <div class="billing-usage-card">
+            <span class="billing-plan-kicker">YOUR DAILY ALLOWANCE</span>
+            <h2>AI usage</h2>
+            <p class="billing-usage-copy">Track your daily AI prompts. Your allowance resets each day.</p>
+            <div class="billing-usage-numbers"><strong id="billing-usage-count">0 / 20</strong><span id="billing-usage-remaining">20 prompts left today</span></div>
+            <div class="billing-usage-track"><span id="billing-usage-fill" style="width: 0%;"></span></div>
+            <p class="billing-usage-date" id="billing-usage-date">Usage for Tuesday, November 17</p>
+            <a class="billing-usage-link" href="#ai">Open Tardigrade AI <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="view movies-view" id="v-movies" hidden="">
+      <div id="movies-root"></div>
+    </section>
+
+    <!-- Browser (built by js/browser.js) -->
+    <section class="view" id="v-browser" hidden=""><div id="browser-root"></div></section>
+
+    <section class="view" id="v-ai" hidden="">
+      <div class="ai-page-layout">
+      <aside class="ai-chat-sidebar" aria-label="AI conversations">
+        <div class="ai-sidebar-brand">
+          <img src="img/tardigrade-logo.png" width="30" height="30" alt="">
+          <span>Tardigrade AI</span>
+          <button type="button" class="ai-sidebar-toggle" id="ai-sidebar-toggle" aria-label="Collapse AI sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
+        </div>
+        <button class="ai-sidebar-action" id="ai-clear" type="button" title="New chat"><span aria-hidden="true">＋</span><span>New chat</span></button>
+        <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
+          <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
+          <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
+          <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used" aria-valuenow="0" aria-valuemax="20"></progress>
+          <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">Sign in to a Tardigrade account to use AI.</p>
+          <a class="ai-billing-link" href="#billing">View plans &amp; billing <span aria-hidden="true">↗</span></a>
+        </aside>
+        <div class="ai-sidebar-section-title">Recent</div>
+        <button class="ai-sidebar-chat is-current" id="ai-current-chat" type="button" aria-current="page">
+          <span class="ai-sidebar-chat-icon" aria-hidden="true">◌</span>
+          <span id="ai-current-chat-title">New conversation</span>
+        </button>
+        <div class="ai-sidebar-spacer"></div>
+        <div class="ai-sidebar-footer"><span class="ai-sidebar-avatar" aria-hidden="true">T</span><span>Tardigrade AI</span></div>
+      </aside>
+      <div class="ai-main">
+      <div class="page-head ai-page-head">
+        <div class="ai-mode-switch" role="group" aria-label="AI workspace mode">
+          <button type="button" id="ai-mode-chat" aria-pressed="true">Chat</button>
+          <button type="button" id="ai-mode-code" aria-pressed="false">Code</button>
+          <button type="button" id="ai-mode-detector" aria-pressed="false">AI Detector</button>
+        </div>
+        <div class="ai-effort-control">
+          <button type="button" class="ai-effort-button" id="ai-effort-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-effort-popover" aria-label="Response style: Medium">
+            <span class="ai-effort-spark" aria-hidden="true">✦</span>
+            <span class="ai-effort-button-copy"><small>Thinking level</small><strong id="ai-effort-label">Medium</strong></span>
+            <span class="ai-effort-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="ai-effort-popover" id="ai-effort-popover" role="dialog" aria-labelledby="ai-effort-title" hidden="">
+            <div class="ai-effort-popover-heading">
+              <div><h2 id="ai-effort-title">How much thinking?</h2><p id="ai-effort-description">A balanced choice for most conversations.</p></div>
+              <button type="button" id="ai-effort-close" class="ai-effort-close" aria-label="Close response style options">×</button>
+            </div>
+            <label class="sr-only" for="ai-effort-range">Response style</label>
+            <input id="ai-effort-range" type="range" min="0" max="3" step="1" value="1" aria-valuetext="Medium" aria-describedby="ai-effort-description ai-effort-model-note">
+            <div class="ai-effort-labels" aria-hidden="true"><span>Instant</span><span>Medium</span><span>High</span><span>Ultrathink</span></div>
+            <p class="ai-effort-model-note" id="ai-effort-model-note" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <select id="ai-model" aria-label="Selected AI model" aria-describedby="ai-model-status" hidden=""><option value="groq:openai/gpt-oss-20b" data-provider="groq" data-model="openai/gpt-oss-20b" data-supports-tools="true" data-supports-vision="false">GPT-OSS 20B</option><option value="workers:@cf/google/gemma-4-26b-a4b-it" data-provider="workers" data-model="@cf/google/gemma-4-26b-a4b-it" data-supports-tools="true" data-supports-vision="true">Gemma 4</option><option value="workers:@cf/meta/llama-3.3-70b-instruct-fp8-fast" data-provider="workers" data-model="@cf/meta/llama-3.3-70b-instruct-fp8-fast" data-supports-tools="true" data-supports-vision="false">Llama 3.3 70B</option><option value="groq:openai/gpt-oss-120b" data-provider="groq" data-model="openai/gpt-oss-120b" data-supports-tools="true" data-supports-vision="false">GPT-OSS 120B</option></select>
+        <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite"></p>
+        <a class="btn outline" id="ai-signin-action" href="#account/signin">Sign in to use AI</a>
+      </div>
+      <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite"></p>
+      <p class="ai-screen-privacy"><span class="sr-only">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</span></p>
+      <div class="ai-screen-preview" id="ai-screen-preview" hidden="">
+        <img id="ai-screen-preview-image" alt="Latest captured screen frame">
+        <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
+      </div>
+      <div class="ai-workspace">
+      <section class="ai-code-editor" id="ai-code-editor" aria-label="Local code workspace" hidden="">
+        <aside class="ai-code-explorer" aria-label="Files">
+          <div class="ai-code-explorer-heading"><span>EXPLORER</span><span>FILES</span></div>
+          <form class="ai-code-new-file" id="ai-code-new-form">
+            <label class="sr-only" for="ai-code-new-name">New file name</label>
+            <input id="ai-code-new-name" maxlength="64" autocomplete="off" placeholder="New file name">
+            <button type="submit" aria-label="Create file" title="Create file">+</button>
+          </form>
+          <div class="ai-code-file-list" id="ai-code-file-list" role="list"><button type="button" class="ai-code-file" role="treeitem" aria-selected="true">README.md</button><button type="button" class="ai-code-file" role="treeitem" aria-selected="false">main.js</button></div>
+        </aside>
+        <div class="ai-code-editor-main">
+          <div class="ai-code-tab"><span id="ai-code-active-name">README.md</span><button type="button" id="ai-code-delete" aria-label="Delete active file" title="Delete active file">×</button></div>
+          <textarea id="ai-code-source" aria-label="Code editor" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+          <div class="ai-code-statusbar"><span id="ai-code-save-status" role="status" aria-live="polite">Local files are saved on this device only.</span><button type="button" id="ai-code-save">Save</button></div>
+        </div>
+      </section>
+      <div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/tardigrade-logo.png" width="64" height="64" alt=""><h2>What can I help with?</h2></div></div>
+      <form class="ai-compose" id="ai-form">
+        <div class="ai-compose-heading">
+          <span class="ai-compose-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"></path><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"></path></svg></span>
+          <span class="ai-compose-title">Ask Tardigrade AI</span>
+          <span class="ai-compose-shortcut">ENTER TO SEND</span>
+        </div>
+        <label class="sr-only" for="ai-input">Message Tardigrade AI</label>
+        <textarea id="ai-input" rows="2" maxlength="12000" placeholder="Message Tardigrade AI…" required=""></textarea>
+        <div id="ai-files" aria-live="polite"></div>
+        <div class="ai-compose-actions">
+          <button type="button" id="ai-attach" class="ai-attach" aria-label="Attach files" title="Attach images or text files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span>Attach</span></button>
+          <div class="ai-screen-actions ai-compose-screen-actions">
+            <button type="button" class="ai-attach" id="ai-screen-start" title="Share a screen for visual AI guidance." disabled=""><span aria-hidden="true">▣</span><span>Share screen</span></button>
+            <button type="button" class="ai-attach" id="ai-screen-stop" hidden=""><span aria-hidden="true">■</span><span>Stop sharing</span></button>
+          </div>
+          <button type="button" id="ai-voice-input" class="ai-attach ai-voice-button" aria-pressed="false" title="Dictate a message; review it before sending"><span aria-hidden="true">🎙</span><span>Speak</span></button>
+          <button type="button" id="ai-voice-output" class="ai-attach ai-voice-button" aria-pressed="false" title="Enable spoken AI replies"><span aria-hidden="true">🔈</span><span>Voice replies off</span></button>
+          <input id="ai-file-input" type="file" multiple="" hidden="">
+          <button class="btn accent" id="ai-send" type="submit" aria-label="Send message" title="Send message" disabled=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg></button>
+        </div>
+        <p id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite"><span class="sr-only">Voice is optional. Dictation uses your browser's speech service; review the transcript before sending.</span></p>
+      </form><section class="ai-terminal" id="ai-terminal" aria-label="Linux terminal" hidden=""><header><div><strong>Terminal</strong><span class="ai-terminal-status" role="status">Not started</span></div><div class="ai-terminal-actions"><button type="button" class="ai-terminal-start" id="ai-terminal-start">Start terminal</button><button type="button" class="ai-terminal-stop" hidden="">Stop command</button></div></header><div class="ai-terminal-screen"></div><footer><label>Import file<input class="ai-terminal-upload" type="file" hidden=""></label><input class="ai-terminal-path" aria-label="File path to download" placeholder="File path"><button type="button" class="ai-terminal-download">Download</button></footer></section>
+      <div class="ai-suggestions" aria-label="Conversation starters">
+        <button type="button" data-ai-prompt="Help me brainstorm ideas for a project."><span aria-hidden="true">✦</span>Brainstorm ideas</button>
+        <button type="button" data-ai-prompt="Explain a topic I am curious about in simple terms."><span aria-hidden="true">◎</span>Explain a topic</button>
+        <button type="button" data-ai-prompt="Help me write or edit something."><span aria-hidden="true">✎</span>Write or edit</button>
+      </div>
+      </div>
+      <section class="ai-detector-panel" id="ai-detector-panel" aria-label="AI content detector" hidden="">
+        <header class="ai-detector-heading">
+          <div class="ai-detector-title-row">
+            <span class="ai-detector-mark" aria-hidden="true">✦</span>
+            <div>
+              <p class="ai-detector-eyebrow">TARDIGRADE INTELLIGENCE</p>
+              <h2>AI Content Detector</h2>
+              <p>See whether a piece of writing shows patterns commonly associated with AI-generated text.</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="ai-detector-results" id="ai-detector-results" hidden=""></div>
+
+        <section class="ai-detector-card" aria-label="Content to analyze">
+          <div class="ai-detector-card-top">
+            <div>
+              <h3>Analyze your content</h3>
+              <p>Paste a passage or scan a public webpage.</p>
+            </div>
+            <span class="ai-detector-private"><span aria-hidden="true">●</span> Private scan</span>
+          </div>
+
+          <section class="ai-detector-provider-picker" aria-labelledby="ai-detector-provider-title">
+            <div class="ai-detector-provider-heading"><div><h3 id="ai-detector-provider-title">AI analysis team</h3><p>Choose multiple connected models. They analyze the same content independently.</p></div><button type="button" id="ai-detector-select-all">Use recommended</button></div>
+            <div id="ai-detector-models" class="ai-detector-models" aria-live="polite"><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>Cloudflare Workers AI</strong><small>2 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">1 selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="workers" data-model="@cf/google/gemma-4-26b-a4b-it"><span class="ai-detector-model-copy"><strong>Gemma 4</strong><small>@cf/google/gemma-4-26b-a4b-it</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="workers" data-model="@cf/meta/llama-3.3-70b-instruct-fp8-fast"><span class="ai-detector-model-copy"><strong>Llama 3.3 70B</strong><small>@cf/meta/llama-3.3-70b-instruct-fp8-fast</small></span></label></div></details><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>Groq</strong><small>4 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">1 selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="groq" data-model="qwen/qwen3.8-27b"><span class="ai-detector-model-copy"><strong>Qwen 3.8 27B</strong><small>qwen/qwen3.8-27b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="groq" data-model="openai/gpt-oss-120b"><span class="ai-detector-model-copy"><strong>GPT-OSS 120B</strong><small>openai/gpt-oss-120b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="groq" data-model="openai/gpt-oss-20b"><span class="ai-detector-model-copy"><strong>GPT-OSS 20B</strong><small>openai/gpt-oss-20b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="groq" data-model="allam-2-7b"><span class="ai-detector-model-copy"><strong>Allam 2 7b</strong><small>allam-2-7b</small></span></label></div></details><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>cohere</strong><small>11 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">1 selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-r-08-2024"><span class="ai-detector-model-copy"><strong>Command R</strong><small>command-r-08-2024</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-r-plus-08-2024"><span class="ai-detector-model-copy"><strong>Command R+</strong><small>command-r-plus-08-2024</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="c4ai-aya-expanse-32b"><span class="ai-detector-model-copy"><strong>C4ai Aya Expanse 32b</strong><small>c4ai-aya-expanse-32b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="c4ai-aya-vision-32b"><span class="ai-detector-model-copy"><strong>C4ai Aya Vision 32b</strong><small>c4ai-aya-vision-32b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-a-03-2025"><span class="ai-detector-model-copy"><strong>Command A 03 2025</strong><small>command-a-03-2025</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-a-plus-05-2026"><span class="ai-detector-model-copy"><strong>Command A Plus 05 2026</strong><small>command-a-plus-05-2026</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-a-reasoning-08-2025"><span class="ai-detector-model-copy"><strong>Command A Reasoning 08 2025</strong><small>command-a-reasoning-08-2025</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-a-translate-08-2025"><span class="ai-detector-model-copy"><strong>Command A Translate 08 2025</strong><small>command-a-translate-08-2025</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-a-vision-07-2025"><span class="ai-detector-model-copy"><strong>Command A Vision 07 2025</strong><small>command-a-vision-07-2025</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-r7b-12-2024"><span class="ai-detector-model-copy"><strong>Command R7b 12 2024</strong><small>command-r7b-12-2024</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="cohere" data-model="command-r7b-arabic-02-2025"><span class="ai-detector-model-copy"><strong>Command R7b Arabic 02 2025</strong><small>command-r7b-arabic-02-2025</small></span></label></div></details><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>llm7</strong><small>84 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">Not selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="llm7-general"><span class="ai-detector-model-copy"><strong>LLM7 General</strong><small>llm7-general</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="DeepSeek-V4-Flash-0731"><span class="ai-detector-model-copy"><strong>DeepSeek V4 Flash 0731 (LLM7)</strong><small>DeepSeek-V4-Flash-0731</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="Inkling-Small"><span class="ai-detector-model-copy"><strong>Inkling Small (LLM7)</strong><small>Inkling-Small</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="L3-8B-Lunaris-v1-Turbo"><span class="ai-detector-model-copy"><strong>L3 8B Lunaris V1 Turbo (LLM7)</strong><small>L3-8B-Lunaris-v1-Turbo</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="Voxtral-Mini-3B-2507"><span class="ai-detector-model-copy"><strong>Voxtral Mini 3B 2507 (LLM7)</strong><small>Voxtral-Mini-3B-2507</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="Voxtral-Small-24B-2507"><span class="ai-detector-model-copy"><strong>Voxtral Small 24B 2507 (LLM7)</strong><small>Voxtral-Small-24B-2507</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-opus-4-6"><span class="ai-detector-model-copy"><strong>Anthropic Claude Opus 4 6 (LLM7)</strong><small>anthropic/claude-opus-4-6</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-opus-4-7"><span class="ai-detector-model-copy"><strong>Anthropic Claude Opus 4 7 (LLM7)</strong><small>anthropic/claude-opus-4-7</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-opus-4-8"><span class="ai-detector-model-copy"><strong>Anthropic Claude Opus 4 8 (LLM7)</strong><small>anthropic/claude-opus-4-8</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-sonnet-4-6"><span class="ai-detector-model-copy"><strong>Anthropic Claude Sonnet 4 6 (LLM7)</strong><small>anthropic/claude-sonnet-4-6</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-sonnet-5"><span class="ai-detector-model-copy"><strong>Anthropic Claude Sonnet 5 (LLM7)</strong><small>anthropic/claude-sonnet-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="anthropic/claude-sonnet-5-5"><span class="ai-detector-model-copy"><strong>Anthropic Claude Sonnet 5 5 (LLM7)</strong><small>anthropic/claude-sonnet-5-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="chroma-v.46-flash"><span class="ai-detector-model-copy"><strong>Chroma V.46 Flash (LLM7)</strong><small>chroma-v.46-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-fable-5"><span class="ai-detector-model-copy"><strong>Claude Fable 5 (LLM7)</strong><small>claude-fable-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-fable-5-1"><span class="ai-detector-model-copy"><strong>Claude Fable 5 1 (LLM7)</strong><small>claude-fable-5-1</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-fable-5-2"><span class="ai-detector-model-copy"><strong>Claude Fable 5 2 (LLM7)</strong><small>claude-fable-5-2</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-haiku-4-5"><span class="ai-detector-model-copy"><strong>Claude Haiku 4 5 (LLM7)</strong><small>claude-haiku-4-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-haiku-5-5"><span class="ai-detector-model-copy"><strong>Claude Haiku 5 5 (LLM7)</strong><small>claude-haiku-5-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-opus-4-8"><span class="ai-detector-model-copy"><strong>Claude Opus 4 8 (LLM7)</strong><small>claude-opus-4-8</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-opus-5"><span class="ai-detector-model-copy"><strong>Claude Opus 5 (LLM7)</strong><small>claude-opus-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-opus-5-5"><span class="ai-detector-model-copy"><strong>Claude Opus 5 5 (LLM7)</strong><small>claude-opus-5-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-sonnet-4-6"><span class="ai-detector-model-copy"><strong>Claude Sonnet 4 6 (LLM7)</strong><small>claude-sonnet-4-6</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="claude-sonnet-5"><span class="ai-detector-model-copy"><strong>Claude Sonnet 5 (LLM7)</strong><small>claude-sonnet-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="codestral-latest"><span class="ai-detector-model-copy"><strong>Codestral Latest (LLM7)</strong><small>codestral-latest</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="dark-beast-krea2"><span class="ai-detector-model-copy"><strong>Dark Beast Krea2 (LLM7)</strong><small>dark-beast-krea2</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="deepseek-v4-flash-0731-fast"><span class="ai-detector-model-copy"><strong>Deepseek V4 Flash 0731 Fast (LLM7)</strong><small>deepseek-v4-flash-0731-fast</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="deepseek-v4-pro"><span class="ai-detector-model-copy"><strong>Deepseek V4 Pro (LLM7)</strong><small>deepseek-v4-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="deepseek-v4.1-flash"><span class="ai-detector-model-copy"><strong>Deepseek V4.1 Flash (LLM7)</strong><small>deepseek-v4.1-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="flux-2-pro"><span class="ai-detector-model-copy"><strong>Flux 2 Pro (LLM7)</strong><small>flux-2-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3-flash"><span class="ai-detector-model-copy"><strong>Gemini 3 Flash (LLM7)</strong><small>gemini-3-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3.0-pro-image"><span class="ai-detector-model-copy"><strong>Gemini 3.0 Pro Image (LLM7)</strong><small>gemini-3.0-pro-image</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3.1-flash-image"><span class="ai-detector-model-copy"><strong>Gemini 3.1 Flash Image (LLM7)</strong><small>gemini-3.1-flash-image</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3.1-pro"><span class="ai-detector-model-copy"><strong>Gemini 3.1 Pro (LLM7)</strong><small>gemini-3.1-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3.6-flash-high"><span class="ai-detector-model-copy"><strong>Gemini 3.6 Flash High (LLM7)</strong><small>gemini-3.6-flash-high</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-3.8-flash-high"><span class="ai-detector-model-copy"><strong>Gemini 3.8 Flash High (LLM7)</strong><small>gemini-3.8-flash-high</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-4-argon"><span class="ai-detector-model-copy"><strong>Gemini 4 Argon (LLM7)</strong><small>gemini-4-argon</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-nano-banana-2.1"><span class="ai-detector-model-copy"><strong>Gemini Nano Banana 2.1 (LLM7)</strong><small>gemini-nano-banana-2.1</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemini-omni-flash"><span class="ai-detector-model-copy"><strong>Gemini Omni Flash (LLM7)</strong><small>gemini-omni-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemma-3-27b"><span class="ai-detector-model-copy"><strong>Gemma 3 27b (LLM7)</strong><small>gemma-3-27b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gemma-4-uncensored"><span class="ai-detector-model-copy"><strong>Gemma 4 Uncensored (LLM7)</strong><small>gemma-4-uncensored</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="glm-5.2"><span class="ai-detector-model-copy"><strong>Glm 5.2 (LLM7)</strong><small>glm-5.2</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="glm-5.3"><span class="ai-detector-model-copy"><strong>Glm 5.3 (LLM7)</strong><small>glm-5.3</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="glm-5.3-flash"><span class="ai-detector-model-copy"><strong>Glm 5.3 Flash (LLM7)</strong><small>glm-5.3-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-5.6-luna"><span class="ai-detector-model-copy"><strong>Gpt 5.6 Luna (LLM7)</strong><small>gpt-5.6-luna</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-5.6-sol"><span class="ai-detector-model-copy"><strong>Gpt 5.6 Sol (LLM7)</strong><small>gpt-5.6-sol</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-5.6-terra"><span class="ai-detector-model-copy"><strong>Gpt 5.6 Terra (LLM7)</strong><small>gpt-5.6-terra</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6-astra"><span class="ai-detector-model-copy"><strong>Gpt 6 Astra (LLM7)</strong><small>gpt-6-astra</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6-luna"><span class="ai-detector-model-copy"><strong>Gpt 6 Luna (LLM7)</strong><small>gpt-6-luna</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6-sol"><span class="ai-detector-model-copy"><strong>Gpt 6 Sol (LLM7)</strong><small>gpt-6-sol</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6.1-sol"><span class="ai-detector-model-copy"><strong>Gpt 6.1 Sol (LLM7)</strong><small>gpt-6.1-sol</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6.1-terra"><span class="ai-detector-model-copy"><strong>Gpt 6.1 Terra (LLM7)</strong><small>gpt-6.1-terra</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6.2-astra"><span class="ai-detector-model-copy"><strong>Gpt 6.2 Astra (LLM7)</strong><small>gpt-6.2-astra</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-6.2-sol"><span class="ai-detector-model-copy"><strong>Gpt 6.2 Sol (LLM7)</strong><small>gpt-6.2-sol</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-image-2"><span class="ai-detector-model-copy"><strong>Gpt Image 2 (LLM7)</strong><small>gpt-image-2</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-image-2-6-flare"><span class="ai-detector-model-copy"><strong>Gpt Image 2 6 Flare (LLM7)</strong><small>gpt-image-2-6-flare</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-image-2.5"><span class="ai-detector-model-copy"><strong>Gpt Image 2.5 (LLM7)</strong><small>gpt-image-2.5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="gpt-image-2.6"><span class="ai-detector-model-copy"><strong>Gpt Image 2.6 (LLM7)</strong><small>gpt-image-2.6</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="grok-4.7"><span class="ai-detector-model-copy"><strong>Grok 4.7 (LLM7)</strong><small>grok-4.7</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="grok-imagine-image"><span class="ai-detector-model-copy"><strong>Grok Imagine Image (LLM7)</strong><small>grok-imagine-image</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="jev-latest"><span class="ai-detector-model-copy"><strong>Jev Latest (LLM7)</strong><small>jev-latest</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kimi-k2.6"><span class="ai-detector-model-copy"><strong>Kimi K2.6 (LLM7)</strong><small>kimi-k2.6</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kimi-k2.7-code"><span class="ai-detector-model-copy"><strong>Kimi K2.7 Code (LLM7)</strong><small>kimi-k2.7-code</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kimi-k3"><span class="ai-detector-model-copy"><strong>Kimi K3 (LLM7)</strong><small>kimi-k3</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kimi-k3.1-pro"><span class="ai-detector-model-copy"><strong>Kimi K3.1 Pro (LLM7)</strong><small>kimi-k3.1-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kling-v3.0-pro"><span class="ai-detector-model-copy"><strong>Kling V3.0 Pro (LLM7)</strong><small>kling-v3.0-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="kling-v3.0-turbo"><span class="ai-detector-model-copy"><strong>Kling V3.0 Turbo (LLM7)</strong><small>kling-v3.0-turbo</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="llama-4-maverick"><span class="ai-detector-model-copy"><strong>Llama 4 Maverick (LLM7)</strong><small>llama-4-maverick</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="mimo-v2.6-flash"><span class="ai-detector-model-copy"><strong>Mimo V2.6 Flash (LLM7)</strong><small>mimo-v2.6-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="mimo-v2.6-pro"><span class="ai-detector-model-copy"><strong>Mimo V2.6 Pro (LLM7)</strong><small>mimo-v2.6-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="minimax-h3-image"><span class="ai-detector-model-copy"><strong>Minimax H3 Image (LLM7)</strong><small>minimax-h3-image</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="minimax-m2.7"><span class="ai-detector-model-copy"><strong>Minimax M2.7 (LLM7)</strong><small>minimax-m2.7</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="minimax-m3"><span class="ai-detector-model-copy"><strong>Minimax M3 (LLM7)</strong><small>minimax-m3</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="mistral-Nemo-Instruct-2407"><span class="ai-detector-model-copy"><strong>Mistral Nemo Instruct 2407 (LLM7)</strong><small>mistral-Nemo-Instruct-2407</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="mistral-Small-24B-Instruct-2501"><span class="ai-detector-model-copy"><strong>Mistral Small 24B Instruct 2501 (LLM7)</strong><small>mistral-Small-24B-Instruct-2501</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="muse-spark-open"><span class="ai-detector-model-copy"><strong>Muse Spark Open (LLM7)</strong><small>muse-spark-open</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="qwen-image-3"><span class="ai-detector-model-copy"><strong>Qwen Image 3 (LLM7)</strong><small>qwen-image-3</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="qwen-image-3-pro"><span class="ai-detector-model-copy"><strong>Qwen Image 3 Pro (LLM7)</strong><small>qwen-image-3-pro</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="seed-2.0-mini"><span class="ai-detector-model-copy"><strong>Seed 2.0 Mini (LLM7)</strong><small>seed-2.0-mini</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="seedance-2.0"><span class="ai-detector-model-copy"><strong>Seedance 2.0 (LLM7)</strong><small>seedance-2.0</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="seedance-2.0-fast"><span class="ai-detector-model-copy"><strong>Seedance 2.0 Fast (LLM7)</strong><small>seedance-2.0-fast</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="seedance-2.0-mini"><span class="ai-detector-model-copy"><strong>Seedance 2.0 Mini (LLM7)</strong><small>seedance-2.0-mini</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="whisper-large-v3"><span class="ai-detector-model-copy"><strong>Whisper Large V3 (LLM7)</strong><small>whisper-large-v3</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="whisper-large-v3-turbo"><span class="ai-detector-model-copy"><strong>Whisper Large V3 Turbo (LLM7)</strong><small>whisper-large-v3-turbo</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="llm7" data-model="z-image-turbo"><span class="ai-detector-model-copy"><strong>Z Image Turbo (LLM7)</strong><small>z-image-turbo</small></span></label></div></details><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>Requesty</strong><small>8 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">Not selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="novita/ling-3.1-flash"><span class="ai-detector-model-copy"><strong>Ling 3.1 Flash</strong><small>novita/ling-3.1-flash</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="nvidia/nemotron-3.5-lightning-30b-a3b"><span class="ai-detector-model-copy"><strong>Nemotron 3.5 Lightning 30b A3b</strong><small>nvidia/nemotron-3.5-lightning-30b-a3b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="nvidia/muse-glimmer-30b"><span class="ai-detector-model-copy"><strong>Muse Glimmer 30b</strong><small>nvidia/muse-glimmer-30b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"><span class="ai-detector-model-copy"><strong>Nemotron 3 Nano Omni 30b A3b Reasoning</strong><small>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="nvidia/nemotron-3-ultra-550b-a55b"><span class="ai-detector-model-copy"><strong>Nemotron 3 Ultra 550b A55b</strong><small>nvidia/nemotron-3-ultra-550b-a55b</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="mistral/leanstral-1-5"><span class="ai-detector-model-copy"><strong>Leanstral 1 5</strong><small>mistral/leanstral-1-5</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="google/gemma-4-31b-it"><span class="ai-detector-model-copy"><strong>Gemma 4 31b It</strong><small>google/gemma-4-31b-it</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="requesty" data-model="nvidia/nemotron-3-nano-30b-a3b"><span class="ai-detector-model-copy"><strong>Nemotron 3 Nano 30b A3b</strong><small>nvidia/nemotron-3-nano-30b-a3b</small></span></label></div></details><details class="ai-detector-provider-group"><summary class="ai-detector-provider-summary"><span class="ai-detector-provider-name"><strong>OpenRouter</strong><small>14 models available</small></span><span class="ai-detector-provider-meta"><b class="ai-detector-provider-selected">Not selected</b><span class="ai-detector-provider-chevron">⌄</span></span></summary><div class="ai-detector-provider-model-list"><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="inclusionai/ling-3.2-flash:free"><span class="ai-detector-model-copy"><strong>inclusionAI: Ling 3.2 Flash</strong><small>inclusionai/ling-3.2-flash:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="baidu/ernie-5.5-flash-preview:free"><span class="ai-detector-model-copy"><strong>Baidu: ERNIE-5.5-Flash-Preview</strong><small>baidu/ernie-5.5-flash-preview:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="thinkingmachines/inkling-2-small:free"><span class="ai-detector-model-copy"><strong>Thinking Machines: Inkling 2 Small</strong><small>thinkingmachines/inkling-2-small:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="liquid/lfm-3-1.7b:free"><span class="ai-detector-model-copy"><strong>LiquidAI: LFM3-1.7B</strong><small>liquid/lfm-3-1.7b:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="particle-ai/particle-1:free"><span class="ai-detector-model-copy"><strong>Particle AI: Particle-1</strong><small>particle-ai/particle-1:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="recursive/flint-v1.0:free"><span class="ai-detector-model-copy"><strong>Recursive: Flint</strong><small>recursive/flint-v1.0:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="nvidia/nemotron-3.5-super-vl:free"><span class="ai-detector-model-copy"><strong>NVIDIA: Nemotron 3.5 Super VL</strong><small>nvidia/nemotron-3.5-super-vl:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="dots-studio/dots-3-note-preview:free"><span class="ai-detector-model-copy"><strong>Dots Studio: Dots3-Note Preview</strong><small>dots-studio/dots-3-note-preview:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="nvidia/nemotron-3.5-lightning:free"><span class="ai-detector-model-copy"><strong>NVIDIA: Nemotron 3.5 Lightning</strong><small>nvidia/nemotron-3.5-lightning:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="cohere/north-mini-code:free"><span class="ai-detector-model-copy"><strong>Cohere: North Mini Code</strong><small>cohere/north-mini-code:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="nvidia/nemotron-3-ultra-550b-a55b:free"><span class="ai-detector-model-copy"><strong>NVIDIA: Nemotron 3 Ultra</strong><small>nvidia/nemotron-3-ultra-550b-a55b:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"><span class="ai-detector-model-copy"><strong>NVIDIA: Nemotron 3 Nano Omni</strong><small>nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="google/gemma-4-26b-a4b-it:free"><span class="ai-detector-model-copy"><strong>Google: Gemma 4 26B A4B</strong><small>google/gemma-4-26b-a4b-it:free</small></span></label><label class="ai-detector-model-option"><input type="checkbox" data-provider="openrouter" data-model="google/gemma-4-31b-it:free"><span class="ai-detector-model-copy"><strong>Google: Gemma 4 31B</strong><small>google/gemma-4-31b-it:free</small></span></label></div></details></div>
+            <p id="ai-detector-provider-status" class="ai-detector-hint" role="status" aria-live="polite">6 connected provider(s). Pick one or more models; the recommended setup selects one model from three providers.</p>
+          </section>
+
+          <div class="ai-detector-tabs" role="group" aria-label="Input type">
+            <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true"> <span aria-hidden="true">¶</span> Paste text</button>
+            <button type="button" id="ai-detector-url-tab" aria-pressed="false"><span aria-hidden="true">↗</span> Website URL</button>
+          </div>
+
+          <div id="ai-detector-text-input" class="ai-detector-input-group">
+            <div class="ai-detector-label-row">
+              <label for="ai-detector-text">Your text</label>
+              <span>Up to 200,000 characters</span>
+            </div>
+            <textarea id="ai-detector-text" maxlength="200000" placeholder="Paste or type the text you want to check…"></textarea>
+            <div class="ai-detector-field-footer">
+              <p class="ai-detector-count" id="ai-detector-count">0 characters</p>
+              <span>For best results, use at least a few paragraphs.</span>
+            </div>
+          </div>
+
+          <div id="ai-detector-url-input" class="ai-detector-input-group" hidden="">
+            <label for="ai-detector-url">Public webpage URL</label>
+            <input id="ai-detector-url" type="url" maxlength="2048" placeholder="https://example.com/article">
+            <p class="ai-detector-hint">The page must be publicly accessible without signing in.</p>
+          </div>
+
+          <div class="ai-detector-actions">
+            <p id="ai-detector-status" role="status" aria-live="polite"><span class="ai-detector-status-dot" aria-hidden="true"></span>Your content is ready to analyze.</p>
+            <button type="button" id="ai-detector-run"><span>Analyze content</span><span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <p class="ai-detector-disclaimer"><span aria-hidden="true">ⓘ</span> AI detection is an estimate, not proof of authorship. Results can contain false positives and false negatives.</p>
+      </section>
+      </div>
+      </div>
+    </section>
+    <!-- Scramjet-proxied games (Singularity-v2 technique: iframe + controller with backup fallback) -->
+    <section class="view" id="v-scram" hidden="">
+      <div class="scram-page">
+        <header class="scram-header">
+          <button type="button" id="scram-back" class="scram-btn">â† Back</button>
+          <h1 id="scram-title">Scramjet Game</h1>
+          <button type="button" id="scram-reload" class="scram-btn">Reload</button>
+          <button type="button" id="scram-newtab" class="scram-btn">New tab</button>
+          <button type="button" id="scram-full" class="scram-btn">Fullscreen</button>
+        </header>
+        <div class="scram-stage">
+          <div id="scram-status" class="scram-status">Loading scramjet engineâ€¦</div>
+          <iframe id="scram-frame" class="scram-frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
+        </div>
+        <div class="scram-games" id="scram-games" hidden="">
+          <h2>Scramjet Games</h2>
+          <div class="scram-grid" id="scram-grid"></div>
+        </div>
+      </div>
+    </section>
+    <!-- Account sign-in and registration (built by js/profile.js) -->
+    <section class="view" id="v-account" hidden=""></section>
+
+    <!-- Community chat workspace (Discord Glassmorphism Edition) -->
+    <section class="view community-chat-page" id="v-chat" hidden="" aria-labelledby="community-chat-title">
+      <div class="community-chat-layout">
+
+        <!-- 1. SERVER / SPACE RAIL (Far Left) -->
+        <nav class="chat-server-rail" aria-label="Servers and Direct Messages">
+          <button class="chat-rail-icon active" id="chat-rail-dm" type="button" title="Direct Messages &amp; Home" data-server-id="dm">
+            <span class="chat-rail-badge-pill"></span>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"></path></svg>
+          </button>
+          <div class="chat-rail-divider"></div>
+          <div class="chat-rail-server-list" id="chat-rail-server-list">
+            <button class="chat-rail-icon" type="button" title="Tardigrade Community" data-server-id="00000000-0000-0000-0000-000000000001">
+              <span class="chat-rail-badge-pill"></span>
+              <span class="chat-rail-abbr">TC</span>
+            </button>
+          </div>
+          <button class="chat-rail-icon chat-rail-add" id="chat-rail-add-server" type="button" title="Add a Server">
+            <span>＋</span>
+          </button>
+        </nav>
+
+        <!-- 2. CHANNEL & DM SIDEBAR (Inner Left) -->
+        <aside class="community-chat-sidebar" aria-label="Chat navigation">
+          <!-- Sidebar Top Header -->
+          <div class="chat-sidebar-header" id="chat-sidebar-header">
+            <h2 class="chat-sidebar-title" id="chat-sidebar-title">TARDIGRADE COMMUNITY</h2>
+            <button class="chat-sidebar-menu-btn" id="chat-server-menu-btn" type="button" title="Server Options">⌄</button>
+          </div>
+
+          <!-- Sidebar Search -->
+          <div class="chat-sidebar-search">
+            <span>⌕</span>
+            <input type="search" id="chat-sidebar-search-input" placeholder="Find or start a conversation" aria-label="Find or start a conversation">
+          </div>
+
+          <!-- Direct Messages View Navigation -->
+          <div class="chat-primary-nav" id="chat-primary-nav">
+            <button class="chat-primary-item active" type="button" id="chat-nav-friends" data-chat-view="friends"><span>♙</span> Friends</button>
+            <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
+          </div>
+
+          <div class="chat-sidebar-divider"></div>
+
+          <!-- DM List Section -->
+          <div class="chat-sidebar-section" id="chat-section-dms">
+            <div class="chat-section-heading">
+              <span>DIRECT MESSAGES</span>
+              <button type="button" id="btn-add-friend-trigger" title="Direct Message User" aria-label="Direct Message User">＋</button>
+            </div>
+            <div class="chat-dm-list" id="chat-dm-list">
+              <button class="chat-dm-item active" type="button" data-chat-dm="general">
+                <span class="chat-dm-avatar">T</span>
+                <span class="chat-dm-copy"><b>Tardigrade Community</b><small># general · Public room</small></span>
+                <i class="chat-online-dot online"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Channels Section -->
+          <div class="chat-server-section" id="chat-section-channels">
+            <div class="chat-section-heading">
+              <span>TEXT CHANNELS</span>
+              <button type="button" id="btn-create-channel-trigger" title="Create Channel">＋</button>
+            </div>
+            <div id="chat-text-channels-list">
+              <button class="chat-room-current chat-room-link active" type="button" data-channel-id="11111111-1111-1111-1111-111111111111" data-channel-name="general">
+                <span>#</span><span>general</span><i class="chat-active-channel-dot">●</i>
+              </button>
+              <button class="chat-room-link" type="button" data-channel-id="22222222-2222-2222-2222-222222222222" data-channel-name="introductions"><span>#</span> introductions</button>
+              <button class="chat-room-link" type="button" data-channel-id="33333333-3333-3333-3333-333333333333" data-channel-name="gaming"><span>#</span> gaming</button>
+            </div>
+
+            <div class="chat-section-heading chat-voice-heading" style="margin-top: 14px;">
+              <span>VOICE CHANNELS</span>
+            </div>
+            <div id="chat-voice-channels-list">
+              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge">
+                <span>🔊</span> Lounge
+              </button>
+            </div>
+          </div>
+
+          <!-- Pinned User Control Bar at Bottom -->
+          <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar">
+            <div class="chat-current-user">
+              <div class="chat-user-avatar-wrap">
+                <span class="chat-user-avatar" id="chat-self-avatar">Y</span>
+                <span class="chat-status-badge online" id="chat-self-status-badge"></span>
+              </div>
+              <div class="chat-user-details">
+                <b id="chat-user-label">You</b>
+                <small id="chat-user-custom-status">Online</small>
+              </div>
+              <div class="chat-user-controls">
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone">🎤</button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio">🎧</button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-settings" title="User Settings">⚙</button>
+              </div>
+            </div>
+            <div class="chat-display-name-field" style="display:none;">
+              <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
+              <p class="community-chat-note">Your name is visible to people in public chat.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 3. MAIN STAGE (Center) -->
+        <main class="community-chat-main">
+          <!-- Top Header Bar -->
+          <header class="community-chat-header">
+            <div class="chat-heading-main">
+              <span class="chat-hash" id="chat-header-icon">#</span>
+              <div>
+                <h1 id="community-chat-title">general</h1>
+                <p id="community-chat-status">Sign in or create an account to unlock public chat.</p>
+                <a class="btn outline chat-signin-action" id="chat-signin-action" href="#account/signin">Sign in / Create account</a>
+              </div>
+            </div>
+            <div class="chat-header-actions">
+              <button type="button" id="chat-header-btn-call" title="Start Voice Call" style="display:none;">📞</button>
+              <button type="button" id="chat-header-btn-pins" title="Pinned Messages">📌</button>
+              <button type="button" id="chat-header-btn-members" title="Toggle Member Panel">👥</button>
+              <label class="chat-header-search">
+                <span>⌕</span>
+                <input type="search" id="chat-message-search-input" placeholder="Search messages" aria-label="Search messages">
+              </label>
+              <a href="#home" title="Back to Tardigrade home">⌂</a>
+            </div>
+          </header>
+
+          <!-- FRIENDS STAGE (Shown when Friends View selected) -->
+          <section id="chat-friends-stage" class="chat-friends-stage" style="display:none;">
+            <div class="friends-header-tabs">
+              <button class="friends-tab active" type="button" data-friends-tab="online">Online</button>
+              <button class="friends-tab" type="button" data-friends-tab="all">All</button>
+              <button class="friends-tab" type="button" data-friends-tab="pending">Pending</button>
+              <button class="friends-tab add-friend-btn" type="button" data-friends-tab="add">Add Friend</button>
+            </div>
+            <div class="friends-content-area" id="friends-content-area">
+              <!-- Add Friend Input Panel -->
+              <div id="friends-add-panel" class="friends-add-panel" style="display:none;">
+                <h3>ADD FRIEND</h3>
+                <p>You can add friends with their Tardigrade Username or User ID.</p>
+                <form id="form-add-friend" class="friends-add-form">
+                  <input type="text" id="input-add-friend-target" placeholder="You can add friends with their Username..." required="">
+                  <button type="submit" class="btn primary">Send Friend Request</button>
+                </form>
+                <div id="add-friend-result" class="add-friend-result"></div>
+              </div>
+              <!-- Friends Roster List -->
+              <div id="friends-roster-list" class="friends-roster-list">
+                <p class="muted">No friends added yet. Click "Add Friend" to connect!</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- CHAT ROOM MESSAGE FEED & COMPOSER -->
+          <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
+            <!-- Channel Welcome Header -->
+            <div class="chat-welcome" id="chat-welcome">
+              <div class="chat-welcome-icon">#</div>
+              <h2 id="chat-welcome-title">Welcome to #general!</h2>
+              <p id="chat-welcome-desc">This is the start of the <b>#general</b> channel.</p>
+            </div>
+
+            <!-- Scrollable Message Feed -->
+            <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
+
+            <!-- Reply Banner (Shown when replying to a message) -->
+            <div id="chat-reply-banner" class="chat-reply-banner" style="display:none;">
+              <span>Replying to <b id="chat-reply-user">User</b></span>
+              <button type="button" id="chat-reply-cancel">✕</button>
+            </div>
+
+            <!-- Typing Indicator Bar -->
+            <div id="chat-typing-indicator" class="chat-typing-indicator"></div>
+
+            <!-- Floating Glassmorphic Message Composer -->
+            <form class="community-chat-compose" id="community-chat-compose">
+              <button class="chat-compose-add" id="chat-compose-attach-btn" type="button" aria-label="Add attachment" title="Add Attachment" disabled="">＋</button>
+              <input type="file" id="chat-file-input" style="display:none;" multiple="" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt" disabled="">
+              <input id="community-chat-input" maxlength="1000" placeholder="Message #general" autocomplete="off" aria-label="Message #general" disabled="">
+              <button class="chat-compose-tool" id="chat-emoji-btn" type="button" title="Emoji" disabled="">☺</button>
+              <button class="chat-compose-send" id="community-chat-send" type="button" aria-label="Send message" title="Send" disabled="">➤</button>
+            </form>
+
+            <!-- Emoji Picker Popover -->
+            <div id="chat-emoji-picker" class="chat-emoji-picker" style="display:none;">
+              <span>👍</span><span>❤️</span><span>😂</span><span>🔥</span><span>🎉</span><span>😮</span><span>😢</span><span>🙌</span><span>🚀</span><span>✨</span>
+            </div>
+          </section>
+        </main>
+
+        <!-- 4. MEMBER & PROFILE PANEL (Right Sidebar) -->
+        <aside class="community-chat-members" id="community-chat-members" aria-label="People in this room">
+          <div class="chat-members-heading">MEMBERS — <span id="chat-member-total">0</span></div>
+          <div id="community-chat-members-list"><p class="chat-member-empty">Loading members…</p></div>
+        </aside>
+      </div>
+
+      <!-- FLOATING GLASSMORPHIC USER PROFILE POPOUT -->
+      <div id="chat-user-popout" class="chat-user-popout glass-card" style="display:none;">
+        <div class="popout-banner" id="popout-banner"></div>
+        <div class="popout-body">
+          <div class="popout-avatar-wrap">
+            <span class="popout-avatar" id="popout-avatar">U</span>
+            <span class="popout-status-badge online" id="popout-status-badge"></span>
+          </div>
+          <div class="popout-info">
+            <h3 id="popout-username">Username</h3>
+            <p id="popout-custom-status" class="popout-custom-status">Online</p>
+            <div class="popout-divider"></div>
+            <h4>ABOUT ME</h4>
+            <p id="popout-bio" class="popout-bio">No bio set.</p>
+            <h4>ROLES</h4>
+            <div id="popout-roles" class="popout-roles"><span class="role-badge">Member</span></div>
+          </div>
+          <form id="popout-quick-dm-form" class="popout-quick-dm">
+            <input type="text" id="popout-quick-dm-input" placeholder="Message @username..." autocomplete="off">
+            <button type="submit" class="btn primary small">Send</button>
+          </form>
+          <div class="popout-actions">
+            <button type="button" id="popout-btn-dm" class="btn outline small">Direct Message</button>
+            <button type="button" id="popout-btn-call" class="btn outline small">Call</button>
+          </div>
+        </div>
+        <button type="button" class="popout-close-btn" id="popout-close-btn">✕</button>
+      </div>
+
+      <!-- WEBRTC VOICE & VIDEO CALL FLOATING OVERLAY -->
+      <div id="chat-call-overlay" class="chat-call-overlay glass-card" style="display:none;">
+        <div class="call-header">
+          <span class="call-title" id="call-title">Voice Channel: Lounge</span>
+          <span class="call-timer" id="call-timer">00:00</span>
+        </div>
+        <div class="call-grid" id="call-grid">
+          <div class="call-participant-card speaking">
+            <span class="call-avatar">Y</span>
+            <span class="call-name">You</span>
+          </div>
+        </div>
+        <div class="call-controls">
+          <button type="button" class="call-btn" id="call-btn-mic" title="Toggle Mic">🎤</button>
+          <button type="button" class="call-btn" id="call-btn-cam" title="Toggle Camera">📹</button>
+          <button type="button" class="call-btn" id="call-btn-screen" title="Share Screen">🖥️</button>
+          <button type="button" class="call-btn danger" id="call-btn-disconnect" title="Disconnect">📞</button>
+        </div>
+      </div>
+
+      <!-- CREATE SERVER MODAL -->
+      <div id="modal-create-server" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Your Server</h3>
+          <p>Your server is where you and your friends hang out. Make yours and start talking.</p>
+          <form id="form-create-server">
+            <label>SERVER NAME
+              <input type="text" id="input-server-name" placeholder="Tardigrade Realm" required="" minlength="2" maxlength="50">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-server">Cancel</button>
+              <button type="submit" class="btn primary">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- CREATE CHANNEL MODAL -->
+      <div id="modal-create-channel" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Channel</h3>
+          <form id="form-create-channel">
+            <label>CHANNEL TYPE
+              <select id="select-channel-type">
+                <option value="text">Text Channel (#)</option>
+                <option value="voice">Voice Channel (🔊)</option>
+              </select>
+            </label>
+            <label>CHANNEL NAME
+              <input type="text" id="input-channel-name" placeholder="new-channel" required="" minlength="1" maxlength="40">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-channel">Cancel</button>
+              <button type="submit" class="btn primary">Create Channel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  <section class="view" id="v-vms" hidden="">
+  <div class="page-head">
+    <div>
+      <h1>Virtual Machines</h1>
+      <p>Manage your virtual machines and Linux environments.</p>
+    </div>
+  </div>
+</section>
+
+    <!-- Full-screen cloud desktop: the real xCloud machine streamed over a
+         secure WebSocket, with an in-browser Linux as the automatic fallback. -->
+    <section class="view" id="v-vm" hidden="" aria-label="Cloud desktop">
+      <div class="vm-stage">
+        <iframe class="vm-frame" id="vm-desktop-frame" title="Cloud desktop" allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad" referrerpolicy="no-referrer"></iframe>
+
+        <div class="vm-local" id="vm-desktop-local" hidden="">
+          <div id="screen_container"></div>
+        </div>
+
+        <div class="vm-overlay" id="vm-desktop-overlay" data-tone="loading">
+          <div class="vm-spinner" aria-hidden="true"></div>
+          <div class="vm-overlay-title">Waking the cloud desktop</div>
+          <div class="vm-overlay-detail">Starting the remote machine if it is idle.</div>
+          <div class="vm-overlay-actions">
+            <button class="vm-btn primary" id="vm-desktop-retry" type="button">Retry</button>
+            <button class="vm-btn" id="vm-desktop-local-btn" type="button">Use in-browser Linux instead</button>
+          </div>
+        </div>
+
+        <div class="vm-bar" id="vm-desktop-bar" data-idle="false">
+          <p class="vm-status" id="vm-status" role="status" aria-live="polite" data-state="">Starting…</p>
+          <button class="vm-btn" id="vm-desktop-local-btn-2" type="button">Local Linux</button>
+          <button class="vm-btn" id="vm-desktop-exit" type="button">Exit</button>
+        </div>
+      </div>
+    </section>
+</main>
+
+  <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
+    <button class="os-start-button" id="os-start-button" type="button" aria-label="Open Start menu" aria-expanded="false" aria-controls="os-start-menu">
+      <span class="os-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
+    <a class="os-taskbar-app" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"></path></svg></a>
+    <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"></path></svg></a>
+    <a class="os-taskbar-app" href="#apps" aria-label="Apps" title="Apps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></a>
+    <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"></path></svg></a>
+    <a class="os-taskbar-app" href="#movies" aria-label="Movies" title="Movies"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18"></path></svg></a>
+    <a class="os-taskbar-app" href="#chat" aria-label="Community" title="Community chat"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"></path></svg></a>
+    <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l-.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"></path></svg></a>
+    <time class="os-clock" id="os-clock" aria-label="Current time">8:42 PM
+11/17/2026</time>
+  </nav>
+  <section class="os-start-menu" id="os-start-menu" aria-label="Start menu" hidden="">
+    <form class="os-start-search" id="os-start-search" role="search">
+      <label class="sr-only" for="os-start-search-input">Search games and apps</label>
+      <input id="os-start-search-input" type="search" placeholder="Search games and apps">
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
+    <div class="os-start-heading"><b>Pinned</b><a href="#apps">All apps <span aria-hidden="true">›</span></a></div>
+    <div class="os-pinned">
+      <a href="#home"><img src="img/tardigrade-logo.png" alt=""><span>Tardigrade</span></a>
+      <a href="#games"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"></path></svg></span><span>Games</span></a>
+      <a href="#browser"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"></path></svg></span><span>Browser</span></a>
+      <a href="#apps"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></span><span>Apps</span></a>
+      <a href="#movies"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M3 9h18"></path></svg></span><span>Movies</span></a>
+      <a href="#chat"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"></path></svg></span><span>Community</span></a>
+    </div>
+    <section class="os-workspace-actions" aria-label="Workspace">
+      <div><b>Workspace</b><small id="os-workspace-status">Save what you’re doing and pick it up later on this device.</small></div>
+      <div>
+        <button id="os-save-workspace" type="button">Save workspace</button>
+        <button id="os-resume-workspace" type="button" disabled="">Resume saved</button>
+      </div>
+    </section>
+    <footer class="os-start-footer"><a href="#settings">Settings</a></footer>
+  </section>
+
+  <aside class="whats-new" aria-label="Site updates">
+    <button class="whats-new-toggle" id="whats-new-toggle" type="button" aria-expanded="false" aria-controls="whats-new-panel">
+      <span class="whats-new-icon" aria-hidden="true">↗</span>
+      <span>What’s new</span>
+      <span class="whats-new-unread" id="whats-new-unread" aria-label="20 unread updates">9+</span>
+    </button>
+    <section class="whats-new-panel" id="whats-new-panel" aria-labelledby="whats-new-title" hidden="">
+      <header class="whats-new-header">
+        <div><p class="eyebrow">TARDIGRADE UPDATES</p><h2 id="whats-new-title">What’s new</h2></div>
+        <button class="whats-new-close" id="whats-new-close" type="button" aria-label="Close updates">×</button>
+      </header>
+      <div class="whats-new-list" id="whats-new-list" aria-live="polite"><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Markdown To AI</h3><p>Added markdown to AI! Now you can see bolded text, tables, etc.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Majorly Improved AI</h3><p>Our humanizer can now get past GPTZero's Advanced AI Scan. In the best case scenarios you can expect 30-0% AI detection.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Moderation Improvement</h3><p>We swapped our current moderation system with a smarter model and improved log webhooks.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Skills</h3><p>The AI can now pull from 15+ built-in skills (terminal commands, writing CER, etc.) dynamically.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>AD Free</h3><p>Plus members now enjoy an ad-free experience.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Staff &amp; Discord Profile Cards</h3><p>Added Staff, Partnered Server, Certified Moderator, Link Dropper, Giveaway Winner, and Social Media Manager badges along with Discord-style profile cards.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Subagents</h3><p>Your AI can now make its own agents that it can talk to, and delegate work to.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>User profile cards</h3><p>Added user profile cards when clicking or inspecting users in chat.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Replying &amp; @mentions</h3><p>Added replying, and @mention support in chat.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Chat ping notifications</h3><p>Added device notifications for when pinged in chat.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Performance Fixes</h3><p>We've also made some performance fixes as your chromebooks couldnt handle the website well in previous versions.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Voice Chat</h3><p>We also took a bit to improve the voice chat experience. It was also improved if you leave the chat area.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Chat UI</h3><p>Make UI better.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>No NSFW content setting</h3><p>The No NSFW content setting keeps the homepage banner and Smartlink popup while other ad formats stay disabled.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>More room in Browser</h3><p>The site navigation now hides while Browser is open, giving web pages more room and keeping controls like CAPTCHAs clickable. Use the Browser toolbar’s × button to return.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Tardigrades are swimming</h3><p>Meet animated tardigrades drifting across the site. The existing background now carries through to AI and Browser, and the animation respects reduced-motion settings.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Adsterra placements</h3><p>Updated Adsterra placements: the site-wide Popunder tag and Tardigrade Smartlink are now configured.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Sherpa browser engine</h3><p>Sherpa is now available as a Browser proxy option alongside Scramjet v1 and v2.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Live player count and glass navigation</h3><p>See how many people are on Tardigrade from the homepage, and enjoy the refreshed glass navigation dock.</p></article><article class="whats-new-item"><time datetime="2026-11-08">Nov 8, 2026</time><h3>Meet What’s new</h3><p>Site updates now have a home. Open this button to catch up on what’s been added to Tardigrade.</p></article></div>
+    </section>
+  </aside>
+
+  <!-- App player -->
+  <div class="player" id="v-player" hidden="">
+    <header class="player-bar">
+      <button class="pbtn" id="player-exit" type="button" aria-label="Close app">× Close</button>
+      <h2 id="player-app-title">App</h2>
+      <button class="pbtn" id="player-back" type="button" aria-label="Back" disabled="">←</button>
+      <button class="pbtn" id="player-forward" type="button" aria-label="Forward" disabled="">→</button>
+
+
+
+    </header>
+    <div class="player-stage" id="player-frame-container">
+      <div class="player-loader" id="player-loader-overlay"><span class="spin"></span><p id="player-loader-tip"></p></div>
+      <iframe allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad" id="player-iframe" title="App"></iframe>
+    </div>
+  </div>
+
+  <section class="proxy-popup" id="proxy-popup" hidden="" role="dialog" aria-modal="false" aria-label="App popup">
+    <header class="proxy-popup-bar" id="proxy-popup-drag">
+      <div class="proxy-popup-heading"><span class="proxy-popup-mark">↗</span><span id="proxy-popup-title">App window</span></div>
+      <div class="proxy-popup-actions">
+        <button type="button" id="proxy-popup-back" aria-label="Back" title="Back" disabled="">←</button>
+        <button type="button" id="proxy-popup-forward" aria-label="Forward" title="Forward" disabled="">→</button>
+        <button type="button" id="proxy-popup-reload" aria-label="Reload" title="Reload">↻</button>
+        <button type="button" id="proxy-popup-close" aria-label="Close popup" title="Close">×</button>
+      </div>
+    </header>
+    <div class="proxy-popup-stage" id="proxy-popup-stage"></div>
+  </section>
+  <!-- Mobile tab bar + sheet -->
+  <nav class="tabbar" id="tabbar" aria-label="Primary">
+    <a data-nav="home" href="#home" class="on"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"></path></svg><span>Home</span></a>
+    <a data-nav="games" href="#games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"></path><circle cx="15" cy="11" r=".6"></circle><circle cx="18" cy="13" r=".6"></circle><path d="M17.3 5H6.7a4 4 0 00-3.9 3.2L1.5 15a3 3 0 005.2 2.4L8 16h8l1.3 1.4A3 3 0 0022.5 15l-1.3-6.8A4 4 0 0017.3 5z"></path></svg><span>Games</span></a>
+    <a data-nav="apps" href="#apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg><span>Apps</span></a>
+    <a data-nav="movies" href="#movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4M3 9h18m-18 6h18"></path></svg><span>Movies</span></a>
+    <a data-nav="chat" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"></path></svg><span>Chat</span></a>
+    <button data-open="sheet" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"></circle><circle cx="12" cy="12" r="1.2"></circle><circle cx="19" cy="12" r="1.2"></circle></svg><span>More</span></button>
+  </nav>
+  <div class="sheet-wrap" id="sheet" hidden="">
+    <div class="sheet-back" data-close="sheet"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="More options">
+      <div class="sheet-grip"></div>
+      <a href="#ai" data-close="sheet">AI assistant</a>
+      <a href="#movies" data-close="sheet">Movies</a>
+      <a href="#browser" data-close="sheet">Browser</a>
+      <a href="#chat" data-close="sheet">Community chat</a>
+      <a href="#settings" data-close="sheet">Settings</a>
+      <a href="https://discord.gg/MTUV9d4GVS" target="_blank" rel="noopener noreferrer" data-close="sheet">Discord ↗</a>
+      <div class="sheet-themes" id="sheet-themes"><button type="button" class="on" data-theme-key="default" aria-label="Tardigrade" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="ocean" aria-label="Ocean" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="midnight" aria-label="Midnight" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="violet" aria-label="Violet" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="emerald" aria-label="Emerald" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="sunset" aria-label="Sunset" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="rose" aria-label="Rose" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button><button type="button" class="" data-theme-key="mono" aria-label="Mono" style="background:linear-gradient(135deg,#a68369,#9fb0e0)"></button></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="age-dialog" aria-labelledby="age-title" data-text-cloak-control="">
+  <form id="age-form">
+    <h2 id="age-title">Before entering Tardigrade</h2>
+    <label class="age-confirm"><input id="age-confirm" type="checkbox" required=""><span>I confirm that I am 13 years old or older.</span></label>
+    <button class="btn accent" type="submit">Continue</button>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/storage.js"></script>
+<script src="js/core.js"></script>
+<script src="js/entrance.js"></script>
+<script src="js/links-data.js"></script>
+<script src="js/proxy-config.js"></script>
+<script src="js/proxy-runtime.js"></script>
+<script src="js/proxy-popups.js"></script>
+<script type="module" src="js/proxy-v2-transport.mjs"></script>
+<script src="js/frame-history.js"></script>
+<script src="js/app-player.js"></script>
+<script src="js/browser.js"></script>
+<script type="module" src="js/ai.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/games-providers.js"></script>
+<script src="js/games-data.js"></script>
+<script src="js/game-art.js"></script>
+<script src="js/games.js"></script>
+<script src="js/daily-portal.js"></script>
+<script src="js/leaderboard.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/web-apps.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin=""></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin=""></script>
+<script src="js/movies.js"></script>
+<script src="js/app.js?v=4"></script>
+<script type="module" src="js/billing.mjs"></script>
+<script type="module" src="js/taskbar.js"></script>
+<script src="js/whats-new.js"></script>
+<script type="module" src="js/ai-codespace.mjs"></script>
+<script type="module" src="js/ai-detector.mjs"></script>
+<script src="js/home-presence.js"></script>
+<script src="js/overlay-controls.js"></script>
+<script type="module">
+  import { mountVMDashboard } from './js/vm-dashboard.mjs';
+  let vmDashboardMounted = false;
+  window.addEventListener('slipstreamnavigate', (event) => {
+    if (event.detail?.view === 'v-vms' && !vmDashboardMounted) {
+      mountVMDashboard(document);
+      vmDashboardMounted = true;
+    }
+  });
+</script>
+<script type="module" src="js/inbrowser-vm.mjs"></script>
+<script type="module" src="js/vm-desktop.mjs"></script>
+
+
+<button type="button" class="ai-jump-latest" aria-label="Jump to latest message" hidden=""><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"></path></svg></button></body></html>

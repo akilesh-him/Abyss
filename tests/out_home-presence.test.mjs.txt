@@ -1,0 +1,10 @@
+✔ homepage shows the live Supabase presence count (58.5604ms)
+✔ homepage shows an unavailable state if Supabase is not configured (5.3208ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 289.8054

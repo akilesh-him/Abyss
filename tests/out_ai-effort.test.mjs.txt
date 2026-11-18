@@ -1,0 +1,12 @@
+✔ effort levels map to four distinct tool-capable models when available (3.4042ms)
+✔ effort levels gracefully reuse the available tool-capable model (0.4914ms)
+✔ effort levels have no model when the catalog has no tool-capable options (0.4931ms)
+✔ the four Vercel effort models are explicitly configured for tool use (3.2154ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 207.073

@@ -1,0 +1,10 @@
+✔ hosted Node service serves browser engine assets with executable MIME types (3393.0386ms)
+✔ checked-in engine assets match installed locked dependencies (107.0641ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4024.7064

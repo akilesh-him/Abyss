@@ -1,4 +1,4 @@
-import EpoxyTransport from "/epoxy/index.mjs";
+import EpoxyTransport from "/环氧/index.mjs";
 const pairs = (headers) =>
   headers?.[Symbol.iterator] ? headers : Object.entries(headers || {});
 // scramjet v1 sends header objects but epoxy expects ordered pairs.

@@ -87,6 +87,54 @@ window.UBG_GAME_PROVIDERS = [
     priority: 8,
   },
   {
+    id: 'genizy-web-port',
+    name: 'Genizy Web Port',
+    source: 'https://github.com/genizy/web-port',
+    catalog:
+      'https://raw.githubusercontent.com/genizy/web-port/main/zones.json',
+    base:
+      'https://cdn.jsdelivr.net/gh/genizy/web-port@main/',
+    priority: 9,
+  },
+  {
+    id: 'bandit-undertale',
+    name: 'Bandit Undertale',
+    source: 'https://github.com/bandit968thegamer-ops/undertale',
+    catalog:
+      'https://raw.githubusercontent.com/bandit968thegamer-ops/undertale/main/g.json',
+    base:
+      'https://cdn.jsdelivr.net/gh/bandit968thegamer-ops/undertale@main/',
+    priority: 10,
+  },
+  {
+    id: 'mollomm1-test',
+    name: 'Mollomm1 Test',
+    source: 'https://github.com/Mollomm1/test',
+    catalog:
+      'https://raw.githubusercontent.com/Mollomm1/test/main/g.json',
+    base:
+      'https://raw.githubusercontent.com/Mollomm1/test/main/',
+    priority: 11,
+  },
+  {
+    id: 'smg-webport',
+    name: 'SMG Web Port',
+    source: 'https://github.com/T4ctica1YT/SMGwebport',
+    catalog: null,
+    base: 'https://raw.githubusercontent.com/T4ctica1YT/SMGwebport/main/',
+    priority: 12,
+  },
+  {
+    id: 'nawsif-html',
+    name: 'NaWSif HTML',
+    source: 'https://github.com/Nawsif/html',
+    catalog:
+      'https://raw.githubusercontent.com/Nawsif/html/main/g.json',
+    base:
+      'https://cdn.jsdelivr.net/gh/Nawsif/html@main/',
+    priority: 13,
+  },
+  {
     id: 'cisco',
     name: 'Cisco',
     source: 'https://github.com/PeteZah-Games/PeteZahGamesUbg',

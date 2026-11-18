@@ -12,7 +12,7 @@ import { getAIAccountAccess } from "./ai-account-access.mjs";
 import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM, getVMForUser, reapOrphanDockerVMs } from "./vm-service.mjs";
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMultiplayerWebSocketUpgrade } from "./multiplayer-server.mjs";
-import { allowedOrigin, parsePublicOrigins } from "./server-origins.mjs";
+import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -70,15 +70,17 @@ const gameAssetSources = {
   },
 };
 const routes = {
-  "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
-  "/scramjet-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
-  "/controller-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
-  "/baremux/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
-  "/epoxy/": resolve(
+  "/代理引擎/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
+  "/代理引擎V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
+  "/控制器V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
+  "/裸代理/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
+  "/环氧/": resolve(
     root,
     "node_modules/@mercuryworkshop/epoxy-transport/dist",
   ),
-  "/uv/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
+  "/紫外/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
+  "/scram/": resolve(root, "public/scram"),
+  "/libcurl/": resolve(root, "public/libcurl"),
 };
 const providerFiles = new Map(providerCatalog.games.map(game => [game.provider + '|' + game.file, game.file]));
 const rates = new Map();
@@ -243,6 +245,7 @@ async function serveGameAssets(req, res, url) {
 
 export function createSlipstreamServer() {
   const publicOrigins = parsePublicOrigins(process.env.PUBLIC_ORIGINS || "");
+  const wispUrls = parseWispUrls(process.env.WISP_URLS || process.env.WISP_URL || "");
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -252,21 +255,25 @@ export function createSlipstreamServer() {
         if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
         try {
           await Promise.all([
-            stat(resolve(routes["/scramjet/"], "scramjet.all.js")),
-            stat(resolve(routes["/scramjet/"], "scramjet.wasm.wasm")),
-            stat(resolve(routes["/scramjet-v2/"], "scramjet_bundled.js")),
-            stat(resolve(routes["/scramjet-v2/"], "scramjet.wasm")),
-            stat(resolve(routes["/controller-v2/"], "controller.api.js")),
+            stat(resolve(routes["/代理引擎/"], "scramjet.all.js")),
+            stat(resolve(routes["/代理引擎/"], "scramjet.wasm.wasm")),
+            stat(resolve(routes["/代理引擎V2/"], "scramjet_bundled.js")),
+            stat(resolve(routes["/代理引擎V2/"], "scramjet.wasm")),
+            stat(resolve(routes["/控制器V2/"], "controller.api.js")),
             stat(resolve(root, "proxy-v2/sw.js")),
             stat(resolve(root, "proxy-sherpa/sw.js")),
             stat(resolve(root, "sherpa/sherpa.all.js")),
             stat(resolve(root, "sherpa/sherpa.wasm.wasm")),
-            stat(resolve(routes["/baremux/"], "index.js")),
-            stat(resolve(routes["/epoxy/"], "index.mjs")),
-            stat(resolve(routes["/uv/"], "uv.bundle.js")),
-            stat(resolve(routes["/uv/"], "uv.config.js")),
-            stat(resolve(routes["/uv/"], "uv.handler.js")),
-            stat(resolve(routes["/uv/"], "uv.sw.js")),
+            stat(resolve(routes["/裸代理/"], "index.js")),
+            stat(resolve(routes["/环氧/"], "index.mjs")),
+            stat(resolve(routes["/紫外/"], "uv.bundle.js")),
+            stat(resolve(routes["/紫外/"], "uv.config.js")),
+            stat(resolve(routes["/紫外/"], "uv.handler.js")),
+            stat(resolve(routes["/紫外/"], "uv.sw.js")),
+            stat(resolve(routes["/scram/"], "scramjet.js")),
+            stat(resolve(routes["/scram/"], "scramjet.wasm")),
+            stat(resolve(routes["/scram/"], "controller", "controller.api.js")),
+            stat(resolve(root, "public", "libcurl", "index.mjs")),
           ]);
           if (req.method === "HEAD") { res.writeHead(200, { "Cache-Control": "no-store" }); return res.end(); }
           return json(res, 200, { status: "ok", service: "slipstream" });

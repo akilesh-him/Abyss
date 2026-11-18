@@ -147,6 +147,7 @@ function openRouterOption(record) {
     supportsTools: supported.includes("tools") ||
       supported.includes("tool_choice"),
     supportsVision: /\bimage\b/i.test(modalities),
+    supportsStructuredOutputs: supported.includes("response_format"),
   };
 }
 
@@ -676,6 +677,7 @@ export async function answer(
   requestedModel,
   catalog = aiPolicy.models,
   env = process.env,
+  responseFormat,
 ) {
   const selection = requestedModel || {
     provider: "workers",
@@ -695,6 +697,15 @@ export async function answer(
     LLM7_API_KEY: selection.provider === "llm7" ? apiKey : "",
   }, catalog);
   const endpoint = provider.endpoint;
+  if (
+    responseFormat &&
+    (provider.provider !== "openrouter" ||
+      provider.supportsStructuredOutputs !== true)
+  ) {
+    throw new Error(
+      "Structured JSON output is not available for this model. Choose an OpenRouter model that lists response_format support.",
+    );
+  }
   const resumed = continuation
     ? resumeContinuation(continuation, results, provider.apiKey, selection)
     : null;
@@ -740,6 +751,7 @@ export async function answer(
       requestBody.tools = [...tools, ...clientTools];
       requestBody.tool_choice = round === 7 ? "none" : "auto";
     }
+    if (responseFormat) requestBody.response_format = responseFormat;
     const response = await fetch(endpoint, {
       method: "POST",
       signal,
