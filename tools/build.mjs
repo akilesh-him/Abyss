@@ -47,6 +47,21 @@ for (const entry of [
   "vm-sandbox.mjs",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
+/* Cloudflare Pages rejects any asset over 25 MiB in the build output; the
+   Damn Small Linux image is ~51 MiB and the homepage hero video ~42 MiB
+   (both live in the repo, which the Docker/Render path serves whole), so
+   the Pages build ships them as numbered parts that js/inbrowser-vm.mjs and
+   js/purple-thundercloud.mjs fetch and concatenate at runtime. */
+async function splitForPages(path) {
+  const asset = await readFile(path).catch(() => null);
+  if (!asset) return;
+  await rm(path);
+  const maxPart = 15 * 1024 * 1024;
+  for (let part = 1, offset = 0; offset < asset.length; part++, offset += maxPart)
+    await writeFile(path + ".part" + part, asset.subarray(offset, offset + maxPart));
+}
+await splitForPages("dist/vm/dsl.iso");
+await splitForPages("dist/img/purple-thundercloud.mp4");
 const wispUrls = [];
 if (process.env.WISP_URL) {
   const wispURL = new URL(process.env.WISP_URL);

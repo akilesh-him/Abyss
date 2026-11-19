@@ -8,7 +8,7 @@
 | Layer | What it is |
 |-------|-----------|
 | **Primary** | The real xCloud VM desktop (XFCE "Xcloud OS 8"), streamed from the platform's own TLS console over `wss://xcloud.inknetworks.site/vm/<code>/api/websockets`. |
-| **Fallback** | The bundled v86 emulator boots Damn Small Linux entirely in the visitor's tab (`vm/dsl.iso`, ~51 MB) — a Fluxbox desktop with windows, a mouse pointer and apps, scaled to fill the viewport. |
+| **Fallback** | The bundled v86 emulator boots Damn Small Linux entirely in the visitor's tab (`vm/dsl.iso`, ~51 MB — the Pages build ships it as `dsl.iso.partN` parts under the 25 MiB asset limit) — a Fluxbox desktop with windows, a mouse pointer and apps, scaled to fill the viewport. |
 
 The fallback engages automatically when the remote machine is unreachable, so
 the view is **never empty**.
@@ -66,7 +66,7 @@ deliberately publish that path.
 | `server.mjs` | New `GET /api/vms/desktop`; static allowlist now serves `/vm/*` and `vm-desktop.html`. |
 | `vm-service.mjs` | New `ensureDesktopVM()` — picks the VM, starts it when idle, polls until running. |
 | `xcloud-provider.mjs` | `normalizeVM()` now exposes `connectCode` + `consoleUrl`. |
-| `tools/build.mjs` | Copies `vm/` and `vm-desktop.html` into `dist/`. |
+| `tools/build.mjs` | Copies `vm/` and `vm-desktop.html` into `dist/`; splits the 51 MB `vm/dsl.iso` into `dsl.iso.partN` parts for the 25 MiB Pages asset limit. |
 | `Dockerfile` | Copies `vm/` and `vm-desktop.html` into the image. |
 
 ## 5. Deployment status

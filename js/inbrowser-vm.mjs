@@ -104,6 +104,37 @@ function desktopPainted(host) {
   return lit / total >= 0.45;
 }
 
+/* The Damn Small Linux image is ~51 MiB, above the 25 MiB per-asset limit
+   Cloudflare Pages applies to the build output, so the build ships
+   dist/vm/dsl.iso.partN parts; other hosts (the Docker/Render path) serve
+   the single vm/dsl.iso from the repo. Fetch whichever is present and hand
+   v86 the whole image as an in-memory buffer. */
+async function loadCdrom(report) {
+  const single = await fetch(BASE + "dsl.iso");
+  if (single.ok) return await single.arrayBuffer();
+  const chunks = [];
+  let loaded = 0;
+  const MiB = 1048576;
+  for (let part = 1; part <= 100; part++) {
+    const response = await fetch(BASE + "dsl.iso.part" + part);
+    if (!response.ok) break;
+    const chunk = new Uint8Array(await response.arrayBuffer());
+    chunks.push(chunk);
+    loaded += chunk.byteLength;
+    const text = `Loading the Linux desktop… ${Math.floor(loaded / MiB)} MiB`;
+    report(text, "loading");
+    setStatus(text, "loading");
+  }
+  if (!chunks.length) return null;
+  const image = new ArrayBuffer(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    new Uint8Array(image).set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return image;
+}
+
 /** Boots the Linux desktop into the given host element and reports progress. */
 async function boot(host, onStatus) {
   const report = typeof onStatus === "function" ? onStatus : function () {};
@@ -124,6 +155,13 @@ async function boot(host, onStatus) {
   try {
     const V86 = await loadRuntime();
     if (token !== bootToken) return;
+    const cdromImage = await loadCdrom(report);
+    if (token !== bootToken) return;
+    if (!cdromImage) {
+      report("The Linux desktop image is unavailable.", "error");
+      setStatus("The Linux desktop image is unavailable.", "error");
+      return;
+    }
     report("Booting the Linux desktop…", "loading");
     setStatus("Booting the Linux desktop…", "loading");
 
@@ -134,22 +172,10 @@ async function boot(host, onStatus) {
       screen_container: container,
       bios: { url: BASE + "seabios.bin" },
       vga_bios: { url: BASE + "vgabios.bin" },
-      cdrom: { url: BASE + "dsl.iso" },
+      cdrom: { buffer: cdromImage },
       // The guest has no relay, so a NIC only makes DSL wait for DHCP.
       net_device: { type: "none" },
       autostart: true,
-    });
-
-    // Show how much of the image has arrived. v86 streams the ISO lazily with
-    // range requests, so the boot starts before the download is complete.
-    emulator.add_listener("download-progress", function (event) {
-      if (!emulator || token !== bootToken) return;
-      const total = Number(event && event.total) || 0;
-      const loaded = Number(event && event.loaded) || 0;
-      if (!total || loaded >= total) return;
-      const percent = Math.min(99, Math.round((loaded / total) * 100));
-      report(`Downloading the Linux desktop… ${percent}%`, "loading");
-      setStatus(`Downloading the Linux desktop… ${percent}%`, "loading");
     });
 
     // Do not wait for emulator-loaded before polling: if that event lands
