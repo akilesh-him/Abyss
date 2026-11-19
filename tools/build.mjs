@@ -63,7 +63,7 @@ if (process.env.WISP_URLS) {
   }
 }
 if (wispUrls.length) {
-  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs }) + ';\n');
+  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispUrls }) + ';\n');
 }
 for (const [name, path] of Object.entries({
   scramjet: "scramjet",
