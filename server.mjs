@@ -439,7 +439,7 @@ export function createSlipstreamServer() {
         const authorization = req.headers.authorization || "";
         const tokenMatch = /^Bearer ([^\s]{1,8192})$/.exec(authorization);
         if (!tokenMatch)
-          return json(res, 401, { error: "Sign in to a Tardigrade account to use AI." });
+          return json(res, 401, { error: "Sign in to a Abyss account to use AI." });
         const supabaseUrl = process.env.SUPABASE_URL;
         const supabaseKey = process.env.SUPABASE_ANON_KEY;
         if (!supabaseUrl || !supabaseKey)
@@ -461,7 +461,7 @@ export function createSlipstreamServer() {
           return json(res, 503, { error: "Could not verify your account. Try again." });
         }
         if (!accountResponse.ok)
-          return json(res, 401, { error: "Sign in to a Tardigrade account to use AI." });
+          return json(res, 401, { error: "Sign in to a Abyss account to use AI." });
         const ip = req.socket.remoteAddress,
           now = Date.now(),
           record = rates.get(ip);
@@ -668,7 +668,7 @@ export function createSlipstreamServer() {
   });
   return server;
 }
-export const createTardigradeCCServer = createSlipstreamServer;
+export const createAbyssCCServer = createSlipstreamServer;
 const server = createSlipstreamServer();
 export default server;
 
@@ -688,6 +688,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url))
     process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1"),
     () =>
       console.log(
-        "Tardigrade preview: http://localhost:" + (process.env.PORT || 5186),
+        "Abyss preview: http://localhost:" + (process.env.PORT || 5186),
       ),
   );

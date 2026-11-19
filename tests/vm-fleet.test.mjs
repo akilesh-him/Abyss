@@ -7,10 +7,10 @@ import { join } from 'node:path';
 import { WebSocket } from 'ws';
 
 // Isolate fleet state so the test never touches a developer's vm-state.json.
-const directory = await mkdtemp(join(tmpdir(), 'tardigrade-vm-'));
+const directory = await mkdtemp(join(tmpdir(), 'abyss-vm-'));
 process.env.VM_STATE_FILE = join(directory, 'vm-state.json');
 process.env.MAX_VM_COUNT = '8';
-const { createTardigradeCCServer } = await import('../server.mjs');
+const { createAbyssCCServer } = await import('../server.mjs');
 
 function nextMessage(socket) {
   return new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@ function nextMessage(socket) {
 }
 
 test('VM fleet assigns unique names, addresses and console sockets', async (t) => {
-  const server = createTardigradeCCServer();
+  const server = createAbyssCCServer();
   let socket = null;
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

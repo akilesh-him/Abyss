@@ -99,9 +99,13 @@ body {
   filter: drop-shadow(0 12px 22px #0004);
 }
 .hero h1 {
-  font: 600 clamp(30px, 3.6vw, 52px) / 1.1 var(--display);
-  letter-spacing: -2px;
-  color: var(--text);
+  font: 800 clamp(42px, 5.5vw, 76px) / 1.05 'Inter', system-ui, sans-serif;
+  letter-spacing: -2.5px;
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 30%, #a855f7 70%, #7e22ce 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(168, 85, 247, 0.45));
+  text-transform: uppercase;
   max-width: none;
 }
 .hero h1 span {
@@ -4750,6 +4754,7 @@ body.browser-active .ubgb-win {
 
 body {
   isolation: isolate;
+  background-color: #090610;
 }
 
 body::before,
@@ -4764,11 +4769,11 @@ body::after {
 body::before {
   inset: -14%;
   background:
-    radial-gradient(ellipse at 18% 24%, var(--wallpaper-glow-1, rgba(38, 151, 255, 0.24)) 0, transparent 34%),
-    radial-gradient(ellipse at 78% 18%, var(--wallpaper-glow-2, rgba(133, 76, 255, 0.21)) 0, transparent 32%),
-    radial-gradient(ellipse at 56% 84%, var(--wallpaper-glow-3, rgba(40, 220, 195, 0.12)) 0, transparent 38%);
-  filter: blur(28px);
-  opacity: 0.9;
+    radial-gradient(ellipse at 18% 24%, var(--wallpaper-glow-1, rgba(120, 40, 220, 0.2)) 0, transparent 34%),
+    radial-gradient(ellipse at 78% 18%, var(--wallpaper-glow-2, rgba(80, 20, 150, 0.18)) 0, transparent 32%),
+    radial-gradient(ellipse at 56% 84%, var(--wallpaper-glow-3, rgba(160, 60, 250, 0.15)) 0, transparent 38%);
+  filter: blur(32px);
+  opacity: 0.4;
   animation: wallpaper-drift 32s ease-in-out infinite alternate;
 }
 
@@ -4796,6 +4801,29 @@ body[data-layout="os"]::after {
   display: none;
 }
 
+.app-bg-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0.65;
+  filter: saturate(1.3) contrast(1.15);
+}
+
+body[data-wallpaper="plain"] .app-bg-video,
+body[data-wallpaper="grid"] .app-bg-video {
+  opacity: 0.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-bg-video {
+    display: none;
+  }
+}
+
 @keyframes wallpaper-drift {
   from {
     transform: translate3d(-1.5%, -1%, 0) scale(1);
@@ -4816,7 +4844,7 @@ body.effects-reduced::before,
   animation: none;
 }
 
-.tardigrade-school {
+.abyss-school {
   position: fixed;
   z-index: 0;
   inset: 0;
@@ -4830,7 +4858,7 @@ body.effects-reduced::before,
   z-index: 10;
 }
 
-.tardigrade-swimmer {
+.abyss-particle {
   position: absolute;
   width: clamp(42px, 5vw, 72px);
   height: auto;
@@ -4842,7 +4870,7 @@ body.effects-reduced::before,
 .swimmer-a {
   top: 13%;
   left: 0;
-  animation: tardigrade-swim-right 52s linear -13s infinite;
+  animation: abyss-drift-right 52s linear -13s infinite;
 }
 
 .swimmer-b {
@@ -4850,7 +4878,7 @@ body.effects-reduced::before,
   left: 0;
   width: clamp(34px, 4vw, 58px);
   opacity: 0.22;
-  animation: tardigrade-swim-left 64s linear -41s infinite;
+  animation: abyss-drift-left 64s linear -41s infinite;
 }
 
 .swimmer-c {
@@ -4858,7 +4886,7 @@ body.effects-reduced::before,
   left: 0;
   width: clamp(50px, 6vw, 84px);
   opacity: 0.2;
-  animation: tardigrade-swim-right 70s linear -48s infinite;
+  animation: abyss-drift-right 70s linear -48s infinite;
 }
 
 .swimmer-d {
@@ -4866,7 +4894,7 @@ body.effects-reduced::before,
   left: 0;
   width: clamp(36px, 4.5vw, 64px);
   opacity: 0.24;
-  animation: tardigrade-swim-left 58s linear -19s infinite;
+  animation: abyss-drift-left 58s linear -19s infinite;
 }
 
 .swimmer-e {
@@ -4874,7 +4902,7 @@ body.effects-reduced::before,
   left: 0;
   width: clamp(30px, 3.5vw, 50px);
   opacity: 0.17;
-  animation: tardigrade-swim-right 82s linear -61s infinite;
+  animation: abyss-drift-right 82s linear -61s infinite;
 }
 
 .swimmer-f {
@@ -4882,10 +4910,10 @@ body.effects-reduced::before,
   left: 0;
   width: clamp(38px, 4.5vw, 64px);
   opacity: 0.19;
-  animation: tardigrade-swim-left 76s linear -33s infinite;
+  animation: abyss-drift-left 76s linear -33s infinite;
 }
 
-@keyframes tardigrade-swim-right {
+@keyframes abyss-drift-right {
   0% {
     transform: translate3d(-14vw, 0, 0) rotate(-2deg) scaleX(-1);
   }
@@ -4915,7 +4943,7 @@ body.effects-reduced::before,
   }
 }
 
-@keyframes tardigrade-swim-left {
+@keyframes abyss-drift-left {
   0% {
     transform: translate3d(114vw, 0, 0) rotate(2deg);
   }
@@ -4946,13 +4974,13 @@ body.effects-reduced::before,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tardigrade-school {
+  .abyss-school {
     display: none;
   }
 }
 
-body.effects-reduced .tardigrade-school,
-.reduce-motion .tardigrade-school {
+body.effects-reduced .abyss-school,
+.reduce-motion .abyss-school {
   display: none;
 }
 

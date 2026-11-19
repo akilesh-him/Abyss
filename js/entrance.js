@@ -90,6 +90,6 @@
   document.addEventListener("visibilitychange", updateMotion);
   reduceMotion.addEventListener("change", updateMotion);
   document.addEventListener("DOMContentLoaded", updateMotion);
-  if (window.UBG.settings.tabName === "Tardigrade")
+  if (window.UBG.settings.tabName === "Abyss")
     document.title = "Harvard University";
 })();

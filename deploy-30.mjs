@@ -7,7 +7,7 @@ function getRandomName() {
   const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
   const noun = nouns[Math.floor(Math.random() * nouns.length)];
   const num = Math.floor(100 + Math.random() * 900);
-  return `tardigrade-${adj}-${noun}-${num}.surge.sh`;
+  return `abyss-${adj}-${noun}-${num}.surge.sh`;
 }
 
 const domains = [];

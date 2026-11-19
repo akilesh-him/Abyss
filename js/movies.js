@@ -138,7 +138,7 @@
             h('span', { className: 'tm-featured-label' }, 'FEATURED ' + (mediaType === 'TV' ? 'SHOW' : mediaType === 'Anime' ? 'ANIME' : 'MOVIE')),
             h('h2', null, title(featured)),
             h('p', { className: 'tm-featured-meta' }, [featured.imdbRating ? '★ ' + featured.imdbRating : '', featured.year, featured.runtime].filter(Boolean).join('   ·   ')),
-            h('p', { className: 'tm-featured-description' }, featured.description || 'Find your next favourite movie in the Tardigrade collection.'),
+            h('p', { className: 'tm-featured-description' }, featured.description || 'Find your next favourite movie in the Abyss collection.'),
             h('div', { className: 'tm-featured-actions' },
               h('button', { className: 'tm-primary', type: 'button', onClick: function () { openMovie(featured); } }, '▶  Play'),
               h('button', { className: 'tm-secondary', type: 'button', onClick: function () { openMovie(featured); } }, 'More info')
@@ -157,7 +157,7 @@
       h('p', { className: 'tm-footnote' }, 'Movie information is provided by Cinemeta. Playback is provided by CineSRC. Catalogue size depends on the titles available from the metadata provider.')
     );
   }
-  window.TardigradeMovies = {
+  window.AbyssMovies = {
     mount: function () {
       var node = document.getElementById('movies-root');
       if (!node) return;

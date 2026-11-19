@@ -38,7 +38,7 @@ loadButton.addEventListener("click", async () => {
     updateDraft();
     status.textContent = draft.value
       ? "Review and edit the draft before typing."
-      : "Clipboard is empty. Prepare a draft in Tardigrade AI first.";
+      : "Clipboard is empty. Prepare a draft in Abyss AI first.";
   } catch (error) {
     status.textContent = "Could not read the clipboard. Allow clipboard access and try again.";
     console.error("Could not load Google Docs draft", error);

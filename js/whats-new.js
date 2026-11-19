@@ -93,16 +93,16 @@
       message: "The site navigation now hides while Browser is open, giving web pages more room and keeping controls like CAPTCHAs clickable. Use the Browser toolbar’s × button to return.",
     },
     {
-      id: "swimming-tardigrade-background",
+      id: "swimming-abyss-background",
       date: "2026-11-08",
-      title: "Tardigrades are swimming",
-      message: "Meet animated tardigrades drifting across the site. The existing background now carries through to AI and Browser, and the animation respects reduced-motion settings.",
+      title: "Abysss are swimming",
+      message: "Meet animated abysss drifting across the site. The existing background now carries through to AI and Browser, and the animation respects reduced-motion settings.",
     },
     {
       id: "adsterra-placements",
       date: "2026-11-08",
       title: "Adsterra placements",
-      message: "Updated Adsterra placements: the site-wide Popunder tag and Tardigrade Smartlink are now configured.",
+      message: "Updated Adsterra placements: the site-wide Popunder tag and Abyss Smartlink are now configured.",
     },
     {
       id: "sherpa-proxy-engine",
@@ -114,13 +114,13 @@
       id: "live-count-glass-navigation",
       date: "2026-11-08",
       title: "Live player count and glass navigation",
-      message: "See how many people are on Tardigrade from the homepage, and enjoy the refreshed glass navigation dock.",
+      message: "See how many people are on Abyss from the homepage, and enjoy the refreshed glass navigation dock.",
     },
     {
       id: "whats-new-feed",
       date: "2026-11-08",
       title: "Meet What’s new",
-      message: "Site updates now have a home. Open this button to catch up on what’s been added to Tardigrade.",
+      message: "Site updates now have a home. Open this button to catch up on what’s been added to Abyss.",
     },
   ];
   var toggle = document.getElementById("whats-new-toggle");
@@ -128,7 +128,7 @@
   var close = document.getElementById("whats-new-close");
   var list = document.getElementById("whats-new-list");
   var unread = document.getElementById("whats-new-unread");
-  var storageKey = "tardigrade_whats_new_seen";
+  var storageKey = "abyss_whats_new_seen";
   var ui = window.UBGUI;
 
   function unreadCount() {

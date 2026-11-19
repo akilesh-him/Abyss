@@ -142,7 +142,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       if (!aiSignedIn) {
         if (signInAction) signInAction.hidden = false;
         var signedOutSnapshot = refreshUsage();
-        usageStatus.textContent = "Sign in to a Tardigrade account to use AI.";
+        usageStatus.textContent = "Sign in to a Abyss account to use AI.";
         screenStart.disabled = true;
         updateSendAvailability(signedOutSnapshot);
         return;
@@ -500,7 +500,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       }
       if (persist) {
         try {
-          window.localStorage.setItem("tardigrade-ai-effort", level.id);
+          window.localStorage.setItem("abyss-ai-effort", level.id);
         } catch (error) {
           console.warn("Could not save the response style:", error);
         }
@@ -566,7 +566,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         effortRange.disabled = false;
         var savedEffort = "";
         try {
-          savedEffort = window.localStorage.getItem("tardigrade-ai-effort") || "";
+          savedEffort = window.localStorage.getItem("abyss-ai-effort") || "";
         } catch (error) {
           console.warn("Could not read the saved response style:", error);
         }
@@ -705,10 +705,10 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       var element = document.createElement("div");
       element.className = "ai-message " + role;
       var label = document.createElement("small");
-      label.textContent = role === "user" ? "You" : "Tardigrade AI";
+      label.textContent = role === "user" ? "You" : "Abyss AI";
       if (role === "assistant") {
         var avatar = document.createElement("img");
-        avatar.src = "img/tardigrade-logo.png";
+        avatar.src = "img/logo.png";
         avatar.alt = "";
         avatar.width = 24;
         avatar.height = 24;
@@ -732,7 +732,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         var authResult = window.UBG_SUPABASE && await window.UBG_SUPABASE.auth.getSession();
         if (authResult?.error) throw authResult.error;
         if (!authResult?.data?.session?.access_token) {
-          modelStatus.textContent = "Sign in to a Tardigrade account to unlock AI.";
+          modelStatus.textContent = "Sign in to a Abyss account to unlock AI.";
           if (signInAction) signInAction.hidden = false;
           return;
         }

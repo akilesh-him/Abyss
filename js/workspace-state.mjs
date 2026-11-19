@@ -1,4 +1,4 @@
-const STORAGE_KEY = "tardigrade_saved_workspace";
+const STORAGE_KEY = "abyss_saved_workspace";
 
 function normalizeRoute(value) {
   const route = String(value || "");

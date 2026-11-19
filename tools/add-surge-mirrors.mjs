@@ -32,7 +32,7 @@ function pick(items) {
 }
 
 function createHost() {
-  return `tardigrade-${pick(adjectives)}-${pick(nouns)}-${pick(adjectives)}-${pick(nouns)}.surge.sh`;
+  return `abyss-${pick(adjectives)}-${pick(nouns)}-${pick(adjectives)}-${pick(nouns)}.surge.sh`;
 }
 
 export function createRandomMirrorHosts(existingHosts, count) {

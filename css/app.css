@@ -1740,7 +1740,7 @@ body[data-layout="proxy"] #v-browser{min-height:calc(100vh - var(--top) - 24px)}
 }
 
 
-/* Tardigrade chat — native theme integration (plum, warm stone and periwinkle) */
+/* Abyss chat — native theme integration (plum, warm stone and periwinkle) */
 .community-chat-page:not([hidden]){
   height:calc(100dvh - var(--top) - 24px)!important;
   max-height:calc(100dvh - var(--top) - 24px)!important;
@@ -2039,7 +2039,7 @@ body[data-layout="proxy"] #v-browser{min-height:calc(100vh - var(--top) - 24px)}
 #v-account .account-auth-form button:disabled { opacity: .65; cursor: wait; }
 
 
-/* Tardigrade Chat — polished glass workspace */
+/* Abyss Chat — polished glass workspace */
 .community-chat-page:not([hidden]){
   width:100%!important;
   height:calc(100dvh - var(--top,72px) - 28px)!important;

@@ -186,7 +186,7 @@
         <div class="browser-status" id="browser-status" role="status"></div>
         <div class="browser-welcome" id="browser-welcome">
           <div class="browser-startpage">
-            <h1 class="browser-wordmark" aria-label="Tardigrade Search">Tardigrade</h1>
+            <h1 class="browser-wordmark" aria-label="Abyss Search">Abyss</h1>
             <form class="browser-start-form" id="browser-start-form" role="search">
               <span class="browser-start-search-icon" aria-hidden="true">⌕</span>
               <input id="browser-start-input" type="search" aria-label="Search Google or enter a website" placeholder="Search Google or enter a website" autocomplete="off">
@@ -203,7 +203,7 @@
             </div>
           </div>
         </div>
-        <iframe id="ubgb-frame" title="Tardigrade Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
+        <iframe id="ubgb-frame" title="Abyss Browser" allow="fullscreen; autoplay; clipboard-write; encrypted-media" hidden></iframe>
       </div>`;
     $("browser-form").onsubmit = function (event) {
       event.preventDefault();

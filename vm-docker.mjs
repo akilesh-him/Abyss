@@ -68,7 +68,7 @@ const LIMITS = {
 
 /** Where per-user home directories live on the VM (optional). */
 const USER_ROOT = String(process.env.VM_DOCKER_USER_ROOT || "").trim();
-const HOME_DIR = process.env.VM_DOCKER_HOME_DIR || "/home/tardigrade";
+const HOME_DIR = process.env.VM_DOCKER_HOME_DIR || "/home/abyss";
 const TLS_DIR = String(process.env.VM_DOCKER_TLS_DIR || "").trim();
 
 /* --------------------------------------------------------------------------
@@ -339,7 +339,7 @@ export async function healthyDockerTargets() {
 /** Number of managed containers on a target. */
 async function countManagedContainers(target) {
   try {
-    const raw = await requestDocker(target, "GET", "/containers/json?all=1&filters=%7B%22label%22%3A%5B%22tardigrade.managed%3Dtrue%22%5D%7D");
+    const raw = await requestDocker(target, "GET", "/containers/json?all=1&filters=%7B%22label%22%3A%5B%22abyss.managed%3Dtrue%22%5D%7D");
     return Array.isArray(raw) ? raw.length : 0;
   } catch {
     return Number.MAX_SAFE_INTEGER;
@@ -381,7 +381,7 @@ export function getDockerTarget(id) {
 export async function listManagedContainers(target) {
   const engine = target || (await healthyDockerTargets())[0];
   if (!engine) return [];
-  const filters = encodeURIComponent(JSON.stringify({ label: ["tardigrade.managed=true"] }));
+  const filters = encodeURIComponent(JSON.stringify({ label: ["abyss.managed=true"] }));
   try {
     const raw = await requestDocker(engine, "GET", `/containers/json?all=1&filters=${filters}`);
     if (!Array.isArray(raw)) return [];
@@ -416,12 +416,12 @@ export async function removeContainerById(target, containerId) {
  * -------------------------------------------------------------------------- */
 
 function containerName(vmId) {
-  return "tardigrade-" + String(vmId).replace(/[^a-zA-Z0-9_.-]/g, "-");
+  return "abyss-" + String(vmId).replace(/[^a-zA-Z0-9_.-]/g, "-");
 }
 
 function userVolumeName(vm) {
   const owner = String(vm.owner || "anonymous").replace(/[^a-zA-Z0-9_.-]/g, "-").slice(0, 48);
-  return `tardigrade-user-${owner}-${String(vm.id).replace(/[^a-zA-Z0-9_.-]/g, "-").slice(-8)}`;
+  return `abyss-user-${owner}-${String(vm.id).replace(/[^a-zA-Z0-9_.-]/g, "-").slice(-8)}`;
 }
 
 /**
@@ -498,10 +498,10 @@ export async function createDockerVM(vm, target) {
     OpenStdin: false,
     WorkingDir: HOME_DIR,
     Labels: {
-      "tardigrade.managed": "true",
-      "tardigrade.vmId": String(vm.id),
-      "tardigrade.owner": String(vm.owner || ""),
-      "tardigrade.dockerTarget": engine.id,
+      "abyss.managed": "true",
+      "abyss.vmId": String(vm.id),
+      "abyss.owner": String(vm.owner || ""),
+      "abyss.dockerTarget": engine.id,
     },
     HostConfig: buildHostConfig(vm),
   };

@@ -103,8 +103,8 @@
       link.hidden = signedIn;
     }
     if (description) description.textContent = signedIn
-      ? 'Your Tardigrade account is connected. Cloud Sync keeps your profile and progress backed up across devices.'
-      : 'Sign in or create a free Tardigrade account to unlock AI, Chat, and Cloud Sync.';
+      ? 'Your Abyss account is connected. Cloud Sync keeps your profile and progress backed up across devices.'
+      : 'Sign in or create a free Abyss account to unlock AI, Chat, and Cloud Sync.';
     if (signout) signout.hidden = !signedIn;
     var profileHub = document.getElementById('settings-profile-hub-btn');
     if (profileHub) profileHub.hidden = !signedIn;
@@ -119,7 +119,7 @@
       if (result.error) throw result.error;
       accountSnapshot = { status: 'Not signed in.', user: null };
       updateSettingsAccount();
-      toast('Signed out of your Tardigrade account.');
+      toast('Signed out of your Abyss account.');
     } catch (error) {
       toast(error.message || 'Could not sign out.');
     } finally {
@@ -150,7 +150,7 @@
         '<div class="p-picture-field"><span class="p-label">Profile picture</span><button class="p-btn p-picture-upload" id="p-open-avatar" type="button">Open Avatar Studio</button><p class="muted">Build a portrait, add cosmetics and save it on this browser.</p></div>' +
         '<label class="p-label">Bio<input class="input" id="p-bio" value="' + esc(s.profile.bio) + '"></label>' +
         '<div class="p-actions"><button class="p-btn primary" id="p-save" type="button">Save profile</button><button class="p-btn" id="p-export" type="button">Export profile</button></div></div>' +
-        '<div class="p-card wide"><h3>Tardigrade account & Cloud Sync</h3><p>Sign in with email and password to keep your profile data synced across devices.</p>' +
+        '<div class="p-card wide"><h3>Abyss account & Cloud Sync</h3><p>Sign in with email and password to keep your profile data synced across devices.</p>' +
         (accountAuthAvailable
           ? '<form id="p-account-form" class="p-account-form"><label class="p-label">Email<input class="input" id="p-account-email-input" type="email" autocomplete="email" maxlength="254" required></label>' +
         '<label class="p-label">Password<input class="input" id="p-account-password" type="password" autocomplete="current-password" minlength="8" required></label>' +
@@ -197,7 +197,7 @@
         '<p class="p-shop-earn">Earn 15 coins each time you launch a game. Coins and cosmetics stay on this browser; they have no cash value.</p><div class="p-shop-grid" id="p-shop-items"></div></div></div>';
     },
     updates: function () {
-      return '<div class="p-grid"><div class="p-card wide"><h3>Tardigrade</h3><div class="p-list">' +
+      return '<div class="p-grid"><div class="p-card wide"><h3>Abyss</h3><div class="p-list">' +
         row('Floating glass taskbar', '') + row('Game artwork, favorites and recents', '') +
         row('Eight color themes', '') + row('Search across games and apps', '') + '</div></div></div>';
     }
@@ -508,8 +508,8 @@
     if (!page) return;
     var creating = mode === 'signup';
     page.innerHTML = '<div class="account-auth-shell">' +
-      '<a class="account-auth-back" href="#home">← Back to Tardigrade</a>' +
-      '<div class="account-auth-card"><div class="account-auth-brand">TARDIGRADE</div>' +
+      '<a class="account-auth-back" href="#home">← Back to Abyss</a>' +
+      '<div class="account-auth-card"><div class="account-auth-brand">ABYSS</div>' +
       '<h1>' + (creating ? 'Create your account' : 'Welcome back') + '</h1>' +
       '<p class="account-auth-intro">' + (creating ? 'Create one free account to unlock AI, Chat, and Cloud Sync.' : 'Sign in to continue to AI, Chat, and your synced profile.') + '</p>' +
       (accountAuthAvailable ? '<form id="p-account-form" class="p-account-form account-auth-form">' +
@@ -518,7 +518,7 @@
       '<button class="p-btn primary account-auth-submit" id="p-account-signin" type="submit">' + (creating ? 'Create account' : 'Sign in') + '</button></form>' : '<p class="p-account-unavailable">Account sign-in is unavailable because the Supabase client did not load.</p>') +
       '<p id="p-account-status" class="p-account-status" role="status" aria-live="polite">' + esc(accountSnapshot.status) + '</p>' +
       '<div id="p-account-session" class="p-account-session" hidden><p>You are signed in as <strong id="p-account-email"></strong></p><button class="p-btn" id="p-account-signout" type="button">Sign out</button></div>' +
-      '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Tardigrade? <a href="#account/signup">Create an account</a>') + '</div>' +
+      '<div class="account-auth-switch">' + (creating ? 'Already have an account? <a href="#account/signin">Sign in</a>' : 'New to Abyss? <a href="#account/signup">Create an account</a>') + '</div>' +
       '</div></div>';
     wireAccount(page);
     updateAccountPage();

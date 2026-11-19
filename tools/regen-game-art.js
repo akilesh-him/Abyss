@@ -1,7 +1,7 @@
 ﻿const fs = require('fs');
 const path = require('path');
 
-const root = 'C:\\Users\\haris\\StudioProjects\\Tardigrade-FR3';
+const root = 'C:\\Users\\haris\\StudioProjects\\Abyss-FR3';
 const picsDir = path.join(root, 'game-pictures');
 const artPath = path.join(root, 'js', 'game-art.js');
 

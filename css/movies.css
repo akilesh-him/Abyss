@@ -35,7 +35,7 @@
 }
 @media(max-width:420px){.tm-type-tabs{gap:3px}.tm-type-tabs button{padding:8px 11px;font-size:12px}.tm-featured{min-height:320px}.tm-catalogue .tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Tardigrade Movies — React/Cinemeta/CineSRC */
+/* Abyss Movies — React/Cinemeta/CineSRC */
 .movies-view{max-width:1440px;margin-inline:auto}
 .tm-shell{--tm-radius:18px;display:grid;gap:28px;padding:8px 0 36px;color:var(--text)}
 .tm-hero{position:relative;isolation:isolate;display:flex;align-items:center;min-height:260px;overflow:hidden;padding:clamp(24px,5vw,54px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(112deg,color-mix(in srgb,var(--panel) 96%,var(--accent)),color-mix(in srgb,var(--panel2) 82%,var(--accent2)));box-shadow:0 20px 60px rgba(0,0,0,.16)}

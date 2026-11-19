@@ -13,7 +13,7 @@
   const presenceKey = window.crypto?.randomUUID
     ? window.crypto.randomUUID()
     : `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const channel = client.channel('tardigrade-home-online', {
+  const channel = client.channel('abyss-home-online', {
     config: { presence: { key: presenceKey } },
   });
 
@@ -23,7 +23,7 @@
       (sum, entries) => sum + (Array.isArray(entries) ? entries.length : 0),
       0,
     );
-    count.textContent = `${total.toLocaleString()} ${total === 1 ? 'person' : 'people'} on Tardigrade`;
+    count.textContent = `${total.toLocaleString()} ${total === 1 ? 'person' : 'people'} on Abyss`;
     indicator.classList.remove('unavailable');
   };
 

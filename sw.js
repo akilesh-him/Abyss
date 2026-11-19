@@ -52,7 +52,7 @@ self.addEventListener('fetch', event => {
         return proxy.route(event) ? await proxy.fetch(event) : await fetch(event.request); 
       }
       catch { 
-        return new Response('Tardigrade could not connect. Reload the browser to retry.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); 
+        return new Response('Abyss could not connect. Reload the browser to retry.', { status: 503, headers: { 'Content-Type': 'text/plain' } }); 
       }
     })());
   }

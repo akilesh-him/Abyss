@@ -40,7 +40,7 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("Adsterra Popunder and Smartlink use the current Tardigrade placements", async () => {
+test("Adsterra Popunder and Smartlink use the current Abyss placements", async () => {
   const [html, ads] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     source("ads.js"),
@@ -64,7 +64,7 @@ test("Adsterra Popunder and Smartlink use the current Tardigrade placements", as
       localStorage: { getItem: () => JSON.stringify({ settings: { noNsfwContent: true } }) },
       window: {
         addEventListener: (type, listener, capture) => { listeners[type] = { listener, capture }; },
-        location: { hostname: "tardigrade-fr.pages.dev" },
+        location: { hostname: "abyss-fr.pages.dev" },
         open: (...args) => written.push(args),
       },
       document: {
@@ -94,25 +94,25 @@ test("Adsterra Popunder and Smartlink use the current Tardigrade placements", as
   instance.click(true);
   assert.equal(instance.written.length, 1);
   const smartlink = new URL(instance.written[0][0]);
-  assert.equal(smartlink.href, "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa?placement_sub_id=tardigrade-fr.pages.dev");
+  assert.equal(smartlink.href, "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa?placement_sub_id=abyss-fr.pages.dev");
 });
 
-test("tardigrades swim continuously behind the existing wallpaper", async () => {
+test("abysss swim continuously behind the existing wallpaper", async () => {
   const [html, styles] = await Promise.all([
     readFile(new URL("../index.html", import.meta.url), "utf8"),
     readFile(new URL("../css/slipstream.css", import.meta.url), "utf8"),
   ]);
-  assert.match(html, /<div class="tardigrade-school" aria-hidden="true">/);
-  assert.equal((html.match(/class="tardigrade-swimmer swimmer-/g) || []).length, 6);
-  assert.match(html, /img\/tardigrade-swimmer\.svg/);
-  assert.match(styles, /@keyframes tardigrade-swim-right/);
-  assert.match(styles, /@keyframes tardigrade-swim-left/);
-  assert.match(styles, /@keyframes tardigrade-swim-right[\s\S]*?scaleX\(-1\)/);
+  assert.match(html, /<div class="abyss-school" aria-hidden="true">/);
+  assert.equal((html.match(/class="abyss-swimmer swimmer-/g) || []).length, 6);
+  assert.match(html, /img\/abyss-swimmer\.svg/);
+  assert.match(styles, /@keyframes abyss-swim-right/);
+  assert.match(styles, /@keyframes abyss-swim-left/);
+  assert.match(styles, /@keyframes abyss-swim-right[\s\S]*?scaleX\(-1\)/);
   assert.doesNotMatch(styles, /rotate\((?:17[0-9]|18[0-9])deg\)/);
   assert.match(styles, /translate3d\(50vw, -1\.5vh, 0\) rotate\(2deg\)/);
-  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.tardigrade-school\s*\{\s*display: none/);
-  assert.match(styles, /body\.effects-reduced \.tardigrade-school/);
-  assert.match(styles, /\.tardigrade-school\s*\{[^}]*z-index: 0/);
+  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.abyss-school\s*\{\s*display: none/);
+  assert.match(styles, /body\.effects-reduced \.abyss-school/);
+  assert.match(styles, /\.abyss-school\s*\{[^}]*z-index: 0/);
   assert.match(styles, /#shell\s*\{[^}]*z-index: 1/);
   assert.match(styles, /body\.ai-active #v-ai \.ai-page-layout\s*\{[^}]*background: transparent/);
   assert.match(styles, /body\.browser-active #browser-root,[\s\S]*?background: transparent/);

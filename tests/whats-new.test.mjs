@@ -81,7 +81,7 @@ test("What’s new feed opens, marks updates read, and closes with Escape", () =
   assert.equal(panel.hidden, false);
   assert.equal(toggle.attributes["aria-expanded"], "true");
   assert.equal(unread.hidden, true);
-  assert.equal(storage.get("tardigrade_whats_new_seen"), "ai-subagents");
+  assert.equal(storage.get("abyss_whats_new_seen"), "ai-subagents");
 
   keydown({ key: "Escape" });
   assert.equal(panel.hidden, true);

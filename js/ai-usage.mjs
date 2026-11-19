@@ -1,4 +1,4 @@
-const STORAGE_KEY = "tardigrade-ai-daily-usage";
+const STORAGE_KEY = "abyss-ai-daily-usage";
 export const AI_DAILY_PROMPT_LIMIT = 20;
 
 function localDateKey(date) {

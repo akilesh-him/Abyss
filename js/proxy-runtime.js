@@ -12,7 +12,7 @@
   var holyWispReady;
   var activeEngine;
   var preferredEngine = window.UBGUI
-    ? window.UBGUI.ls("tardigrade_proxy_engine", "v2")
+    ? window.UBGUI.ls("abyss_proxy_engine", "v2")
     : "v2";
   if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "v2";
 
@@ -56,7 +56,7 @@
           changed,
         );
         reject(
-          new Error(engineName + " setup timed out. Reload Tardigrade to retry."),
+          new Error(engineName + " setup timed out. Reload Abyss to retry."),
         );
       }, 12000);
       function changed() {
@@ -460,7 +460,7 @@
     var ManagedPlugin = window.$scramjetController.ManagedPlugin;
     class UrlWatcher extends ManagedPlugin {
       constructor() {
-        super("tardigrade-url-watcher", []);
+        super("abyss-url-watcher", []);
       }
       install(frame) {
         this.frame = frame;
@@ -483,7 +483,7 @@
     }
 
     class ProxyPopupPlugin extends ManagedPlugin {
-      constructor() { super("tardigrade-proxy-popups", []); }
+      constructor() { super("abyss-proxy-popups", []); }
       install(frame) {
         super.install(frame);
         this.tap(frame.hooks.init.post, (context) => {
@@ -591,7 +591,7 @@
         throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, or Fusion.");
       preferredEngine = engine;
       activeEngine = null;
-      window.UBGUI?.lsSet("tardigrade_proxy_engine", engine);
+      window.UBGUI?.lsSet("abyss_proxy_engine", engine);
     },
     createFrame: async function (element, initialUrl) {
       await initialize();

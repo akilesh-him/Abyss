@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "Tardigrade Docs Typing",
+  "name": "Abyss Docs Typing",
   "version": "1.0.0",
-  "description": "Review a copied Tardigrade AI draft and type it into the active Google Doc.",
+  "description": "Review a copied Abyss AI draft and type it into the active Google Doc.",
   "permissions": ["activeTab", "clipboardRead", "debugger", "sidePanel"],
   "host_permissions": ["https://docs.google.com/*"],
   "action": {
-    "default_title": "Open Tardigrade Docs panel"
+    "default_title": "Open Abyss Docs panel"
   },
   "background": {
     "service_worker": "background.mjs",

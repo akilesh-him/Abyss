@@ -162,14 +162,14 @@ test("Codespaces mode keeps editable files local and retains the AI chat", async
   const source = elements.get("ai-code-source");
   source.value = "console.log('saved');";
   source.fire("input");
-  const saved = JSON.parse(values.get("tardigrade_ai_code_files_v1"));
+  const saved = JSON.parse(values.get("abyss_ai_code_files_v1"));
   assert.equal(saved["README.md"], "console.log('saved');");
 
   const newName = elements.get("ai-code-new-name");
   newName.value = "notes.md";
   elements.get("ai-code-new-form").fire("submit", { preventDefault() {} });
   assert.equal(elements.get("ai-code-active-name").textContent, "notes.md");
-  assert.equal(JSON.parse(values.get("tardigrade_ai_code_files_v1"))["notes.md"], "");
+  assert.equal(JSON.parse(values.get("abyss_ai_code_files_v1"))["notes.md"], "");
 
   elements.get("ai-mode-chat").fire("click");
   assert.equal(editor.hidden, true);

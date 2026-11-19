@@ -55,13 +55,13 @@
     }).catch(function (error) {
       if (current !== generation) return;
       $("proxy-popup-title").textContent = "Popup couldn't load";
-      console.error("Tardigrade popup proxy failed:", error);
+      console.error("Abyss popup proxy failed:", error);
     });
     return childWindow;
   }
   function installWindow(targetWindow, getBaseUrl, unrewriteUrl) {
-    if (!targetWindow || targetWindow.__tardigradePopupBridgeInstalled) return;
-    try { Object.defineProperty(targetWindow, "__tardigradePopupBridgeInstalled", { value: true }); } catch (_) {}
+    if (!targetWindow || targetWindow.__abyssPopupBridgeInstalled) return;
+    try { Object.defineProperty(targetWindow, "__abyssPopupBridgeInstalled", { value: true }); } catch (_) {}
     var nativeOpen = targetWindow.open;
     function route(raw, source) {
       if (raw == null || String(raw).trim() === "") return null;
@@ -135,8 +135,8 @@
     } catch (_) {}
   }
   function installFrame(frame, getBaseUrl, unrewriteUrl) {
-    if (!frame || frame.__tardigradePopupLoadHook) return;
-    frame.__tardigradePopupLoadHook = true;
+    if (!frame || frame.__abyssPopupLoadHook) return;
+    frame.__abyssPopupLoadHook = true;
     frame.addEventListener("load", function () {
       try {
         if (frame.contentWindow && frame.contentWindow.location.href !== "about:blank")

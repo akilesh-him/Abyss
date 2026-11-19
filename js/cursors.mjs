@@ -3,7 +3,7 @@
  * folder and writes img/cursors/manifest.json, so dropping a cursor SVG in is
  * enough to make it appear in Settings. The selection is stored on the device
  * and applied through the --cursor-image / --cursor-hotspot CSS variables. */
-const KEY = "tardigrade-cc-cursor";
+const KEY = "abyss-cc-cursor";
 const MANIFEST = "img/cursors/manifest.json";
 const DEFAULT_CURSOR = "school-circle";
 

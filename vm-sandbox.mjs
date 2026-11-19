@@ -76,7 +76,7 @@ function request(target, method, path, body) {
     const url = new URL(target.base + path);
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const headers = { Accept: "application/json" };
-    if (TOKEN) headers["X-Tardigrade-Token"] = TOKEN;
+    if (TOKEN) headers["X-Abyss-Token"] = TOKEN;
     if (payload !== undefined) {
       headers["Content-Type"] = "application/json";
       headers["Content-Length"] = Buffer.byteLength(payload);
@@ -325,7 +325,7 @@ export async function streamShell(vm, command, onData) {
       "Content-Type": "application/json",
       "Content-Length": Buffer.byteLength(payload),
     };
-    if (TOKEN) headers["X-Tardigrade-Token"] = TOKEN;
+    if (TOKEN) headers["X-Abyss-Token"] = TOKEN;
     const req = https.request(
       {
         method: "POST",
@@ -358,7 +358,7 @@ export async function listManagedContainers(target) {
       id: session.id,
       name: session.user,
       state: "running",
-      labels: { "tardigrade.managed": "true", "tardigrade.owner": session.userKey || "" },
+      labels: { "abyss.managed": "true", "abyss.owner": session.userKey || "" },
       target: engine.id,
     }));
   } catch {

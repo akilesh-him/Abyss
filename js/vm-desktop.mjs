@@ -144,7 +144,7 @@
   }
 
   /* The VM API is authenticated. Visitors browsing through the sign-in proxy
-     already carry a session cookie; visitors signed in with a Tardigrade
+     already carry a session cookie; visitors signed in with a Abyss
      account send their Supabase access token. */
   async function authHeaders() {
     var headers = { accept: 'application/json' };

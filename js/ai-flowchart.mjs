@@ -13,7 +13,7 @@ export function mountFlowchart(document) {
   if (flowchartPanel.dataset.mounted === "true") return;
   flowchartPanel.dataset.mounted = "true";
 
-  const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("tardigrade_flowchart_sync") : null;
+  const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("abyss_flowchart_sync") : null;
   let currentSteps = [];
 
   function broadcastSteps(steps) {
@@ -182,7 +182,7 @@ export function mountFlowchart(document) {
     } catch (e) {
       console.error("Document PiP failed, falling back to window.open:", e);
     }
-    window.open("ai-share.html", "tardigradeShare", "width=800,height=600,left=150,top=150,resizable=yes,scrollbars=yes");
+    window.open("ai-share.html", "abyssShare", "width=800,height=600,left=150,top=150,resizable=yes,scrollbars=yes");
   });
 
   renderFigJamFlowchart(getFigJamSteps("What's x if x+30=90"));

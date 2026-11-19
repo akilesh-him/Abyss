@@ -8,10 +8,10 @@ const DASHBOARD_URL =
   process.env.ADSTERRA_DASHBOARD_URL || "https://publishers.adsterra.com/";
 const PROFILE_DIR =
   process.env.ADSTERRA_PROFILE_DIR ||
-  join(homedir(), ".tardigrade", "adsterra-playwright-profile");
+  join(homedir(), ".abyss", "adsterra-playwright-profile");
 const SCREENSHOT_DIR =
   process.env.ADSTERRA_SCREENSHOT_DIR ||
-  join(homedir(), ".tardigrade", "adsterra-playwright-screenshots");
+  join(homedir(), ".abyss", "adsterra-playwright-screenshots");
 
 async function hasUsableDisplay(env) {
   if (env.WAYLAND_DISPLAY && env.XDG_RUNTIME_DIR) {
@@ -385,7 +385,7 @@ async function main() {
     url,
     adUnits,
     timeoutMs: timeoutMinutes * 60_000,
-    outputPath: values.output || join(homedir(), ".tardigrade", "adsterra-ad-codes.json"),
+    outputPath: values.output || join(homedir(), ".abyss", "adsterra-ad-codes.json"),
   }));
 }
 

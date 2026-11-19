@@ -126,7 +126,7 @@
       var viewMap = {
         "#games": { id: "games", title: "Games Arcade", viewId: "v-games" },
         "#apps": { id: "apps", title: "Web Apps", viewId: "v-apps" },
-        "#browser": { id: "browser", title: "Tardigrade Browser", viewId: "v-browser" },
+        "#browser": { id: "browser", title: "Abyss Browser", viewId: "v-browser" },
         "#movies": { id: "movies", title: "Movies & Media", viewId: "v-movies" },
         "#chat": { id: "chat", title: "Community Chat", viewId: "v-chat" },
         "#ai": { id: "ai", title: "AI Studio", viewId: "v-ai" },

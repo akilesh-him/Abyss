@@ -17,7 +17,7 @@ function startFakeEngine({ managedCount = 0, name = "engine" } = {}) {
       Id: `${name}-orphan-${index}`,
       Names: [`/${name}-orphan-${index}`],
       State: "running",
-      Labels: { "tardigrade.managed": "true" },
+      Labels: { "abyss.managed": "true" },
     })),
     created: [],
     deleted: [],
@@ -130,7 +130,7 @@ test("parses every supported Docker endpoint scheme", async () => {
   await withDocker(
     {
       VM_DOCKER_HOSTS:
-        "https://vm1.example.net:2376,tcp://10.0.0.2:2375,ssh://tardigrade@vm3.example.net:22,unix:///var/run/docker.sock",
+        "https://vm1.example.net:2376,tcp://10.0.0.2:2375,ssh://abyss@vm3.example.net:22,unix:///var/run/docker.sock",
     },
     async (docker) => {
       const targets = docker.getDockerTargets();
@@ -140,7 +140,7 @@ test("parses every supported Docker endpoint scheme", async () => {
       assert.equal(targets[0].port, 2376);
       assert.equal(targets[1].kind, "tcp");
       assert.equal(targets[2].kind, "ssh");
-      assert.equal(targets[2].username, "tardigrade");
+      assert.equal(targets[2].username, "abyss");
       assert.equal(targets[3].kind, "unix");
     },
   );
@@ -211,8 +211,8 @@ test("user containers are isolated, unprivileged and resource capped", async () 
 
         const body = engine.state.created[0];
         assert.ok(body, "a container must be created");
-        assert.equal(body.Labels["tardigrade.managed"], "true");
-        assert.equal(body.Labels["tardigrade.owner"], "user@example.com");
+        assert.equal(body.Labels["abyss.managed"], "true");
+        assert.equal(body.Labels["abyss.owner"], "user@example.com");
 
         const host = body.HostConfig;
         assert.equal(host.Privileged, false, "containers must never be privileged");
@@ -231,7 +231,7 @@ test("user containers are isolated, unprivileged and resource capped", async () 
         const mounts = JSON.stringify(host.Mounts);
         const binds = JSON.stringify(host.Binds);
         assert.ok(
-          mounts.includes("tardigrade-user-") || binds.includes("tardigrade-user-"),
+          mounts.includes("abyss-user-") || binds.includes("abyss-user-"),
           "the container must get a per-user volume or directory",
         );
       },

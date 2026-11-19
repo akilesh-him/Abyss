@@ -1,7 +1,7 @@
-/* Switchable Tardigrade interface. The original design remains available. */
+/* Switchable Abyss interface. The original design remains available. */
 (function () {
   'use strict';
-  var KEY = 'tardigrade-design-mode';
+  var KEY = 'abyss-design-mode';
   function readMode() {
     try { return localStorage.getItem(KEY) || 'ivy'; } catch (e) { return 'ivy'; }
   }
@@ -19,7 +19,7 @@
     side.className = 'ivy-sidebar';
     side.setAttribute('aria-label', 'Main navigation');
     side.innerHTML =
-      '<div class="ivy-side-brand"><img src="img/tardigrade-icon.svg" alt=""><span>Tardigrade</span></div>' +
+      '<div class="ivy-side-brand"><img src="img/logo.png" alt=""><span>Abyss</span></div>' +
       '<nav class="ivy-side-nav">' +
       '<a href="#home"><span class="ivy-side-icon">⌂</span>Home</a>' +
       '<a href="#games"><span class="ivy-side-icon">▣</span>Games</a>' +
@@ -61,10 +61,10 @@
     heading.textContent = 'Design';
     var copy = document.createElement('p');
     copy.className = 'muted';
-    copy.textContent = 'Choose the Tardigrade interface or restore the original design. This setting is saved on this device.';
+    copy.textContent = 'Choose the Abyss interface or restore the original design. This setting is saved on this device.';
     var group = document.createElement('div');
     group.className = 'ivy-mode-settings';
-    group.innerHTML = '<button type="button" data-design-mode="ivy">Tardigrade Mode</button><button type="button" data-design-mode="original">Original Mode</button>';
+    group.innerHTML = '<button type="button" data-design-mode="ivy">Abyss Mode</button><button type="button" data-design-mode="original">Original Mode</button>';
     appearance.appendChild(heading);
     appearance.appendChild(copy);
     appearance.appendChild(group);

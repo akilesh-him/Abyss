@@ -1,11 +1,11 @@
 import { openTerminal } from "./ai-terminal-ui.mjs";
 
-const STORAGE_KEY = "tardigrade_ai_code_files_v1";
+const STORAGE_KEY = "abyss_ai_code_files_v1";
 const MAX_FILES = 25;
 const MAX_FILE_LENGTH = 250_000;
 const STARTER_FILES = {
-  "README.md": "# Local code workspace\n\nCreate files, edit them, and ask Tardigrade AI for help.\n\nFiles are saved in this browser on this device. They are separate from the Linux terminal sandbox and your website source code.\n",
-  "main.js": 'console.log("Hello, Tardigrade!");\n',
+  "README.md": "# Local code workspace\n\nCreate files, edit them, and ask Abyss AI for help.\n\nFiles are saved in this browser on this device. They are separate from the Linux terminal sandbox and your website source code.\n",
+  "main.js": 'console.log("Hello, Abyss!");\n',
 };
 
 export function isValidCodeFilename(name) {

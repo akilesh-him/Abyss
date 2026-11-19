@@ -47,7 +47,7 @@ for (const target of targets) {
     `✔ ${label.padEnd(34)} ${String(used).padStart(2)}/${limits.capacity} containers (${pct}%) in ${Date.now() - started}ms`,
   );
   for (const container of containers.slice(0, 20)) {
-    console.log(`    - ${container.name} [${container.state}] owner=${container.labels["tardigrade.owner"] || "-"}`);
+    console.log(`    - ${container.name} [${container.state}] owner=${container.labels["abyss.owner"] || "-"}`);
   }
 }
 

@@ -59,16 +59,16 @@ test("homepage shows the live Supabase presence count", async () => {
   };
 
   vm.runInNewContext(script, context);
-  assert.equal(channelName, "tardigrade-home-online");
+  assert.equal(channelName, "abyss-home-online");
   assert.equal(channelConfig.config.presence.key, "this-tab");
   subscription("SUBSCRIBED");
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(count.textContent, "3 people on Tardigrade");
+  assert.equal(count.textContent, "3 people on Abyss");
   assert.equal(status.classList.added.has("unavailable"), false);
 
   state = { one: [{}] };
   events.get("sync")();
-  assert.equal(count.textContent, "1 person on Tardigrade");
+  assert.equal(count.textContent, "1 person on Abyss");
 });
 
 test("homepage shows an unavailable state if Supabase is not configured", async () => {

@@ -37,7 +37,7 @@
 
   /* ---------- themes ---------- */
   var THEMES = {
-    default:  { name: 'Tardigrade', bg: '#120f16', bg2: '#181420', panel: '#221d2c', panel2: '#2e273b', text: '#f6f4f8', muted: '#b0a6c0', accent: '#a68369', accent2: '#9fb0e0' },
+    default:  { name: 'Abyss', bg: '#120f16', bg2: '#181420', panel: '#221d2c', panel2: '#2e273b', text: '#f6f4f8', muted: '#b0a6c0', accent: '#a68369', accent2: '#9fb0e0' },
     ocean:    { name: 'Ocean',    bg: '#0d1316', bg2: '#141d21', panel: '#1c292e', panel2: '#25353c', text: '#f1f5f6', muted: '#9aaeb2', accent: '#a68369', accent2: '#9fb0e0' },
     midnight: { name: 'Midnight', bg: '#100e18', bg2: '#181522', panel: '#242033', panel2: '#302943', text: '#f4f5ff', muted: '#a59ec4', accent: '#a68369', accent2: '#9fb0e0' },
     violet:   { name: 'Violet',   bg: '#140f1a', bg2: '#1e1628', panel: '#2b213b', panel2: '#392d4f', text: '#faf5ff', muted: '#b2a1c8', accent: '#a68369', accent2: '#9fb0e0' },
@@ -47,6 +47,7 @@
     mono:     { name: 'Mono',     bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#a68369', accent2: '#9fb0e0' }
   };
   var WALLPAPERS = {
+    thundercloud: { name: 'Thundercloud' },
     plain: { name: 'Plain' },
     aurora: { name: 'Aurora' },
     sunset: { name: 'Sunset' },
@@ -75,18 +76,18 @@
     ramOpt: ls('stash_ram_opt', 'true') !== 'false',
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
-    wallpaper: ls('stash_wallpaper', 'plain'),
+    wallpaper: ls('stash_wallpaper', 'thundercloud'),
     customWallpaper: ls('stash_custom_wallpaper', ''),
     layout: ls('stash_layout', 'desktop'),
-    tabName: ls('stash_tab_name', 'Tardigrade'),
-    tabIcon: ls('stash_tab_icon', 'img/tardigrade-favicon.png'),
+    tabName: ls('stash_tab_name', 'Abyss'),
+    tabIcon: ls('stash_tab_icon', 'img/logo.png'),
   };
-  if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream') {
-    settings.tabName = 'Tardigrade';
+  if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream' || settings.tabName === 'Abyss') {
+    settings.tabName = 'Abyss';
     lsSet('stash_tab_name', settings.tabName);
   }
-  if (settings.tabIcon === 'img/tardigrade-icon.svg' || settings.tabIcon === 'img/tardigrade-logo.png' || settings.tabIcon === 'img/slipstream.png' || settings.tabIcon === 'img/tardigrade.webp' || settings.tabIcon === 'img/tardigrade.svg') {
-    settings.tabIcon = 'img/tardigrade-favicon.png';
+  if (settings.tabIcon && settings.tabIcon.includes('abyss')) {
+    settings.tabIcon = 'img/logo.png';
     lsSet('stash_tab_icon', settings.tabIcon);
   }
 
@@ -162,7 +163,7 @@
   window.enterUBGMain = function () {
     document.body.classList.remove('landing');
     document.getElementById('shell').inert = false;
-    document.title = settings.tabName || 'Tardigrade';
+    document.title = settings.tabName || 'Abyss';
     window.scrollTo(0, 0);
     window.dispatchEvent(new CustomEvent('ubgenter'));
     var heading = document.querySelector('.view:not([hidden]) h1');

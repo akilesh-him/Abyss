@@ -216,7 +216,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       var temp = wxData.current.temperature_2m;
       var unit = wxData.current_units?.temperature_2m || "°C";
       weatherResult.textContent = "Temperature: " + temp + " " + unit;
-      localStorage.setItem("tardigrade_weather_city", loc.name);
+      localStorage.setItem("abyss_weather_city", loc.name);
     } catch {
       weatherResult.textContent = "Could not fetch weather.";
     }
@@ -250,7 +250,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       });
     };
   }
-  var savedCity = localStorage.getItem("tardigrade_weather_city");
+  var savedCity = localStorage.getItem("abyss_weather_city");
   if (savedCity) {
     cityLabel.textContent = savedCity;
     fetchWeather(savedCity);

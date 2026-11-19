@@ -1315,7 +1315,7 @@ test("opening screen reveals the hub only on Menu, not search, visibility or mot
   elements["entrance-globe"] = video;
   const context = {
     window: {
-      UBG: { settings: { tabName: "Tardigrade" } },
+      UBG: { settings: { tabName: "Abyss" } },
       enterUBGMain() {
         entries++;
       },

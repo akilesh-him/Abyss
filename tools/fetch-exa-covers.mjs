@@ -54,7 +54,7 @@ const priority = Object.fromEntries(
 const artContext = { window: {} };
 vm.runInNewContext(await readFile(resolve(root, "js/game-art.js"), "utf8"), artContext);
 const localArt = new Set(
-  Object.keys(artContext.window.TardigradeCCGameArt || {}).map((id) =>
+  Object.keys(artContext.window.AbyssCCGameArt || {}).map((id) =>
     String(id).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^cl/, ""),
   ),
 );
@@ -137,7 +137,7 @@ async function imageIsUsable(url) {
   try {
     const response = await fetch(url, {
       method: "HEAD",
-      headers: { "User-Agent": "Tardigrade/1.0 (cover lookup)" },
+      headers: { "User-Agent": "Abyss/1.0 (cover lookup)" },
       signal: AbortSignal.timeout(12000),
     });
     if (!response.ok) return false;

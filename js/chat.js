@@ -471,7 +471,7 @@
     if (!c || callChannel) return;
     const myId = registeredUserId || getUserId();
 
-    callChannel = c.channel('tardigrade-webrtc-calls', {
+    callChannel = c.channel('abyss-webrtc-calls', {
       config: { broadcast: { self: false } }
     });
 
@@ -516,7 +516,7 @@
 
       const c = client();
       const myId = registeredUserId || getUserId();
-      c.channel('tardigrade-webrtc-calls').send({
+      c.channel('abyss-webrtc-calls').send({
         type: 'broadcast',
         event: 'call-signal',
         payload: {
@@ -565,7 +565,7 @@
 
           const c = client();
           const myId = registeredUserId || getUserId();
-          c.channel('tardigrade-webrtc-calls').send({
+          c.channel('abyss-webrtc-calls').send({
             type: 'broadcast',
             event: 'call-signal',
             payload: {
@@ -644,7 +644,7 @@
 
     peer.onicecandidate = event => {
       if (event.candidate && c) {
-        c.channel('tardigrade-webrtc-calls').send({
+        c.channel('abyss-webrtc-calls').send({
           type: 'broadcast',
           event: 'call-signal',
           payload: {
@@ -719,7 +719,7 @@
     }
     try {
       const user = await resolveIdentity(c);
-      if (!user) { setStatus('Sign in to a Tardigrade account to view chat.'); return; }
+      if (!user) { setStatus('Sign in to a Abyss account to view chat.'); return; }
       const { data, error } = await c.rpc('get_chat_messages', { p_room: ROOM, p_limit: 300 });
       if (error) throw error;
       (data || []).forEach(message => addMessage({
@@ -864,7 +864,7 @@
     }
     try {
       const user = await resolveIdentity(c);
-      if (!user) { setStatus('Sign in to a Tardigrade account before sending messages.'); location.hash = 'account/signin'; return; }
+      if (!user) { setStatus('Sign in to a Abyss account before sending messages.'); location.hash = 'account/signin'; return; }
     } catch (error) {
       setStatus('Could not verify your account. Sign in again.');
       return;

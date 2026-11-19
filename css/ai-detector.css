@@ -1,4 +1,4 @@
-/* Tardigrade AI Detector + code workspace refinements */
+/* Abyss AI Detector + code workspace refinements */
 #v-ai .ai-detector-panel[hidden] { display:none !important; }
 #v-ai .ai-detector-panel:not([hidden]) { display:block !important; width:min(100%,1120px) !important; margin:0 auto !important; padding:34px clamp(18px,3vw,38px) 56px !important; }
 #v-ai .ai-detector-heading { margin:0 0 24px !important; }

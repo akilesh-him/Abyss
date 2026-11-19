@@ -49,7 +49,7 @@ test("AI Markdown parses formatting, lists, tables, quotes, and fenced code", ()
     "",
     "| Name | Count |",
     "| --- | ---: |",
-    "| Tardigrade | 8 |",
+    "| Abyss | 8 |",
   ].join("\n"));
 
   assert.deepEqual(tree.map((block) => block.type), [
@@ -74,7 +74,7 @@ test("AI Markdown parses formatting, lists, tables, quotes, and fenced code", ()
   assert.equal(tree[3].children[0].type, "paragraph");
   assert.equal(tree[4].language, "js");
   assert.equal(tree[4].text, "console.log('<safe>');");
-  assert.equal(tree[5].rows[0][0][0].text, "Tardigrade");
+  assert.equal(tree[5].rows[0][0][0].text, "Abyss");
 });
 
 test("AI Markdown renders as safe DOM and rejects executable URLs and raw HTML", () => {

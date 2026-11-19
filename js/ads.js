@@ -1,5 +1,5 @@
 (() => {
-  // Adsterra Popunder tag for the Tardigrade site.
+  // Adsterra Popunder tag for the Abyss site.
   // Keep it site-wide and exclude it from Cloudflare Rocket Loader.
   const popunder = document.createElement("script");
   popunder.async = false;

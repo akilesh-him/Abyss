@@ -1,6 +1,6 @@
 import { SURGE_MIRROR_HOSTS } from "./surge-mirrors.mjs";
 
-export const AI_PAGES_ORIGIN = "https://tardigrade-fr.pages.dev";
+export const AI_PAGES_ORIGIN = "https://abyss-fr.pages.dev";
 export { SURGE_MIRROR_HOSTS };
 
 export function getAIAPIURL(path, hostname = globalThis.location?.hostname) {

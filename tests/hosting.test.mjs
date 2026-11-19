@@ -53,11 +53,11 @@ test('checked-in engine assets match installed locked dependencies', async () =>
   assert.doesNotMatch(uvConfig, /window\.location/);
   const vm = await import('node:vm');
   const configContext = {
-    self: { location: { protocol: 'https:', host: 'tardigrade.example' } },
+    self: { location: { protocol: 'https:', host: 'abyss.example' } },
     Ultraviolet: { codec: { xor: { encode() {}, decode() {} } } },
   };
   vm.runInNewContext(uvConfig, configContext);
-  assert.equal(configContext.self['__uv$config'].bare, 'wss://tardigrade.example/wisp/');
+  assert.equal(configContext.self['__uv$config'].bare, 'wss://abyss.example/wisp/');
   for (const [target, source] of [
     ['scramjet/scramjet.all.js', 'scramjet/dist/scramjet.all.js'],
     ['scramjet/scramjet.sync.js', 'scramjet/dist/scramjet.sync.js'],
