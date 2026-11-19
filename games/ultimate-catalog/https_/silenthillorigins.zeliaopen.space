@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Silent Hill Origins — Arranque automático</title>
+
+<!--
+  index.html — Capa de presentación.
+  ---------------------------------------------------------------
+  Este archivo NO contiene lógica de emulación: solo la estructura
+  del DOM y los estilos de la pantalla de carga (splash).
+
+  El contrato de IDs que consume loader.js es:
+    #stage, #game, #splash, #bar, #pct, #status, #phases, #chips,
+    #hint, #error, #errorTitle, #errorMsg, #diag, #retry,
+    #hud, #fps, #disc, #aspect, #helpBtn, #help
+
+  Orden de carga obligatorio: loader.js debe ejecutarse ANTES que
+  data/loader.js de EmulatorJS, porque define las variables
+  globales EJS_* y sondea capacidades antes de arrancar el núcleo.
+  loader.js inyecta data/loader.js por sí mismo: no lo añadas aquí.
+-->
+
+<script>
+  /* Punto de sobrescritura opcional. loader.js lo fusiona sobre su CONFIG. */
+  window.EMU_LOADER_CONFIG = window.EMU_LOADER_CONFIG || {};
+</script>
+
+<style>
+  /* ============================================================
+     1. Tokens de diseño
+     ============================================================ */
+  :root {
+    --bg-0:        #05060a;
+    --bg-1:        #0b0e17;
+    --surface:     rgba(255, 255, 255, .04);
+    --surface-2:   rgba(255, 255, 255, .07);
+    --line:        rgba(255, 255, 255, .10);
+    --ink-0:       #f2f4f8;
+    --ink-1:       #a8b0c2;
+    --ink-2:       #6b7385;
+    --accent-0:    #ff5a3c;
+    --accent-1:    #ff9d3c;
+    --ok:          #3ddc97;
+    --warn:        #ffc857;
+    --err:         #ff5f56;
+    --radius:      14px;
+    --ease:        cubic-bezier(.22, 1, .36, 1);
+    --dur-splash:  680ms;
+
+    --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+            "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas,
+            "Liberation Mono", monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg-0);
+    color: var(--ink-0);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ============================================================
+     2. Superficie del emulador
+     ============================================================ */
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #12162a 0%, var(--bg-0) 62%);
+  }
+
+  #game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+
+  /* Play! dibuja en su propio lienzo, que debe ser el primero del documento.
+     La caja se limita SIEMPRE al contenedor: si el emulador agranda el búfer
+     por encima de la ventana, el navegador reescala la imagen completa en vez
+     de dejarnos mirando una esquina ampliada.
+
+     El tamaño concreto lo publica loader.js en las variables --play-w y
+     --play-h. Van aquí, en la hoja, y con !important a propósito: una
+     declaración !important de la hoja gana a un estilo en línea normal, y el
+     emulador escribe los suyos en línea. De este modo el encuadre elegido manda
+     aunque el emulador intente redimensionar el lienzo por su cuenta. */
+  #game > canvas#outputCanvas {
+    display: block;
+    margin: auto;
+    width: var(--play-w, auto) !important;
+    height: var(--play-h, auto) !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    background: #000;
+    image-rendering: auto;
+  }
+
+  /* ---------------------------------------------------------------
+     Indicador de fotogramas. Con emulación de PS2 en el navegador esto
+     no es decoración: es la forma de ver el rendimiento real.
+     --------------------------------------------------------------- */
+  #hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: rgba(6, 8, 14, .62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-family: var(--mono);
+    font-size: .6875rem;
+    color: var(--ink-1);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 400ms var(--ease);
+  }
+
+  #hud.is-visible { display: flex; opacity: 1; }
+
+  #fps { color: var(--ink-0); font-variant-numeric: tabular-nums; }
+
+  #hud .hud__dim { color: var(--ink-2); }
+
+  #hud .hud__note { color: var(--warn); }
+
+  /* Botón de encuadre: es lo único interactivo del HUD, así que recupera los
+     eventos de puntero que el contenedor bloquea. */
+  #hud .hud__btn {
+    pointer-events: auto;
+    font: inherit;
+    font-family: var(--mono);
+    font-size: .6875rem;
+    line-height: 1.4;
+    padding: 1px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .07);
+    color: var(--ink-1);
+    cursor: pointer;
+    transition: background 160ms var(--ease), color 160ms var(--ease);
+  }
+
+  #hud .hud__btn:hover { background: rgba(255, 255, 255, .16); color: var(--ink-0); }
+
+  /* Controles táctiles: ocultos por completo en escritorio. */
+  #touchControls {
+    position: fixed;
+    inset: auto 0 max(14px, env(safe-area-inset-bottom)) 0;
+    z-index: 30;
+    display: none;
+    align-items: end;
+    justify-content: space-between;
+    padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
+    pointer-events: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  body.is-touch #touchControls { display: flex; }
+  .touch__side { display: flex; align-items: end; gap: 10px; pointer-events: none; }
+  .touch__right { gap: 8px; }
+  .touch-stick {
+    position: relative;
+    width: clamp(92px, 25vw, 132px);
+    height: clamp(92px, 25vw, 132px);
+    border: 1px solid rgba(255,255,255,.24);
+    border-radius: 50%;
+    background: rgba(6, 8, 14, .42);
+    box-shadow: inset 0 0 22px rgba(255,255,255,.05), 0 4px 18px rgba(0,0,0,.28);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch-stick::after {
+    content: '';
+    position: absolute;
+    inset: 25%;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+  }
+  .touch-stick__nub {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 38%; height: 38%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(255, 90, 60, .72);
+    border: 1px solid rgba(255,255,255,.38);
+    pointer-events: none;
+  }
+  .touch__buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 42px);
+    gap: 8px;
+    pointer-events: none;
+  }
+  .touch__button {
+    width: 42px; height: 42px;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 50%;
+    background: rgba(6, 8, 14, .58);
+    color: var(--ink-0);
+    font: 700 .75rem var(--mono);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .touch__button:active, .touch-stick:active { background: rgba(255, 90, 60, .45); }
+  .touch__menu { display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .touch__menu .touch__button { width: 38px; height: 30px; border-radius: 12px; font-size: .6rem; }
+
+  @media (max-width: 700px) {
+    #hud { top: max(6px, env(safe-area-inset-top)); left: 6px; padding: 4px 7px; font-size: .58rem; }
+    #hud .hud__note, #disc { display: none; }
+    #help { display: none !important; }
+    #game > canvas#outputCanvas { max-width: 100vw !important; max-height: 100vh !important; }
+  }
+
+  /* ---------------------------------------------------------------
+     Ayuda de controles.
+
+     No es un diálogo modal a propósito: se puede seguir jugando con ella
+     abierta. Tampoco captura el puntero, de modo que un clic sobre ella
+     atraviesa hasta el lienzo y sigue sirviendo para devolverle el foco.
+     --------------------------------------------------------------- */
+  #help {
+    position: fixed;
+    left: 10px;
+    bottom: 10px;
+    z-index: 25;
+    width: min(440px, calc(100vw - 20px));
+    display: none;
+    gap: 10px;
+    padding: 12px 14px 11px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: rgba(6, 8, 14, .84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
+    font-size: .75rem;
+    color: var(--ink-1);
+    pointer-events: none;
+  }
+
+  #help.is-visible { display: grid; }
+
+  #help h2 {
+    margin: 0;
+    font-size: .8125rem;
+    font-weight: 650;
+    color: var(--ink-0);
+  }
+
+  #help h3 {
+    margin: 0 0 5px;
+    font-family: var(--mono);
+    font-size: .625rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent-1);
+  }
+
+  #help .help__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 18px;
+  }
+
+  #help dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 10px;
+    align-items: baseline;
+  }
+
+  #help dt {
+    font-family: var(--mono);
+    color: var(--ink-0);
+    white-space: nowrap;
+  }
+
+  #help dd { margin: 0; }
+
+  #help .help__foot {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: .6875rem;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 560px) {
+    #help .help__grid { grid-template-columns: 1fr; }
+  }
+
+  /* EmulatorJS inserta su propio canvas; lo forzamos a ocupar el marco. */
+  #game > canvas,
+  #game canvas.ejs_canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100%;
+    background: #000;
+  }
+
+  /* ============================================================
+     3. Splash screen
+     ============================================================ */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(90% 70% at 50% 8%,  rgba(255, 90, 60, .13) 0%, transparent 58%),
+      radial-gradient(70% 60% at 50% 100%, rgba(90, 120, 255, .10) 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+    transition:
+      opacity var(--dur-splash) var(--ease),
+      transform var(--dur-splash) var(--ease),
+      visibility 0s linear var(--dur-splash);
+  }
+
+  /* Estado de salida: se aplica desde loader.js al arrancar el juego. */
+  #splash.is-hidden {
+    opacity: 0;
+    transform: scale(1.02);
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .splash__card {
+    width: min(520px, 100%);
+    display: grid;
+    gap: 22px;
+    justify-items: center;
+    text-align: center;
+    padding: 36px 30px 30px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) + 6px);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, .55);
+  }
+
+  /* --- Marca ------------------------------------------------- */
+  .brand {
+    display: grid;
+    gap: 12px;
+    justify-items: center;
+  }
+
+  .brand__mark {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: radial-gradient(circle at 50% 35%, rgba(255, 157, 60, .22), transparent 70%);
+    animation: spin 9s linear infinite;
+  }
+
+  .brand__mark svg { width: 34px; height: 34px; display: block; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .brand__title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 650;
+    letter-spacing: .01em;
+  }
+
+  .brand__sub {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--ink-1);
+    font-family: var(--mono);
+    letter-spacing: .02em;
+    min-height: 1.2em;
+  }
+
+  /* --- Barra de progreso ------------------------------------- */
+  .progress { width: 100%; display: grid; gap: 10px; }
+
+  .progress__track {
+    position: relative;
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .08);
+    overflow: hidden;
+  }
+
+  .progress__fill {
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent-0), var(--accent-1));
+    box-shadow: 0 0 18px rgba(255, 90, 60, .45);
+    transition: width 320ms var(--ease);
+  }
+
+  /* Modo indeterminado: usado mientras no hay bytes medibles. */
+  .progress__track.is-indeterminate .progress__fill {
+    width: 38% !important;
+    animation: slide 1.25s var(--ease) infinite;
+    transition: none;
+  }
+
+  @keyframes slide {
+    0%   { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+  }
+
+  .progress__meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: .75rem;
+    color: var(--ink-1);
+  }
+
+  #pct { color: var(--ink-0); font-variant-numeric: tabular-nums; }
+
+  #status {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* --- Fases -------------------------------------------------- */
+  .phases {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 7px;
+    text-align: left;
+  }
+
+  .phases li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: .8125rem;
+    color: var(--ink-2);
+    transition: color 220ms var(--ease);
+  }
+
+  .phases li .dot {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .phases li[data-state="active"] { color: var(--accent-1); }
+  .phases li[data-state="active"] .dot { border-color: var(--accent-1); }
+  .phases li[data-state="active"] .dot::after {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  .phases li[data-state="done"] { color: var(--ink-1); }
+  .phases li[data-state="done"] .dot {
+    border-color: var(--ok);
+    color: var(--ok);
+    background: rgba(61, 220, 151, .12);
+  }
+  .phases li[data-state="done"] .dot::after { content: "✓"; }
+
+  .phases li[data-state="error"] { color: var(--err); }
+  .phases li[data-state="error"] .dot { border-color: var(--err); }
+  .phases li[data-state="error"] .dot::after { content: "!"; }
+
+  @keyframes pulse { 50% { opacity: .25; } }
+
+  /* --- Chips de capacidades ---------------------------------- */
+  #chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    min-height: 22px;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: .6875rem;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, .03);
+    color: var(--ink-1);
+    white-space: nowrap;
+  }
+
+  .chip[data-tone="ok"]   { color: var(--ok);   border-color: rgba(61, 220, 151, .32); }
+  .chip[data-tone="warn"] { color: var(--warn); border-color: rgba(255, 200, 87, .32); }
+  .chip[data-tone="off"]  { color: var(--ink-2); }
+
+  /* --- Aviso de audio y pie ---------------------------------- */
+  #hint {
+    margin: 0;
+    font-size: .75rem;
+    color: var(--warn);
+    min-height: 1.1em;
+    transition: opacity 300ms var(--ease);
+  }
+
+  #hint.is-hidden { opacity: 0; }
+
+  .foot {
+    margin: 0;
+    font-size: .6875rem;
+    color: var(--ink-2);
+    font-family: var(--mono);
+  }
+
+  /* ============================================================
+     4. Panel de error / diagnóstico
+     ============================================================ */
+  #error {
+    width: 100%;
+    display: none;
+    gap: 12px;
+    text-align: left;
+    padding: 14px;
+    border: 1px solid rgba(255, 95, 86, .35);
+    border-radius: var(--radius);
+    background: rgba(255, 95, 86, .07);
+  }
+
+  #error.is-visible { display: grid; }
+
+  #errorTitle {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 650;
+    color: var(--err);
+  }
+
+  #errorMsg {
+    margin: 0;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: var(--ink-1);
+    white-space: pre-wrap;
+  }
+
+  #diag {
+    margin: 0;
+    max-height: 190px;
+    overflow: auto;
+    padding: 10px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: rgba(0, 0, 0, .42);
+    font-family: var(--mono);
+    font-size: .6875rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #retry {
+    justify-self: start;
+    padding: 8px 16px;
+    font: inherit;
+    font-size: .8125rem;
+    color: var(--ink-0);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface-2);
+    cursor: pointer;
+    transition: background 180ms var(--ease), border-color 180ms var(--ease);
+  }
+
+  #retry:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .2); }
+
+  /* ============================================================
+     5. Accesibilidad y responsive
+     ============================================================ */
+  :focus-visible { outline: 2px solid var(--accent-1); outline-offset: 2px; }
+
+  @media (max-width: 520px) {
+    .splash__card { padding: 26px 18px 22px; gap: 18px; }
+    .brand__title { font-size: 1.15rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    .brand__mark { animation: none; }
+  }
+
+  @media (prefers-contrast: more) {
+    :root { --ink-1: #d6dbe6; --ink-2: #a9b1c2; }
+    .splash__card { background: #0d1018; backdrop-filter: none; }
+  }
+</style>
+</head>
+
+<body>
+  <!-- Superficie donde el adaptador monta el emulador ----------------- -->
+  <main id="stage">
+    <div id="game" aria-label="Superficie del emulador" role="application"></div>
+  </main>
+
+  <!-- Indicador de rendimiento: solo se muestra con la pila Play! -->
+  <div id="hud">
+    <span id="fps">—</span>
+    <span id="disc" class="hud__dim"></span>
+    <button type="button" id="aspect" class="hud__btn"
+            title="Cambiar la relación de aspecto del lienzo">16:9</button>
+    <button type="button" id="helpBtn" class="hud__btn"
+            title="Mostrar u ocultar los controles (tecla M)">?</button>
+    <span class="hud__note">Play! · experimental</span>
+  </div>
+
+  <!-- Capa táctil para móviles. PlayInput la activa solo cuando detecta
+       coarse pointer/touch; en escritorio no intercepta ningún evento. -->
+  <div id="touchControls" aria-label="Controles táctiles">
+    <div class="touch__side">
+      <div class="touch-stick" data-touch-stick="left" aria-label="Movimiento"><span class="touch-stick__nub"></span></div>
+      <div class="touch__menu">
+        <button class="touch__button" data-touch-key="Enter" type="button">START</button>
+        <button class="touch__button" data-touch-key="Backspace" type="button">SEL</button>
+      </div>
+    </div>
+    <div class="touch__side touch__right">
+      <div class="touch-stick" data-touch-stick="right" aria-label="Cámara"><span class="touch-stick__nub"></span></div>
+      <div class="touch__buttons">
+        <button class="touch__button" data-touch-key="KeyS" type="button">△</button>
+        <button class="touch__button" data-touch-key="KeyA" type="button">□</button>
+        <button class="touch__button" data-touch-key="KeyX" type="button">○</button>
+        <button class="touch__button" data-touch-key="KeyZ" type="button">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayuda de controles: se abre sola al arrancar el juego y se cierra
+       con la tecla M o con el botón «?» del indicador. -->
+  <div id="help" role="complementary" aria-label="Controles">
+    <h2>Controles</h2>
+    <div class="help__grid">
+      <div>
+        <h3>Teclado</h3>
+        <dl>
+          <dt>W A S D</dt><dd>Mover (palanca izquierda)</dd>
+          <dt>I J K L</dt><dd>Esquivar (palanca derecha)</dd>
+          <dt>Espacio</dt><dd>✕ Saltar / confirmar</dd>
+          <dt>U · O · P</dt><dd>□ · △ · ○</dd>
+          <dt>Q · E</dt><dd>L1 · R1 (bloquear)</dd>
+          <dt>4 · 5</dt><dd>L2 · R2 (magia)</dd>
+          <dt>Flechas</dt><dd>Cruceta</dd>
+          <dt>Intro</dt><dd>START (menú)</dd>
+          <dt>Retroceso</dt><dd>SELECT</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Mando</h3>
+        <dl>
+          <dt>Palanca izq.</dt><dd>Mover</dd>
+          <dt>Palanca dcha.</dt><dd>Esquivar</dd>
+          <dt>A / ✕</dt><dd>Saltar / confirmar</dd>
+          <dt>B / ○</dt><dd>Agarrar</dd>
+          <dt>X / □</dt><dd>Ataque leve</dd>
+          <dt>Y / △</dt><dd>Ataque fuerte</dd>
+          <dt>LB · RB</dt><dd>L1 · R1</dd>
+          <dt>LT · RT</dt><dd>L2 · R2</dd>
+          <dt>Start · Back</dt><dd>START · SELECT</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="help__foot">Clic en el juego: cámara con ratón · M o «?» para cerrar · conecta el mando antes de abrir</p>
+  </div>
+
+  <!-- Pantalla de carga ----------------------------------------------- -->
+  <section id="splash" role="status" aria-live="polite" aria-label="Inicializando el emulador">
+    <div class="splash__card">
+
+      <div class="brand">
+        <div class="brand__mark" aria-hidden="true">
+          <!-- Glifo de disco genérico (sin material con derechos) -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+               stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" stroke="rgba(255,255,255,.35)"></circle>
+            <circle cx="12" cy="12" r="2.6" stroke="var(--accent-1)"></circle>
+            <path d="M12 3a9 9 0 0 1 8.2 5.4" stroke="var(--accent-0)"></path>
+          </svg>
+        </div>
+        <h1 class="brand__title" id="title">Silent Hill Origins</h1>
+        <p class="brand__sub" id="sub">Iniciando entorno WebAssembly…</p>
+      </div>
+
+      <div class="progress">
+        <div class="progress__track is-indeterminate" id="track" role="progressbar"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="status">
+          <div class="progress__fill" id="bar"></div>
+        </div>
+        <div class="progress__meta">
+          <span id="status">Comprobando capacidades del navegador</span>
+          <span id="pct">0 %</span>
+        </div>
+      </div>
+
+      <ul class="phases" id="phases">
+        <li data-phase="caps"  data-state="pending"><span class="dot" aria-hidden="true"></span>Capacidades (WebGPU / WebGL2 / hilos)</li>
+        <li data-phase="index" data-state="pending"><span class="dot" aria-hidden="true"></span>Indexado de la imagen ISO</li>
+        <li data-phase="mount" data-state="pending"><span class="dot" aria-hidden="true"></span>Montaje y asignación de memoria</li>
+        <li data-phase="core"  data-state="pending"><span class="dot" aria-hidden="true"></span>Inicialización del núcleo</li>
+        <li data-phase="boot"  data-state="pending"><span class="dot" aria-hidden="true"></span>Arranque del juego</li>
+      </ul>
+
+      <div id="chips" aria-label="Capacidades detectadas"></div>
+
+      <p id="hint">Haz clic o toca la pantalla para habilitar el audio</p>
+
+      <!-- Panel de error: oculto salvo fallo irrecuperable -->
+      <div id="error" role="alert">
+        <p id="errorTitle">No se pudo arrancar</p>
+        <p id="errorMsg"></p>
+        <pre id="diag" aria-label="Diagnóstico técnico"></pre>
+        <button type="button" id="retry">Reintentar</button>
+      </div>
+
+      <p class="foot" id="foot">WebAssembly · WebGL2 · AudioContext</p>
+    </div>
+  </section>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;
+                background:#05060a;color:#f2f4f8;font-family:system-ui;padding:24px;text-align:center">
+      <p>JavaScript está desactivado. Este emulador requiere JavaScript y WebAssembly
+         para montar la imagen ISO y arrancar el juego.</p>
+    </div>
+  </noscript>
+
+  <!-- Orquestador: define EJS_*, sondea capacidades e inyecta data/loader.js -->
+  <script src="./loader.js"></script>
+</body>
+</html>

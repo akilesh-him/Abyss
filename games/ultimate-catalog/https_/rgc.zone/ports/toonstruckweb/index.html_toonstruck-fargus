@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head><base href="https://s3.regru.cloud/rgc-zone/ports/toonstruckweb/">
+    <script src="/assets/rgc-online.js?v=20260917-on2"></script>
+    <script src="/assets/jsdos-cloud-sdk.js?v=20260904-cloud6"></script>
+    <script src="/assets/rgc-cloud-saves.js?v=20260904-cloud6"></script>
+  <meta charset="utf-8">
+  <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport">
+  <title>Toonstruck</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; overflow: hidden; height: 100%; }
+    canvas.emscripten {
+      border: 0; background: #000; position: absolute; inset: 0;
+      width: 100%; height: 100%; display: block; cursor: none !important;
+    }
+    #download-modal {
+      background: #1a1208; border: 1px solid #6b4a22; border-radius: 8px;
+      display: none; font-family: Segoe UI, system-ui, sans-serif; color: #f3e6c8;
+      left: 50%; bottom: 12%; transform: translateX(-50%); position: absolute;
+      width: min(400px, 90%); z-index: 10; overflow: hidden;
+    }
+    #download-modal-title { margin: 0; padding: 8px 16px; background: #2a1c0e; font-size: 14px; }
+    #download-modal-content { padding: 12px 16px; }
+    #download-modal p { margin: 6px 0; font-size: 12px; opacity: .85; }
+    #download-modal-progress { background: #3d2a14; border-radius: 4px; height: 10px; overflow: hidden; }
+    #download-modal-progress-fill { background: #d4a04a; height: 100%; width: 0%; }
+    #output { display: none; }
+  </style>
+  <script>
+    if (!location.hash) location.replace(location.pathname + location.search + '#toonstruck-fargus');
+  </script>
+</head>
+<body>
+  <div id="download-modal">
+    <h1 id="download-modal-title"><span></span></h1>
+    <div id="download-modal-content">
+      <div id="download-modal-progress"><div id="download-modal-progress-fill"></div></div>
+      <p id="download-modal-progress-text"></p>
+      <p id="download-modal-speed-text"></p>
+    </div>
+  </div>
+  <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+  <textarea id="output"></textarea>
+  <script>
+    (function () {
+      // Map absolute /data/... to the folder where index.html lives (subdir hosting).
+      var PAGE_BASE = location.pathname.replace(/[^\/]*$/, '');
+      function rewriteDataUrl(url) {
+        if (typeof url !== 'string') return url;
+        if (url.indexOf('/data/') === 0) return 'https://s3.regru.cloud/rgc-zone/ports/toonstruckweb/' + url.slice(1);
+        return url;
+      }
+
+      var current = null, pending = null, activeSmk = null;
+      function stopFmv() {
+        pending = null; activeSmk = null;
+        if (current) { try { current.pause(); current.removeAttribute('src'); current.load(); } catch (e) {} current = null; }
+      }
+      function unlockAudio() {
+        if (window.__fmvUnlocked) return;
+        window.__fmvUnlocked = true;
+        try {
+          var warm = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+          warm.play().catch(function () {});
+        } catch (e) {}
+        if (typeof window.__fmvPlayPending === 'function') window.__fmvPlayPending();
+        try {
+          if (typeof Module !== 'undefined') {
+            if (Module.SDL3 && Module.SDL3.audioContext) Module.SDL3.audioContext.resume();
+            if (Module.SDL2 && Module.SDL2.audioContext) Module.SDL2.audioContext.resume();
+          }
+        } catch (e) {}
+      }
+      function playFmv(url, smkUrl) {
+        pending = url; activeSmk = smkUrl || null;
+        if (!window.__fmvUnlocked) return;
+        if (current) { try { current.pause(); } catch (e) {} current = null; }
+        var a = new Audio(url); a.preload = 'auto'; current = a;
+        a.addEventListener('ended', function () { if (current === a) { current = null; activeSmk = null; } });
+        var p = a.play(); if (p && p.catch) p.catch(function () {});
+      }
+      window.__fmvPlayPending = function () {
+        if (pending && window.__fmvUnlocked) { var u = pending; pending = null; playFmv(u, activeSmk); }
+      };
+      window.__fmvStop = stopFmv;
+      ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(function (t) {
+        window.addEventListener(t, unlockAudio, true);
+      });
+      window.addEventListener('keydown', function (e) {
+        if (!current) return;
+        if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27) stopFmv();
+      }, true);
+      var _fetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        if (typeof input === 'string') input = rewriteDataUrl(input);
+        else if (input && typeof Request !== 'undefined' && input instanceof Request) {
+          var rewritten = rewriteDataUrl(input.url);
+          if (rewritten !== input.url) input = new Request(rewritten, input);
+        }
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (/\.SMK(\?|$)/i.test(url)) {
+          var range = '';
+          try {
+            if (init && init.headers) {
+              if (typeof Headers !== 'undefined' && init.headers instanceof Headers)
+                range = init.headers.get('Range') || init.headers.get('range') || '';
+              else if (typeof init.headers === 'object')
+                range = init.headers.Range || init.headers.range || '';
+            }
+          } catch (e) {}
+          if (!range || /^bytes=0-/i.test(range)) {
+            var m = url.match(/\/data\/games\/([^?#]+)\.SMK/i);
+            if (m) playFmv(rewriteDataUrl('/data/fmv-audio/' + m[1] + '.ogg'), url);
+          }
+        } else if (current && /\/data\/games\//i.test(url)) {
+          var pathOnly = url.split('?')[0];
+          if (/\.(PAK|CAF|SVL|DAT|VCN|RSP|BIN|TXT)$/i.test(pathOnly)) stopFmv();
+        }
+        return _fetch(input, init);
+      };
+    })();
+
+    var Module = {
+      preRun: [], postRun: [],
+      print: function (text) {
+        if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+        console.log(text);
+      },
+      printErr: function (text) {
+        if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+        console.error(text);
+      },
+      canvas: (function () {
+        var canvas = document.getElementById('canvas');
+        canvas.addEventListener('webglcontextlost', function (e) {
+          alert('WebGL context lost. Reload the page.'); e.preventDefault();
+        }, false);
+        return canvas;
+      })(),
+      setStatus: function (text) {
+        if (!Module.setStatus.last) {
+          Module.setStatus.last = '';
+          document.getElementById('download-modal-progress-fill').style.transition = 'width 0.5s ease';
+        }
+        document.getElementById('download-modal').style.display = 'block';
+        if (text === Module.setStatus.last) return;
+        Module.setStatus.last = text;
+        if (text && text.length > 0) {
+          document.getElementById('download-modal-title').firstChild.innerHTML = text;
+        } else {
+          document.getElementById('download-modal').style.display = 'none';
+          document.getElementById('download-modal-progress-fill').style.transition = 'none';
+          document.getElementById('download-modal-progress-fill').style.width = '0%';
+        }
+      },
+      onRuntimeInitialized: function () {
+        if (typeof httpHideProgressBar === 'function') httpHideProgressBar();
+        try { document.getElementById('canvas').focus(); } catch (e) {}
+      },
+      totalDependencies: 0,
+      monitorRunDependencies: function (left) {
+        this.totalDependencies = Math.max(this.totalDependencies, left);
+        Module.setStatus(left
+          ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')'
+          : 'All downloads complete.');
+      }
+    };
+    window.onerror = function (event) { console.log(event); };
+  </script>
+  <script async type="text/javascript" src="scummvm.js"></script>
+</body>
+</html>

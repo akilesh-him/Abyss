@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="rebel-gamedata" content="none">
+<meta name="rebel-version" content="a59ad1535d91">
+<!-- Online play: the match service (services/match). -->
+<meta name="rebel-online" content="https://open-commando-match.netanelgilad.workers.dev">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Commando</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #c8c8c8; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #canvas { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; outline: none; display: block; }
+  #movie { position: fixed; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; display: none; z-index: 5; }
+  #moviecanvas { position: fixed; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; display: none; z-index: 5; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; z-index: 10; text-align: center; padding: 24px; }
+  #overlay h1 { font-size: 20px; font-weight: 600; margin: 0; color: #e6e6e6; letter-spacing: .02em; }
+  #about { font-size: 12px; color: #888; max-width: 560px; }
+  #about a { color: #aaa; }
+  #choose { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #choose[hidden], #forget[hidden] { display: none; }
+  #choose .help { font-size: 13px; color: #999; max-width: 560px; }
+  #pickerror { color: #f88; max-width: 560px; white-space: pre-wrap; }
+  #forget { font-size: 12px; color: #777; }
+  #hint { font-size: 12px; color: #888; max-width: 640px; }
+  #status { max-width: 640px; white-space: pre-wrap; }
+  progress { width: min(480px, 80vw); height: 10px; }
+  button { font: inherit; padding: 8px 18px; border-radius: 6px; border: 1px solid #555; background: #1c1c1c; color: #eee; cursor: pointer; }
+  button:hover { background: #2a2a2a; }
+  /* The showroom: the 3D scene shows through; title top-left, controls
+     bottom-right (web/rebel.js adds body.showroom once the scene is up). */
+  body.showroom #overlay { background: linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%), linear-gradient(0deg, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 26%); justify-content: flex-end; align-items: flex-end; padding: 40px 56px; text-align: right; }
+  body.showroom #overlay h1 { position: absolute; top: 36px; left: 48px; font-size: 34px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+  body.showroom #about { position: absolute; left: 48px; bottom: 36px; max-width: 420px; text-align: left; color: #9a9a9a; }
+  body.showroom #hint { display: none; }
+  body.showroom #status { font-size: 16px; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.8); min-height: 1.4em; }
+  body.showroom #online { font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 16px 44px; background: #f2c200; border-color: #f2c200; color: #111; }
+  body.showroom #online:hover { background: #ffd633; }
+  body.showroom #start { background: rgba(20,20,20,.75); }
+  body.showroom #nick { background: rgba(10,10,10,.75); }
+  #live { font-size: 14px; color: #ddd; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  #live[hidden] { display: none; }
+  #live b { color: #fff; }
+  #live .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #3ddc6b; margin-right: 8px; box-shadow: 0 0 0 0 rgba(61,220,107,.7); animation: livepulse 2s infinite; vertical-align: 1px; }
+  @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,107,.6); } 70% { box-shadow: 0 0 0 8px rgba(61,220,107,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,107,0); } }
+  #play { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  #play [hidden] { display: none; }
+  #nick { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #555; background: #111; color: #eee; width: 11em; }
+  #log { position: fixed; left: 0; right: 0; bottom: 0; max-height: 35vh; overflow: auto; margin: 0; padding: 6px 10px; font: 11px/1.35 ui-monospace, monospace; background: rgba(0,0,0,.82); color: #9c9; display: none; z-index: 20; white-space: pre-wrap; }
+  body.show-log #log { display: block; }
+  #fps { position: fixed; top: 6px; right: 8px; z-index: 15; padding: 2px 6px; white-space: pre; text-align: right; border-radius: 4px; font: 12px/1.3 ui-monospace, monospace; background: rgba(0,0,0,.55); color: #8f8; pointer-events: none; display: none; }
+  body.show-fps #fps { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas></div>
+<video id="movie" playsinline></video>
+<canvas id="moviecanvas"></canvas>
+<div id="overlay">
+  <h1>Open Commando</h1>
+  <div id="about">A browser build of the game engine source code released by EA under the GPL. Not affiliated with or endorsed by Electronic Arts. Plays with your own copy of the game's data. <a href="https://github.com/netanelgilad/open-commando">Source code</a> (GPL v3 with EA's additional terms)<span id="build">, build <a href="https://github.com/netanelgilad/open-commando/tree/4519832">4519832</a></span>.</div>
+  <div id="status">Checking game data…</div>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <div id="choose" hidden>
+    <button id="pick">Choose your game folder</button>
+    <input id="pickinput" type="file" webkitdirectory hidden>
+    <div class="help">Pick the folder where the game is installed (the one with the <b>Data</b> folder inside).
+      On Steam: Library → right-click the game → Manage → Browse local files.<br>
+      The files (about 1.3 GB) are copied once into this browser's private storage. Nothing is uploaded.</div>
+    <div id="pickerror"></div>
+  </div>
+  <div id="live" hidden></div>
+  <div id="play">
+    <button id="start" hidden>Play</button>
+    <input id="nick" hidden maxlength="20" placeholder="Your name" spellcheck="false" autocomplete="nickname">
+    <button id="online" hidden>Play online</button>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
+  <a id="forget" href="#" hidden>Forget game files</a>
+  <div id="hint">Click the game to capture the mouse · Alt+Enter: fullscreen (keeps Ctrl and Esc in the game) · Alt+F: frame rate</div>
+</div>
+<pre id="log"></pre>
+<div id="fps"></div>
+<script src="bink-player.js?v=a59ad1535d91"></script>
+<script src="net.js?v=a59ad1535d91"></script>
+<script src="rebel.js?v=a59ad1535d91"></script>
+</body>
+</html>

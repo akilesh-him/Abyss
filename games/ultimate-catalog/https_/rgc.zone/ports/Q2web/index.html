@@ -1,0 +1,1008 @@
+<!doctype html>
+<html lang="ru">
+    <head><base href="https://s3.regru.cloud/rgc-zone/ports/Q2web/">
+    <script src="/assets/rgc-online.js?v=20260917-on2"></script>
+    <script src="/assets/jsdos-cloud-sdk.js?v=20260904-cloud6"></script>
+    <script src="/assets/rgc-cloud-saves.js?v=20260904-cloud6"></script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="theme-color" content="#202020">
+        <meta name="description" content="Q2WEB — Quake 2 в браузере (WebAssembly).">
+        <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23202020'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='%2377001e' font-size='14' font-family='Arial,sans-serif' font-weight='700'%3EQ2%3C/text%3E%3C/svg%3E">
+        <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+        <title>Q2WEB</title>
+    </head>
+    <body>
+    <style>
+        html, body {
+            overflow: hidden;
+            height: 100%;
+        }
+        body {
+            background-color: #202020;
+            color: #e0e0e0;
+            font-family: Arial,Helvetica,sans-serif;
+            font-size: 16px;
+            margin: 0;
+            text-align: center
+        }
+
+        a {
+            color: inherit
+        }
+
+        code {
+            font-size: inherit
+        }
+
+        input,button,select {
+            font-family: inherit;
+            font-size: inherit
+        }
+
+        .textInfo {
+            margin: 8px
+        }
+
+        .cbCustom {
+            width: 16px;
+            height: 16px
+        }
+
+        .headerImage {
+            margin-top: 1em;
+            width: 100px;
+            height: 100px
+        }
+
+        .noWrapper {
+            white-space: nowrap
+        }
+
+        #statusContainer {
+            display: none
+        }
+
+        figure {
+            overflow: visible
+        }
+
+        .spinner {
+            height: 50px;
+            width: 50px;
+            margin: 0 auto;
+            -webkit-animation: rotation .8s linear infinite;
+            -moz-animation: rotation .8s linear infinite;
+            -o-animation: rotation .8s linear infinite;
+            animation: rotation .8s linear infinite;
+            border-left: 10px solid #606020;
+            border-right: 10px solid #606020;
+            border-bottom: 10px solid #606020;
+            border-top: 10px solid #ffffa0;
+            border-radius: 100%;
+            background-color: inherit
+        }
+
+        .pixelLoading {
+            display: grid;
+            place-items: center;
+            margin: 16px auto 0;
+        }
+
+        .pixelBar {
+            width: min(420px, calc(100vw - 40px));
+            height: 26px;
+            position: relative;
+            background: #070707;
+            border: 4px solid #eaeaea;
+            box-shadow:
+                0 0 0 4px #000,
+                inset 0 0 0 2px #000,
+                inset 0 0 0 6px #161616;
+            overflow: hidden;
+            image-rendering: pixelated;
+        }
+
+        .pixelBarFill {
+            height: 100%;
+            width: 0%;
+            background: #77001e;
+            transition: width 140ms steps(20, end);
+        }
+
+        .pixelBarFill::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 6px, rgba(0,0,0,0.25) 6px 8px);
+            pointer-events: none;
+        }
+
+        .pixelBar.indeterminate .pixelBarFill {
+            width: 35%;
+            animation: pixelIndeterminate 850ms linear infinite;
+        }
+
+        @keyframes pixelIndeterminate {
+            from { transform: translateX(-120%); }
+            to   { transform: translateX(320%); }
+        }
+
+        .pixelPct {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+            font-weight: 700;
+            letter-spacing: 2px;
+            font-size: 14px;
+            color: #f2f2f2;
+            text-shadow:
+                2px 0 0 #000,
+                -2px 0 0 #000,
+                0 2px 0 #000,
+                0 -2px 0 #000;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        textarea {
+            margin-left: auto;
+            margin-right: auto;
+            font-family: monospace;
+            font-size: 14px;
+            color: #ccc;
+            border: 1px solid #444;
+            width: calc(100% - 24px);
+            height: calc(100vh - 24px);
+            margin-top: 8px;
+            background-color: inherit;
+            resize: none;
+            outline: none;
+            display: none
+        }
+
+        footer {
+            font-size: 10px
+        }
+
+        canvas {
+            border: 0;
+            background-color: #000;
+            width: calc(min(100vw,100vh * 4/3));
+            height: calc(min(100vh,100vw * 0.75));
+            margin-top: calc(0.5 * (100vh - (min(100vh,100vw * 0.75))));
+            margin-left: auto;
+            margin-right: auto;
+            outline: none;
+            display: none
+        }
+
+        @supports(height: 1dvh) {
+            textarea {
+                height:calc(100dvh - 24px)
+            }
+
+            canvas {
+                width: calc(min(100dvw,100dvh * 4/3));
+                height: calc(min(100dvh,100dvw * 0.75));
+                margin-top: calc(0.5 * (100dvh - (min(100dvh,100dvw * 0.75))))
+            }
+        }
+
+        @-webkit-keyframes rotation {
+            from { -webkit-transform: rotate(0deg) }
+            to { -webkit-transform: rotate(360deg) }
+        }
+
+        @-moz-keyframes rotation {
+            from { -moz-transform: rotate(0deg) }
+            to { -moz-transform: rotate(360deg) }
+        }
+
+        @-o-keyframes rotation {
+            from { -o-transform: rotate(0deg) }
+            to { -o-transform: rotate(360deg) }
+        }
+
+        @keyframes rotation {
+            from { transform: rotate(0deg) }
+            to { transform: rotate(360deg) }
+        }
+
+        #startScreenWrap {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 768px) {
+            #startScreenWrap { padding: 10px; }
+            .startScreenImg { max-width: min(100%, calc(100vw - 20px)); }
+        }
+        @media (max-width: 480px) {
+            #startScreenWrap { padding: 8px; }
+            .startScreenImg { max-width: min(100%, calc(100vw - 16px)); max-height: min(45vh, 420px); }
+        }
+        @supports (width: 100dvw) {
+            @media (max-width: 768px) {
+                .startScreenImg { max-width: min(100%, calc(100dvw - 20px)); }
+            }
+            @media (max-width: 480px) {
+                .startScreenImg { max-width: min(100%, calc(100dvw - 16px)); }
+            }
+        }
+        .playBtn {
+            margin-top: 24px;
+            padding: 16px 48px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: #77001e;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .playBtn:hover, .playBtn:focus {
+            transform: scale(1.02);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+        }
+        .playBtn:active { transform: scale(0.98); }
+        #landscapeOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #1a1a1a;
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            box-sizing: border-box;
+        }
+        #landscapeOverlay.show { display: flex; }
+        #landscapeOverlay .msg {
+            text-align: center;
+            color: #e0e0e0;
+            font-size: 1.1rem;
+        }
+        @media (min-width: 769px) {
+            #landscapeOverlay { display: none !important; }
+        }
+        @media (max-width: 768px) and (orientation: landscape) {
+            #landscapeOverlay { display: none !important; }
+        }
+        .startScreenImg {
+            width: 100%;
+            max-width: 960px;
+            height: auto;
+            max-height: min(52vh, 520px);
+            object-fit: cover;
+            object-position: center 35%;
+            display: block;
+            border-radius: 8px;
+            border: 4px solid #eaeaea;
+            box-shadow:
+                0 0 0 4px #000,
+                inset 0 0 0 2px #000;
+        }
+        /* Запасной экран, если index.jpg недоступен (404 и т.п.) */
+        .startScreenBanner {
+            width: 100%;
+            max-width: 960px;
+            min-height: min(42vw, 320px);
+            max-height: 480px;
+            border-radius: 8px;
+            border: 4px solid #eaeaea;
+            box-shadow: 0 0 0 4px #000, inset 0 0 0 2px #000;
+            background:
+                linear-gradient(165deg, #1a0508 0%, #2a0a0e 40%, #0d0d0d 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35em;
+            padding: 1.5rem 1rem;
+            box-sizing: border-box;
+        }
+        .startScreenBanner.showFallback {
+            display: flex;
+        }
+        .startScreenTitle {
+            font-family: ui-monospace, Menlo, Consolas, monospace;
+            font-weight: 800;
+            font-size: clamp(1.75rem, 6vw, 3rem);
+            letter-spacing: 0.2em;
+            color: #c41e3a;
+            text-shadow: 0 0 2px #000, 2px 2px 0 #000;
+        }
+        .startScreenSub {
+            font-size: clamp(0.9rem, 2.8vw, 1.15rem);
+            color: #b8b8b8;
+            letter-spacing: 0.06em;
+        }
+    </style>
+    <div id=landscapeOverlay aria-hidden="true">
+        <p class=msg>Поверните устройство в горизонтальное положение для игры</p>
+    </div>
+    <div id=headerContainer class=textInfo style=display:none></div>
+    <div id=startContainer class=textInfo>
+        <div id=startScreenWrap>
+            <img id=startScreenImg class=startScreenImg src=index.jpg alt="Quake 2 — Q2WEB" decoding=async fetchpriority=high onerror="this.style.display='none';var f=document.getElementById('startScreenFallback');if(f){f.classList.add('showFallback');}">
+            <div id=startScreenFallback class=startScreenBanner role=img aria-label="Quake 2 Q2WEB">
+                <span class=startScreenTitle>Q2WEB</span>
+                <span class=startScreenSub>Quake 2 в браузере</span>
+            </div>
+            <button type=button id=playButton class=playBtn>Play</button>
+            <div id=startLoadingWrap class=pixelLoading style=display:none;margin-top:20px>
+                <div id=progress class=pixelBar aria-label="Loading progress" role=progressbar aria-valuemin=0 aria-valuemax=100 aria-valuenow=0>
+                    <div id=progressFill class=pixelBarFill></div>
+                    <div id=progressPct class=pixelPct>0%</div>
+                </div>
+            </div>
+        </div>
+        <div style=display:none aria-hidden=true>
+            <input type=file id=pakFiles multiple>
+            <div id=multiFilesSelected style=display:none><span id=fileCount></span><button id=resetButton type=button></button></div>
+            <label for=vidSelectBox>Video driver:</label>
+            <select id=vidSelectBox style=height:24px>
+                <option value>Default (Use Config)
+                <option value=3>Force OpenGL ES 3.x
+                <option value=1>Force OpenGL 1.x
+                <option value=S>Force Software
+            </select>
+            <input type=checkbox id=touchCheckBox name=touchCheckBox>
+            <input type=checkbox id=ageCheckBox name=ageCheckBox checked>
+        </div>
+    </div>
+    <div id=statusContainer class=textInfo style=display:none></div>
+    <textarea id=output readonly></textarea>
+    <canvas id=canvas oncontextmenu=event.preventDefault(); tabindex=-1></canvas>
+    <a id=exportFile hidden></a>
+    <script>
+        const headerContainerElement = document.getElementById('headerContainer');
+        const startContainerElement = document.getElementById('startContainer');
+        const statusContainerElement = document.getElementById('statusContainer');
+        const progressElement = document.getElementById('progress');
+        const progressFillElement = document.getElementById('progressFill');
+        const progressPctElement = document.getElementById('progressPct');
+        const canvasElement = document.getElementById('canvas');
+        const outputElement = document.getElementById('output');
+        const exportElement = document.getElementById('exportFile');
+        const multiFilesSelectedElement = document.getElementById('multiFilesSelected');
+        const fileCountElement = document.getElementById('fileCount');
+        const resetButton = document.getElementById('resetButton');
+        const ageCheckBox = document.getElementById('ageCheckBox');
+        const pakFiles = document.getElementById('pakFiles');
+        const playButton = document.getElementById('playButton');
+        const touchCheckBox = document.getElementById('touchCheckBox');
+        const vidSelectBox = document.getElementById('vidSelectBox');
+        const landscapeOverlay = document.getElementById('landscapeOverlay');
+        let pakDict = {};
+        let getGameLoaded = false;
+        let jsZipLoaded = false;
+
+        const PAKCACHE_DB = 'q2web-cache';
+        const PAKCACHE_STORE = 'paks-v1';
+        /* memName — как файл попадёт в /baseq2/ (движок ждёт нижний регистр). urls — варианты на сервере (Linux чувствителен к регистру). */
+        const AUTO_PAK_FILES = [
+            { memName: 'pak0.pak', urls: ['PAK0.PAK', 'pak0.pak', 'Pak0.pak'], required: true },
+            { memName: 'pak1.pak', urls: ['PAK1.PAK', 'pak1.pak', 'Pak1.pak'], required: false },
+            { memName: 'pak2.pak', urls: ['PAK2.PAK', 'pak2.pak', 'Pak2.pak'], required: false }
+        ];
+
+        function _openPakCacheDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(PAKCACHE_DB, 1);
+                req.onupgradeneeded = () => {
+                    const db = req.result;
+                    if (!db.objectStoreNames.contains(PAKCACHE_STORE)) {
+                        db.createObjectStore(PAKCACHE_STORE);
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+        async function _pakCacheGet(key) {
+            try {
+                const db = await _openPakCacheDB();
+                const tx = db.transaction(PAKCACHE_STORE, 'readonly');
+                const store = tx.objectStore(PAKCACHE_STORE);
+                const req = store.get(key);
+                const result = await new Promise((resolve, reject) => {
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+                db.close();
+                return result;
+            } catch (e) {
+                console.warn('PAK cache get failed:', e);
+                return undefined;
+            }
+        }
+        async function _pakCachePut(key, arrayBuffer) {
+            try {
+                const db = await _openPakCacheDB();
+                const tx = db.transaction(PAKCACHE_STORE, 'readwrite');
+                const store = tx.objectStore(PAKCACHE_STORE);
+                store.put(arrayBuffer, key);
+                await new Promise((resolve, reject) => {
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error);
+                });
+                db.close();
+                return true;
+            } catch (e) {
+                console.warn('PAK cache put failed (quota / blocked?):', e);
+                return false;
+            }
+        }
+
+        async function _fetchPakFirstHit(urls, onProgress) {
+            let lastErr;
+            for (let u = 0; u < urls.length; u++) {
+                const path = urls[u];
+                try {
+                    return await _fetchToUint8Array(path, onProgress);
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+            throw lastErr || new Error('PAK fetch failed');
+        }
+
+        async function _fetchToUint8Array(url, onProgress) {
+            const res = await fetch(url, { cache: 'force-cache' });
+            if (!res.ok)
+                throw new Error('HTTP ' + res.status + ' for ' + url);
+            const total = parseInt(res.headers.get('Content-Length') || '0', 10) || 0;
+            if (!res.body || !res.body.getReader) {
+                const buf = await res.arrayBuffer();
+                const out = new Uint8Array(buf);
+                if (onProgress)
+                    onProgress(out.byteLength, out.byteLength, total);
+                return out;
+            }
+            const reader = res.body.getReader();
+            let received = 0;
+            const chunks = [];
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done)
+                    break;
+                chunks.push(value);
+                received += value.byteLength;
+                if (onProgress)
+                    onProgress(received, 0, total);
+            }
+            const out = new Uint8Array(received);
+            let offset = 0;
+            for (const chunk of chunks) {
+                out.set(chunk, offset);
+                offset += chunk.byteLength;
+            }
+            if (onProgress)
+                onProgress(received, received, total);
+            return out;
+        }
+
+        async function autoLoadLocalPAKs() {
+            pakDict = {};
+            const totalFiles = AUTO_PAK_FILES.length;
+            for (let i = 0; i < AUTO_PAK_FILES.length; i++) {
+                const { memName, urls, required } = AUTO_PAK_FILES[i];
+                const cacheKey = 'pak:' + memName.toLowerCase();
+                const cachedBuf = await _pakCacheGet(cacheKey);
+                if (cachedBuf && cachedBuf.byteLength > 0) {
+                    const overallFrac = Math.max(0, Math.min(1, (i + 1) / totalFiles));
+                    Module.setStatus('(' + Math.floor(overallFrac * 1000) + '/1000)');
+                    pakDict[memName.toLowerCase()] = new Uint8Array(cachedBuf);
+                    continue;
+                }
+                try {
+                    const data = await _fetchPakFirstHit(urls, (loaded, _done, total) => {
+                        const fileFrac = (total > 0) ? (loaded / total) : 0;
+                        const overallFrac = Math.max(0, Math.min(1, (i + fileFrac) / totalFiles));
+                        Module.setStatus('(' + Math.floor(overallFrac * 1000) + '/1000)');
+                    });
+                    await _pakCachePut(cacheKey, data.buffer.slice(0));
+                    pakDict[memName.toLowerCase()] = data;
+                } catch (e) {
+                    if (required)
+                        throw e;
+                    console.info('Optional local PAK not found:', memName);
+                }
+            }
+            if (!pakDict['pak0.pak'])
+                throw new Error('No pak0.pak');
+            updateFileCount();
+        }
+
+        var Module = {
+            _canLockPointer: true,
+            _depsLastLeft: 0,
+            _depsDone: 0,
+            _depsTotal: 0,
+            canvas: (function() {
+                canvasElement.addEventListener('webglcontextlost', function(e) {
+                    e.preventDefault();
+                    alert('WebGL context lost.  Please reload the page!');
+                }, false);
+                return canvasElement;
+            })(),
+            print: (function() {
+                return function(text) {
+                    console.log(text);
+                    _printText(text);
+                };
+            })(),
+            printErr: (function() {
+                return function(text) {
+                    console.error(text);
+                    _printText('(!) ' + text);
+                };
+            })(),
+            setStatus: function(text) {
+                function _stripHtml(s) {
+                    return String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                }
+
+                if (!Module.setStatus.last) {
+                    Module.setStatus.last = {
+                        time: Date.now(),
+                        text: '',
+                        pct: 0
+                    };
+                }
+                if (text === Module.setStatus.last.text)
+                    return;
+                const now = Date.now();
+                if (now - Module.setStatus.last.time < 16.67)
+                    return;
+                Module.setStatus.last.time = now;
+                Module.setStatus.last.text = text;
+
+                const raw = _stripHtml(text);
+
+                let pct = null;
+                const m = raw.match(/\((\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\)/);
+                if (m) {
+                    const loaded = parseFloat(m[1]);
+                    const total = parseFloat(m[2]);
+                    if (isFinite(loaded) && isFinite(total) && total > 0) {
+                        pct = Math.max(0, Math.min(100, (loaded / total) * 100));
+                    }
+                }
+
+                if (pct === null) {
+                    progressElement.classList.add('indeterminate');
+                    pct = Module.setStatus.last.pct ?? 0;
+                } else {
+                    progressElement.classList.remove('indeterminate');
+                }
+                const pctRounded = Math.max(1, Math.min(100, Math.round(pct)));
+                Module.setStatus.last.pct = pctRounded;
+                progressFillElement.style.width = pctRounded + '%';
+                progressElement.setAttribute('aria-valuenow', String(pctRounded));
+                progressPctElement.textContent = pctRounded + '%';
+            },
+            onRuntimeInitialized: function() {
+                outputElement.style.display = 'block';
+                for (let pakFilename in pakDict) {
+                    const pakData = pakDict[pakFilename];
+                    const pakSize = pakData.length;
+                    console.info('Writing to MemFS: ' + pakFilename + ' (' + pakSize + ' bytes)');
+                    const pakDestFile = FS.open('/baseq2/' + pakFilename, 'w');
+                    FS.write(pakDestFile, pakData, 0, pakSize, 0);
+                    FS.close(pakDestFile);
+                    try {
+                        delete pakDict[pakFilename];
+                    } catch (e) {}
+                }
+                if (touchCheckBox.checked && typeof olyOff === 'function')
+                    olyOff();
+                canvasElement.style.display = 'none';
+                outputElement.style.display = 'block';
+                outputElement.scrollTop = outputElement.scrollHeight;
+                outputElement.focus();
+                this.setStatus('');
+                resetPAKs();
+                headerContainerElement.style.display = 'none';
+                statusContainerElement.style.display = 'none';
+                startContainerElement.style.display = 'none';
+            },
+            monitorRunDependencies: function(left) {
+                let depsDiff = Module._depsLastLeft - left;
+                if (depsDiff !== 0) {
+                    if (depsDiff > 0)
+                        Module._depsDone += depsDiff;
+                    else
+                        Module._depsTotal -= depsDiff;
+                    Module._depsLastLeft = left;
+                    const total = Math.max(1, Module._depsTotal);
+                    const done = Math.max(0, Math.min(total, Module._depsDone));
+                    Module.setStatus('(' + done + '/' + total + ')');
+                }
+            },
+            hideConsole: function() {
+                if (touchCheckBox.checked && typeof olyOn === 'function')
+                    olyOn();
+                if (isMobileDevice() && screen.orientation && screen.orientation.lock) {
+                    screen.orientation.lock('landscape').catch(function() {});
+                }
+                updateLandscapeOverlay();
+                let dVW, dVH, aspX, aspY;
+                if (window.CSS.supports('height', '1dvh')) {
+                    dVW = '100dvw';
+                    dVH = '100dvh';
+                } else {
+                    dVW = '100vw';
+                    dVH = '100vh';
+                }
+                outputElement.style.display = 'none';
+                aspX = canvasElement.width + ' / ' + canvasElement.height;
+                aspY = canvasElement.height + ' / ' + canvasElement.width;
+                canvasElement.style.width = 'calc(min(' + dVW + ', ' + dVH + ' * ' + aspX + '))';
+                canvasElement.style.height = 'calc(min(' + dVH + ', ' + dVW + ' * ' + aspY + '))';
+                canvasElement.style.marginTop = 'calc(0.5 * (' + dVH + ' - (min(' + dVH + ', ' + dVW + ' * ' + aspY + '))))';
+                canvasElement.style.display = 'block';
+                canvasElement.focus();
+                setTimeout(updateLandscapeOverlay, 0);
+            },
+            showConsole: function() {
+                if (touchCheckBox.checked && typeof olyOff === 'function')
+                    olyOff();
+                canvasElement.style.display = 'none';
+                outputElement.style.display = 'none';
+                outputElement.value = '';
+                if (startLoadingWrap) startLoadingWrap.style.display = 'none';
+                if (playButton) { playButton.style.display = ''; playButton.disabled = false; }
+                if (startOptRow) startOptRow.style.display = '';
+                startContainerElement.style.display = 'block';
+                disableInputs(false);
+            },
+            exportFile: function(filePath) {
+                try {
+                    console.info('Exporting:', filePath);
+                    const filePathSplit = filePath.split('/');
+                    const dataArray = new Uint8Array(FS.readFile(filePath));
+                    const dataBlob = new Blob([dataArray], {
+                        type: 'application/octet-stream'
+                    });
+                    const objURL = URL.createObjectURL(dataBlob);
+                    exportElement.href = objURL;
+                    exportElement.download = filePathSplit[filePathSplit.length - 1];
+                    exportElement.click();
+                    URL.revokeObjectURL(objURL);
+                } catch (error) {
+                    console.error('Error exporting file:', error);
+                }
+            },
+            setGamma: function(vidGamma) {
+                vidGamma = Number(Number(vidGamma).toFixed(2));
+                console.info('Detected canvas gamma change: ' + vidGamma);
+                canvasElement.style.filter = vidGamma < 0 ? null : 'brightness(' + (vidGamma * 2.0) + ')';
+            },
+            winResized: function() {
+                console.info('Detected window resize: ' + canvasElement.width + 'x' + canvasElement.height);
+                let dVW, dVH, aspX, aspY;
+                if (window.CSS.supports('height', '1dvh')) {
+                    dVW = '100dvw';
+                    dVH = '100dvh';
+                } else {
+                    dVW = '100vw';
+                    dVH = '100vh';
+                }
+                aspX = canvasElement.width + ' / ' + canvasElement.height;
+                aspY = canvasElement.height + ' / ' + canvasElement.width;
+                canvasElement.style.width = 'calc(min(' + dVW + ', ' + dVH + ' * ' + aspX + '))';
+                canvasElement.style.height = 'calc(min(' + dVH + ', ' + dVW + ' * ' + aspY + '))';
+                canvasElement.style.marginTop = 'calc(0.5 * (' + dVH + ' - (min(' + dVH + ', ' + dVW + ' * ' + aspY + '))))';
+            },
+            captureMouse: function() {
+                if (!touchCheckBox.checked && Module._canLockPointer && !Module._attemptPointerLock()) {
+                    Module._canLockPointer = false;
+                    console.info('Delayed pointer lock requested.');
+                    document.addEventListener('keydown', Module._lockPointerOnKey);
+                }
+            },
+            _attemptPointerLock: function() {
+                if (document.pointerLockElement === null) {
+                    canvasElement.requestPointerLock();
+                }
+                return document.pointerLockElement !== null;
+            },
+            _lockPointerOnKey: function(event) {
+                if ((event.key === 'Escape') || Module._attemptPointerLock()) {
+                    document.removeEventListener('keydown', Module._lockPointerOnKey);
+                    console.info('Delayed pointer lock complete.');
+                    Module._canLockPointer = true;
+                }
+            },
+            arguments: window.location.search.length > 1 ? window.location.search.substr(1).split('&') : []
+        };
+
+        function _printText(text) {
+            outputElement.value += text + '\n';
+            if (outputElement.value.length > 2097152)
+                outputElement.value = outputElement.value.slice(-1048576);
+            outputElement.scrollTop = outputElement.scrollHeight;
+        }
+        function isMobileDevice() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Telegram/i.test(navigator.userAgent)
+                || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1 && window.innerWidth <= 768);
+        }
+        function updateLandscapeOverlay() {
+            if (!isMobileDevice()) return;
+            const portrait = window.matchMedia('(orientation: portrait)').matches;
+            const gameRunning = canvasElement.style.display === 'block';
+            if (gameRunning && portrait) landscapeOverlay.classList.add('show');
+            else landscapeOverlay.classList.remove('show');
+        }
+        function disableInputs(forceDisable) {
+            pakFiles.disabled = forceDisable;
+            if (resetButton) resetButton.disabled = forceDisable;
+            touchCheckBox.disabled = forceDisable;
+            vidSelectBox.disabled = forceDisable;
+            ageCheckBox.disabled = forceDisable;
+            if (playButton) playButton.disabled = forceDisable;
+        }
+        function updateFileCount() {
+            const pakDictLength = Object.keys(pakDict).length;
+            fileCountElement.innerHTML = pakDictLength + ' file' + (pakDictLength === 1 ? '' : 's') + ' total.';
+            multiFilesSelectedElement.style.display = pakDictLength === 0 ? 'none' : 'inline-block';
+        }
+        function resetPAKs() {
+            pakFiles.value = null;
+            pakDict = {};
+            updateFileCount();
+            disableInputs(false);
+        }
+        function saveSettings() {
+            localStorage.setItem(touchCheckBox.id, touchCheckBox.checked ? '1' : '0');
+            localStorage.setItem(vidSelectBox.id, vidSelectBox.value);
+        }
+        function loadSettings() {
+            const touchState = localStorage.getItem(touchCheckBox.id);
+            if (touchState === null) {
+                touchCheckBox.checked = (('maxTouchPoints' in navigator) && (navigator.maxTouchPoints > 1) && (navigator.maxTouchPoints < 256));
+            } else {
+                touchCheckBox.checked = touchState === '1';
+            }
+            const vidState = localStorage.getItem(vidSelectBox.id);
+            vidSelectBox.value = (vidState == null ? '' : vidState);
+        }
+        resetButton.addEventListener('click', function() {
+            resetPAKs();
+        });
+        ageCheckBox.addEventListener('change', function() {
+            disableInputs(false);
+        });
+        window.addEventListener('orientationchange', updateLandscapeOverlay);
+        window.addEventListener('resize', updateLandscapeOverlay);
+        pakFiles.addEventListener('change', async function() {
+            disableInputs(true);
+            document.documentElement.style.cursor = 'wait';
+            const pakFilesFiles = pakFiles.files;
+            for (let pakNum = 0; pakNum < pakFilesFiles.length; pakNum++) {
+                const pakFile = pakFilesFiles[pakNum];
+                const pakArray = await pakFile.arrayBuffer();
+                const pakData = new Uint8Array(pakArray);
+                pakDict[pakFile.name.toLowerCase()] = pakData;
+            }
+            updateFileCount();
+            disableInputs(false);
+            document.documentElement.style.cursor = 'auto';
+        });
+
+        var startLoadingWrap = document.getElementById('startLoadingWrap');
+        var startOptRow = startContainerElement.querySelector('.startOpt');
+
+        function appendGetGameScript() {
+            const pakScript = document.createElement('script');
+            pakScript.src = 'getgame.js';
+            pakScript.onload = callGetGame;
+            pakScript.onerror = dlFail;
+            document.body.appendChild(pakScript);
+        }
+
+        function ensureJsZipThenGetGame() {
+            if (jsZipLoaded) {
+                if (getGameLoaded) {
+                    callGetGame();
+                } else {
+                    appendGetGameScript();
+                }
+                return;
+            }
+            const zipScript = document.createElement('script');
+            zipScript.src = 'jszip.min.js';
+            zipScript.onload = function() {
+                jsZipLoaded = true;
+                appendGetGameScript();
+            };
+            zipScript.onerror = dlFail;
+            document.body.appendChild(zipScript);
+        }
+
+        playButton.addEventListener('click', function() {
+            saveSettings();
+            disableInputs(true);
+            playButton.style.display = 'none';
+            if (startOptRow) startOptRow.style.display = 'none';
+            if (startLoadingWrap) startLoadingWrap.style.display = 'block';
+            progressFillElement.style.width = '1%';
+            progressPctElement.textContent = '1%';
+            progressElement.setAttribute('aria-valuenow', '1');
+            progressElement.classList.remove('indeterminate');
+            if (Object.keys(pakDict).length > 0) {
+                startGame();
+            } else {
+                (async function() {
+                    try {
+                        Module.setStatus('Preparing download...');
+                        await autoLoadLocalPAKs();
+                        if (Object.keys(pakDict).length > 0) {
+                            Module.setStatus('Starting WASM download...');
+                            startGame();
+                        } else {
+                            throw new Error('No local PAK');
+                        }
+                    } catch (_noLocalPak) {
+                        console.info('Q2WEB: локальные PAK не найдены на сервере — загрузка демо.');
+                        Module.setStatus('Preparing download...');
+                        ensureJsZipThenGetGame();
+                    }
+                })();
+            }
+        });
+
+        function callGetGame() {
+            getGameLoaded = true;
+            window.qGetGame(Module.setStatus, pakDLReady);
+        }
+
+        function pakDLReady(pakData) {
+            if (pakData === undefined) {
+                dlFail();
+            } else {
+                pakDict = Object.assign({}, pakData, pakDict);
+                Module.setStatus('Starting WASM download...');
+                startGame();
+            }
+        }
+
+        function dlFail() {
+            disableInputs(false);
+            if (startLoadingWrap) startLoadingWrap.style.display = 'none';
+            playButton.style.display = '';
+            if (startOptRow) startOptRow.style.display = '';
+            window.alert('Не удалось загрузить или распаковать демо. Положите PAK рядом с index.html или откройте страницу через http://');
+        }
+
+        function startGame() {
+            pakFiles.value = null;
+            let module_arguments = [];
+            ageCheckBox.checked = false;
+            window.scrollTo(0, 0);
+            let renderer = null;
+            switch (vidSelectBox.value) {
+                case '3':
+                    renderer = 'gles3';
+                    break;
+                case '1':
+                    renderer = 'gl1';
+                    break;
+                case 'S':
+                    renderer = 'soft';
+                    break;
+            }
+            if (touchCheckBox.checked) {
+                for (let scaleArg of ['r_consolescale', 'r_hudscale', 'r_menuscale', 'crosshair_scale'])
+                    module_arguments = module_arguments.concat(['+set', scaleArg, '-1']);
+            }
+            if (renderer)
+                module_arguments = module_arguments.concat(['+set', 'vid_renderer', renderer]);
+            if (window.location.search.length > 1)
+                module_arguments = module_arguments.concat(window.location.search.substr(1).split('&'));
+            Module['arguments'] = module_arguments;
+            Object.defineProperty(document, 'title', {
+                set: function(value) {
+                    console.info(value);
+                }
+            });
+            if (touchCheckBox.checked) {
+                Module.setStatus('Preparing controls...');
+                const olyScript = document.createElement('script');
+                olyScript.src = 'oly.js';
+                olyScript.async = true;
+                olyScript.onerror = function() {
+                    touchCheckBox.checked = false;
+                    bootWASM();
+                };
+                olyScript.onload = function() {
+                    if (typeof olySetup !== 'function') {
+                        bootWASM();
+                        return;
+                    }
+                    olySetup({
+                        'Escape': { lbl: '&#8801;' },
+                        'Enter': { lbl: '&#8617;', pos: [15, 0] },
+                        'ArrowUp': { lbl: '&#8593;', pos: [0, 15] },
+                        'ArrowDown': { lbl: '&#8595;', pos: [0, 30] },
+                        'ArrowLeft': { lbl: '&#8592;', pos: [15, 15] },
+                        'ArrowRight': { lbl: '&#8594;', pos: [15, 30] },
+                        'Tab': { lbl: '&#8677;', anc: 'R' },
+                        'F1': { lbl: 'F1', anc: 'R', pos: [15, 0] },
+                        'KeyW': { lbl: 'W', anc: 'B', pos: [10, 20], shape: 'U' },
+                        'KeyS': { lbl: 'S', anc: 'B', pos: [10, 0], shape: 'D' },
+                        'KeyA': { lbl: 'A', anc: 'B', pos: [0, 10], shape: 'L' },
+                        'KeyD': { lbl: 'D', anc: 'B', pos: [20, 10], shape: 'R' },
+                        'ControlLeft': { lbl: '&#10753;', anc: 'RB', pos: [0, 10], shape: '' },
+                        'Space': { lbl: '&#8593;&#8593;', anc: 'RB', pos: [25, 20] },
+                        'KeyC': { lbl: '&#8595;&#8595;', anc: 'RB', pos: [25, 5] },
+                        'BracketLeft': { lbl: '[', anc: 'R', pos: [0, 15] },
+                        'BracketRight': { lbl: ']', anc: 'R', pos: [0, 30] },
+                        'MWhlUp': { lbl: '&#9881;&#8593;', anc: 'R', pos: [15, 15] },
+                        'MWhlDn': { lbl: '&#9881;&#8595;', anc: 'R', pos: [15, 30] }
+                    }, 1);
+                    bootWASM();
+                };
+                document.body.appendChild(olyScript);
+            } else {
+                bootWASM();
+            }
+        }
+
+        function bootWASM() {
+            Module.setStatus('Starting WASM download...');
+            /* Обход streaming compile при неверном MIME (application/octet-stream на хостинге). */
+            if (!Module._q2webWasmFetch) {
+                Module._q2webWasmFetch = true;
+                Module.instantiateWasm = function(imports, receiveInstance) {
+                    var wasmURL = new URL('index.wasm', 'https://s3.regru.cloud/rgc-zone/ports/Q2web/').href;
+                    fetch(wasmURL, { credentials: 'same-origin', cache: 'force-cache' })
+                        .then(function(res) {
+                            if (!res.ok)
+                                throw new Error('HTTP ' + res.status + ' for wasm');
+                            return res.arrayBuffer();
+                        })
+                        .then(function(buf) {
+                            return WebAssembly.instantiate(buf, imports);
+                        })
+                        .then(function(out) {
+                            receiveInstance(out.instance, out.module);
+                        });
+                    return {};
+                };
+            }
+            const mainScript = document.createElement('script');
+            mainScript.src = 'index.js';
+            mainScript.async = true;
+            document.body.appendChild(mainScript);
+        }
+
+        ageCheckBox.checked = false;
+        loadSettings();
+        disableInputs(false);
+        resetPAKs();
+        outputElement.value = '';
+        updateLandscapeOverlay();
+        if (window.Telegram && window.Telegram.WebApp) {
+            try {
+                window.Telegram.WebApp.ready();
+                window.Telegram.WebApp.expand();
+            } catch (e) {}
+        }
+    </script>

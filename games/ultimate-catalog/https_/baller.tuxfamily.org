@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+<title>Ballerburg SDL</title>
+<link rel="stylesheet" type="text/css" href="baller.css" />
+<link rel="shortcut icon" href="favicon.ico" />
+<meta http-equiv="refresh" content="0; URL=https://baller.frama.io/index_de.html" />
+<meta charset="utf-8" />
+<meta name="keywords" content="ballerburg, burgenkampf, burg, kanone, spiel, linux, sdl" />
+<meta name="description" content="Ballerburg ist ein Spiel f&uuml;r Linux und andere Systeme, bei dem sich zwei Burgen mit Kanonen bekriegen." />
+<meta name="author" content="Thomas Huth" />
+<meta name="robots" content="index,follow" />
+</head>
+
+<body>
+
+<h1>Ballerburg SDL</h1>
+
+<p>
+Ballerburg ist nach
+<a href="https://baller.frama.io/index_de.html">baller.frama.io</a>
+umgezogen! Bitte Bookmarks erneuern!
+</p>
+
+<p style="text-align:center;">
+ <img src="king.png" width="280" height="240"  alt="Ballerburg King" />
+</p>
+
+<p style="text-align:center;">
+<span style="display:inline-block; white-space:pre; text-align:left; font-family:System,monospace;">
+Der K&ouml;nig meint:
+'Sie sollten mehr Geld
+ verdienen, F&ouml;rdert&uuml;rme bauen
+ und den Gegner besiegen!'
+</span>
+</p>
+
+<h2>&Uuml;ber Ballerburg SDL</h2>
+
+<p>
+Ballerburg SDL ist ein klassisches Burgenkampf-Spiel f&uuml;r GNU/Linux
+und andere Systeme, welche von der SDL-Bibliothek unterst&uuml;tzt
+werden.
+Zwei durch einen Berg getrennte Burgen beschie&szlig;en sich abwechselnd
+mit ihren Kanonen und versuchen den gegnerischen K&ouml;nig zu treffen
+oder den Gegner so weit zu schw&auml;chen, dass dessen K&ouml;nig
+kapitulieren muss.
+</p>
+<p>
+Ballerburg wurde 1987 von Eckhard Kruse f&uuml;r den damals topaktuellen
+16/32-Bit Computer Atari ST entwickelt. Nun, viele, viele Jahre sp&auml;ter
+liegt mit Ballerburg SDL die Anpassung des alten Sourcecodes, welcher von
+Eckhard Kruse freundlicherweise freigegeben wurde, an moderne Systeme vor.
+Und dank <a href="https://emscripten.org">Emscripten</a> kann Ballerburg
+nun sogar <a href="online/">im Browser gespielt</a> werden!
+</p>
+<p>
+Ballerburg SDL ist freie Software und kann unter den Bedingungen der
+<a href="https://www.gnu.org/licenses/gpl-3.0.en.html">GNU General Public
+License Version 3</a> weitergegeben und modifiziert werden.
+</p>
+
+<h2>Ballerburg herunterladen</h2>
+<p>
+Zur Zeit liegt Ballerburg nur als Sourcecode vor, der selbst kompiliert
+werden muss:
+</p>
+<ul>
+<li><a href="http://download.tuxfamily.org/baller/ballerburg-1.2.2.tar.gz">Version 1.2.2</a></li>
+</ul>
+<p>
+Wer einen Blick auf die aktuelle Entwicklungsversion werfen will, kann
+sich auch den Sourcecode aus dem Git-Repository holen (oder es
+<a href="http://git.tuxfamily.org/baller/baller.git/">im Browser anschauen</a>):
+</p>
+<p style="text-align:center; font-family:monospace; margin-top:1ex;">
+git clone git://git.tuxfamily.org/gitroot/baller/baller.git
+</p>
+
+<h2>Bildschirmfotos</h2>
+
+<p style="text-align:center;">
+ <img src="screenshot1.png" width="640" height="480"  alt="Ballerburg Foto 1" />
+</p>
+
+<p style="text-align:center;">
+ <img src="screenshot2.png" width="640" height="480"  alt="Ballerburg Foto 2" />
+</p>
+
+<h2>Links</h2>
+
+<ul>
+<li>
+ <a href="http://www.eckhardkruse.net/atari_st/baller.html">Eckhard
+  Kruse</a> : Hier findet sich das Orginal von Ballerburg
+</li>
+<li>
+ <a href="https://apps.fedoraproject.org/packages/ballerburg">Fedora</a>,
+ <a href="http://packages.debian.org/ballerburg">Debian</a> und
+ <a href="http://packages.ubuntu.com/ballerburg">Ubuntu</a> Pakete:
+  Vorcompilierte Ballerburg-Pakete
+</li>
+<li>
+ <a href="https://web.archive.org/web/20160801060014/http://ballerr.rubyforge.org/index_de.html">Ballerr</a> :
+  Ein Ballerburg-Klon, der in Ruby geschrieben wurde
+</li>
+<li>
+ <a href="http://earthlingsoft.net/Ballerburg/">Ballerburg OS X</a> :
+  Ballerburg f&uuml;r den Mac
+</li>
+<li>
+ <a href="http://x11-basic.sourceforge.net/download/Ballerburg-X11-Basic.zip">Ballerburg X11-Basic</a> :
+  Eine Neu-Implementierung von Ballerburg, welche in X11-Basic geschrieben wurde
+</li>
+<li>
+ <a href="http://www.youtube.com/watch?v=_V5p25F4rLw">Ballerburg auf
+  YouTube</a> : Achtung, zuviel Ballerburg-Spielen kann gef&auml;hrlich
+  sein!
+</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head><base href="https://s3.regru.cloud/rgc-zone/ports/minecraft061/">
+    <script src="/assets/jsdos-cloud-sdk.js?v=20260904-cloud6"></script>
+    <script src="/assets/rgc-cloud-saves.js?v=20260904-cloud6"></script>
+    <meta charset="utf-8">
+    <meta content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=0" name="viewport">
+    <title>Minecraft 0.6.1</title>
+    <script src="/assets/rgc-init.js?v=20260917-on2" data-build-version="4.2.4"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            color: #ddd;
+            font-family: sans-serif;
+            touch-action: none;
+        }
+        canvas.emscripten {
+            display: block;
+            outline: 0;
+            width: 100vw;
+            height: 100vh;
+        }
+        #loader {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: #0a0a0a;
+            text-align: center;
+            padding: 24px;
+        }
+        #loader.hidden { display: none; }
+        #loader-bar {
+            width: min(420px, 80vw);
+            height: 10px;
+            background: #222;
+            border: 2px solid #4a8a4a;
+            overflow: hidden;
+        }
+        #loader-fill {
+            height: 100%;
+            width: 8%;
+            background: #6c9b39;
+            transition: width 0.15s;
+        }
+        #loader-text { font-size: 15px; color: #c8c8c8; }
+        #loader-sub { font-size: 13px; color: #888; max-width: 420px; line-height: 1.4; }
+        #error {
+            display: none;
+            color: #f66;
+            max-width: 520px;
+            white-space: pre-wrap;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div id="loader">
+        <div id="loader-text">Загрузка Minecraft 0.6.1…</div>
+        <div id="loader-bar"><div id="loader-fill"></div></div>
+        <div id="loader-sub">Нужно скачать около 13 МБ. Не закрывайте страницу.</div>
+        <div id="error"></div>
+    </div>
+    <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <script>
+        (function () {
+            var loader = document.getElementById("loader");
+            var fill = document.getElementById("loader-fill");
+            var text = document.getElementById("loader-text");
+            var sub = document.getElementById("loader-sub");
+            var errorEl = document.getElementById("error");
+            var started = false;
+
+            function setProgress(p, msg) {
+                fill.style.width = Math.max(0, Math.min(100, p)) + "%";
+                if (msg) text.textContent = msg;
+            }
+
+            function fail(msg) {
+                errorEl.style.display = "block";
+                errorEl.textContent = msg;
+                text.textContent = "Ошибка запуска";
+                sub.textContent = "Откройте в Chrome или Safari. В Telegram WebView игра может не стартовать.";
+            }
+
+            function hideLoader() {
+                if (loader.classList.contains("hidden")) return;
+                loader.classList.add("hidden");
+            }
+
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    regs.forEach(function (r) { r.unregister(); });
+                });
+            }
+            if (window.caches) {
+                caches.keys().then(function (keys) {
+                    keys.forEach(function (k) {
+                        if (String(k).indexOf("minecraft-web") === 0) caches.delete(k);
+                    });
+                });
+            }
+
+            window.onerror = function (msg) {
+                fail(String(msg));
+            };
+            window.addEventListener("unhandledrejection", function (e) {
+                fail(String(e.reason || e));
+            });
+
+            var canvas = document.getElementById("canvas");
+            canvas.addEventListener("mousedown", function (t) {
+                if (t.isTrusted && !document.pointerLockElement && !window.mcMenuOpen) {
+                    canvas.requestPointerLock();
+                }
+            });
+            canvas.addEventListener("touchstart", function (e) {
+                e.preventDefault();
+            }, { passive: false });
+            document.addEventListener("touchstart", function (e) {
+                var t = e.target.tagName;
+                if (t !== "INPUT" && t !== "TEXTAREA" && t !== "BUTTON" && t !== "SELECT" && t !== "OPTION") {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            var Module = {
+                canvas: canvas,
+                locateFile: function (path) {
+                    return path;
+                },
+                setStatus: function (s) {
+                    if (!s) {
+                        if (started) hideLoader();
+                        return;
+                    }
+                    var m = String(s).match(/(\d+)\/(\d+)/);
+                    if (m) {
+                        setProgress(15 + 75 * (+m[1] / +m[2]), "Загрузка данных… " + m[1] + "/" + m[2]);
+                    } else if (/download/i.test(s)) {
+                        setProgress(20, "Скачивание…");
+                    } else if (/prepar/i.test(s) || /run/i.test(s)) {
+                        setProgress(95, "Запуск…");
+                    } else {
+                        setProgress(12, s);
+                    }
+                },
+                printErr: function (s) {
+                    s = String(s || "");
+                    console.error(s);
+                    if (/still waiting on run dependencies/i.test(s) || /^dependency:/i.test(s)) return;
+                    if (/Aborted|failed|Error|not supported/i.test(s)) fail(s);
+                },
+                onAbort: function (what) {
+                    fail("Движок остановился: " + String(what));
+                },
+                onRuntimeInitialized: function () {
+                    started = true;
+                    setProgress(100, "Готово");
+                    setTimeout(hideLoader, 250);
+                }
+            };
+            window.Module = Module;
+
+            setTimeout(function () {
+                if (!started && errorEl.style.display !== "block") {
+                    sub.textContent = "Всё ещё грузится. Если прошло больше пары минут — откройте в Chrome, не в Telegram.";
+                }
+            }, 25000);
+        })();
+    </script>
+    <script src="index.js"></script>
+</body>
+</html>

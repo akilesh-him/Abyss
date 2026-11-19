@@ -1,0 +1,1744 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MCM 2 - Web</title>
+  <meta name="description" content="Play Motocross Madness 2 in your browser with your own copy of the game. A WebAssembly and WebGPU port of the openmcm2 engine." />
+  <link rel="icon" href="/mcm2-web/favicon-bd24a1a40a6ee865.png" integrity="sha384-X8UVyz7NUA/pO4XS87f4bRXaZek3Y5KDNmtzwU4SEw8D1/GPtl30HEU9Zp8Rv1Vu"/>
+  
+  
+  <!-- Online multiplayer needs a relay server (docs/multiplayer.md). Put its address here to make it the
+       page's default (for example wss://example.com/mp, or /mp for one behind this page's own server);
+       players can also enter one under Multiplayer, or give ?relay= in the address. -->
+  <meta name="mm2-relay" content="" />
+  
+<script type="module">
+import init, * as bindings from '/mcm2-web/mm2-viewer-9901ceee6b2f5a4e.js';
+const wasm = await init({ module_or_path: '/mcm2-web/mm2-viewer-18e813ffacfbb273_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <script>
+    // Browsers keep sound off until the page has been clicked or a key pressed.
+    // The engine's audio library makes its own AudioContext, so note each one
+    // as it is made and start them all on the first such gesture.
+    (() => {
+      const made = (window.audioContexts = []);
+      const Real = window.AudioContext || window.webkitAudioContext;
+      if (!Real) return;
+      // The device's own rate, so the game can open its sound at it and the
+      // browser need not resample the mix.
+      try { const probe = new Real(); window.mm2NativeRate = probe.sampleRate; probe.close(); } catch (e) {}
+      window.AudioContext = window.webkitAudioContext = class extends Real {
+        constructor(...a) { super(...a); made.push(this); }
+      };
+      // `audioPeak()` reads the loudest recent output sample, to check that sound plays.
+      const proto = AudioNode.prototype, connect = proto.connect;
+      let tap = null;
+      proto.connect = function (dest, ...a) {
+        if (made.length && dest === made[0].destination) {
+          if (!tap) {
+            tap = made[0].createAnalyser();
+            tap.fftSize = 2048;
+            connect.call(this, tap);
+          } else if (this !== tap) connect.call(this, tap);
+        }
+        return connect.call(this, dest, ...a);
+      };
+      window.audioPeak = () => {
+        if (!tap) return -1;
+        const d = new Float32Array(tap.fftSize);
+        tap.getFloatTimeDomainData(d);
+        return d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      };
+      const wake =() => made.forEach((c) => c.state === "suspended" && c.resume());
+      for (const ev of ["pointerdown", "keydown", "touchend"]) addEventListener(ev, wake, { capture: true });
+      // The browser can also suspend sound by itself (a tab put aside, a phone
+      // call): start it again as soon as the page is back.
+      addEventListener("focus", wake);
+      document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
+    })();
+  </script>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #ddd; font: 15px system-ui, sans-serif; }
+    /* The start page, in the look of the game's main menu: dark violet, steel panels
+       with a bevel, light-blue menu text, gold chain trim and a silver arrow pointer. */
+    :root { --bg: #0a0916; --steel-hi: #d4d9ee; --steel: #98a1c8; --steel-lo: #5d6794; --navy: #0b1a45; --blue: #8db6ff;
+      --text: #dfe6ff; --muted: #9ba6cf; --gold: #c9a92d; --gold-lo: #8a741c; }
+    #setup, #setup *, #setup *::before, #setup *::after { box-sizing: border-box; }
+    #setup ::selection { background: #2f55d8; color: #fff; }
+    html, body, #setup { cursor: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.6 L11 13.2 L18 13 Z%27 fill=%27%23e6e9f8%27 stroke=%27%2305050f%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") 3 2, default; }
+    #setup button, #setup summary, #setup a, #setup label, #setup select { cursor: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.6 L11 13.2 L18 13 Z%27 fill=%27%23f0d870%27 stroke=%27%2305050f%27 stroke-width=%271.4%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") 3 2, pointer; }
+    #setup { position: fixed; inset: 0; overflow-y: auto; color: var(--text); font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+      background: radial-gradient(ellipse at 50% 35%, #1b1740 0%, #0d0b22 55%, #07060f 100%);
+      scrollbar-width: thin; scrollbar-color: var(--steel-lo) #07060f; }
+    #setup :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    #setup .wrap { max-width: 34rem; margin: 0 auto; padding: 8vh 1.25rem 2.5rem; line-height: 1.5; }
+    #setup h1 { margin: 0; line-height: 1; font-style: italic; text-transform: uppercase; }
+    #setup h1 .game { display: block; white-space: nowrap; font-size: clamp(1.45rem, 6.4vw, 2.3rem); font-weight: 900; letter-spacing: -.01em;
+      color: #eef1ff; text-shadow: 0 2px 0 #55609a, 0 0 14px #2f55d8, 0 0 28px #1d3aa8; }
+    #setup h1 .sub { display: block; margin-top: .45rem; font-size: clamp(.85rem, 3.2vw, 1.1rem); font-weight: 700; letter-spacing: .5em;
+      color: var(--blue); text-shadow: 0 0 10px #2f55d8aa; }
+    /* The logo is drawn by drawLogo(); the canvas has room round the text for the glow. */
+    #logo { display: block; width: calc(100% + 36px); height: 100px; margin: -18px -18px 0; }
+    #setup .lead { margin: .9rem 0 1.5rem; color: var(--muted); }
+    /* The panel: a steel frame round a navy screen, like the menu's windows. */
+    #setup .card { padding: 6px; border-radius: 3px; border-top: 2px solid #f2f4ff; border-left: 2px solid #e1e5f7;
+      border-right: 2px solid #4b5584; border-bottom: 2px solid #3c4470;
+      background: linear-gradient(#aab2d6, #707ba8); box-shadow: 0 8px 28px #000a, 0 0 0 1px #05050f; }
+    #setup .screen { padding: 1.25rem 1.35rem 1.35rem; border: 1px solid #040a22; border-radius: 2px;
+      background: repeating-linear-gradient(#0b1a45 0 2px, #0a1840 2px 4px); box-shadow: inset 0 0 18px #000b; }
+    #setup .steps { margin: 0 0 1.2rem; padding: 0; list-style: none; display: grid; gap: .55rem; }
+    #setup .steps li { display: flex; gap: .75rem; align-items: baseline; color: var(--blue); }
+    #setup .steps li.note { display: block; margin: -.2rem 0 .3rem 2.25rem; font-size: .82rem; line-height: 1.4; color: var(--muted); }
+    #setup .steps b { flex: none; width: 1.5rem; height: 1.5rem; line-height: 1.5rem; text-align: center; border-radius: 50%;
+      color: #1b1500; background: linear-gradient(#f0d870, var(--gold)); font-size: .8rem; box-shadow: 0 0 0 1px #5a4a08; }
+    #setup code { background: #060f30; padding: .05em .35em; border: 1px solid #1d2e6a; border-radius: 2px; font-size: .9em; color: #b5cdff; }
+    #setup input[type=file] { display: none; }
+    /* Buttons: a flat steel face with a bevel and dark lettering, as on the OK buttons. */
+    #setup .btn { display: block; width: 100%; margin-top: 1rem; padding: .75rem 1rem; font: inherit; font-size: .95rem; font-weight: 700;
+      letter-spacing: .05em; text-transform: uppercase; color: #0a0a18; text-shadow: 0 1px 0 #f4f6ff;
+      background: linear-gradient(#e6e9f8, #a3abcf); border-radius: 2px; border-top: 2px solid #fff; border-left: 2px solid #f1f3ff;
+      border-right: 2px solid #4b5584; border-bottom: 2px solid #3c4470; box-shadow: 0 2px 0 #05050f;
+      transition: background .12s, box-shadow .12s, transform .06s; }
+    #setup .btn:hover:not(:disabled) { background: linear-gradient(#fff6c8, #e0c04a); box-shadow: 0 0 12px #e0c04a88, 0 2px 0 #05050f; }
+    #setup .btn:active:not(:disabled) { transform: translateY(1px); border-top-color: #4b5584; border-left-color: #4b5584;
+      border-right-color: #f1f3ff; border-bottom-color: #fff; }
+    #setup .btn:disabled { opacity: .45; }
+    #setup .link { display: block; margin: .85rem auto 0; padding: 0; font: inherit; font-size: .88rem; color: #ffd966; background: none;
+      border: 0; text-decoration: underline; text-underline-offset: 3px; transition: color .15s; }
+    #setup .link:hover:not(:disabled) { color: #fff1b8; }
+    #setup .link:disabled { opacity: .45; }
+    #setup.dragging .card:has(#choose) { outline: 2px dashed var(--gold); outline-offset: 4px; }
+    #setup [hidden] { display: none !important; }
+    #setup .hint { margin: 1rem 0 0; font-size: .84rem; line-height: 1.45; color: #8896c7; }
+    #setup details { margin-top: 1.4rem; color: var(--muted); font-size: .9rem; }
+    #setup summary { color: var(--blue); font-weight: 700; letter-spacing: .02em; transition: color .15s; }
+    #setup summary:hover { color: #b8d2ff; }
+    #setup details p { margin: .55rem 0 0; }
+    #setup a { color: #ffd966; text-underline-offset: 2px; }
+    #setup a:hover { color: #fff1b8; }
+    #setup .foot { margin-top: 2rem; padding-top: .8rem; border-top: 2px dotted var(--gold-lo); font-size: .76rem; color: #8896c7; }
+    #warn { display: none; margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 2px; background: #3a1d1d; border: 1px solid #7a3232; color: #ffb4b4; }
+    #warn .head { margin: 0 0 .5rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+    #warn .problem + .problem { margin-top: .6rem; }
+    #warn .problem p { margin: .25rem 0 0; font-size: .9rem; }
+    #warn .problem code { display: block; margin-top: .3rem; font-size: .75rem; letter-spacing: .08em; opacity: .7; }
+    #status { margin-top: .85rem; min-height: 1.4em; color: var(--blue); text-align: center; font-variant-numeric: tabular-nums; }
+    #status:empty { display: none; }
+    #setup .screen:has(.steps[hidden]) #status { margin-top: 0; font-weight: 700; letter-spacing: .03em; }
+    /* Drawn at 1920x1080 whatever the window; fit() scales it to the window. */
+    #mm2-canvas { display: none; position: fixed; left: 0; top: 0; outline: none; transform-origin: 0 0; }
+    .err { color: #ff9a9a; }
+    /* The graphics panel: the game's own drawing, or the port's enhanced one. */
+    #setup .gfx { margin-top: 1.2rem; }
+    #setup h2 { margin: 0 0 .65rem; font-size: .92rem; letter-spacing: .28em; text-transform: uppercase; color: var(--blue); }
+    #setup .modes { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    #setup .modes label { display: grid; grid-template-columns: auto 1fr; column-gap: .55rem; align-items: center; padding: .6rem .75rem;
+      border: 1px solid #24387d; border-radius: 2px; background: #060f30; transition: border-color .15s, box-shadow .15s; }
+    #setup .modes label:hover { border-color: #3854b0; }
+    #setup .modes label:has(input:checked) { border-color: var(--gold); box-shadow: 0 0 10px #e0c04a33; }
+    #setup .modes small, #setup .checks small { display: block; margin-top: .15rem; color: var(--muted); font-size: .8rem; line-height: 1.38; }
+    #setup input[type=radio], #setup input[type=checkbox], #setup input[type=range] { accent-color: var(--gold); margin: .2rem 0 0; }
+    #setup .modes input[type=radio] { margin: 0; }
+    #setup .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem .9rem; margin-top: 1rem; }
+    #setup .fields label { display: flex; flex-direction: column; gap: .28rem; font-size: .84rem; color: var(--muted); }
+    #setup .fields output, #setup .quality output { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+    #setup select { height: 2.3rem; padding: 0 .55rem; font: inherit; font-size: .9rem; color: var(--text); background: #060f30;
+      border: 1px solid #24387d; border-radius: 2px; transition: border-color .15s, box-shadow .15s; }
+    #setup select:hover { border-color: #3854b0; }
+    #setup select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-lo); }
+    #setup .checks { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem .9rem; margin-top: 1.05rem; font-size: .9rem; }
+    #setup .checks label { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: start; line-height: 1.35; }
+    #setup .gfx .hint { margin-top: .9rem; }
+    #setup .game-gfx { margin-top: 1.15rem; padding-top: 1rem; border-top: 1px solid #16265c; }
+    #setup h3 { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--blue); }
+    #setup .gfx .hint.tiny { margin-top: .7rem; font-size: .76rem; line-height: 1.4; }
+    /* The Defaults buttons: the text just brightens under the pointer. */
+    #setup .reset { transition: color .15s; }
+    #setup .reset:hover { color: #fff1b8; }
+    /* In Enhanced mode the one Defaults button below resets the game's options too. */
+    #setup .gfx:has(#gfx-on:checked) #gg-reset { display: none; }
+    #setup .quality { display: flex; flex-direction: column; gap: .25rem; margin-top: 1rem; font-size: .84rem; color: var(--muted); }
+    #setup .quality .ends { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem; align-items: center; }
+    #setup .quality input[type=range] { width: 100%; }
+    @media (max-width: 30rem) { #setup .modes, #setup .fields, #setup .checks { grid-template-columns: 1fr; } }
+    /* The Profiles panel: one row a profile, with its name, last update and size. */
+    #setup .saves { margin-top: 1.2rem; }
+    #setup .saves .hint.first { margin: 0 0 .9rem; }
+    #setup .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+    #setup .plist li { display: flex; align-items: center; gap: .8rem; padding: .6rem .75rem; border: 1px solid #24387d;
+      border-radius: 2px; background: #060f30; }
+    #setup .plist li.empty { display: block; padding: .7rem .8rem; color: var(--muted); border-style: dashed; text-align: center; font-size: .86rem; }
+    #setup .plist .who { flex: 1; min-width: 0; }
+    #setup .plist .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    #setup .plist .who small { display: block; margin-top: .1rem; color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    #setup .plist .link { display: inline; flex: none; margin: 0; font-weight: 700; }
+    #setup .plist .link.danger { color: #ff9c9c; }
+    #setup .plist .link.danger:hover:not(:disabled) { color: #ffc2c2; }
+    #setup .saves .row { display: flex; gap: .6rem; margin-top: 1rem; }
+    #setup .saves .row .btn { margin-top: 0; padding: .65rem .5rem; font-size: .84rem; }
+    #setup .saves #saves-status { min-height: 1.2em; margin-top: .6rem; }
+    #setup .saves #saves-status:empty { display: none; }
+    #setup .hint.err { color: #ff9a9a; }
+    #setup .saves .important { margin: 0 0 .9rem; padding: .55rem .75rem; font-size: .84rem; line-height: 1.45; color: #ffe9a6;
+      background: #2a2208; border: 1px solid var(--gold-lo); border-left: 3px solid var(--gold); border-radius: 2px; }
+    #setup .saves .important b { color: #ffd966; text-transform: uppercase; letter-spacing: .1em; }
+    /* The tabs under the folder card: Multiplayer, Graphics and Profiles, one panel shown at a time. */
+    #setup .more { margin-top: 1.2rem; }
+    #setup .tabs { display: flex; gap: .35rem; }
+    #setup .tabs button { flex: 1; padding: .58rem .5rem; font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .09em;
+      text-transform: uppercase; color: #14182e; text-shadow: 0 1px 0 #e6eaf8; background: linear-gradient(#b8c0e0, #7c86b2);
+      border-radius: 3px 3px 0 0; border-top: 2px solid #e1e5f7; border-left: 2px solid #d4d9ee; border-right: 2px solid #4b5584;
+      border-bottom: 0; transition: background .12s, color .12s, box-shadow .12s; }
+    #setup .tabs button:hover { color: #0a0a18; text-shadow: 0 1px 0 #fff9db; background: linear-gradient(#fff6c8, #e0c04a); }
+    #setup .tabs button[aria-selected=true] { color: #0a0a18; text-shadow: 0 1px 0 #fff9db;
+      background: linear-gradient(#fff6c8, #e0c04a); border-top-color: #fff9db; border-left-color: #f5e28c;
+      box-shadow: 0 -2px 10px #e0c04a44; }
+    #setup .more:has(#gfx[hidden]) #tab-gfx { display: none; }
+    #setup .more .panel { display: none; margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+    #setup .more .panel.on { display: block; }
+    /* The Multiplayer panel: the relay, your server or the host and join forms, and the server browser. */
+    #setup .mp-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; padding-bottom: .55rem; border-bottom: 1px solid #16265c; }
+    #setup .mp-head h2 { margin: 0; }
+    #setup .mpstats { margin: 0 0 .75rem; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: #ffd966; font-variant-numeric: tabular-nums; }
+    #setup .mpstats.off { color: #ff9c9c; }
+    #setup .mp-info { position: relative; flex: none; display: inline-flex; }
+    #setup .mp-icon-btn { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; padding: 0; border-radius: 50%;
+      font: 700 .8rem/1 var(--display); color: #ffd966; background: #142258; border: 1px solid var(--gold-lo);
+      cursor: pointer; transition: color .12s, border-color .12s, background .12s; }
+    #setup .mp-icon-btn:hover:not(:disabled), #setup .mp-icon-btn:focus-visible { color: #fff9db; border-color: #ffd966; background: #1c2f78; outline: none; }
+    #setup .mp-icon-btn:active:not(:disabled) { transform: translateY(1px); }
+    #setup .mp-icon-btn svg { width: .92rem; height: .92rem; display: block; }
+    #setup .mp-help { cursor: help; }
+    #setup .mptip { position: absolute; right: 0; top: calc(100% + .45rem); z-index: 30; width: min(22rem, 82vw);
+      padding: .75rem .9rem; border-radius: 3px; font: 400 .82rem/1.45 var(--body); letter-spacing: 0; text-transform: none;
+      color: var(--text); background: #071130; border: 1px solid var(--gold);
+      box-shadow: 0 10px 28px #000d, 0 0 0 1px #040a22;
+      opacity: 0; visibility: hidden; transform: translateY(-4px); pointer-events: none;
+      transition: opacity .15s ease, transform .15s ease, visibility .15s; }
+    #setup .mp-info:hover .mptip, #setup .mp-help:focus + .mptip, #setup .mp-help:focus-visible + .mptip {
+      opacity: 1; visibility: visible; transform: translateY(0); }
+    #setup .mpping { cursor: help; text-decoration: underline dotted 1px; text-underline-offset: 3px; }
+    #setup .mpping.good { color: #7ee787; }
+    #setup .mpping.ok { color: #ffd966; }
+    #setup .mpping.warn { color: #ffa657; }
+    #setup .mpping.bad { color: #ff7b72; }
+    #setup .mptag { display: inline-block; padding: .08rem .38rem; margin-left: .4rem; border-radius: 2px;
+      font: 700 .68rem/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; cursor: help; }
+    #setup .mptag.p2p { background: #0d2b1d; border: 1px solid #2ea043; color: #7ee787; }
+    #setup .mptag.relay { background: #2a2208; border: 1px solid #9e6a03; color: #ffd966; }
+    #setup .mp-host-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .6rem .8rem; background: #060f30; border: 1px solid #24387d; border-radius: 2px; }
+    #setup .mp-host-bar span { font-size: .84rem; color: var(--muted); }
+    @media (max-width: 28rem) { #setup .mp-host-bar { flex-direction: column; align-items: stretch; } }
+    #setup .mpfallback { padding: .75rem .9rem .9rem; margin: .5rem 0 0; border-radius: 2px;
+      background: #1c1410; border: 1px solid #8a4b2a; border-left: 3px solid #ffa657; }
+    #setup .mpfallback h3 { margin: 0 0 .35rem; padding-top: 0; border-top: 0; color: #ffa657; }
+    #setup .mpfallback p { margin: 0 0 .45rem; font-size: .83rem; line-height: 1.45; color: var(--text); }
+    #setup .mpfallback .why { color: #ffb4b4; font-weight: 700; }
+    #setup .mpfallback .how { color: var(--muted); font-size: .8rem; }
+    #setup .mp h3 { margin: 1.1rem 0 .5rem; padding-top: .85rem; border-top: 1px solid #16265c; }
+    #setup .mp-sec-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: 1.1rem 0 .5rem; padding-top: .85rem; border-top: 1px solid #16265c; }
+    #setup .mp-sec-head h3 { margin: 0; padding-top: 0; border-top: 0; }
+    #setup .mprow { display: flex; flex-wrap: wrap; gap: .6rem; align-items: flex-end; }
+    #setup .mprow .field { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: .28rem; font-size: .84rem; color: var(--muted); }
+    #setup .mp .btn.small, #setup .mppop .btn.small { flex: none; display: inline-flex; align-items: center; justify-content: center;
+      width: auto; height: 2.3rem; margin: 0; padding: 0 1rem; font-size: .82rem; white-space: nowrap; }
+    #setup .btn.btn-sec { color: #dfe6ff; text-shadow: 0 1px 0 #050816;
+      background: linear-gradient(180deg, #3b4675 0%, #252d52 100%);
+      border-top-color: #6c78aa; border-left-color: #5a6696;
+      border-right-color: #161b36; border-bottom-color: #101429; }
+    #setup .btn.btn-sec:hover:not(:disabled) { color: #fff;
+      background: linear-gradient(180deg, #4c5991 0%, #313b69 100%); }
+    #setup .btn.btn-danger { color: #ffdede; text-shadow: 0 1px 0 #1f0808;
+      background: linear-gradient(180deg, #6e2a2a 0%, #4a1818 100%);
+      border-top-color: #a85454; border-left-color: #8f4242;
+      border-right-color: #2e0d0d; border-bottom-color: #240909; }
+    #setup .btn.btn-danger:hover:not(:disabled) { color: #fff;
+      background: linear-gradient(180deg, #8c3535 0%, #5e1f1f 100%); }
+    #setup .mp input[type=text], #setup .mppop input[type=text] { width: 100%; height: 2.35rem; padding: 0 .7rem; font: inherit; font-size: .92rem; color: var(--text);
+      background: #060f30; border: 1px solid #24387d; border-radius: 2px; box-shadow: inset 0 1px 3px #0008;
+      transition: border-color .15s, box-shadow .15s; }
+    #setup .mp input[type=text]::placeholder, #setup .mppop input[type=text]::placeholder { color: #7889bd; opacity: 1; }
+    #setup .mp input[type=text]:hover, #setup .mppop input[type=text]:hover { border-color: #3854b0; }
+    #setup .mp input[type=text]:focus, #setup .mppop input[type=text]:focus { outline: none; border-color: var(--gold); box-shadow: inset 0 1px 3px #0008, 0 0 0 1px var(--gold-lo); }
+    #setup #mp-join-code { text-transform: uppercase; letter-spacing: .2em; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #setup #mp-join-code::placeholder { font-weight: 400; letter-spacing: .08em; text-transform: none; }
+    #setup .mpcheck { grid-template-columns: 1fr; margin-top: .75rem; text-align: left; }
+    #setup .mproom { padding: .8rem .95rem .9rem; margin: .5rem 0 0; border: 1px solid var(--gold); border-radius: 2px;
+      background: linear-gradient(180deg, #091742 0%, #060f30 100%); }
+    #setup .mproom-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+    #setup .mproom-title { display: flex; align-items: center; gap: .2rem; font: 700 .92rem/1.2 var(--display); color: var(--text); }
+    #setup .mpcode-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .45rem .7rem; background: #040a22; border: 1px solid #16265c; border-radius: 2px; }
+    #setup .mpcode-lbl { display: block; font: 700 .65rem/1.1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: .15rem; }
+    #setup .mpcode-box output { font-size: 1.7rem; font-weight: 900; line-height: 1.05; letter-spacing: .24em; color: #ffd966;
+      font-variant-numeric: tabular-nums; user-select: all; }
+    #setup .mproom .hint { margin-top: .5rem; }
+    #setup .mp .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .65rem; }
+    #setup .mp details { margin: 0 0 .1rem; }
+    #setup .mp details summary { font-size: .88rem; }
+    #setup .mp details #mp-relay-name { color: var(--text); font-weight: 400; font-variant-numeric: tabular-nums; }
+    #setup .mp details .hint { margin-top: .45rem; }
+    #setup .mp details .mprow { margin-top: .6rem; }
+    #setup .mp #mp-msg:empty { display: none; }
+    #setup .mp .hint.err, #setup .mp .err { color: #ff9a9a; }
+    @media (max-width: 24rem) { #setup .mprow .btn.small { width: 100%; } }
+    /* Modal popups ("Joining the lobby" and "Create Server"). */
+    #setup .mppop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: #07060fd9; }
+    #setup .mppop .card { width: min(24rem, 100%); text-align: center; }
+    #setup .mppop .card.form-card { width: min(26rem, 100%); text-align: left; }
+    #setup .mppop .card.form-card h3 { margin: 0 0 .8rem; font-size: .95rem; color: #ffd966; }
+    #setup .mppop .card.form-card .field { display: flex; flex-direction: column; gap: .3rem; font-size: .84rem; color: var(--muted); }
+    #setup .mppop .card.form-card .row { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.05rem; }
+    #setup .mppop .spin { width: 2.2rem; height: 2.2rem; margin: 0 auto .9rem; border: 3px solid #1d2e6a; border-top-color: #ffd966;
+      border-radius: 50%; animation: mpspin .9s linear infinite; }
+    #setup .mppop p { margin: 0 0 .4rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #ffd966; }
+    #setup .mppop .btn { margin-top: .8rem; }
+    #setup .mppop .card.form-card .btn { margin-top: 0; }
+    @keyframes mpspin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #setup .mppop .spin { animation: none; } }
+    #fetching { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); padding: .4rem .8rem;
+      background: #000c; border-radius: 4px; display: none; pointer-events: none; }
+  </style>
+<link rel="modulepreload" href="/mcm2-web/mm2-viewer-9901ceee6b2f5a4e.js" crossorigin="anonymous" integrity="sha384-sIk20H1jkcox9TRqtZa+lCBBn4PMqfOJbV9WdV6WMCwZ7LvDdhwB7aVJU4esyh8E"><link rel="preload" href="/mcm2-web/mm2-viewer-18e813ffacfbb273_bg.wasm" crossorigin="anonymous" integrity="sha384-e3wk/UrtencKKC5gyZ+ePw4ZEfQIKQy908FT+8Aj2wvYdTIYUkzdLG8n1rPzlnje" as="fetch" type="application/wasm"></head>
+<body>
+  <div id="setup">
+    <div id="mp-popup" class="mppop" role="alertdialog" aria-modal="true" aria-labelledby="mp-popup-text" hidden>
+      <div class="card"><div class="screen"><div class="spin" aria-hidden="true"></div><p id="mp-popup-text">Joining the lobby…</p>
+        <button id="mp-popup-cancel" class="btn" type="button">Cancel</button></div></div>
+    </div>
+    <div id="mp-host-modal" class="mppop" role="dialog" aria-modal="true" aria-labelledby="mp-host-modal-title" hidden>
+      <div class="card form-card"><div class="screen">
+        <h3 id="mp-host-modal-title">Create Server</h3>
+        <label class="field">Room name
+          <input id="mp-name" type="text" maxlength="32" placeholder="My Moto Server" autocomplete="off" /></label>
+        <div class="checks mpcheck"><label><input id="mp-public" type="checkbox" />
+          <span>Show in the server browser<small>Anyone can see and join a public server. Otherwise only people with the code can.</small></span></label></div>
+        <div class="row">
+          <button id="mp-host-cancel" class="btn small btn-sec" type="button">Cancel</button>
+          <button id="mp-create" class="btn small" type="button">Create Server</button>
+        </div>
+      </div></div>
+    </div>
+    <main class="wrap">
+    <canvas id="logo" role="img" aria-label="MCM 2 On Web"></canvas>
+    <p class="lead">Play in your browser with your own copy of the game. Nothing is uploaded.</p>
+
+    <div id="warn"></div>
+
+    <section class="card"><div class="screen">
+      <ol class="steps">
+        <li><b>1</b><span>Choose the folder where the game is installed, or drop it on this page.</span></li>
+        <li class="note">Your browser may say it will &ldquo;upload&rdquo; the folder. It won't: the files are only read in this tab and never leave your computer.</li>
+        <li><b>2</b><span>Press <em>Start game</em>.</span></li>
+      </ol>
+      <button id="choose" class="btn" disabled>Choose game folder</button>
+      <button id="change" class="link" hidden>Use a different folder</button>
+      <input id="pick" type="file" webkitdirectory multiple disabled />
+      <div id="status">Loading the engine…</div>
+    </div></section>
+
+    <div class="more">
+    <div class="tabs" role="tablist">
+      <button id="tab-mp" role="tab" aria-controls="mp" aria-selected="true">Multiplayer</button>
+      <button id="tab-gfx" role="tab" aria-controls="gfx" aria-selected="false">Graphics</button>
+      <button id="tab-saves" role="tab" aria-controls="saves" aria-selected="false">Profiles</button>
+    </div>
+
+    <section id="mp" class="card mp panel on" role="tabpanel" aria-labelledby="tab-mp"><div class="screen">
+      <div class="mp-head">
+        <h2>Multiplayer</h2>
+        <div class="mp-info">
+          <button type="button" class="mp-icon-btn mp-help" aria-label="How multiplayer works" aria-describedby="mp-tip">?</button>
+          <div id="mp-tip" class="mptip" role="tooltip">Play the game's network mode with friends, like a LAN party. One of you opens a room and shares its code; the others type it in. A room opens to others once you are in the game's lobby, and is deleted if you never enter it. Rooms are only for finding each other: your game files stay in your browser.</div>
+        </div>
+      </div>
+      <p id="mp-stats" class="mpstats">Checking the server…</p>
+
+      <details id="mp-relay-box">
+        <summary>Relay server: <span id="mp-relay-name">not set</span></summary>
+        <p class="hint">Online play goes through a small relay server that you or a friend runs (see the README). Enter its address.</p>
+        <div class="mprow">
+          <label class="field">Address
+            <input id="mp-relay" type="text" placeholder="localhost:2108 or wss://example.com/mp" autocomplete="off" spellcheck="false" /></label>
+          <button id="mp-relay-save" class="btn small" type="button">Save</button>
+        </div>
+      </details>
+
+      <div id="mp-host-sec">
+        <h3>Host a server</h3>
+        <div id="mp-forms" class="mp-host-bar">
+          <span id="mp-host-hint">Open a server for up to 8 players and share its code.</span>
+          <button id="mp-create-open" class="btn small" type="button">Create Server</button>
+        </div>
+
+        <div id="mp-p2p-prompt" class="mpfallback" role="region" aria-label="P2P unavailable" hidden>
+          <h3>Cannot create P2P server</h3>
+          <p id="mp-p2p-why" class="why"></p>
+          <p id="mp-p2p-ping"></p>
+          <p class="how"><b>How Relay works:</b> Your browser still hosts the lobby and race rules, but encrypted game packets are forwarded through the relay server instead of directly between players. Anyone can join regardless of NAT or firewall rules, and each player's latency is their ping to the relay plus yours.</p>
+          <div class="row">
+            <button id="mp-p2p-proceed" class="btn small" type="button">Proceed with Relay</button>
+            <button id="mp-p2p-cancel" class="btn small btn-sec" type="button">Cancel</button>
+          </div>
+        </div>
+
+        <div id="mp-room" class="mproom" hidden>
+          <div class="mproom-top">
+            <div class="mproom-title"><span id="mp-room-title">Your server</span> <span id="mp-room-mode" class="mptag" hidden></span></div>
+          </div>
+          <div class="mpcode-box">
+            <div>
+              <span class="mpcode-lbl">Share code</span>
+              <output id="mp-code" aria-live="polite"></output>
+            </div>
+            <button id="mp-copy" class="btn small" type="button">Share Code</button>
+          </div>
+          <p id="mp-room-name" class="hint"></p>
+          <div class="row">
+            <button id="mp-enter" class="btn small" type="button" hidden>Enter Server</button>
+            <button id="mp-takeover" class="btn small" type="button" hidden>Take Over</button>
+            <button id="mp-leave" class="btn small btn-danger" type="button">Stop Server</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mp-joinbox">
+        <h3>Join with a code</h3>
+        <div class="mprow">
+          <label class="field">
+            <input id="mp-join-code" type="text" maxlength="8" placeholder="Enter code (e.g. K7QM2)" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" /></label>
+          <button id="mp-join" class="btn small" type="button">Join</button>
+        </div>
+      </div>
+      <p id="mp-msg" class="hint" role="status" aria-live="polite"></p>
+
+      <div class="mp-sec-head">
+        <h3>Server browser</h3>
+        <button id="mp-refresh" class="mp-icon-btn" type="button" aria-label="Refresh server list">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+      </div>
+      <ul id="mp-list" class="plist"></ul>
+    </div></section>
+
+    <section id="gfx" class="card gfx panel" role="tabpanel" aria-labelledby="tab-gfx" hidden><div class="screen">
+      <h2>Graphics</h2>
+      <div class="modes">
+        <label><input type="radio" name="gfx-mode" value="original" id="gfx-off" checked />
+          <span><b>Original</b></span></label>
+        <label><input type="radio" name="gfx-mode" value="enhanced" id="gfx-on" />
+          <span><b>Enhanced</b></span></label>
+      </div>
+      <div class="game-gfx">
+        <h3>Game settings</h3>
+        <div class="checks">
+          <label><input type="checkbox" id="gg-shadows" /><span>Shadows</span></label>
+          <label><input type="checkbox" id="gg-particles" /><span>Particle Systems</span></label>
+          <label><input type="checkbox" id="gg-sky" /><span>Sky</span></label>
+        </div>
+        <label class="quality">Overall Graphics Quality <output id="gg-quality-n"></output>
+          <span class="ends"><small>−</small>
+            <input type="range" id="gg-quality" min="0" max="9" step="1" />
+            <small>+</small></span></label>
+        <p class="hint tiny">The slider sets the view distance: how far you can see before the fog. These are the game's own
+          Graphics options, kept in your profile. Change them here or in the game's Options.</p>
+        <button id="gg-reset" class="link reset">Defaults</button>
+      </div>
+      <div id="gfx-opts" hidden>
+        <div class="fields">
+          <label>Quality
+            <select id="gfx-quality">
+              <option value="low">Low</option><option value="medium">Medium</option>
+              <option value="high">High</option><option value="ultra">Ultra</option>
+            </select></label>
+          <label>Anti-aliasing
+            <select id="gfx-msaa">
+              <option value="1">Off</option><option value="4">4×</option>
+            </select></label>
+          <label>Most pixels for the 3D scene
+            <select id="gfx-res">
+              <option value="native">The screen's own</option><option value="2160p">2160p</option><option value="1440p">1440p</option>
+              <option value="1080p">1080p</option><option value="900p">900p</option><option value="720p">720p</option>
+            </select></label>
+          <label>Time of day
+            <select id="gfx-time">
+              <option value="">The scene's own sun</option><option value="dawn">Dawn (7:00)</option><option value="morning">Morning</option>
+              <option value="noon">Noon</option><option value="afternoon">Afternoon</option><option value="dusk">Dusk (18:00)</option>
+            </select></label>
+          <label>Weather
+            <select id="gfx-weather">
+              <option value="clear">Clear</option><option value="overcast">Overcast</option><option value="rain">Rain</option>
+            </select></label>
+          <label>Ground detail <output id="gfx-detail-n"></output>
+            <input type="range" id="gfx-detail" min="0" max="1" step="0.05" /></label>
+          <label>Mud at the start <output id="gfx-mud-n"></output>
+            <input type="range" id="gfx-mud" min="0" max="1" step="0.05" /></label>
+        </div>
+        <div id="gfx-list" class="checks"></div>
+        <p class="hint">A quality preset sets the options above and below; change them after. In a race, F3 switches between this and the original look.</p>
+        <button id="gfx-reset" class="link reset">Defaults</button>
+      </div>
+    </div></section>
+
+    <section id="saves" class="card saves panel" role="tabpanel" aria-labelledby="tab-saves"><div class="screen">
+      <h2>Profiles</h2>
+      <p class="hint first">Your profiles, settings and records are kept in this browser. Clearing the browser's site data erases
+        them, so export a backup to keep them safe.</p>
+      <p class="important"><b>Important:</b> leave the game with the X on the main menu. Closing the tab (instead of
+        using the X) right after a save can still lose that save.</p>
+      <ul id="saves-list" class="plist"></ul>
+      <p id="saves-note" class="hint"></p>
+      <div class="row">
+        <button id="saves-export" class="btn" disabled>Export all</button>
+        <button id="saves-import" class="btn" disabled>Import backup</button>
+      </div>
+      <input id="saves-file" type="file" accept=".zip,application/zip" />
+      <div id="saves-status" class="hint"></div>
+    </div></section>
+    </div>
+
+    <details>
+      <summary>About this project</summary>
+      <p>The game engine is a Rust program compiled to WebAssembly that draws with WebGPU. Your game files are read
+         into memory in your browser and never leave your computer. Your profile and records are saved in the browser.</p>
+      <p>The Multiplayer tab is the one part that talks to a server: a small relay that passes the game's network packets
+         between players, and never sees your game files.</p>
+      <p>Built on <a href="https://github.com/crspytopgn/openmcm2">openmcm2</a> 0.2.1 by crspytopgn, which provides the engine,
+         physics, file formats and menus. The movie decoder is a port of <a href="https://ffmpeg.org">FFmpeg</a>'s
+         Indeo 5 decoder by Maxim Poliakovski (LGPL). Ground materials are from <a href="https://ambientcg.com">ambientCG</a> (CC0).
+         The code is MIT or Apache-2.0 licensed.</p>
+    </details>
+
+    <p class="foot">An independent fan project, not affiliated with or endorsed by Microsoft or Rainbow Studios.
+       Motocross Madness is a trademark of Microsoft Corporation, and the game and its artwork are
+       &copy; Microsoft.</p>
+  </main></div>
+  <div id="fetching"></div>
+  <canvas id="mm2-canvas" tabindex="0"></canvas>
+  <script src="mp.js"></script>
+  <script>
+    // The tabs under the folder card: one panel shown at a time. A panel the page keeps hidden (Graphics, until a
+    // game is loaded) hides its tab as well.
+    (() => {
+      const tabs = [["tab-mp", "mp"], ["tab-gfx", "gfx"], ["tab-saves", "saves"]];
+      const show = (id) => {
+        for (const [tab, panel] of tabs) {
+          document.getElementById(tab).setAttribute("aria-selected", String(panel === id));
+          document.getElementById(panel).classList.toggle("on", panel === id);
+        }
+      };
+      for (const [tab, panel] of tabs) document.getElementById(tab).addEventListener("click", () => show(panel));
+    })();
+  </script>
+  <script>
+    const status = document.getElementById("status");
+    const pick = document.getElementById("pick");
+    const choose = document.getElementById("choose");
+    choose.addEventListener("click", () => pick.click());
+    // The picker is the input, the button its face: both are on or off together.
+    const picking = (on) => { pick.disabled = !on; choose.disabled = !on; };
+    // Files the engine never reads; skipping them saves memory.
+    // UILANG.DLL and LANG.DLL hold the menus' text, and PCNAMES.TXT the Pro Circuit
+    // riders' names, so they stay.
+    const SKIP = /\.(pdf|hlp|exe|dll|rtf|txt|icd|cur|016|256|sem)$/i;
+    const KEEP = /^(uilang|lang)\.dll$|^pcnames\.txt$/i;
+    // Files the engine opens by name. A folder without one still starts, but that
+    // part of the game does not work, so the page says which are missing.
+    const NEEDED = [
+      "UI/GLOBAL.DAT", "UI/MAINMENU.DAT", "UI/UIRES.RES", "UI/PRESET.CTL", "UI/PCNAMES.TXT",
+      "RES/AUDIO.RES", "RES/BIKE.RES", "RES/COLSEG.RES", "RES/ECO.RES", "RES/ENGINE.RES",
+      "RES/GLOBAL.RES", "RES/MODELS.RES", "RES/OBJECTS.RES", "RES/SKIES.RES", "RES/PROCVUE.RES",
+    ];
+
+    // Track files are listed up front but fetched when the game opens their
+    // event (it calls `mm2Fetch`). `lazy` maps a path to a function that
+    // gives its bytes.
+    const lazy = new Map();
+    const fetching = document.getElementById("fetching");
+    // The fetch the game last asked for. The game lets go of a folder's files
+    // when it asks for another, so an earlier fetch stops as soon as it sees it
+    // has been replaced, and adds nothing more.
+    let trackLoad = null;
+    window.mm2Fetch = async (folder, paths) => {
+      const list = paths.split("\n").filter(Boolean);
+      const wasm = window.wasmBindings;
+      const name = folder.split("/").pop().toUpperCase();
+      const load = (trackLoad = { folder });
+      fetching.classList.remove("err");
+      fetching.style.display = "block";
+      try {
+        let n = 0;
+        for (const p of list) {
+          fetching.textContent = `Loading ${name} tracks… ${n}/${list.length}`;
+          const get = lazy.get(p);
+          if (get) {
+            const bytes = new Uint8Array(await get());
+            if (trackLoad !== load) return;
+            wasm.add_file(p, bytes);
+          }
+          n++;
+        }
+      } catch (e) {
+        if (trackLoad !== load) return;
+        fetching.textContent = String(e);
+        fetching.classList.add("err");
+        // The game asked for this folder once and waits for it: tell it the
+        // fetch failed, a few seconds on, so it asks again for what is missing.
+        setTimeout(() => {
+          if (trackLoad !== load) return;
+          trackLoad = null;
+          wasm.fetch_failed(folder);
+        }, 3000);
+        return;
+      }
+      if (trackLoad === load) fetching.style.display = "none";
+    };
+
+    // What the player saves (profiles, settings, replays, ghosts) is kept in
+    // IndexedDB under its path, and handed back before the game starts. The
+    // engine calls `mm2Persist` / `mm2Forget` as it writes and deletes.
+    // `meta` holds when each file was last written (ms since 1970), for the
+    // profile list on the start page.
+    // An open tab of an older page, which holds the store at its old version, keeps the
+    // upgrade waiting: say so, rather than seem to hang (it goes on once that tab closes).
+    let savesBlocked = false;
+    const saves = new Promise((resolve) => {
+      try {
+        const open = indexedDB.open("mm2-saves", 2);
+        open.onupgradeneeded = () => {
+          const db = open.result;
+          if (!db.objectStoreNames.contains("files")) db.createObjectStore("files");
+          if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+        };
+        open.onblocked = () => {
+          savesBlocked = true;
+          const text = "Your saves are open in another tab of this page. Close that tab to go on.";
+          document.getElementById("saves-note").textContent = text;
+          document.getElementById("status").textContent = text;
+        };
+        open.onsuccess = () => {
+          // Another tab with a newer page wants to upgrade: let it.
+          open.result.onversionchange = () => open.result.close();
+          if (savesBlocked) document.getElementById("status").textContent = "";
+          resolve(open.result);
+        };
+        open.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    // Writes not yet stored; quitting waits for them.
+    const writing = new Set();
+    // Runs `f(files, meta)` in one transaction; true once it has been stored.
+    const inSaves = async (mode, f) => {
+      const db = await saves;
+      if (!db) return false;
+      const done = new Promise((resolve) => {
+        let tx;
+        try {
+          tx = db.transaction(["files", "meta"], mode);
+          f(tx.objectStore("files"), tx.objectStore("meta"));
+        } catch (e) { resolve(false); return; }
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = tx.onabort = () => resolve(false);
+      });
+      if (mode === "readwrite") {
+        writing.add(done);
+        done.then(() => writing.delete(done));
+      }
+      return done;
+    };
+    // Resolves when every write so far is stored, or after `ms` at most.
+    const savesSettled = (ms) => Promise.race([Promise.all([...writing]), new Promise((r) => setTimeout(r, ms))]);
+    // Every key under a folder: "0" is the character after "/".
+    const folderRange = (path) => IDBKeyRange.bound(path + "/", path + "0", false, true);
+    // The engine's view of the bytes is only good during the call: copy.
+    window.mm2Persist = (path, data) => {
+      const copy = data.slice();
+      inSaves("readwrite", (files, meta) => { files.put(copy, path); meta.put(Date.now(), path); })
+        .then((ok) => { if (!ok) console.warn(`The browser would not keep ${path} (out of space, or storage blocked).`); });
+    };
+    window.mm2Forget = (path, folder) => inSaves("readwrite", (files, meta) => {
+      if (!folder) { files.delete(path); meta.delete(path); }
+      else { files.delete(folderRange(path)); meta.delete(folderRange(path)); }
+    });
+    // False when the saves could not all be read: the game is then not started, so it
+    // cannot save over the ones it did not get.
+    async function restoreSaves(wasm) {
+      const db = await saves;
+      if (!db) return true;
+      const ok = await new Promise((resolve) => {
+        let req;
+        try { req = db.transaction("files").objectStore("files").openCursor(); } catch (e) { resolve(false); return; }
+        req.onsuccess = () => {
+          const c = req.result;
+          if (!c) return resolve(true);
+          wasm.add_saved_file(c.key, c.value);
+          c.continue();
+        };
+        req.onerror = () => resolve(false);
+      });
+      navigator.storage?.persist?.();
+      return ok;
+    }
+
+    // The Profiles panel: lists the profiles kept in IndexedDB, deletes them, and
+    // writes them to / reads them from a backup file, so they outlive a clearing of the
+    // browser's data. The game only reads the saves when Start is pressed
+    // (`restoreSaves`), so whatever is changed here is what the game then sees.
+    const PROFILE_DIR = "mm2-user/profile/";
+    const MAX_BACKUP = 300 * 1024 * 1024;
+    const MAX_UNPACKED = 600 * 1024 * 1024;
+    const pad2 = (n) => String(n).padStart(2, "0");
+    // The stamp in a backup's name: 2026-11-04_15-30, the local date and time.
+    const stamp = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}-${pad2(d.getMinutes())}`;
+    };
+    const sizeText = (n) => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1024 / 1024).toFixed(1) + " MB");
+    const timeText = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "unknown");
+    // A path a backup may bring in: inside the saves folder, with no way out of it. The
+    // two folders the game makes are never files.
+    function okSavePath(p) {
+      if (typeof p !== "string" || p.length > 300 || !p.startsWith("mm2-user/") || /[\\\u0000-\u001f]/.test(p)) return false;
+      const parts = p.split("/");
+      if (!parts.every((s) => s && s !== "." && s !== "..")) return false;
+      return parts.length > 2 || !/^(profile|procircuit|record)$/i.test(parts[1]);
+    }
+    // A profile's Pro Circuit careers are kept apart from it, in `procircuit/<name>/`.
+    const CAREER_DIR = "mm2-user/procircuit/";
+    // The profile a saved file belongs to: the folder it is in under `profile/` or
+    // `procircuit/`; null for anything else (settings, records, replays).
+    function ownerOf(path) {
+      const dir = path.startsWith(PROFILE_DIR) ? PROFILE_DIR : path.startsWith(CAREER_DIR) ? CAREER_DIR : null;
+      if (!dir) return null;
+      const parts = path.slice(dir.length).split("/");
+      return parts.length > 1 && parts[0] ? parts[0] : null;
+    }
+
+    // Every saved file with its size and when it was written, or null with no storage.
+    async function listSaves() {
+      const db = await saves;
+      if (!db) return null;
+      return new Promise((resolve) => {
+        const tx = db.transaction(["files", "meta"]);
+        const files = [], times = new Map();
+        const f = tx.objectStore("files").openCursor();
+        f.onsuccess = () => {
+          const c = f.result;
+          if (!c) return;
+          files.push({ path: c.key, size: c.value.byteLength });
+          c.continue();
+        };
+        const m = tx.objectStore("meta").openCursor();
+        m.onsuccess = () => {
+          const c = m.result;
+          if (!c) return;
+          times.set(c.key, c.value);
+          c.continue();
+        };
+        tx.oncomplete = () => resolve({ files, times });
+        tx.onerror = tx.onabort = () => resolve(null);
+      });
+    }
+    // The profiles there are (name, every file of theirs, bytes, newest write), and the
+    // rest of the saves. A profile is a folder under `profile/`; its careers go with it.
+    function groupSaves({ files, times }) {
+      const profiles = new Map();
+      const other = { count: 0, size: 0 };
+      for (const f of files) {
+        const name = f.path.startsWith(PROFILE_DIR) ? ownerOf(f.path) : null;
+        if (name && !profiles.has(name.toLowerCase())) profiles.set(name.toLowerCase(), { name, keys: [], size: 0, time: 0 });
+      }
+      for (const f of files) {
+        const name = ownerOf(f.path);
+        const p = name && profiles.get(name.toLowerCase());
+        if (!p) { other.count++; other.size += f.size; continue; }
+        p.keys.push(f.path);
+        p.size += f.size;
+        p.time = Math.max(p.time, times.get(f.path) || 0);
+      }
+      const list = [...profiles.values()].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+      return { list, other };
+    }
+    // A backup is a zip laid out as the desktop viewer's save folder (`settings.ini`,
+    // `profile/<name>/<name>.prf`, `Record/...`), so it unpacks straight into
+    // %APPDATA%\MM2 (or the platform's equivalent), and a zip of that folder imports here.
+    // Files are stored, not squeezed: the writer needs no library. The reader also takes
+    // zips from other tools, which deflate (the browser inflates them).
+    const crcTable = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+    const crc32 = (u8) => {
+      let c = 0xffffffff;
+      for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const dosTime = (ms) => {
+      const d = new Date(ms || Date.now());
+      const y = Math.min(2107, Math.max(1980, d.getFullYear()));
+      return [(d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()];
+    };
+    const fromDosTime = (time, date) => new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2).getTime();
+    // Entries are {name, time, data}; gives the zip's Blob.
+    function makeZip(entries) {
+      const enc = new TextEncoder();
+      const parts = [], central = [];
+      let offset = 0;
+      for (const e of entries) {
+        const name = enc.encode(e.name), crc = crc32(e.data), [t, d] = dosTime(e.time);
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+        local.setUint16(8, 0, true); local.setUint16(10, t, true); local.setUint16(12, d, true);
+        local.setUint32(14, crc, true); local.setUint32(18, e.data.length, true); local.setUint32(22, e.data.length, true);
+        local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+        const head = new DataView(new ArrayBuffer(46));
+        head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, 0x0800, true);
+        head.setUint16(10, 0, true); head.setUint16(12, t, true); head.setUint16(14, d, true);
+        head.setUint32(16, crc, true); head.setUint32(20, e.data.length, true); head.setUint32(24, e.data.length, true);
+        head.setUint16(28, name.length, true); head.setUint32(42, offset, true);
+        parts.push(local, name, e.data);
+        central.push(head, name);
+        offset += 30 + name.length + e.data.length;
+      }
+      const size = central.reduce((n, p) => n + (p.byteLength ?? p.length), 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+      end.setUint32(12, size, true); end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, end], { type: "application/zip" });
+    }
+    const inflateRaw = async (u8) => new Uint8Array(await new Response(
+      new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    // The files in a zip, as {name, time, data}; stored or deflated, checked by CRC.
+    async function readZip(buf) {
+      const bad = (why) => new Error("That zip cannot be read (" + why + ").");
+      const v = new DataView(buf), u8 = new Uint8Array(buf);
+      let end = -1;
+      for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 22 - 65535); i--) {
+        if (v.getUint32(i, true) === 0x06054b50) { end = i; break; }
+      }
+      if (end < 0) throw bad("no directory");
+      const count = v.getUint16(end + 10, true);
+      let p = v.getUint32(end + 16, true), total = 0;
+      const out = [], dec = new TextDecoder();
+      for (let n = 0; n < count; n++) {
+        if (p + 46 > buf.byteLength || v.getUint32(p, true) !== 0x02014b50) throw bad("damaged directory");
+        const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true);
+        const time = v.getUint16(p + 12, true), date = v.getUint16(p + 14, true);
+        const crc = v.getUint32(p + 16, true), csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
+        const nameLen = v.getUint16(p + 28, true), extra = v.getUint16(p + 30, true), comment = v.getUint16(p + 32, true);
+        const at = v.getUint32(p + 42, true);
+        const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen)).replace(/\\/g, "/");
+        p += 46 + nameLen + extra + comment;
+        if (name.endsWith("/")) continue; // a folder
+        if (flags & 1) throw bad("it is encrypted");
+        if (csize === 0xffffffff || usize === 0xffffffff || at === 0xffffffff) throw bad("zip64 is not supported");
+        if (method !== 0 && method !== 8) throw bad("an unsupported way of packing " + name);
+        total += usize;
+        if (total > MAX_UNPACKED) throw bad("it unpacks too big");
+        if (at + 30 > buf.byteLength || v.getUint32(at, true) !== 0x04034b50) throw bad("damaged file entry");
+        const start = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+        if (start + csize > buf.byteLength) throw bad("cut short");
+        const raw = u8.subarray(start, start + csize);
+        const data = method === 0 ? raw.slice() : await inflateRaw(raw);
+        if (data.length !== usize || crc32(data) !== crc) throw bad(name + " is damaged");
+        out.push({ name, time: fromDosTime(time, date), data });
+      }
+      return out;
+    }
+
+    // The saved files `match` accepts, with bytes, as a zip download named `fileName`.
+    async function exportSaves(match, fileName) {
+      const db = await saves;
+      if (!db) throw new Error("This browser is not keeping saves.");
+      const entries = await new Promise((resolve, reject) => {
+        const tx = db.transaction(["files", "meta"]);
+        const out = [], times = new Map();
+        const m = tx.objectStore("meta").openCursor();
+        m.onsuccess = () => { const c = m.result; if (c) { times.set(c.key, c.value); c.continue(); } };
+        const f = tx.objectStore("files").openCursor();
+        f.onsuccess = () => {
+          const c = f.result;
+          if (!c) return;
+          if (match(c.key)) out.push({ name: c.key.slice("mm2-user/".length), time: times.get(c.key) || 0, data: c.value });
+          c.continue();
+        };
+        tx.oncomplete = () => resolve(out);
+        tx.onerror = tx.onabort = () => reject(tx.error || new Error("Could not read the saves."));
+      });
+      if (!entries.length) throw new Error("Nothing to export.");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(makeZip(entries));
+      a.download = fileName;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      return entries.length;
+    }
+    // Reads a backup zip, and puts its files in the saves, replacing any profile of the same name (whatever its case, as
+    // the game sees it) as a whole.
+    async function importSaves(file) {
+      if (file.size > MAX_BACKUP) throw new Error("That file is too big to be a backup.");
+      const buf = await file.arrayBuffer();
+      if (new Uint8Array(buf, 0, 2).join() !== "80,75") throw new Error("That is not a zip file."); // "PK"
+      let files = await readZip(buf);
+      for (const f of files) {
+        if (f.name.split("/").some((s) => !s || s === "." || s === "..") || /^[a-z]:/i.test(f.name)) {
+          throw new Error("The zip has a file this page will not take: " + f.name.slice(0, 80));
+        }
+      }
+      // A zip of the whole folder has it as the one top folder: look inside.
+      const top = files.length && files[0].name.split("/")[0];
+      if (files.every((f) => f.name.includes("/") && f.name.split("/")[0] === top) && !/^(profile|procircuit|record)$/i.test(top)) {
+        files = files.map((f) => ({ ...f, name: f.name.slice(top.length + 1) }));
+      }
+      const entries = [];
+      for (const f of files) {
+        const path = "mm2-user/" + f.name;
+        if (!okSavePath(path)) throw new Error("The zip has a file this page will not take: " + f.name.slice(0, 80));
+        entries.push({ path, time: f.time, data: f.data });
+      }
+      if (!entries.length) throw new Error("The backup is empty.");
+      const incoming = new Map();
+      for (const e of entries) {
+        const name = e.path.startsWith(PROFILE_DIR) ? ownerOf(e.path) : null;
+        if (name) incoming.set(name.toLowerCase(), name);
+      }
+      const have = await listSaves();
+      if (!have) throw new Error("Could not read the saves, so nothing was imported.");
+      const replaced = groupSaves(have).list.filter((p) => incoming.has(p.name.toLowerCase()));
+      // The game sees paths without case, the store with it: a file the backup brings
+      // replaces the one there whatever its case, or the two would be kept side by side.
+      const byLower = new Map(have.files.map((f) => [f.path.toLowerCase(), f.path]));
+      const gone = new Set(replaced.flatMap((p) => p.keys));
+      for (const e of entries) {
+        const old = byLower.get(e.path.toLowerCase());
+        if (old) gone.add(old);
+      }
+      // Anything that would be lost is asked about first: same-named profiles (with their
+      // careers) and the other saves the backup has a copy of (settings, records, replays).
+      const others = [...gone].filter((k) => !ownerOf(k));
+      if (gone.size) {
+        const what = [];
+        if (replaced.length) what.push(replaced.map((p) => p.name).join(", ") + " (with " + (replaced.length === 1 ? "its" : "their") + " Pro Circuit careers)");
+        if (others.length) what.push(others.length + " other saved " + (others.length === 1 ? "file" : "files") + " (settings, records or replays)");
+        if (!confirm("This backup replaces what is saved now: " + what.join(" and ") + ". The current copies are lost unless exported. Replace them?")) return null;
+      }
+      const ok = await inSaves("readwrite", (files, meta) => {
+        for (const k of gone) { files.delete(k); meta.delete(k); }
+        for (const e of entries) { files.put(e.data, e.path); meta.put(e.time, e.path); }
+      });
+      if (!ok) throw new Error("The browser would not store the backup (out of space?).");
+      return { profiles: incoming.size, files: entries.length };
+    }
+
+    function setupSavesPanel() {
+      const $ = (id) => document.getElementById(id);
+      const list = $("saves-list"), note = $("saves-note"), message = $("saves-status");
+      const exportAll = $("saves-export"), importBtn = $("saves-import"), input = $("saves-file");
+      const say = (text, bad) => { message.textContent = text; message.classList.toggle("err", !!bad); };
+      // One change at a time: every button waits while one runs.
+      let busy = false;
+      const once = (job) => async (...a) => {
+        if (busy) return;
+        busy = true;
+        for (const b of $("saves").querySelectorAll("button")) b.disabled = true;
+        try { await job(...a); } finally { busy = false; await refresh(); }
+      };
+      // Whether the game is running in another tab (it holds the lock `launch` takes).
+      const gameElsewhere = async () => {
+        try { return !!(await navigator.locks?.query())?.held?.some((l) => l.name === "mm2-game"); } catch (e) { return false; }
+      };
+      const RUNNING = "The game is running in another tab. Close it first: its next save would undo this.";
+      // A profile's files as they are now, not as they were when the list was drawn.
+      const keysOf = async (name) => {
+        const s = await listSaves();
+        if (!s) return null;
+        return groupSaves(s).list.find((p) => p.name.toLowerCase() === name.toLowerCase())?.keys || [];
+      };
+      const row = (p) => {
+        const li = document.createElement("li");
+        const who = document.createElement("div");
+        who.className = "who";
+        const name = document.createElement("b");
+        name.textContent = p.name;
+        const small = document.createElement("small");
+        small.textContent = `Updated ${timeText(p.time)} · ${sizeText(p.size)}`;
+        who.append(name, small);
+        const out = document.createElement("button");
+        out.className = "link";
+        out.textContent = "Export";
+        out.onclick = once(async () => {
+          try {
+            const own = new Set((await keysOf(p.name)) || []);
+            await exportSaves((k) => own.has(k), `MCM2_profile_${p.name.replace(/[^\w()$#@-]+/g, "_")}_${stamp()}.zip`);
+            say(`Exported ${p.name}.`);
+          } catch (e) { say(e.message, true); }
+        });
+        const del = document.createElement("button");
+        del.className = "link danger";
+        del.textContent = "Delete";
+        let timer = 0;
+        const remove = once(async () => {
+          if (await gameElsewhere()) return say(RUNNING, true);
+          const keys = await keysOf(p.name);
+          if (!keys) return say("Could not read the saves, so nothing was deleted.", true);
+          const ok = await inSaves("readwrite", (files, meta) => { for (const k of keys) { files.delete(k); meta.delete(k); } });
+          say(ok ? `Deleted ${p.name}, with its Pro Circuit careers. It is gone from the game too.` : "Could not delete it.", !ok);
+        });
+        del.onclick = () => {
+          if (!timer) {
+            del.textContent = "Really delete?";
+            timer = setTimeout(() => { timer = 0; del.textContent = "Delete"; }, 4000);
+            return;
+          }
+          clearTimeout(timer);
+          remove();
+        };
+        li.append(who, out, del);
+        return li;
+      };
+      async function refresh() {
+        const s = await listSaves();
+        if (!s) {
+          list.replaceChildren();
+          note.textContent = "This browser is not keeping saves (a private window, or site data blocked), so there is nothing to list.";
+          exportAll.disabled = importBtn.disabled = true;
+          return;
+        }
+        const { list: profiles, other } = groupSaves(s);
+        if (!profiles.length) {
+          const li = document.createElement("li");
+          li.className = "empty";
+          li.textContent = "No profiles yet. Make one in the game, or import a backup.";
+          list.replaceChildren(li);
+        } else list.replaceChildren(...profiles.map(row));
+        note.textContent = other.count
+          ? `Also kept: settings, records and replays (${other.count} ${other.count === 1 ? "file" : "files"}, ${sizeText(other.size)}). Export all includes them.`
+          : "";
+        exportAll.disabled = !s.files.length;
+        importBtn.disabled = false;
+      }
+      exportAll.onclick = once(async () => {
+        try {
+          const n = await exportSaves(() => true, `MCM2_all-profiles_${stamp()}.zip`);
+          say(`Exported ${n} ${n === 1 ? "file" : "files"}. Keep it somewhere safe.`);
+        } catch (e) { say(e.message, true); }
+      });
+      importBtn.onclick = () => { if (!busy) input.click(); };
+      input.onchange = once(async () => {
+        const file = input.files[0];
+        input.value = "";
+        if (!file) return;
+        if (await gameElsewhere()) return say(RUNNING, true);
+        try {
+          const done = await importSaves(file);
+          if (!done) say("Import cancelled. Nothing was changed.");
+          else if (done.profiles) say(`Imported ${done.profiles} ${done.profiles === 1 ? "profile" : "profiles"}. They are in the game now.`);
+          else say(`Imported ${done.files} ${done.files === 1 ? "file" : "files"}. They are in the game now.`);
+        } catch (e) { say(e.message, true); }
+      });
+      refresh();
+    }
+
+    // The canvas fills the whole window. The game is drawn with at least
+    // 1080 lines: on a window with fewer device pixels than that tall, the
+    // canvas is made larger (so that many pixels) and scaled down to the
+    // window; on a bigger one it is drawn at the window's own pixels.
+    const MIN_HEIGHT = 1080;
+    function fit() {
+      const canvas = document.getElementById("mm2-canvas");
+      const dpr = window.devicePixelRatio || 1;
+      const f = Math.max(1, MIN_HEIGHT / (innerHeight * dpr));
+      canvas.style.width = innerWidth * f + "px";
+      canvas.style.height = innerHeight * f + "px";
+      canvas.style.transform = f === 1 ? "none" : `scale(${1 / f})`;
+    }
+    window.addEventListener("resize", fit);
+    document.addEventListener("fullscreenchange", () => setTimeout(fit, 100));
+    // With Esc locked, holding it leaves full screen.
+    let escHold = null;
+    addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !e.repeat && document.fullscreenElement) {
+        escHold = setTimeout(() => document.exitFullscreen().catch(() => {}), 800);
+      }
+    }, true);
+    addEventListener("keyup", (e) => { if (e.key === "Escape") { clearTimeout(escHold); escHold = null; } }, true);
+
+    // The X on the main menu: back to the start page. The engine cannot be started
+    // twice in one page, so the page loads again (saved profiles are kept).
+    window.mm2Quit = () => {
+      // A save the game has just made may still be on its way to the store.
+      const again = () => savesSettled(3000).then(() => location.reload());
+      if (document.fullscreenElement) document.exitFullscreen().then(again, again);
+      else again();
+    };
+
+    // Starts the game on a click: browsers play no sound (the intro movie's,
+    // say) unless the page was clicked before the sound began.
+
+    // What the game needs before any game file is read. A failed check is listed above
+    // the folder picker, which stays off, so the page never starts a game it cannot draw.
+    // Phones and tablets: the game needs a keyboard or gamepad and a desktop-class GPU.
+    // iPadOS reports itself as a Mac, so a touch screen on a "Mac" counts too.
+    function isMobileDevice() {
+      const ua = navigator.userAgent;
+      if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+      if (/Android|iPhone|iPad|iPod|Mobile|Windows Phone|webOS|BlackBerry|Opera Mini|IEMobile/i.test(ua)) return true;
+      return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+    }
+    async function preflight() {
+      if (isMobileDevice()) {
+        return [{ title: "Unsupported device", code: "DEVICE-MOBILE",
+          text: "This game does not run on phones or tablets. Its graphics need WebGPU, which most mobile browsers do not offer or run too slowly, and the game has no touch controls: it needs a keyboard or gamepad. Open this page on a desktop or laptop in a recent Chrome or Edge, or Firefox on Windows." }];
+      }
+      if (!window.isSecureContext) {
+        return [{ title: "Secure page", code: "PAGE-NOT-SECURE",
+          text: "WebGPU only works on https or localhost pages, and this page is neither." }];
+      }
+      if (!navigator.gpu) {
+        return [{ title: "Graphics (WebGPU)", code: "GPU-MISSING",
+          text: "This browser has no WebGPU. Use a recent desktop Chrome or Edge, or Firefox on Windows. Linux Firefox does not offer WebGPU yet, so use Chrome or Edge there." }];
+      }
+      // WebGPU can exist yet grant no adapter, for example with an old or blocked graphics driver.
+      let adapter = null;
+      try { adapter = await navigator.gpu.requestAdapter(); } catch (e) { console.warn("requestAdapter:", e); }
+      if (!adapter) {
+        // Graphics acceleration off in the browser's settings leaves WebGL with no
+        // renderer, or one that draws on the processor; only then say to turn it on.
+        const gl = webglRenderer();
+        if (gl === null || /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(gl)) {
+          const ua = navigator.userAgent;
+          const where = /Firefox\//.test(ua) ? "in Settings > General > Performance (untick the recommended settings, then tick Use hardware acceleration when available)"
+            : /Edg\//.test(ua) ? "in edge://settings/system"
+            : "in chrome://settings/system";
+          return [{ title: "Graphics (WebGPU)", code: "GPU-ACCEL-OFF",
+            text: `This browser isn't using this computer's graphics. Turn on graphics acceleration ${where} and restart the browser. If it's already on, update the graphics driver. In a virtual machine, turn on 3D acceleration for the VM.` }];
+        }
+        return [{ title: "Graphics (WebGPU)", code: "GPU-NO-ADAPTER",
+          text: "This browser could not use this computer's graphics. Update the graphics driver and restart the browser. In a virtual machine, turn on 3D acceleration for the VM." }];
+      }
+      return [];
+    }
+    // WebGL's renderer string (the unmasked one where the browser gives it), or null
+    // when there is no WebGL.
+    function webglRenderer() {
+      try {
+        const gl = document.createElement("canvas").getContext("webgl");
+        if (!gl) return null;
+        const ext = gl.getExtension("WEBGL_debug_renderer_info");
+        const r = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        return r;
+      } catch (e) { return null; }
+    }
+    function showProblems(problems) {
+      const warn = document.getElementById("warn");
+      const head = document.createElement("p");
+      head.className = "head";
+      head.textContent = "Not ready";
+      warn.replaceChildren(head, ...problems.map((p) => {
+        const box = document.createElement("div");
+        box.className = "problem";
+        const title = document.createElement("b");
+        title.textContent = p.title;
+        const text = document.createElement("p");
+        text.textContent = p.text;
+        const code = document.createElement("code");
+        code.textContent = p.code;
+        box.append(title, text, code);
+        return box;
+      }));
+      warn.style.display = "block";
+      status.textContent = "Fix the problem above, then reload this page.";
+    }
+    // The game hides the system pointer (BLANK.CUR) and draws its own: UI/CURSOR.TGA,
+    // an arrow, and UI/WAIT.TGA, an hourglass for while a track loads (the exe loads
+    // both from the UI folder). Both are 16-bit 5-5-5 TGAs, magenta see-through. They
+    // are the player's files, so the pointer is built from them here, never shipped.
+    const cursorFiles = {};
+    function noteCursorFile(path, bytes) {
+      const m = /^ui\/(cursor|wait)\.tga$/i.exec(path);
+      if (m) cursorFiles[m[1].toLowerCase()] = bytes;
+    }
+    function decodeTga(b) {
+      const type = b[2], w = b[12] | (b[13] << 8), h = b[14] | (b[15] << 8), bpp = b[16];
+      if ((type !== 2 && type !== 10) || bpp !== 16) return null;
+      const topDown = (b[17] & 0x20) !== 0;
+      const px = new Uint16Array(w * h);
+      let i = 18 + b[0], n = 0;
+      while (n < px.length && i < b.length) {
+        if (type === 2) { px[n++] = b[i] | (b[i + 1] << 8); i += 2; continue; }
+        const head = b[i++], count = (head & 0x7f) + 1;
+        if (head & 0x80) {
+          const v = b[i] | (b[i + 1] << 8); i += 2;
+          for (let k = 0; k < count && n < px.length; k++) px[n++] = v;
+        } else {
+          for (let k = 0; k < count && n < px.length; k++, i += 2) px[n++] = b[i] | (b[i + 1] << 8);
+        }
+      }
+      const rgba = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        const row = topDown ? y : h - 1 - y;
+        for (let x = 0; x < w; x++) {
+          const v = px[row * w + x], o = (y * w + x) * 4;
+          if (v === 0x7c1f) continue; // the see-through magenta
+          rgba[o] = ((v >> 10) & 31) * 255 / 31;
+          rgba[o + 1] = ((v >> 5) & 31) * 255 / 31;
+          rgba[o + 2] = (v & 31) * 255 / 31;
+          rgba[o + 3] = 255;
+        }
+      }
+      return { w, h, rgba };
+    }
+    // A CSS cursor value for a TGA. `crop`: cut to the drawn part and point at its
+    // middle (the hourglass sits in a bigger blank picture); otherwise the tip is the corner.
+    function cursorValue(bytes, scale, crop) {
+      const t = bytes && decodeTga(bytes);
+      if (!t) return null;
+      let x0 = 0, y0 = 0, x1 = t.w, y1 = t.h;
+      if (crop) {
+        x0 = t.w; y0 = t.h; x1 = 0; y1 = 0;
+        for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+          if (t.rgba[(y * t.w + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+        }
+        if (x1 <= x0) return null;
+      }
+      const src = document.createElement("canvas");
+      src.width = t.w; src.height = t.h;
+      src.getContext("2d").putImageData(new ImageData(t.rgba, t.w, t.h), 0, 0);
+      const out = document.createElement("canvas");
+      out.width = (x1 - x0) * scale; out.height = (y1 - y0) * scale;
+      const g = out.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      g.drawImage(src, x0, y0, x1 - x0, y1 - y0, 0, 0, out.width, out.height);
+      const hx = crop ? out.width >> 1 : 0, hy = crop ? out.height >> 1 : 0;
+      return `url(${out.toDataURL("image/png")}) ${hx} ${hy}`;
+    }
+    // winit sets the canvas's own `cursor: none` while the mouse looks around in a race;
+    // the rules below leave that alone.
+    function installCursor() {
+      const SCALE = 2; // 11x18 is tiny on a modern screen
+      const arrow = cursorValue(cursorFiles.cursor, SCALE, false);
+      const wait = cursorValue(cursorFiles.wait, SCALE, true);
+      if (!arrow) return;
+      const sel = '#mm2-canvas:not([style*="cursor: none"])';
+      const style = document.createElement("style");
+      style.textContent = `${sel} { cursor: ${arrow}, default !important; }` +
+        (wait ? `body.mm2-busy ${sel} { cursor: ${wait}, wait !important; }` : "");
+      document.head.append(style);
+    }
+    window.mm2Busy = (on) => document.body.classList.toggle("mm2-busy", !!on);
+
+    async function launch(wasm, lost = []) {
+      installCursor();
+      status.textContent = lost.length ? "Ready, but these game files were not found: " + lost.join(", ") : "Ready.";
+      choose.style.display = "none"; // the folder is in: Start is the one button now
+      document.querySelector("#setup .steps").hidden = true; // the folder is in: nothing left to choose
+      const go = document.createElement("button");
+      go.textContent = "Start game";
+      go.className = "btn";
+      go.id = "start-game"; // the Multiplayer tab presses it to join a lobby
+      status.after(go);
+      go.after(change);
+      change.hidden = false;
+      await new Promise((r) => go.addEventListener("click", r, { once: true }));
+      go.remove();
+      // The saves are handed over only now, so the Profiles panel's changes are in them.
+      if (savesBlocked) status.textContent = "Your saves are open in another tab of this page. Close that tab to go on.";
+      if (!(await restoreSaves(wasm))) {
+        status.innerHTML = `<span class="err"></span>`;
+        status.firstChild.textContent = "Your saves could not be read, so the game was not started (it could have saved over them). Reload the page to try again.";
+        return;
+      }
+      // While the game runs, the start page in another tab must not change the saves:
+      // the game's next save would undo it. The lock tells that tab (`gameElsewhere`).
+      navigator.locks?.request("mm2-game", () => new Promise(() => {})).catch(() => {});
+      document.getElementById("setup").style.display = "none";
+      const canvas = document.getElementById("mm2-canvas");
+      canvas.style.display = "block";
+      fit();
+      try {
+        wasm.start_game(graphicsList());
+      } catch (e) {
+        document.getElementById("setup").style.display = "";
+        canvas.style.display = "none";
+        status.innerHTML = `<span class="err"></span>`;
+        status.firstChild.textContent = String(e && e.message || e);
+        return;
+      }
+      canvas.focus();
+    }
+    // The menus' text is Arial, which cannot be shipped. Liberation Sans has the
+    // same letter widths and is free: it fills in for any Arial file not found.
+    const FONTS = {
+      "arial.ttf": "LiberationSans-Regular.ttf",
+      "arialbd.ttf": "LiberationSans-Bold.ttf",
+      "arialbi.ttf": "LiberationSans-BoldItalic.ttf",
+      "ariali.ttf": "LiberationSans-Italic.ttf",
+    };
+    async function addFreeFonts(wasm, have = new Set()) {
+      for (const [name, free] of Object.entries(FONTS)) {
+        if (have.has(name)) continue;
+        try {
+          const r = await fetch("fonts/" + free);
+          if (!r.ok) { console.warn(`font ${free}: HTTP ${r.status}`); continue; }
+          wasm.add_system_file("C:\\Windows\\Fonts\\" + name, new Uint8Array(await r.arrayBuffer()));
+        } catch (e) { console.warn(`font ${free}:`, e); }
+      }
+    }
+
+    // Development only: `?game=http://localhost:8081` loads the files from a
+    // local server (see crates/mm2-tools/src/serve.rs) instead of the folder picker.
+    async function devLoad(wasm, base) {
+      const paths = await (await fetch(base + "/manifest.json")).json();
+      let done = 0;
+      for (const p of paths) {
+        const r = await fetch(base + "/" + p.split("/").map(encodeURIComponent).join("/"));
+        const bytes = new Uint8Array(await r.arrayBuffer());
+        noteCursorFile(p, bytes);
+        wasm.add_file(p, bytes);
+        if (++done % 10 === 0) status.textContent = `Fetching… ${done}/${paths.length}`;
+      }
+      for (const [p] of await (await fetch(base + "/remote.json")).json()) {
+        wasm.add_remote_file(p);
+        lazy.set(p, async () => {
+          const r = await fetch(base + "/" + p.split("/").map(encodeURIComponent).join("/"));
+          if (!r.ok) throw new Error(`${p}: ${r.status}`);
+          return r.arrayBuffer();
+        });
+      }
+      // The text is Arial; the game looks for it where Windows keeps it. The
+      // loader hands over the player's own copy when it has one.
+      const have = new Set();
+      for (const name of Object.keys(FONTS)) {
+        const r = await fetch(base + "/__fonts/" + name);
+        if (r.ok) {
+          wasm.add_system_file("C:\\Windows\\Fonts\\" + name, new Uint8Array(await r.arrayBuffer()));
+          have.add(name);
+        }
+      }
+      await addFreeFonts(wasm, have);
+      await launch(wasm);
+    }
+
+    // The folder is read afresh each visit (a folder input or a drop gives no lasting
+    // access to it). Only the menus' text files, if the folder lacked them, are kept.
+    const change = document.getElementById("change");
+    const gameDb = new Promise((resolve) => {
+      try {
+        const open = indexedDB.open("mm2-setup", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("kv");
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+    const kv = async (mode, use) => {
+      const db = await gameDb;
+      if (!db) return undefined;
+      return new Promise((resolve) => {
+        const tx = db.transaction("kv", mode);
+        const req = use(tx.objectStore("kv"));
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = tx.onabort = () => resolve(undefined);
+      });
+    };
+    const forgetFolder = async () => {
+      await kv("readwrite", (s) => s.delete("gameDir")); // a handle an earlier version kept
+      await kv("readwrite", (s) => s.delete("strings"));
+    };
+
+    // Every file under a dropped folder, as {rel, name, file()}. A folder lists its items
+    // in batches, until an empty one.
+    async function dropEntries(root) {
+      const out = [];
+      const list = (dir) => new Promise((ok, no) => {
+        const reader = dir.createReader(), all = [];
+        const next = () => reader.readEntries((batch) => (batch.length ? (all.push(...batch), next()) : ok(all)), no);
+        next();
+      });
+      const walk = async (dir, prefix) => {
+        for (const e of await list(dir)) {
+          if (e.isFile) out.push({ rel: prefix + e.name, name: e.name, file: () => new Promise((ok, no) => e.file(ok, no)) });
+          else await walk(e, prefix + e.name + "/");
+        }
+      };
+      await walk(root, "");
+      return out;
+    }
+
+    // A folder dropped on the page is read as if chosen: `dropGame` is set once the page
+    // takes one. A file dropped anywhere else must not make the browser leave the page.
+    let dropGame = null;
+    const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+    addEventListener("dragover", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      document.getElementById("setup").classList.toggle("dragging", !!dropGame && !pick.disabled);
+    });
+    addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.getElementById("setup").classList.remove("dragging"); });
+    addEventListener("drop", (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      document.getElementById("setup").classList.remove("dragging");
+      if (!dropGame || pick.disabled) return;
+      // The entries are only handed out during the event itself.
+      const roots = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+      dropGame(roots);
+    });
+
+    function checkGame(entries) {
+      if (!entries.some((e) => /^ui\/mainmenu\.dat$/i.test(e.rel))) {
+        throw new Error("That folder is not a Motocross Madness 2 install (UI/MAINMENU.DAT is missing).");
+      }
+    }
+
+    // LANG.DLL and UILANG.DLL (the menus' text) come with the folder, but a folder
+    // without them is still playable: they are asked for on their own, once, and kept
+    // in the browser for the next visit.
+    async function ensureStrings(wasm, have) {
+      const missing = ["LANG.DLL", "UILANG.DLL"].filter((n) => !have.has(n.toLowerCase()));
+      if (!missing.length) return;
+      const stored = (await kv("readonly", (s) => s.get("strings"))) || {};
+      const got = {};
+      for (const n of missing) if (stored[n]) got[n] = stored[n];
+      if (!missing.every((n) => got[n])) {
+        // The file picker where the browser has one, a plain file input where not.
+        const input = document.createElement("input");
+        input.type = "file"; input.multiple = true; input.accept = ".dll";
+        status.after(input);
+        let arrived;
+        const done = new Promise((r) => { arrived = r; });
+        const take = async (files) => {
+          for (const f of files) {
+            const n = f.name.toUpperCase();
+            if (missing.includes(n)) got[n] = new Uint8Array(await f.arrayBuffer());
+          }
+          const left = missing.filter((n) => !got[n]);
+          if (left.length) status.textContent = "Still needed: " + left.join(" and ") + ".";
+          else arrived();
+        };
+        input.onchange = async () => { await take(input.files); input.value = ""; };
+        const ask = document.createElement("button");
+        ask.className = "btn";
+        ask.textContent = "Choose " + missing.join(" and ");
+        ask.onclick = async () => {
+          if (window.showOpenFilePicker) {
+            try {
+              const picked = await window.showOpenFilePicker({ id: "mm2", multiple: true });
+              await take(await Promise.all(picked.map((h) => h.getFile())));
+              return;
+            } catch (e) {
+              if (e && e.name === "AbortError") return; // cancelled
+            }
+          }
+          input.click();
+        };
+        status.after(ask);
+        status.textContent = `${missing.join(" and ")}, which hold the menus' text, were not in the folder. ` +
+          "They are in the game folder.";
+        await done;
+        ask.remove();
+        input.remove();
+        await kv("readwrite", (s) => s.put({ ...stored, ...got }, "strings"));
+      }
+      for (const n of missing) wasm.add_file(n, got[n]);
+    }
+
+    // Gives the game the files: tracks stay on disk until their event is opened.
+    async function readGame(wasm, entries) {
+      checkGame(entries);
+      const files = entries.filter((e) => KEEP.test(e.name) || !SKIP.test(e.name));
+      let done = 0;
+      for (const e of files) {
+        if (/^teraform\//i.test(e.rel)) {
+          wasm.add_remote_file(e.rel);
+          lazy.set(e.rel, async () => (await e.file()).arrayBuffer());
+          done++;
+          continue;
+        }
+        const bytes = new Uint8Array(await (await e.file()).arrayBuffer());
+        noteCursorFile(e.rel, bytes);
+        wasm.add_file(e.rel, bytes);
+        if (++done % 25 === 0) status.textContent = `Reading files… ${done}/${files.length}`;
+      }
+      const have = new Set(files.map((e) => e.rel.toLowerCase()));
+      await ensureStrings(wasm, have);
+      await addFreeFonts(wasm);
+      const lost = NEEDED.filter((p) => !have.has(p.toLowerCase()));
+      if (lost.length) console.warn("Game files not found in the folder: " + lost.join(", "));
+      await launch(wasm, lost);
+    }
+
+    // The graphics, as the desktop chooses them on its command line: the game's own
+    // drawing without `--enhanced`, or the upgrades with the list after `--enhanced=`.
+    // The engine reads the list (`enhanced_settings`), so the panel shows what it will
+    // draw. The choice is kept in this browser.
+    const UPGRADES = [
+      ["lighting", "Lighting", "Per-pixel light, bumps and highlights on objects"],
+      ["shadows", "Sun shadows", "From every object, in place of the game's own"],
+      ["distance", "Draw distance", "The world goes on past the fog, into haze"],
+      ["bloom", "HDR and bloom", "Bright light glows"],
+      ["ao", "Ambient occlusion", "Contact shadows under bikes, in ruts and corners"],
+      ["sky", "Sky glow", "A glow round the sun and haze on the horizon"],
+      ["clouds", "Real sky", "A drawn sky with clouds in place of the sky box (needs sky glow)"],
+      ["shafts", "Light shafts", "Hills, trees and riders cut shafts into a low sun"],
+      ["ground", "New ground", "Photo materials laid over the painted terrain"],
+      ["smooth", "Smooth hills", "Finer, rounder ground near the camera"],
+      ["grass", "Grass", "3D tufts on the green ground, swaying"],
+      ["surfaces", "Object materials", "Photo grain on Farm's barns, fences and machines (trial)"],
+      ["ruts", "Ruts", "Tyre grooves that stay"],
+      ["dust", "Dust clouds", "Behind the rear tyres; spray in the rain"],
+      ["bikes", "Bikes and riders", "Glossy paint and metal"],
+      ["mud", "Mud", "Dirt cakes onto bikes and riders as they ride"],
+      ["scenery", "Trackside props and crowd", "Hay bales, banners, a paddock and spectators"],
+      ["cinematic", "Replay lens", "Depth of field and motion blur, in replays only"],
+      ["grade", "Colour grade", "Richer colour and contrast: a bolder look"],
+    ];
+    const TIMES = { dawn: 7, morning: 9, noon: 12.5, afternoon: 15.5, dusk: 18 };
+    // "1080p" is read as that many lines at 16:9.
+    const resPixels = (r) => { const h = parseInt(r, 10); return h * h * 16 / 9; };
+    // WebGPU draws 1 or 4 samples a pixel: the 2 and 8 of a preset come out as none and 4.
+    const effectiveMsaa = (n) => (n >= 4 ? 4 : 1);
+    let graphicsList = () => undefined;
+    function setupGraphics(wasm) {
+      const $ = (id) => document.getElementById(id);
+      const [on, off, opts, quality, msaa, res, time, weather, detail, mud] = ["gfx-on", "gfx-off", "gfx-opts",
+        "gfx-quality", "gfx-msaa", "gfx-res", "gfx-time", "gfx-weather", "gfx-detail", "gfx-mud"].map($);
+      const boxes = {};
+      for (const [name, label, note] of UPGRADES) {
+        const l = document.createElement("label");
+        const b = (boxes[name] = document.createElement("input"));
+        b.type = "checkbox";
+        const text = document.createElement("span");
+        const small = document.createElement("small");
+        small.textContent = note;
+        text.append(label, small);
+        l.append(b, text);
+        $("gfx-list").append(l);
+      }
+      const settings = (list) => JSON.parse(wasm.enhanced_settings(list));
+      // What comes first in the list: later items win over the preset, and an hour or
+      // weather of its own turns the real sky on.
+      const head = () => {
+        const h = [];
+        if (quality.value !== "high") h.push("quality=" + quality.value);
+        if (time.value) h.push("time=" + time.value);
+        if (weather.value !== "clear") h.push("weather=" + weather.value);
+        return h;
+      };
+      const numbers = () => {
+        $("gfx-detail-n").textContent = Number(detail.value).toFixed(2);
+        $("gfx-mud-n").textContent = Number(mud.value).toFixed(2);
+      };
+      const show = (s) => {
+        for (const name in boxes) boxes[name].checked = s[name];
+        msaa.value = String(effectiveMsaa(s.msaa));
+        const sizes = [...res.options].map((o) => o.value).filter((r) => r !== "native");
+        res.value = s.pixels === null ? "native" : sizes.find((r) => resPixels(r) === s.pixels) || "1440p";
+        detail.value = s.detail;
+        mud.value = s.mud_start;
+        numbers();
+      };
+      // The shortest list that gives what the panel shows.
+      const build = () => {
+        const items = head();
+        const base = settings(items.join(","));
+        for (const name in boxes) if (boxes[name].checked !== base[name]) items.push((boxes[name].checked ? "" : "no-") + name);
+        if (Number(msaa.value) !== effectiveMsaa(base.msaa)) items.push("msaa=" + msaa.value);
+        if ((res.value === "native" ? null : resPixels(res.value)) !== base.pixels) items.push("resolution=" + res.value);
+        if (Math.abs(detail.value - base.detail) > 1e-3) items.push("detail=" + detail.value);
+        if (Math.abs(mud.value - base.mud_start) > 1e-3) items.push("mud=" + mud.value);
+        return items.join(",");
+      };
+      const save = () => {
+        const list = build();
+        opts.hidden = !on.checked;
+        // What the desktop takes for the same look, for anyone with the console open.
+        console.info("graphics:", on.checked ? "--enhanced" + (list ? "=" + list : "") : "original (no --enhanced)");
+        try { localStorage.setItem("mm2-graphics", JSON.stringify({ enhanced: on.checked, list })); } catch (e) {}
+      };
+      const defaults = () => {
+        quality.value = "high"; time.value = ""; weather.value = "clear";
+        show(settings(""));
+      };
+      // A preset sets everything; an hour or weather only the real sky, as on the desktop.
+      quality.onchange = () => { show(settings(head().join(","))); save(); };
+      time.onchange = weather.onchange = () => { boxes.clouds.checked = settings(head().join(",")).clouds; save(); };
+      $("gfx-reset").onclick = () => { defaults(); save(); };
+      $("gfx").addEventListener("input", () => { numbers(); save(); });
+      defaults();
+      try {
+        const kept = JSON.parse(localStorage.getItem("mm2-graphics") || "null");
+        if (kept) {
+          const list = String(kept.list || "");
+          const s = settings(list);
+          quality.value = (/(?:^|,)quality=(\w+)/.exec(list) || [, "high"])[1];
+          time.value = Object.keys(TIMES).find((k) => TIMES[k] === s.time) || "";
+          weather.value = s.weather;
+          show(s);
+          (kept.enhanced ? on : off).checked = true;
+        }
+      } catch (e) { defaults(); }
+      save();
+      graphicsList = () => (on.checked ? build() : undefined);
+      $("gfx").hidden = false;
+    }
+
+    // The page's heading, drawn with the menu's look: heavy italic capitals in pale blue,
+    // a steel drop line under them and a blue glow, then the spaced light-blue subtitle.
+    function drawLogo() {
+      const canvas = document.getElementById("logo");
+      const ctx = canvas.getContext("2d");
+      const pad = 18, dpr = window.devicePixelRatio || 1;
+      const width = canvas.clientWidth;
+      const main = Math.round(Math.min(64, Math.max(40, innerWidth * 0.12)));
+      const sub = Math.min(17.6, Math.max(13.6, innerWidth * 0.032));
+      const height = Math.ceil(pad + main + sub * 0.45 + sub * 1.9 + pad * 0.5);
+      canvas.style.height = height + "px";
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.textBaseline = "alphabetic";
+      const family = 'Arial, "Liberation Sans", Helvetica, sans-serif';
+      // Each layer of a text-shadow list: [colour, blur, offset down], the lowest first.
+      const draw = (text, x, y, fill, layers) => {
+        for (const [colour, blur, dy] of layers) {
+          ctx.shadowColor = colour; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
+          ctx.fillText(text, x, y);
+        }
+        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.fillStyle = fill;
+        ctx.fillText(text, x, y);
+      };
+      ctx.font = `italic 900 ${main}px ${family}`;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "-0.01em";
+      ctx.fillStyle = "#eef1ff";
+      const top = pad + main * 0.86;
+      draw("MCM 2", pad, top, "#eef1ff", [["#1d3aa8", 28, 0], ["#2f55d8", 14, 0], ["#55609a", 0, 2]]);
+      ctx.font = `italic 700 ${sub}px ${family}`;
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0.5em";
+      ctx.fillStyle = "#8db6ff";
+      draw("ON WEB", pad, top + sub * 0.45 + sub * 1.25, "#8db6ff", [["#2f55d8aa", 10, 0]]);
+    }
+    drawLogo();
+    addEventListener("resize", drawLogo);
+
+    // The game's own Graphics options: Shadows, Particle Systems, Sky and the overall
+    // quality. They are queued in the engine until the player has a profile, then go into
+    // it; the engine is asked back every second so a change made in the game shows here.
+    // The last choice is kept in this browser for the first profile.
+    function setupGameGraphics(wasm) {
+      const $ = (id) => document.getElementById(id);
+      const [shadows, particles, sky, quality] = ["gg-shadows", "gg-particles", "gg-sky", "gg-quality"].map($);
+      const read = () => ({ shadows: shadows.checked, particles: particles.checked, sky: sky.checked, quality: Number(quality.value) });
+      const show = (c) => {
+        shadows.checked = c.shadows; particles.checked = c.particles; sky.checked = c.sky;
+        quality.value = c.quality;
+        $("gg-quality-n").textContent = Number(c.quality) + 1;
+      };
+      const keep = () => { try { localStorage.setItem("mm2-game-graphics", JSON.stringify(read())); } catch (e) {} };
+      const send = () => {
+        const c = read();
+        wasm.set_graphics(c.shadows, c.particles, c.sky, c.quality);
+        $("gg-quality-n").textContent = c.quality + 1;
+        keep();
+      };
+      // The game's own defaults, as a new profile has them.
+      const DEFAULTS = { shadows: true, particles: true, sky: true, quality: 6 };
+      let first = { ...DEFAULTS };
+      let had = false;
+      try {
+        const kept = JSON.parse(localStorage.getItem("mm2-game-graphics") || "null");
+        if (kept) { first = { ...first, ...kept }; had = true; }
+      } catch (e) {}
+      show(first);
+      // Both Defaults buttons put the game's own options back as well.
+      const reset = () => { show(DEFAULTS); send(); };
+      $("gg-reset").addEventListener("click", reset);
+      $("gfx-reset").addEventListener("click", reset);
+      // Only a choice the player made goes in ahead of the first profile.
+      if (had) send();
+      $("gfx").addEventListener("input", (e) => { if (e.target.id && e.target.id.startsWith("gg-")) send(); });
+      setInterval(() => {
+        try {
+          const g = JSON.parse(wasm.game_graphics());
+          if (!g.live || g.pending) return;
+          show(g);
+          keep();
+        } catch (e) {}
+      }, 1000);
+    }
+
+    // The panel needs only the browser's storage, not the engine.
+    setupSavesPanel();
+
+    window.addEventListener("TrunkApplicationStarted", async () => {
+      const wasm = window.wasmBindings;
+      setupGraphics(wasm);
+      setupGameGraphics(wasm);
+      const dev = new URLSearchParams(location.search).get("game");
+      // The kept menu text is forgotten, and a development load (?game=) is left for the picker.
+      change.addEventListener("click", async () => {
+        await forgetFolder();
+        if (dev) location.assign(location.pathname);
+        else location.reload();
+      });
+      const problems = await preflight();
+      if (problems.length) {
+        showProblems(problems);
+        return;
+      }
+      if (dev) {
+        devLoad(wasm, dev).catch((e) => { status.innerHTML = `<span class="err">${String(e)}</span>`; });
+        return;
+      }
+      const fail = (e) => {
+        document.getElementById("setup").style.display = "";
+        document.getElementById("mm2-canvas").style.display = "none";
+        status.innerHTML = `<span class="err"></span>`;
+        status.firstChild.textContent = String(e && e.message || e);
+        picking(true);
+        choose.style.display = "";
+      };
+
+      picking(true);
+      status.textContent = "";
+      pick.addEventListener("change", async () => {
+        const entries = [...pick.files].map((f) => ({
+          // webkitRelativePath is "<picked folder>/<path inside it>".
+          rel: f.webkitRelativePath.split("/").slice(1).join("/"), name: f.name, file: async () => f,
+        }));
+        picking(false);
+        status.textContent = "Reading files…";
+        try { await readGame(wasm, entries); } catch (e) { fail(e); }
+      });
+      dropGame = async (roots) => {
+        if (roots.length !== 1 || !roots[0].isDirectory) {
+          fail(new Error("Drop the game folder itself (the one with UI, RES and TERAFORM), not files."));
+          return;
+        }
+        picking(false);
+        status.textContent = "Reading files…";
+        try { await readGame(wasm, await dropEntries(roots[0])); } catch (e) { fail(e); }
+      };
+    });
+  </script>
+</body>
+</html>

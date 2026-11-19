@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" translate="no" class="notranslate">
+    <head>
+        <script>
+        try{if(window.top&&window.top!==window)window.top.location.replace(location.href)}catch(e){}
+        (function(){
+            function wrap(name){
+                var orig=Node.prototype[name];
+                Node.prototype[name]=function(node,ref){
+                    try{return orig.call(this,node,ref);}
+                    catch(err){
+                        if(err&&err.name==='NotFoundError')return node;
+                        throw err;
+                    }
+                };
+            }
+            wrap('removeChild');
+            wrap('insertBefore');
+        })();
+        window.YaGames=window.YaGames||{
+            init:function(){
+                var ru=/(?:^|[?&])lang=ru(?:&|$)/.test(location.search)||((navigator.language||'').toLowerCase().indexOf('ru')===0);
+                var sdk={
+                    dispatchEvent:function(){return Promise.resolve();},
+                    environment:{i18n:{lang:ru?'ru':'en'}},
+                    getFlags:function(){return Promise.resolve({SHOW_EXTRA_OPTIONS:'OFF',DEFAULT_SETTINGS:'no'});},
+                    features:{LoadingAPI:{ready:function(){}}}
+                };
+                return Promise.resolve(sdk);
+            }
+        };
+        </script>
+        <meta charset="utf-8" />
+        <meta name="google" content="notranslate" />
+        <link rel="icon" href="./assets/icon-D0FvG1lW.ico" />
+        <meta name="viewport" content="initial-scale=1, width=device-width" />
+        <title>Brutal Doom</title>
+        <style>
+            html, body {
+                font-size: 12px;
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                -khtml-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+            }
+        </style>
+        <script type="module" crossorigin src="./coop.php/assets/index-Dh5z8A-r.js?v=10"></script>
+    </head>
+    <body>
+        <div id="root"></div>
+    </body>
+</html>

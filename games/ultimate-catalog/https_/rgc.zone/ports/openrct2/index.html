@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <script src="/assets/rgc-online.js?v=20260917-on2"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href="openrct2.wasm" as="fetch" type="application/wasm" crossorigin />
+    <link rel="preload" href="openrct2.engine.dat?v=5" as="fetch" crossorigin />
+    <title>OpenRCT2</title>
+    <link rel="icon" href="launcher/logo.png" type="image/png" />
+    <link rel="stylesheet" href="launcher/fonts.css" />
+    <link rel="preload" href="launcher/park-pixel.png" as="image" />
+    <style>
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #5aa3d0;
+        color: #3a2410;
+        font-family: "Fusion Pixel", "Courier New", monospace;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 400;
+        -webkit-font-smoothing: none;
+        -moz-osx-font-smoothing: unset;
+      }
+
+      #screen {
+        position: fixed;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        background: #000;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        touch-action: none;
+      }
+
+      body.playing { background: #000; }
+      body.playing #screen {
+        opacity: 1;
+        z-index: 20;
+      }
+      body.playing #overlay { opacity: 0; pointer-events: none; }
+
+      #overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+      }
+
+      #overlay::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: url("launcher/park-pixel.png") center / cover no-repeat;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      #overlay::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(180deg, rgba(70, 130, 170, 0.12) 0%, rgba(20, 24, 16, 0.46) 100%);
+      }
+
+      .booth {
+        width: min(456px, calc(100vw - 24px));
+        position: relative;
+        z-index: 1;
+        overflow: hidden;
+        text-align: center;
+        background: #e2c88a;
+        border: 2px solid #f8e8b8;
+        border-right-color: #6a4818;
+        border-bottom-color: #6a4818;
+        border-radius: 0;
+        box-shadow:
+          2px 2px 0 #f8e8b8 inset,
+          -2px -2px 0 #8a6020 inset,
+          0 0 0 2px #1a1208,
+          4px 4px 0 #1a1208;
+        image-rendering: pixelated;
+      }
+
+      .titlebar {
+        margin: 0;
+        height: 20px;
+        padding: 2px 6px 0;
+        text-align: left;
+        color: #fff8dc;
+        font-size: 12px;
+        line-height: 16px;
+        background:
+          repeating-linear-gradient(
+            90deg,
+            #8a4e14 0 2px,
+            #9a5a18 2px 4px
+          );
+        border-bottom: 2px solid #6a4818;
+        text-shadow: 1px 1px 0 #3a1c08;
+      }
+
+      .booth-body {
+        padding: 16px 20px 18px;
+      }
+
+      .logo {
+        display: block;
+        width: 128px;
+        height: 128px;
+        margin: 0 auto 8px;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      .brand {
+        margin: 0 0 4px;
+        font-size: 24px;
+        line-height: 24px;
+        color: #1e4a9c;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 16px;
+        color: #4a3010;
+      }
+
+      .subtitle {
+        display: inline-block;
+        margin: 0 0 16px;
+        padding: 2px 8px;
+        border-radius: 0;
+        color: #fff8dc;
+        font-size: 12px;
+        line-height: 16px;
+        background: #2c67df;
+        box-shadow:
+          1px 1px 0 #7eb3ff inset,
+          -1px -1px 0 #153a78 inset;
+      }
+
+      .field-label {
+        margin: 0 0 6px;
+        font-size: 12px;
+        line-height: 16px;
+        color: #6a4010;
+        text-align: left;
+      }
+
+      #res-select {
+        display: block;
+        width: 100%;
+        margin: 0 0 14px;
+        padding: 6px 28px 6px 8px;
+        appearance: none;
+        -webkit-appearance: none;
+        border: 2px solid #6a4818;
+        border-right-color: #f8e8b8;
+        border-bottom-color: #f8e8b8;
+        border-radius: 0;
+        background-color: #fff8dc;
+        background-image: url("launcher/arrow.png");
+        background-position: right 8px center;
+        background-size: 11px 7px;
+        background-repeat: no-repeat;
+        color: #3a2410;
+        font: 12px/16px "Fusion Pixel", "Courier New", monospace;
+        cursor: pointer;
+        -webkit-font-smoothing: none;
+      }
+
+      #res-select:focus {
+        outline: 2px solid #2c67df;
+        outline-offset: 0;
+      }
+
+      #res-select option {
+        background: #fff8dc;
+        color: #3a2410;
+      }
+
+      #start-btn {
+        appearance: none;
+        border: 2px solid #7eb3ff;
+        border-right-color: #153a78;
+        border-bottom-color: #153a78;
+        border-radius: 0;
+        cursor: pointer;
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 12px;
+        font: 24px/24px "Fusion Pixel", "Courier New", monospace;
+        letter-spacing: 2px;
+        color: #fff8dc;
+        background: #2c67df;
+        text-shadow: 1px 1px 0 #153a78;
+        box-shadow:
+          2px 2px 0 #7eb3ff inset,
+          -2px -2px 0 #153a78 inset,
+          2px 2px 0 #1a1208;
+      }
+
+      #start-btn:hover { background: #3d7ee8; }
+      #start-btn:active {
+        border-color: #153a78;
+        border-right-color: #7eb3ff;
+        border-bottom-color: #7eb3ff;
+        box-shadow:
+          2px 2px 0 #153a78 inset,
+          -2px -2px 0 #7eb3ff inset;
+        transform: translate(2px, 2px);
+      }
+      #start-btn:disabled {
+        cursor: default;
+        transform: none;
+        background: #8aa0b8;
+        border-color: #c0ccd8;
+        border-right-color: #4a5868;
+        border-bottom-color: #4a5868;
+        color: #dce4ec;
+        text-shadow: none;
+        box-shadow: none;
+      }
+
+      .news-link {
+        display: inline-block;
+        margin-top: 14px;
+        color: #1e4a9c;
+        font-size: 12px;
+        line-height: 16px;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .news-link:hover { color: #2c67df; }
+
+      .loading { display: none; margin-top: 4px; }
+      body.loading-game .landing { display: none; }
+      body.loading-game .loading { display: block; }
+
+      .status {
+        margin: 0 0 8px;
+        font-size: 12px;
+        line-height: 16px;
+        min-height: 16px;
+        color: #4a3010;
+      }
+
+      .bar {
+        width: 100%;
+        height: 16px;
+        background: #fff8dc;
+        border: 2px solid #6a4818;
+        border-right-color: #f8e8b8;
+        border-bottom-color: #f8e8b8;
+        border-radius: 0;
+        overflow: hidden;
+      }
+
+      .bar > i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          #2c67df 0 8px,
+          #e94e8a 8px 16px,
+          #f4d35e 16px 24px
+        );
+        image-rendering: pixelated;
+      }
+
+      .percent {
+        margin: 8px 0 0;
+        font-size: 12px;
+        line-height: 16px;
+        color: #1e4a9c;
+      }
+
+      .error {
+        display: none;
+        margin-top: 12px;
+        padding: 8px;
+        border: 2px solid #8a2018;
+        border-right-color: #f8b8b0;
+        border-bottom-color: #f8b8b0;
+        border-radius: 0;
+        background: #f8d0c8;
+        color: #6a1810;
+        font-size: 12px;
+        line-height: 16px;
+        text-align: left;
+      }
+
+      body.has-error .error { display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="screen" width="1280" height="720"></canvas>
+    <div id="overlay">
+      <div class="booth">
+        <p class="titlebar">OpenRCT2</p>
+        <div class="booth-body">
+          <img class="logo" src="launcher/logo.png" width="64" height="64" alt="OpenRCT2" />
+          <p class="brand">OpenRCT2</p>
+          <h1>RollerCoaster Tycoon 2</h1>
+          <p class="subtitle">Русская версия</p>
+          <div class="landing">
+            <p class="field-label">Разрешение</p>
+            <select id="res-select" aria-label="Разрешение"></select>
+            <button id="start-btn" type="button">Играть</button>
+            <a class="news-link" href="https://t.me/gamebase54" target="_blank" rel="noopener noreferrer">Новости и Обновления</a>
+          </div>
+          <div class="loading">
+            <p class="status" id="status-text">Готовим парк…</p>
+            <div class="bar"><i id="progress-bar"></i></div>
+            <p class="percent" id="progress-label">0%</p>
+          </div>
+          <div class="error" id="error-text"></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      if (!location.pathname.endsWith("/") && !/\.html?$/i.test(location.pathname)) {
+        location.replace(location.pathname + "/" + location.search + location.hash);
+      }
+
+      var wasmModulePromise = null;
+
+      function startWasmCompile() {
+        if (wasmModulePromise) return wasmModulePromise;
+        wasmModulePromise = (
+          typeof WebAssembly.compileStreaming === "function"
+            ? WebAssembly.compileStreaming(fetch("openrct2.wasm"))
+            : fetch("openrct2.wasm")
+                .then((response) => response.arrayBuffer())
+                .then((bytes) => WebAssembly.compile(bytes))
+        ).catch((err) => {
+          console.warn("WASM compile", err);
+          wasmModulePromise = null;
+          return null;
+        });
+        return wasmModulePromise;
+      }
+
+      startWasmCompile();
+      var assets = {};
+      var rct2Files = [];
+      var rct2UrlPrefix = "RCT2/";
+      var loadStats = { received: 0, total: 0, bytesReceived: 0, bytesTotal: 0 };
+
+      function setStatus(text) {
+        document.getElementById("status-text").textContent = text;
+      }
+
+      function setProgress(fraction) {
+        const pct = Math.max(0, Math.min(100, (fraction * 100) | 0));
+        document.getElementById("progress-bar").style.width = pct + "%";
+        document.getElementById("progress-label").textContent = pct + "%";
+      }
+
+      function showError(message) {
+        document.body.classList.add("has-error");
+        document.body.classList.remove("loading-game");
+        document.body.classList.remove("playing");
+        document.getElementById("error-text").textContent = message;
+      }
+
+      var persistBusy = false;
+      var persistQueued = false;
+      var persistWatchStarted = false;
+
+      function persistUserData() {
+        if (typeof FS === "undefined" || !FS.syncfs) return;
+        if (persistBusy) {
+          persistQueued = true;
+          return;
+        }
+        persistBusy = true;
+        FS.syncfs(false, (err) => {
+          persistBusy = false;
+          if (err) console.warn("IDBFS sync", err);
+          if (persistQueued) {
+            persistQueued = false;
+            persistUserData();
+          }
+        });
+      }
+
+      function persistUserDataSoon() {
+        if (persistUserDataSoon.timer) clearTimeout(persistUserDataSoon.timer);
+        persistUserDataSoon.timer = setTimeout(persistUserData, 400);
+      }
+
+      function startPersistWatch() {
+        if (persistWatchStarted) return;
+        persistWatchStarted = true;
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
+        const origClose = FS.close;
+        FS.close = function (stream) {
+          var path = stream && (stream.path || (stream.node && stream.node.mount && stream.node.name));
+          try {
+            if (stream && stream.node && stream.node.mounted) {
+              path = FS.getPath(stream.node);
+            }
+          } catch (e) {}
+          var result = origClose.apply(FS, arguments);
+          if (path && String(path).indexOf("/persistent/user-data-path") === 0) {
+            persistUserDataSoon();
+          }
+          return result;
+        };
+        setInterval(persistUserData, 10000);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") persistUserData();
+        });
+        window.addEventListener("pagehide", persistUserData);
+      }
+
+      var RESOLUTIONS = [
+        { id: "800x600", width: 800, height: 600, tag: "легче" },
+        { id: "1024x768", width: 1024, height: 768, tag: "средн." },
+        { id: "1280x720", width: 1280, height: 720, tag: "рекомендуемое" },
+        { id: "1600x900", width: 1600, height: 900, tag: "HD+" },
+        { id: "1920x1080", width: 1920, height: 1080, tag: "FHD" },
+        { id: "auto", width: 0, height: 0, tag: "AUTO" },
+      ];
+
+      function initResolutionPicker() {
+        const select = document.getElementById("res-select");
+        const current = selectedResolutionId();
+        select.innerHTML = "";
+        RESOLUTIONS.forEach((item) => {
+          const option = document.createElement("option");
+          option.value = item.id;
+          option.textContent =
+            item.id === "auto"
+              ? "Под окно"
+              : item.id.replace("x", "×") + " (" + item.tag + ")";
+          if (item.id === current) option.selected = true;
+          select.appendChild(option);
+        });
+        select.addEventListener("change", () => {
+          localStorage.setItem("rct2-resolution", select.value);
+        });
+      }
+
+      function selectedResolutionId() {
+        const select = document.getElementById("res-select");
+        if (select && select.value) return select.value;
+        return localStorage.getItem("rct2-resolution") || "1280x720";
+      }
+
+      function windowViewSize() {
+        return {
+          viewW: Math.max(640, window.innerWidth | 0),
+          viewH: Math.max(480, window.innerHeight | 0),
+        };
+      }
+
+      function even(value) {
+        return Math.max(2, value & ~1);
+      }
+
+      function sizeToFillWindow(qualityW, qualityH) {
+        const { viewW, viewH } = windowViewSize();
+        const aspect = viewW / viewH;
+        let height = qualityH;
+        let width = Math.round(height * aspect);
+        if (width > viewW || height > viewH) {
+          const scale = Math.min(viewW / width, viewH / height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        return { width: even(Math.max(640, width)), height: even(Math.max(480, height)) };
+      }
+
+      function pickGameResolution() {
+        const { viewW, viewH } = windowViewSize();
+        const id = selectedResolutionId();
+        const preset = RESOLUTIONS.find((item) => item.id === id) || RESOLUTIONS[2];
+        if (preset.id === "auto") {
+          return { width: even(viewW), height: even(viewH) };
+        }
+        return sizeToFillWindow(preset.width, preset.height);
+      }
+
+      function layoutCanvas() {
+        const canvas = document.getElementById("screen");
+        if (!canvas) return;
+        const width = canvas.width;
+        const height = canvas.height;
+        if (!width || !height) return;
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+        const scale = Math.min(viewW / width, viewH / height);
+        let cssW = Math.max(1, Math.round(width * scale));
+        let cssH = Math.max(1, Math.round(height * scale));
+        if (Math.abs(cssW - viewW) <= 2 && Math.abs(cssH - viewH) <= 2) {
+          cssW = viewW;
+          cssH = viewH;
+        }
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+        canvas.style.left = Math.max(0, Math.floor((viewW - cssW) / 2)) + "px";
+        canvas.style.top = Math.max(0, Math.floor((viewH - cssH) / 2)) + "px";
+        canvas.style.transform = "none";
+      }
+
+      function syncCanvasBufferToWindow() {
+        const canvas = document.getElementById("screen");
+        if (!canvas) return;
+        const inGame =
+          document.body.classList.contains("playing") ||
+          document.body.classList.contains("loading-game");
+        if (inGame) {
+          const next = pickGameResolution();
+          if (canvas.width !== next.width || canvas.height !== next.height) {
+            canvas.width = next.width;
+            canvas.height = next.height;
+            if (Module.SDL2) {
+              Module.SDL2.presentBufW = 0;
+              Module.SDL2.presentBufH = 0;
+            }
+          }
+        }
+        layoutCanvas();
+      }
+
+      function startCanvasLayoutSync() {
+        const canvas = document.getElementById("screen");
+        if (!canvas || canvas.dataset.layoutSync === "1") return;
+        canvas.dataset.layoutSync = "1";
+        layoutCanvas();
+        window.addEventListener("resize", syncCanvasBufferToWindow);
+        new MutationObserver(() => {
+          const next = pickGameResolution();
+          const aspectCanvas = canvas.width / canvas.height;
+          const aspectWin = window.innerWidth / Math.max(1, window.innerHeight);
+          if (Math.abs(aspectCanvas - aspectWin) > 0.03) {
+            if (canvas.width !== next.width || canvas.height !== next.height) {
+              canvas.width = next.width;
+              canvas.height = next.height;
+            }
+          }
+          layoutCanvas();
+        }).observe(canvas, {
+          attributes: true,
+          attributeFilter: ["width", "height"],
+        });
+        let frames = 0;
+        const keepInSync = () => {
+          syncCanvasBufferToWindow();
+          frames += 1;
+          if (frames < 90) requestAnimationFrame(keepInSync);
+        };
+        requestAnimationFrame(keepInSync);
+      }
+
+      window.__rctLayoutCanvas = layoutCanvas;
+
+      function applyDisplaySettings(width, height) {
+        const canvas = document.getElementById("screen");
+        canvas.width = width;
+        canvas.height = height;
+        Module.canvas = canvas;
+        startCanvasLayoutSync();
+        layoutCanvas();
+      }
+
+      function patchConfig(bytes, width, height) {
+        let text = new TextDecoder().decode(bytes);
+        const values = {
+          window_width: String(width),
+          window_height: String(height),
+          fullscreen_width: String(width),
+          fullscreen_height: String(height),
+          fullscreen_mode: "0",
+          show_fps: "false",
+          window_scale: "1.000000",
+          use_nn_at_integer_scales: "true",
+          landscape_smoothing: "true",
+          render_weather_effects: "true",
+          render_weather_gloom: "true",
+          disable_lightning_effect: "false",
+          day_night_cycle: "true",
+          enable_light_fx: "true",
+          title_music: "2",
+          language: "ru-RU",
+          currency_format: "RUB",
+          measurement_format: "METRIC",
+          temperature_format: "CELSIUS",
+          date_format: "DD/MM/YY",
+          current_title_sequence: '"*RCT2"',
+          last_game_directory: '"/persistent/user-data-path/save"',
+          last_landscape_directory: '"/rct2-game/Landscapes"',
+          last_scenario_directory: '"/rct2-game/Scenarios"',
+          last_track_directory: '"/rct2-game/Tracks"',
+          audio_device: '""',
+        };
+        for (const [key, value] of Object.entries(values)) {
+          const line = key + " = " + value;
+          if (new RegExp("^" + key + " = ", "m").test(text)) {
+            text = text.replace(new RegExp("^" + key + " = .*", "m"), line);
+          } else {
+            text = text.replace("[general]", "[general]\n" + line);
+          }
+        }
+        return new TextEncoder().encode(text);
+      }
+
+      function unlockAudio() {
+        const Native = window.AudioContext || window.webkitAudioContext;
+        if (!Native) return;
+        Module.SDL2 = Module.SDL2 || {};
+        if (!Module.SDL2.audioContext) {
+          try {
+            Module.SDL2.audioContext = new Native({
+              latencyHint: "playback",
+              sampleRate: 22050,
+            });
+          } catch (err) {
+            try {
+              Module.SDL2.audioContext = new Native({ latencyHint: "playback" });
+            } catch (err2) {
+              try {
+                Module.SDL2.audioContext = new Native();
+              } catch (err3) {
+                console.warn("AudioContext", err3);
+                return;
+              }
+            }
+          }
+        }
+        const ctx = Module.SDL2.audioContext;
+        if (ctx && ctx.resume) ctx.resume();
+      }
+
+      function updateLoadProgress() {
+        if (loadStats.bytesTotal > 0) {
+          setProgress(loadStats.bytesReceived / loadStats.bytesTotal);
+        } else if (loadStats.total > 0) {
+          setProgress(loadStats.received / loadStats.total);
+        }
+      }
+
+      const QUIET_ENGINE_LOG = /writeStackCookie|checkStackCookie|locateFile\(|setStackLimits|initRuntime|runtimeKeepalive|maybeExit|proc_exit|handleException|exitJS|callMain|Doing an asynchronous|Blocking on the main thread|still waiting on run dependencies|dependency: |end of list of required|emscripten_set_canvas|setCanvasElementSize|asynchronously preparing wasm|run\(\) called|preRun done|__cxa_|findMatchingCatch|ExceptionInfo|__resumeException|loadWasmModule|w:\d+,t:0x|Failed to load:|title sequence|Unsupported audio codec|Unable to open ''|IOException|Importing legacy|Building object|Building track|Building scenario|^File\s+\d+|Time!!!|Update available|dbg\(|INFO\[|VERBOSE\[|pthread sent an error|called from /i;
+
+      function stripAnsi(text) {
+        return String(text || "").replace(/\u001b\[[0-9;]*m/g, "").trim();
+      }
+
+      function isFatalEngineLine(line) {
+        return /unknown option|could not find the rct2|could not find.*game_path|unable to load g1\.dat|unable to load ch\.dat|failed to initialise|fatal error/i.test(line);
+      }
+
+      function engineMessage(text) {
+        const line = stripAnsi(text);
+        if (!line || QUIET_ENGINE_LOG.test(line)) return;
+        if (isFatalEngineLine(line)) {
+          console.error(line);
+          showError(line);
+          document.body.classList.remove("playing");
+          return;
+        }
+        console.log(line);
+      }
+
+      var Module = {
+        canvas: document.getElementById("screen"),
+        locateFile: function (path) {
+          return new URL(String(path).split("/").pop(), location.href).href;
+        },
+        arguments: [
+          "--openrct2-data-path=persistent/rct2-data-path",
+          "--user-data-path=persistent/user-data-path",
+        ],
+        print: engineMessage,
+        printErr: engineMessage,
+        instantiateWasm: function (imports, receiveInstance) {
+          startWasmCompile()
+            .then(function (module) {
+              if (!module) {
+                throw new Error("openrct2.wasm");
+              }
+              return WebAssembly.instantiate(module, imports).then(function (instance) {
+                receiveInstance(instance, module);
+              });
+            })
+            .catch(function (err) {
+              showError("Не удалось загрузить движок: " + (err && err.message ? err.message : err));
+            });
+          return {};
+        },
+        onAbort: function (what) {
+          var msg = String(what || "");
+          if (/texImage2D|texSubImage2D|cannot be decoded/i.test(msg)) {
+            console.warn(msg);
+            return;
+          }
+          showError("Игра остановилась: " + what);
+          document.body.classList.remove("playing");
+        },
+        onExit: function (code) {
+          if (code) {
+            showError("Игра завершилась с кодом " + code);
+            document.body.classList.remove("playing");
+          }
+        },
+        preRun: () => {
+          addRunDependency("syncfs");
+          FS.init(() => null);
+          FS.mkdirTree("/persistent");
+          FS.mkdirTree("/persistent/user-data-path");
+          FS.mount(IDBFS, {}, "/persistent/user-data-path");
+          FS.syncfs(true, async (err) => {
+            FS.mkdirTree("/persistent/user-data-path");
+            FS.mkdirTree("/persistent/user-data-path/save");
+            FS.mkdirTree("/persistent/rct2-data-path");
+            FS.mkdirTree("/rct2-game");
+            FS.mkdirTree("/rct2-game/Landscapes");
+            FS.mkdirTree("/rct2-game/Scenarios");
+            FS.mkdirTree("/rct2-game/Tracks");
+
+            for (const assetKey of Object.keys(assets)) {
+              var assetPath = assetKey;
+              if (assetPath.startsWith(".")) {
+                assetPath = assetKey.substring(1);
+              }
+              assetPath = "/persistent" + assetPath;
+              const folder = assetPath.slice(0, assetPath.lastIndexOf("/"));
+              try {
+                FS.mkdirTree(folder);
+              } catch (e) {}
+
+              var stream = FS.open(assetPath, "w+");
+              FS.write(stream, assets[assetKey], 0, assets[assetKey].byteLength, 0);
+              FS.close(stream);
+              delete assets[assetKey];
+            }
+
+            try {
+              if (rct2Files.length) {
+                setStatus("Загружаем файлы RCT2…");
+                await writeRct2Files();
+              }
+
+              if (typeof localStorage != "undefined") {
+                await new Promise((resolve) => {
+                  FS.syncfs(false, (syncErr) => {
+                    if (!syncErr) {
+                      localStorage["rct2-data-version"] = "1";
+                    } else {
+                      console.warn("IDBFS sync failed", syncErr);
+                    }
+                    resolve();
+                  });
+                });
+              }
+              startPersistWatch();
+            } catch (writeErr) {
+              console.error(writeErr);
+              showError("Не удалось записать игровые файлы: " + writeErr.message);
+            }
+
+            removeRunDependency("syncfs");
+          });
+        },
+        onRuntimeInitialized: function () {
+          FS.ignorePermissions = true;
+          window.onerror = (evt, src, line, error) => {
+            const report = (msg) => {
+              const text = stripAnsi(msg);
+              if (!text || QUIET_ENGINE_LOG.test(text)) return;
+              console.error(text);
+            };
+            if (typeof error === "number") {
+              setTimeout(() => {
+                try {
+                  report(Module.getExceptionMessage(error));
+                } catch (err) {}
+              });
+            } else if (error) {
+              report(error);
+            }
+          };
+          if (Module.websocket) {
+            Module.websocket.url =
+              (location.protocol == "http:" ? "ws:" : "wss:") +
+              "//" +
+              location.host +
+              location.pathname +
+              "websockify";
+            Module.websocket.subprotocol = "binary";
+          }
+          if (Module.SDL2 && Module.SDL2.audioContext && Module.SDL2.audioContext.resume) {
+            Module.SDL2.audioContext.resume();
+          }
+          startCanvasLayoutSync();
+          layoutCanvas();
+          startPersistWatch();
+          setTimeout(() => {
+            layoutCanvas();
+            if (!document.body.classList.contains("has-error")) {
+              document.body.classList.add("playing");
+            }
+          }, 0);
+        },
+      };
+
+      function launch() {
+        Module.canvas.oncontextmenu = () => false;
+        var prevQuery = document.querySelector;
+        document.querySelector = function (selector) {
+          if (selector == "#canvas") return window.top.document.getElementById("screen");
+          else return prevQuery.call(document, selector);
+        };
+        return fetch("openrct2.engine.dat?v=5")
+          .then((response) => {
+            if (!response.ok) throw new Error("engine-dat");
+            return response.arrayBuffer();
+          })
+          .catch(() =>
+            fetch("openrct2.js?v=5").then((response) => {
+              if (!response.ok) throw new Error("openrct2.js");
+              return response.arrayBuffer();
+            })
+          )
+          .then((buffer) => {
+            var blob = new Blob([buffer], { type: "text/javascript" });
+            Module.mainScriptUrlOrBlob = blob;
+            return new Promise((resolve, reject) => {
+              var script = document.createElement("script");
+              script.src = URL.createObjectURL(blob);
+              script.onload = resolve;
+              script.onerror = () => reject(new Error("Не удалось загрузить движок"));
+              document.body.appendChild(script);
+            });
+          });
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function isRetryStatus(status) {
+        return status === 408 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+      }
+
+      async function fetchOk(url, options) {
+        let lastStatus = 0;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const response = await fetch(url, options);
+            if (response.ok) return response;
+            lastStatus = response.status;
+            if (!isRetryStatus(response.status)) {
+              throw new Error("load failed " + url + " (" + response.status + ")");
+            }
+          } catch (err) {
+            lastErr = err;
+            if (err && /load failed /.test(String(err.message || err))) throw err;
+          }
+          await sleep(Math.min(2000, 250 * Math.pow(1.6, attempt)));
+        }
+        throw lastErr || new Error("load failed " + url + " (" + lastStatus + ")");
+      }
+
+      async function load(url, destPath) {
+        const response = await fetchOk(url);
+        const buffer = await response.arrayBuffer();
+        assets[destPath || url] = new Uint8Array(buffer);
+        loadStats.received++;
+        loadStats.bytesReceived += buffer.byteLength;
+        updateLoadProgress();
+      }
+
+      async function readResponseBytes(response, onProgress) {
+        const total = Number(response.headers.get("content-length")) || 0;
+        if (!response.body || !response.body.getReader) {
+          const buf = new Uint8Array(await response.arrayBuffer());
+          if (onProgress) onProgress(buf.byteLength, total || buf.byteLength);
+          return buf;
+        }
+        const reader = response.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          received += value.byteLength;
+          if (onProgress) onProgress(received, total);
+        }
+        const out = new Uint8Array(received);
+        let offset = 0;
+        for (const chunk of chunks) {
+          out.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        return out;
+      }
+
+      async function gunzipBytes(bytes) {
+        if (typeof DecompressionStream === "undefined") {
+          throw new Error("Браузер не умеет распаковать gzip");
+        }
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+
+      function unpackOpenrct2Pack(bytes) {
+        if (bytes.byteLength < 12 || bytes[0] !== 79 || bytes[1] !== 82 || bytes[2] !== 67 || bytes[3] !== 84) {
+          throw new Error("openrct2-data.dat повреждён");
+        }
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (view.getUint32(4, true) !== 1) {
+          throw new Error("openrct2-data.dat: неизвестная версия");
+        }
+        const count = view.getUint32(8, true);
+        const dec = new TextDecoder();
+        let offset = 12;
+        for (let i = 0; i < count; i++) {
+          const pathLen = view.getUint16(offset, true);
+          offset += 2;
+          const path = dec.decode(bytes.subarray(offset, offset + pathLen));
+          offset += pathLen;
+          const size = view.getUint32(offset, true);
+          offset += 4;
+          assets[path] = bytes.slice(offset, offset + size);
+          offset += size;
+          loadStats.received++;
+          loadStats.bytesReceived += size;
+        }
+        updateLoadProgress();
+      }
+
+      async function loadOpenrct2Data() {
+        setStatus("Загружаем данные OpenRCT2…");
+        loadStats = { received: 0, total: 1, bytesReceived: 0, bytesTotal: 0 };
+        setProgress(0);
+        try {
+          const pack = await fetchOk("openrct2-data.json").then((response) => response.json());
+          const shards = pack.shards || [];
+          const large = pack.large || [];
+          loadStats.total = shards.length + large.length;
+          await runPool(
+            shards.map((url) => async () => {
+              const response = await fetchOk(url);
+              let last = 0;
+              let addedTotal = false;
+              const gzipped = await readResponseBytes(response, (got, total) => {
+                loadStats.bytesReceived += got - last;
+                last = got;
+                if (!addedTotal && total) {
+                  loadStats.bytesTotal += total;
+                  addedTotal = true;
+                }
+                updateLoadProgress();
+              });
+              unpackOpenrct2Pack(await gunzipBytes(gzipped));
+            }),
+            4
+          );
+          await runPool(
+            large.map((url) => () => load(url)),
+            4
+          );
+          loadStats.total = Math.max(loadStats.received, 1);
+          updateLoadProgress();
+          return;
+        } catch (err) {
+          console.warn("openrct2-data pack", err);
+        }
+        const json = await fetchOk("output.json").then((response) => response.json());
+        const openrct2Tasks = Object.keys(json).flatMap((root) =>
+          Object.keys(json[root]).map((idx) => () => load(root + "/" + json[root][idx]))
+        );
+        loadStats = { received: 0, total: openrct2Tasks.length, bytesReceived: 0, bytesTotal: 0 };
+        await runPool(openrct2Tasks, 4);
+      }
+
+      async function runPool(tasks, limit) {
+        let index = 0;
+        const workers = Array.from({ length: Math.min(limit, tasks.length) }, async () => {
+          while (index < tasks.length) {
+            const task = tasks[index++];
+            await task();
+          }
+        });
+        await Promise.all(workers);
+      }
+
+      async function loadRct2Manifest() {
+        try {
+          const staticResp = await fetch("rct2-manifest.json");
+          if (staticResp.ok) {
+            rct2UrlPrefix = "RCT2/";
+            return await staticResp.json();
+          }
+        } catch (err) {}
+        const apiResp = await fetch("/api/rct2-manifest");
+        if (!apiResp.ok) {
+          throw new Error("Не найдены файлы RCT2");
+        }
+        rct2UrlPrefix = "/rct2/";
+        return apiResp.json();
+      }
+
+      async function writeRct2Files() {
+        setStatus("Загружаем файлы RCT2…");
+        loadStats.received = 0;
+        loadStats.total = rct2Files.length;
+        loadStats.bytesReceived = 0;
+        loadStats.bytesTotal = rct2Files.reduce((sum, file) => sum + file.size, 0);
+        setProgress(0);
+
+        const large = rct2Files.filter(
+          (file) => /\.dat$/i.test(file.path) && file.size > 512 * 1024
+        );
+        const small = rct2Files.filter(
+          (file) => !(/\.dat$/i.test(file.path) && file.size > 512 * 1024)
+        );
+        const cacheName = "rct2-data-v1";
+        let cache = null;
+        try {
+          cache = await caches.open(cacheName);
+        } catch (err) {}
+
+        async function writeOne(file) {
+          const rel = String(file.path || "").replace(/\\/g, "/");
+          const url = rct2UrlPrefix + rel.split("/").map(encodeURIComponent).join("/");
+          let response = cache ? await cache.match(url) : null;
+          if (!response) {
+            response = await fetchOk(url, { cache: "force-cache" });
+            if (cache) {
+              cache.put(url, response.clone()).catch(() => {});
+            }
+          }
+          if (!response.ok) {
+            throw new Error("RCT2 file missing: " + rel);
+          }
+          const buffer = new Uint8Array(await response.arrayBuffer());
+          const dest = "/rct2-game/" + rel;
+          const folder = dest.slice(0, dest.lastIndexOf("/"));
+          try {
+            FS.mkdirTree(folder);
+          } catch (e) {}
+          const stream = FS.open(dest, "w+");
+          FS.write(stream, buffer, 0, buffer.byteLength, 0);
+          FS.close(stream);
+          loadStats.received++;
+          loadStats.bytesReceived += buffer.byteLength;
+          updateLoadProgress();
+        }
+
+        await runPool(
+          large.map((file) => () => writeOne(file)),
+          4
+        );
+        await runPool(
+          small.map((file) => () => writeOne(file)),
+          4
+        );
+      }
+
+      async function startGame() {
+        const startBtn = document.getElementById("start-btn");
+        startBtn.disabled = true;
+        document.body.classList.add("loading-game");
+        document.body.classList.remove("has-error");
+
+        unlockAudio();
+
+        try {
+          loadStats = { received: 0, total: 0, bytesReceived: 0, bytesTotal: 0 };
+          await loadOpenrct2Data();
+
+          setStatus("Читаем список файлов RCT2…");
+          const manifest = await loadRct2Manifest();
+          rct2Files = (manifest.files || []).map((file) => ({
+            path: String(file.path || "").replace(/\\/g, "/"),
+            size: file.size,
+          }));
+          if (!rct2Files.some((file) => file.path.replace(/\\/g, "/") === "Data/ch.dat")) {
+            throw new Error("В папке RCT2 нет Data/ch.dat");
+          }
+
+          await load("./user-data-path/config.ini");
+          const display = pickGameResolution();
+          applyDisplaySettings(display.width, display.height);
+          assets["./user-data-path/config.ini"] = patchConfig(
+            assets["./user-data-path/config.ini"],
+            display.width,
+            display.height
+          );
+          setStatus("Запускаем движок… " + display.width + "×" + display.height);
+          await launch();
+        } catch (err) {
+          console.error(err);
+          showError(err.message || String(err));
+        }
+      }
+
+      document.getElementById("start-btn").addEventListener("click", startGame);
+      initResolutionPicker();
+    </script>
+  </body>
+</html>

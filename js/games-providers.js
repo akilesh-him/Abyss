@@ -207,4 +207,12 @@ window.UBG_GAME_PROVIDERS = [
     base: 'https://raw.githack.com/T4ctica1YT/SMGwebport/main/',
     priority: 17,
   },
+  {
+    id: 'ultimate-catalog',
+    name: 'Ultimate Catalog',
+    source: 'https://github.com/Carter54git/Ultimate-Catalog-Of-Web-Game-Ports',
+    catalog: null,
+    base: null,
+    priority: 18,
+  },
 ];

@@ -55,9 +55,10 @@ const slug = (value) =>
 
 const jobs = [];
 for (const { provider, file, url } of targets.values()) {
-  let filename = file.split('/').pop();
+  let filename = String(file).split('/').pop().split(/[?#]/)[0];
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(filename)) filename = 'index.html';
   if (filename === 'index.html') {
-    const parts = file.split('/');
+    const parts = String(file).split('/');
     filename = parts[parts.length - 2] + '.html';
   }
   const local = provider + "/" + slug(file);
@@ -124,8 +125,18 @@ async function worker() {
       failed.push(job.url);
       continue;
     }
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, buffer);
+    const existingInfo = await stat(target).catch(() => null);
+    if (existingInfo?.isDirectory()) {
+      failed.push(job.url);
+      continue;
+    }
+    try {
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, buffer);
+    } catch (error) {
+      failed.push(job.url + " :: " + error.message);
+      continue;
+    }
     manifest.files[key] = job.local;
     done++;
     if (done % 200 === 0) console.log("downloaded", done);

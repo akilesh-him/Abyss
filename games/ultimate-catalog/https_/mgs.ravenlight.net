@@ -1,0 +1,242 @@
+<!doctype html>
+<!-- Portada de mgs.ravenlight.net (02/11/2026): presenta el proyecto y lleva al Release del GitHub público.
+     Estética de códec dibujada por nosotros: sin logos ni imágenes de Konami.
+     FeniXVOID · Project Ravenlight -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow Moses web</title>
+<meta name="description" content="El clásico de sigilo de 1998 de PlayStation, en el navegador: PC, joystick y casco de realidad virtual. Con tus propios discos.">
+<meta name="theme-color" content="#020604">
+<meta property="og:title" content="Shadow Moses web">
+<meta property="og:description" content="El clásico de sigilo de 1998, en el navegador y en realidad virtual. Con tus propios discos.">
+<meta property="og:image" content="https://mgs.ravenlight.net/img/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="portada.css">
+</head>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<div class="crt" aria-hidden="true"></div>
+
+<header class="barra">
+  <span class="barra-freq">◀ <b>140.85</b> ▶</span>
+  <span id="estado" class="estado" aria-live="polite"></span>
+  <nav class="idiomas" aria-label="Idioma / Language">
+    <button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button>
+  </nav>
+</header>
+
+<main>
+  <!-- CÓDEC: la llamada de entrada -->
+  <section class="codec" aria-label="Códec">
+    <div class="codec-marco">
+      <figure class="monitor monitor-izq">
+        <canvas id="ruido" width="160" height="200" aria-hidden="true"></canvas>
+        <img id="monitor-img" src="img/tercera.jpg" alt="" width="1280" height="720">
+        <figcaption>OPS-01</figcaption>
+      </figure>
+      <div class="codec-centro">
+        <div class="ptt">PTT</div>
+        <div id="senal" class="senal" aria-hidden="true"></div>
+        <svg id="freq" class="freq" viewBox="0 0 300 80" role="img" aria-label="140.85"></svg>
+        <div class="memoria"><span>◀</span> MEMORY <span>▶</span></div>
+      </div>
+      <figure class="monitor monitor-der">
+        <canvas id="radar" width="240" height="300" aria-hidden="true"></canvas>
+        <figcaption>SOLITON</figcaption>
+      </figure>
+    </div>
+    <p class="subtitulo"><span id="tipeo"></span><span class="cursor">▌</span></p>
+  </section>
+
+  <!-- Título y menú (se maneja con el mouse, el dedo o ↑ ↓ Enter, como en el juego) -->
+  <section class="titulo">
+    <h1><span class="t-1">SHADOW</span> <span class="t-2">MOSES</span> <span class="t-web">WEB</span></h1>
+    <p class="bajada" data-t="bajada"></p>
+    <ul class="menu" id="menu">
+      <li><a href="#mision" data-t="m_mision"></a></li>
+      <li><a href="#descarga" data-t="m_descarga"></a></li>
+      <li><a href="#celular" data-t="m_celular"></a></li>
+      <li><a href="#novedades" data-t="m_novedades"></a></li>
+      <li><a href="#controles" data-t="m_controles"></a></li>
+      <li><a href="#vr" data-t="m_vr"></a></li>
+      <li><a href="#estuche" data-t="m_estuche"></a></li>
+      <li><a href="#preguntas" data-t="m_preguntas"></a></li>
+      <!-- la zona privada no se nombra en la portada -->
+    </ul>
+  </section>
+
+  <!-- 01 INFORME DE MISIÓN: una llamada del códec, sin spoilers (como el diario de Henry en SH4) -->
+  <section id="mision" class="transmision">
+    <h2><span class="tx">TX-01</span> <span data-t="h_mision"></span></h2>
+    <div class="briefing">
+      <p data-t="b1"></p><p data-t="b2"></p><p data-t="b3"></p><p data-t="b4"></p><p data-t="b5"></p>
+    </div>
+  </section>
+
+  <!-- 02 QUÉ ES ESTO -->
+  <section id="que-es" class="transmision">
+    <h2><span class="tx">TX-02</span> <span data-t="h_que"></span></h2>
+    <div class="brief"><p data-t="que_1"></p><p data-t="que_2"></p></div>
+    <div class="dos">
+      <div class="brief"><h3 data-t="h_resp"></h3>
+        <ul class="lista"><li data-t="r1"></li><li data-t="r2"></li><li data-t="r3"></li><li data-t="r4"></li><li data-t="r5"></li><li data-t="r6"></li></ul></div>
+      <div class="brief"><h3 data-t="h_agr"></h3>
+        <ul class="lista"><li data-t="ag1"></li><li data-t="ag2"></li><li data-t="ag3"></li><li data-t="ag4"></li><li data-t="ag5"></li><li data-t="ag6"></li><li data-t="ag7"></li></ul></div>
+    </div>
+    <div class="galeria">
+      <figure><img src="img/tercera.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-01 <span data-t="g1"></span></figcaption></figure>
+      <figure><img src="img/hind.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-02 <span data-t="g2"></span></figcaption></figure>
+      <figure><img src="img/codec_vr.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-03 <span data-t="g3"></span></figcaption></figure>
+      <figure><img src="img/muelle.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-04 <span data-t="g4"></span></figcaption></figure>
+      <figure><img src="img/cuervos.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-05 <span data-t="g5"></span></figcaption></figure>
+      <figure><img src="img/rex.jpg" alt="" loading="lazy" width="1280" height="720"><figcaption>CAM-06 <span data-t="g6"></span></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 03 DESCARGA -->
+  <section id="descarga" class="transmision">
+    <h2><span class="tx">TX-03</span> <span data-t="h_descarga"></span></h2>
+    <ol class="pasos">
+      <li><b>01</b><span data-t="paso_1"></span></li>
+      <li><b>02</b><span data-t="paso_2"></span></li>
+      <li><b>03</b><span data-t="paso_3"></span></li>
+    </ol>
+    <p class="centro">
+      <a class="boton" id="bajar" href="https://github.com/vjravenlight/shadow-moses-web/releases/latest" rel="noopener"><span data-t="bajar"></span><small>MGSweb_v2.11.zip · 110 MB</small></a>
+    </p>
+    <p class="centro chico"><a href="https://github.com/vjravenlight/shadow-moses-web" rel="noopener" data-t="codigo"></a></p>
+    <h3 data-t="h_equipo"></h3>
+    <ul class="equipo">
+      <li><span class="item">WIN</span><b>10 / 11</b><small data-t="eq_win"></small></li>
+      <li><span class="item">HDD</span><b>3 GB</b><small data-t="eq_hdd"></small></li>
+      <li><span class="item">DISC</span><b>×2</b><small data-t="eq_disc"></small></li>
+      <li><span class="item">WEB</span><b>Chrome</b><small data-t="eq_web"></small></li>
+      <li><span class="item">VR</span><b>Quest</b><small data-t="eq_vr"></small></li>
+    </ul>
+    <p class="nota" data-t="nota_discos"></p>
+  </section>
+
+  <!-- 04 CELULAR: la app de Android -->
+  <section id="celular" class="transmision">
+    <h2><span class="tx">TX-04</span> <span data-t="h_celular"></span></h2>
+    <ol class="pasos">
+      <li><b>01</b><span data-t="cel_1"></span></li>
+      <li><b>02</b><span data-t="cel_2"></span></li>
+      <li><b>03</b><span data-t="cel_3"></span></li>
+    </ol>
+    <p class="centro">
+      <a class="boton" href="https://github.com/vjravenlight/shadow-moses-web/releases/latest/download/ShadowMoses_celular.apk" rel="noopener"><span data-t="cel_bajar"></span><small>ShadowMoses_celular.apk · 9,2 MB</small></a>
+    </p>
+    <p class="nota" data-t="cel_nota"></p>
+    <p class="nota" data-t="cel_wifi"></p>
+  </section>
+
+  <!-- 05 NOVEDADES -->
+  <section id="novedades" class="transmision">
+    <h2><span class="tx">TX-05</span> <span data-t="h_novedades"></span></h2>
+    <div class="brief">
+      <ul class="lista"><li data-t="n211"></li><li data-t="n210"></li><li data-t="n29"></li><li data-t="n28"></li><li data-t="n27"></li><li data-t="n26"></li><li data-t="n25"></li><li data-t="n24"></li><li data-t="n23"></li><li data-t="n22"></li><li data-t="n21"></li><li data-t="n20"></li><li data-t="n9"></li><li data-t="n8"></li><li data-t="n0"></li><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li><li data-t="n4"></li></ul>
+    </div>
+  </section>
+
+  <!-- 06 CÓMO SE JUEGA: el manual de controles -->
+  <section id="controles" class="transmision">
+    <h2><span class="tx">TX-06</span> <span data-t="h_controles"></span></h2>
+    <div class="envuelta">
+      <table class="manual">
+        <thead><tr><th data-t="c_accion"></th><th data-t="c_teclado"></th><th data-t="c_pad"></th><th data-t="c_casco"></th></tr></thead>
+        <tbody>
+          <tr><td data-t="k_mover"></td><td><kbd>W A S D</kbd> + mouse</td><td data-t="p_mover"></td><td data-t="q_mover"></td></tr>
+          <tr><td data-t="k_disparar"></td><td data-t="t_disparar"></td><td><span class="ps cuad">□</span></td><td data-t="q_gatillo"></td></tr>
+          <tr><td data-t="k_golpe"></td><td><kbd>G</kbd></td><td><span class="ps circ">○</span></td><td><kbd>A</kbd></td></tr>
+          <tr><td data-t="k_agachar"></td><td><kbd>C</kbd></td><td><span class="ps cruz">✕</span></td><td><kbd>B</kbd></td></tr>
+          <tr><td data-t="k_primera"></td><td><kbd>E</kbd></td><td><span class="ps tri">△</span></td><td><kbd>X</kbd></td></tr>
+          <tr><td data-t="k_items"></td><td><kbd>Z</kbd> / <kbd>X</kbd></td><td><kbd>L2</kbd> / <kbd>R2</kbd></td><td data-t="q_apreton"></td></tr>
+          <tr><td data-t="k_codec"></td><td><kbd>T</kbd></td><td><kbd>SELECT</kbd></td><td><kbd>Y</kbd></td></tr>
+          <tr><td data-t="k_menu"></td><td><kbd>Tab</kbd></td><td><kbd>START</kbd></td><td data-t="q_start"></td></tr>
+          <tr><td data-t="k_despacio"></td><td><kbd>Shift</kbd></td><td data-t="p_despacio"></td><td>—</td></tr>
+          <tr><td data-t="k_camara"></td><td><kbd>O</kbd></td><td data-t="p_menu"></td><td data-t="p_menu"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="nota" data-t="c_nota"></p>
+  </section>
+
+  <!-- 07 CASCO VR -->
+  <section id="vr" class="transmision">
+    <h2><span class="tx">TX-07</span> <span data-t="h_vr"></span></h2>
+    <div class="dos">
+      <div class="brief"><h3 data-t="vr_app_t"></h3><p data-t="vr_app"></p></div>
+      <div class="brief"><h3 data-t="vr_pc_t"></h3><p data-t="vr_pc"></p></div>
+      <div class="brief"><h3 data-t="vr_usb_t"></h3><p data-t="vr_usb"></p></div>
+      <div class="brief"><h3 data-t="vr_wifi_t"></h3><p data-t="vr_wifi"></p></div>
+    </div>
+  </section>
+
+  <!-- 08 SEGURIDAD -->
+  <section id="seguridad" class="transmision">
+    <h2><span class="tx">TX-08</span> <span data-t="h_seg"></span></h2>
+    <ul class="equipo seguro">
+      <li><span class="item">LAN</span><b>127.0.0.1</b><small data-t="seg_1"></small></li>
+      <li><span class="item">NET</span><b>0 KB</b><small data-t="seg_2"></small></li>
+      <li><span class="item">DISC</span><b>R/O</b><small data-t="seg_3"></small></li>
+      <li><span class="item">SRC</span><b>GitHub</b><small data-t="seg_4"></small></li>
+    </ul>
+  </section>
+
+  <!-- DORSO DEL ESTUCHE: en la PS1 la frecuencia de Meryl estaba impresa acá. Diseño propio, no es la caja de Konami. -->
+  <section id="estuche" class="transmision">
+    <h2><span class="tx">CD-01</span> <span data-t="h_estuche"></span></h2>
+    <div class="brief"><p data-t="est_1"></p></div>
+    <div class="estuche">
+      <div class="lomo" aria-hidden="true">SHADOW MOSES</div>
+      <div class="dorso">
+        <p class="est-tit" data-t="est_tit"></p>
+        <div class="est-pantalla">
+          <span class="est-nombre">MERYL</span>
+          <span class="est-freq">140.15</span>
+          <span class="est-ptt">PTT</span>
+        </div>
+        <p class="est-pie" data-t="est_pie"></p>
+      </div>
+      <div class="lomo" aria-hidden="true">SHADOW MOSES</div>
+    </div>
+    <p class="nota" data-t="est_nota"></p>
+  </section>
+
+  <!-- 09 PREGUNTAS: como una charla de códec -->
+  <section id="preguntas" class="transmision">
+    <h2><span class="tx">TX-09</span> <span data-t="h_preguntas"></span></h2>
+    <dl class="charla">
+      <dt data-t="q1"></dt><dd data-t="a1"></dd>
+      <dt data-t="q2"></dt><dd data-t="a2"></dd>
+      <dt data-t="q3"></dt><dd data-t="a3"></dd>
+      <dt data-t="q4"></dt><dd data-t="a4"></dd>
+      <dt data-t="q5"></dt><dd data-t="a5"></dd>
+      <dt data-t="q7"></dt><dd data-t="a7"></dd>
+      <dt data-t="q8"></dt><dd data-t="a8"></dd>
+      <dt data-t="q9"></dt><dd data-t="a9"></dd>
+      <dt data-t="q6"></dt><dd data-t="a6"></dd>
+    </dl>
+  </section>
+
+  <!-- 10 SUMATE -->
+  <section id="sumate" class="transmision">
+    <h2><span class="tx">TX-10</span> <span data-t="h_sumate"></span></h2>
+    <div class="brief"><p data-t="sumate_1"></p></div>
+    <p class="centro"><a class="boton boton-chico" href="https://github.com/vjravenlight/shadow-moses-web/issues" rel="noopener" data-t="sumate_ir"></a></p>
+  </section>
+</main>
+
+<footer class="pie">
+  <p data-t="aviso"></p>
+  <p class="firma">FeniXVOID · Project Ravenlight</p>
+</footer>
+
+<div id="alerta" class="alerta" aria-hidden="true">!</div>
+<script src="portada.js"></script>
+</body>
+</html>

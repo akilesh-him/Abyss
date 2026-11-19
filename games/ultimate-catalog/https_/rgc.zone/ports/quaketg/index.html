@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang=en>
+<head><base href="https://s3.regru.cloud/rgc-zone/ports/quaketg/">
+    <script src="/assets/rgc-online.js?v=20260917-on2"></script>
+    <script src="/assets/jsdos-cloud-sdk.js?v=20260904-cloud6"></script>
+    <script src="/assets/rgc-cloud-saves.js?v=20260904-cloud6"></script>
+</head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,height=device-height,initial-scale=1">
+<meta http-equiv=Cache-Control content="no-cache, no-store, must-revalidate">
+<meta http-equiv=Pragma content="no-cache">
+<meta http-equiv=Expires content="0">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/assets/rgc-achievements.js" defer></script>
+<title>Qwasm</title>
+<style>
+	body {
+		background-color: #202020;
+		color: #e0e0e0;
+		font-family: Arial, Helvetica, sans-serif;
+		font-size: 16px;
+		margin: 0;
+		text-align: center
+	}
+
+	button {
+		font-family: inherit;
+		font-size: inherit
+	}
+
+	.textInfo {
+		margin: 8px
+	}
+
+	#statusContainer {
+		display: none;
+		margin-top: 50px
+	}
+	
+	#status {
+		font-size: 18px;
+		color: #b0b0b0;
+		margin-bottom: 8px
+	}
+
+	figure {
+		overflow: visible
+	}
+
+	.spinner {
+		height: 50px;
+		width: 50px;
+		margin: 0 auto;
+		-webkit-animation: rotation .8s linear infinite;
+		-moz-animation: rotation .8s linear infinite;
+		-o-animation: rotation .8s linear infinite;
+		animation: rotation .8s linear infinite;
+		border-left: 10px solid #606060;
+		border-right: 10px solid #606060;
+		border-bottom: 10px solid #606060;
+		border-top: 10px solid #fff;
+		border-radius: 100%;
+		background-color: inherit
+	}
+
+	progress {
+		width: 350px;
+		height: 24px;
+		border-radius: 4px;
+		border: 1px solid #444;
+		transition: all 0.3s ease
+	}
+	
+	progress::-webkit-progress-bar {
+		background-color: #303030;
+		border-radius: 4px
+	}
+	
+	progress::-webkit-progress-value {
+		background-color: #4CAF50;
+		border-radius: 4px;
+		transition: width 0.3s ease
+	}
+	
+	progress::-moz-progress-bar {
+		background-color: #4CAF50;
+		border-radius: 4px;
+		transition: width 0.3s ease
+	}
+
+	/* Новые стили для полоски загрузки ресурсов */
+	#resourceLoader {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 100%;
+		height: 4px;
+		background: #303030;
+		z-index: 10000;
+		display: none;
+	}
+
+	#resourceProgress {
+		height: 100%;
+		background: linear-gradient(90deg, #4CAF50, #8BC34A);
+		width: 0%;
+		transition: width 0.3s ease;
+		border-radius: 0 2px 2px 0;
+	}
+
+	#resourceStatus {
+		position: fixed;
+		top: 10px;
+		left: 0;
+		width: 100%;
+		text-align: center;
+		color: #b0b0b0;
+		font-size: 14px;
+		z-index: 10001;
+		display: none;
+	}
+
+	textarea {
+		margin-left: auto;
+		margin-right: auto;
+		font-family: monospace;
+		font-size: 14px;
+		color: #ccc;
+		border: 1px solid #444;
+		width: calc(100% - 24px);
+		height: calc(100vh - 24px);
+		margin-top: 8px;
+		background-color: inherit;
+		resize: none;
+		outline: none;
+		display: none
+	}
+
+	canvas {
+		border: 0;
+		background-color: #000;
+		width: calc(min(100vw, 100vh * 4/3));
+		height: calc(min(100vh, 100vw * 0.75));
+		margin-top: calc(0.5 * (100vh - (min(100vh, 100vw * 0.75))));
+		margin-left: auto;
+		margin-right: auto;
+		outline: none;
+		display: none
+	}
+
+	#fullscreenBtn {
+		position: fixed;
+		top: 10px;
+		right: 10px;
+		background-color: rgba(32, 32, 32, 0.15);
+		color: #e0e0e0;
+		border: 1px solid rgba(68, 68, 68, 0.3);
+		border-radius: 6px;
+		font-size: 24px;
+		cursor: pointer;
+		z-index: 9999;
+		padding: 5px 10px;
+		backdrop-filter: blur(2px);
+		transition: background-color 0.2s, opacity 0.2s;
+		font-family: monospace;
+		opacity: 0.7;
+	}
+
+	#fullscreenBtn:hover {
+		background-color: rgba(48, 48, 48, 0.25);
+		opacity: 1;
+	}
+
+	#fullscreenBtn:active {
+		background-color: rgba(64, 64, 64, 0.35);
+		opacity: 0.8;
+	}
+
+	@supports(height:1dvh) {
+		textarea {
+			height: calc(100dvh - 24px)
+		}
+
+		canvas {
+			width: calc(min(100dvw, 100dvh * 4/3));
+			height: calc(min(100dvh, 100dvw * 0.75));
+			margin-top: calc(0.5 * (100dvh - (min(100dvh, 100dvw * 0.75))))
+		}
+	}
+
+	@-webkit-keyframes rotation {
+		from {
+			-webkit-transform: rotate(0deg)
+		}
+
+		to {
+			-webkit-transform: rotate(360deg)
+		}
+	}
+
+	@-moz-keyframes rotation {
+		from {
+			-moz-transform: rotate(0deg)
+		}
+
+		to {
+			-moz-transform: rotate(360deg)
+		}
+	}
+
+	@-o-keyframes rotation {
+		from {
+			-o-transform: rotate(0deg)
+		}
+
+		to {
+			-o-transform: rotate(360deg)
+		}
+	}
+
+	@keyframes rotation {
+		from {
+			transform: rotate(0deg)
+		}
+
+		to {
+			transform: rotate(360deg)
+		}
+	}
+</style>
+
+<!-- Новые элементы для загрузки ресурсов -->
+<div id="resourceLoader">
+	<div id="resourceProgress"></div>
+</div>
+<div id="resourceStatus">Загрузка ресурсов...</div>
+
+<div id=headerContainer class=textInfo>
+	<h1>Qwasm</h1>
+</div>
+<div id=startContainer class=textInfo style="display:none">
+	<p><button id=startButtonQ style=width:160px;height:32px;margin-top:6px>Start Qwasm</button>
+</div>
+<div id=statusContainer class=textInfo>
+	<div id=status>Загрузка...</div>
+	<progress value=0 max=100 id=progress style="margin-top:12px"></progress>
+</div><textarea id=output readonly></textarea>
+<canvas id=canvas oncontextmenu=event.preventDefault(); tabindex=-1></canvas>
+<button id=fullscreenBtn title="Полноэкранный режим">[ ]</button>
+<a id=exportFile hidden></a>
+<script type="text/javascript" src="mobilecontrol12.1.js"></script> 
+<script>
+	(function(){const O=window.AudioContext||window.webkitAudioContext;if(O){const C=function(options){const opts=options||{};if(!opts.sampleRate)opts.sampleRate=22050;return new O(opts)};C.prototype=O.prototype;window.AudioContext=C;if(window.webkitAudioContext)window.webkitAudioContext=C}})();
+	
+	// Элементы для загрузки ресурсов
+	const resourceLoaderElement = document.getElementById('resourceLoader');
+	const resourceProgressElement = document.getElementById('resourceProgress');
+	const resourceStatusElement = document.getElementById('resourceStatus');
+	
+	const headerContainerElement = document.getElementById('headerContainer');
+	const startContainerElement = document.getElementById('startContainer');
+	const statusContainerElement = document.getElementById('statusContainer');
+	const statusElement = document.getElementById('status');
+	const progressElement = document.getElementById('progress');
+	const canvasElement = document.getElementById('canvas');
+	const outputElement = document.getElementById('output');
+	const exportElement = document.getElementById('exportFile');
+	const startButtonQ = document.getElementById('startButtonQ');
+
+	let pakDict = {};
+	let pak0Found = false;
+	let getGameLoaded = false;
+	let isLQ = false; // Always false for "Start Qwasm"
+
+	// Функция для обновления прогресса загрузки ресурсов
+	function updateResourceProgress(percentage, statusText) {
+		resourceProgressElement.style.width = percentage + '%';
+		if (statusText) {
+			resourceStatusElement.textContent = statusText;
+		}
+	}
+
+	// Функция для показа/скрытия загрузчика ресурсов
+	function showResourceLoader(show) {
+		if (show) {
+			resourceLoaderElement.style.display = 'block';
+			resourceStatusElement.style.display = 'block';
+			updateResourceProgress(0, 'Подготовка к загрузке...');
+		} else {
+			resourceLoaderElement.style.display = 'none';
+			resourceStatusElement.style.display = 'none';
+		}
+	}
+
+	var Module = {
+		_canLockPointer: true,
+		_depsLastLeft: 0,
+		_depsDone: 0,
+		_depsTotal: 0,
+		canvas: (function () {
+			canvasElement.addEventListener('webglcontextlost', function (e) {
+				e.preventDefault();
+				alert('WebGL context lost. Please reload the page!');
+			}, false);
+			return canvasElement;
+		})(),
+		print:(function(){return function(text){_printText(text)}})(),
+		printErr:(function(){return function(text){_printText('(!) '+text)}})(),
+		setStatus: function (text) {
+			if (!Module.setStatus.last) { Module.setStatus.last = { time: Date.now(), text: '' }; }
+			if (text === Module.setStatus.last.text)
+				return;
+			const m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
+			if (m) {
+				var now = Date.now();
+				if (m && now - Module.setStatus.last.time < 16.67)
+					return;
+				Module.setStatus.last.time = now;
+				Module.setStatus.last.text = text;
+				const from = parseInt(m[2]);
+				const to = parseInt(m[4]);
+				text = m[1] + '<br>(' + (from / 1024).toFixed(0) + 'KiB of ' + (to / 1024).toFixed(0) + 'KiB)';
+				progressElement.value = parseInt(m[2]);
+				progressElement.max = parseInt(m[4]);
+				progressElement.hidden = false;
+				
+				// Обновляем также полоску загрузки ресурсов
+				const progressPercent = (from / to) * 100;
+				updateResourceProgress(progressPercent, 'Загрузка движка...');
+			} else {
+				progressElement.value = null;
+				progressElement.max = null;
+				progressElement.hidden = true;
+			}
+			statusElement.innerHTML = text;
+		},
+		onRuntimeInitialized: function () {
+			updateResourceProgress(100, 'Инициализация игры...');
+			
+			for (let pakFilename in pakDict) {
+				const pakData = pakDict[pakFilename];
+				const pakDestFile = FS.open("/id1/" + pakFilename, "w");
+				FS.write(pakDestFile, pakData, 0, pakData.length, 0);
+				FS.close(pakDestFile);
+			}
+			
+			try{
+				const autoexecContent='+mlook\nsensitivity 5\nm_pitch 0.022\nm_yaw 0.022\ncl_maxpitch 90\ncl_minpitch -90\nin_grab 1\nunbind mouse1\nbind ctrl "+attack"\necho "Autoexec loaded - mlook enabled, mouse1 unbound, ctrl bound to attack"';
+				const d=new TextEncoder().encode(autoexecContent);
+				const f=FS.open("/id1/autoexec.cfg","w");
+				FS.write(f,d,0,d.length,0);
+				FS.close(f);
+				console.log('Created autoexec.cfg with +mlook, mouse1 unbound, ctrl bound to attack');
+			}catch(e){
+				console.error('Failed to create autoexec.cfg:',e);
+			}
+			this.showConsole();
+			this.setStatus('');
+			headerContainerElement.style.display = 'none';
+			statusContainerElement.style.display = 'none';
+			
+			// Скрываем загрузчик ресурсов после небольшой задержки
+			setTimeout(() => {
+				showResourceLoader(false);
+			}, 500);
+		},
+		monitorRunDependencies: function (left) {
+			let depsDiff = Module._depsLastLeft - left;
+			if (depsDiff !== 0) {
+				if (depsDiff > 0)
+					Module._depsDone += depsDiff;
+				else
+					Module._depsTotal -= depsDiff;
+				Module._depsLastLeft = left;
+				Module.setStatus('Подготовка зависимостей...<br>(' + Module._depsDone + ' готово, ' + Module._depsTotal + ' найдено)');
+			}
+		},
+		hideConsole: function () {
+			let dVW, dVH, aspX, aspY;
+			if (window.CSS.supports('height', '1dvh')) { dVW = '100dvw'; dVH = '100dvh'; }
+			else { dVW = '100vw'; dVH = '100vh'; }
+
+			outputElement.style.display = 'none';
+			aspX = canvasElement.width + ' / ' + canvasElement.height;
+			aspY = canvasElement.height + ' / ' + canvasElement.width;
+			canvasElement.style.width = 'calc(min(' + dVW + ', ' + dVH + ' * ' + aspX + '))';
+			canvasElement.style.height = 'calc(min(' + dVH + ', ' + dVW + ' * ' + aspY + '))';
+			canvasElement.style.marginTop = 'calc(0.5 * (' + dVH + ' - (min(' + dVH + ', ' + dVW + ' * ' + aspY + '))))';
+			outputElement.style.display = 'none';
+			canvasElement.style.display = 'block';
+			canvasElement.focus();
+		},
+		showConsole: function () {
+			canvasElement.style.display = 'none';
+			outputElement.style.display = 'block';
+			outputElement.scrollTop = outputElement.scrollHeight;
+			outputElement.focus();
+		},
+		exportFile:function(filePath){try{const filePathSplit=filePath.split('/');const dataArray=new Uint8Array(FS.readFile(filePath));const dataBlob=new Blob([dataArray],{type:'application/octet-stream'});const objURL=URL.createObjectURL(dataBlob);exportElement.href=objURL;exportElement.download=filePathSplit[filePathSplit.length-1];exportElement.click();URL.revokeObjectURL(objURL)}catch(error){}},
+		setGamma:function(vidGamma){vidGamma=Number(Number(vidGamma).toFixed(2));canvasElement.style.filter='brightness('+((1.35-vidGamma)*2)+')'},
+		captureMouse:function(){if(Module._canLockPointer&&!Module._attemptPointerLock()){Module._canLockPointer=false;document.addEventListener('keydown',Module._lockPointerOnKey)}},
+		_attemptPointerLock:function(){
+			const locked=document.pointerLockElement||document.mozPointerLockElement||document.webkitPointerLockElement;
+			if(!locked){
+				const o={unadjustedMovement:true};
+				if(canvasElement.requestPointerLock){
+					const lockPromise=canvasElement.requestPointerLock(o);
+					if(lockPromise&&typeof lockPromise.catch==='function'){
+						lockPromise.catch(()=>canvasElement.requestPointerLock());
+					}
+				}else if(canvasElement.mozRequestPointerLock){
+					canvasElement.mozRequestPointerLock();
+				}else if(canvasElement.webkitRequestPointerLock){
+					canvasElement.webkitRequestPointerLock();
+				}
+			}
+			return!!(document.pointerLockElement||document.mozPointerLockElement||document.webkitPointerLockElement);
+		},
+		_lockPointerOnKey:function(event){if((event.key==='Escape')||Module._attemptPointerLock()){document.removeEventListener('keydown',Module._lockPointerOnKey);Module._canLockPointer=true}},
+		arguments: window.location.search.length > 1 ? window.location.search.substr(1).split('&') : []
+	}
+
+	function _printText(text) {
+		outputElement.value += text + '\n';
+		if (outputElement.value.length > 2097152)
+			outputElement.value = outputElement.value.slice(-1048576);
+		outputElement.scrollTop = outputElement.scrollHeight;
+	}
+
+	function disableInputs(forceDisable) {
+		startButtonQ.disabled = forceDisable;
+	}
+
+	startButtonQ.addEventListener('click', function () {
+		isLQ = false;
+		prepareGame();
+	});
+
+	function prepareGame() {
+		disableInputs(true);
+		startContainerElement.style.display = 'none';
+		statusContainerElement.style.display = 'none';
+		headerContainerElement.style.display = 'none';
+
+		// Показываем загрузчик ресурсов
+		showResourceLoader(true);
+		updateResourceProgress(10, 'Проверка ресурсов...');
+
+		if (pak0Found) {
+			updateResourceProgress(30, 'Ресурсы найдены, запуск игры...');
+			startGame();
+		} else {
+			updateResourceProgress(20, 'Загрузка игровых файлов...');
+			Module.setStatus('Подготовка загрузки...');
+			if (getGameLoaded) {
+				callGetGame();
+			} else {
+				const pakScript = document.createElement('script');
+				pakScript.src = 'getgame.js';
+				pakScript.type = 'module';
+				pakScript.onload = function() {
+					updateResourceProgress(40, 'Загрузка игровых данных...');
+					callGetGame();
+				};
+				pakScript.onerror = function() {
+					updateResourceProgress(0, 'Ошибка загрузки!');
+					dlFail();
+				};
+				document.body.appendChild(pakScript);
+			}
+		}
+	}
+
+	function callGetGame() {
+		getGameLoaded = true;
+		// Передаем callback для обновления прогресса
+		const progressCallback = function(percent, status) {
+			updateResourceProgress(40 + percent * 0.5, status); // 40-90% для загрузки игровых данных
+		};
+		Window.qGetGame(isLQ, progressCallback, pakDLReady);
+	}
+
+	function pakDLReady(pakData) {
+		if (pakData === null) {
+			updateResourceProgress(0, 'Ошибка загрузки ресурсов!');
+			dlFail();
+		} else {
+			updateResourceProgress(90, 'Подготовка к запуску...');
+			pakDict = Object.assign({}, pakData, pakDict);
+			Module.setStatus('Загрузка игры...');
+			startGame();
+		}
+	}
+
+	function dlFail() {
+		disableInputs(false);
+		showResourceLoader(false);
+		statusContainerElement.style.display = 'none';
+		startContainerElement.style.display = 'block';
+		window.alert('Не удалось загрузить или распаковать архив. Пожалуйста, укажите PAK файл(ы) вручную.');
+	}
+
+	function startGame() {
+		window.scrollTo(0, 0);
+		let module_arguments = [];
+
+		const xRes = '1366';
+		const yRes = '768';
+		const rAspect = yRes / xRes;
+		let vFov = '90';
+		if (!(xRes === '320' && yRes === '200')) {
+			if (rAspect > 0.5525 && rAspect < 0.5725)
+				vFov = '106.26';
+			else if (rAspect > 0.615 && rAspect < 0.635)
+				vFov = '99.39';
+		}
+		module_arguments = module_arguments.concat(['-winsize', xRes, yRes, '+fov', vFov, '+scr_conspeed', yRes]);
+		module_arguments = module_arguments.concat(['+gl_texturemode', 'GL_LINEAR_MIPMAP_LINEAR']);
+		module_arguments = module_arguments.concat(['+mlook','+m_pitch','0.022','+m_yaw','0.022','+sensitivity','5','+cl_maxpitch','90','+cl_minpitch','-90','+unbind','mouse1','+bind','ctrl','"+attack"']);
+		console.log('Game arguments:',module_arguments);
+
+		if (window.location.search.length > 1)
+			module_arguments = module_arguments.concat(window.location.search.substr(1).split('&'));
+
+		Module['arguments'] = module_arguments;
+		Object.defineProperty(document,'title',{set:function(value){}});
+		bootWASM();
+	}
+
+	function bootWASM(){
+		updateResourceProgress(95, 'Загрузка движка WebAssembly...');
+		Module.setStatus('Загрузка движка...');
+		const s=document.createElement('script');
+		s.src='qwasm-gl.js';
+		s.async=true;
+		s.onload = function() {
+			updateResourceProgress(98, 'Инициализация...');
+		};
+		s.onerror = function() {
+			updateResourceProgress(0, 'Ошибка загрузки движка!');
+		};
+		document.body.appendChild(s);
+	}
+
+	disableInputs(false);
+	outputElement.value = '';
+	
+	function capturePointer(){
+		const isTG=!!(window.Telegram&&window.Telegram.WebApp);
+		if(!isTG)console.log('Capturing pointer...');
+		canvasElement.focus();
+		
+		if(typeof Module!=='undefined'&&Module.captureMouse){
+			if(!isTG)console.log('Using Module.captureMouse');
+			try{
+				Module.captureMouse();
+			}catch(e){
+				if(!isTG)console.warn('Module.captureMouse failed:',e);
+			}
+		}
+		
+		setTimeout(function(){
+			const locked=document.pointerLockElement||document.mozPointerLockElement||document.webkitPointerLockElement;
+			if(!locked){
+				if(!isTG)console.log('Trying direct requestPointerLock');
+				const o={unadjustedMovement:true};
+				try{
+					if(canvasElement.requestPointerLock){
+						const lockPromise=canvasElement.requestPointerLock(o);
+						if(lockPromise&&typeof lockPromise.catch==='function'){
+							lockPromise.catch(function(err){
+								if(!isTG)console.log('requestPointerLock with options failed, trying without options');
+								const retryPromise=canvasElement.requestPointerLock();
+								if(retryPromise&&typeof retryPromise.catch==='function'){
+									retryPromise.catch(function(e){
+										if(!isTG)console.warn('requestPointerLock failed (это нормально для Telegram):',e);
+									});
+								}
+							});
+						}
+					}else if(canvasElement.mozRequestPointerLock){
+						canvasElement.mozRequestPointerLock();
+					}else if(canvasElement.webkitRequestPointerLock){
+						canvasElement.webkitRequestPointerLock();
+					}
+				}catch(e){
+					if(!isTG)console.warn('requestPointerLock error:',e);
+				}
+			}else{
+				if(!isTG)console.log('Already locked');
+			}
+		},50);
+	}
+	
+	const fullscreenBtn=document.getElementById('fullscreenBtn');fullscreenBtn.addEventListener('click',function(){if(window.Telegram&&window.Telegram.WebApp){try{if(window.Telegram.WebApp.requestFullscreen){window.Telegram.WebApp.requestFullscreen()}else if(window.Telegram.WebApp.expand){window.Telegram.WebApp.expand()}}catch(e){}}if(canvasElement.requestFullscreen){canvasElement.requestFullscreen()}else if(canvasElement.webkitRequestFullscreen){canvasElement.webkitRequestFullscreen()}else if(canvasElement.mozRequestFullScreen){canvasElement.mozRequestFullScreen()}else if(canvasElement.msRequestFullscreen){canvasElement.msRequestFullscreen()}else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen()}setTimeout(capturePointer,100)});
+	
+	canvasElement.addEventListener('click',function(e){
+		const isTG=!!(window.Telegram&&window.Telegram.WebApp);
+		if(!isTG)console.log('Canvas clicked');
+		e.stopPropagation();
+		capturePointer();
+		setTimeout(function(){
+			const locked=document.pointerLockElement||document.mozPointerLockElement||document.webkitPointerLockElement;
+			if(!locked&&!isTG){
+				console.log('Retrying capture after click');
+				capturePointer();
+			}
+		},200);
+	});
+	
+	canvasElement.addEventListener('contextmenu',function(e){
+		e.preventDefault();
+		canvasElement.focus();
+		capturePointer();
+	});
+	
+	canvasElement.addEventListener('mouseenter',function(){
+		canvasElement.focus();
+	});
+	
+	let mouseMovementCount=0;
+	
+	window.addEventListener('mousemove',function(e){
+		const locked=document.pointerLockElement||document.mozPointerLockElement||document.webkitPointerLockElement;
+		if(locked===canvasElement){
+			mouseMovementCount++;
+			if(mouseMovementCount%30===0){
+				console.log('Mouse movement detected:',e.movementX,e.movementY);
+			}
+		}
+	});
+	
+	const isTelegramWebApp=!!(window.Telegram&&window.Telegram.WebApp);
+	
+	document.addEventListener('pointerlockchange',function(){
+		if(document.pointerLockElement===canvasElement){
+			if(!isTelegramWebApp)console.log('✓ Pointer locked successfully!');
+			mouseMovementCount=0;
+			canvasElement.focus();
+		}else{
+			if(!isTelegramWebApp)console.log('Pointer lock released');
+		}
+	});
+	
+	document.addEventListener('mozpointerlockchange',function(){
+		if(document.mozPointerLockElement===canvasElement){
+			if(!isTelegramWebApp)console.log('Pointer locked (moz)');
+			canvasElement.focus();
+		}
+	});
+	
+	document.addEventListener('webkitpointerlockchange',function(){
+		if(document.webkitPointerLockElement===canvasElement){
+			if(!isTelegramWebApp)console.log('Pointer locked (webkit)');
+			canvasElement.focus();
+		}
+	});
+	
+	let pointerLockErrorCount=0;
+	
+	document.addEventListener('pointerlockerror',function(){
+		pointerLockErrorCount++;
+		if(isTelegramWebApp){
+			console.warn('Pointer lock недоступен в Telegram Web App - это нормально, управление мышью будет работать в стандартном режиме');
+		}else if(pointerLockErrorCount===1){
+			console.warn('Pointer lock error - попробуйте кликнуть на canvas или войти в полноэкранный режим');
+		}
+	});
+	
+	document.addEventListener('mozpointerlockerror',function(){
+		if(!isTelegramWebApp&&pointerLockErrorCount<=1){
+			console.warn('Pointer lock error (Firefox) - управление мышью может работать в ограниченном режиме');
+		}
+	});
+	
+	document.addEventListener('webkitpointerlockerror',function(){
+		if(!isTelegramWebApp&&pointerLockErrorCount<=1){
+			console.warn('Pointer lock error (webkit) - управление мышью может работать в ограниченном режиме');
+		}
+	});
+	
+	document.addEventListener('fullscreenchange',function(){if(document.fullscreenElement===canvasElement||document.fullscreenElement===document.documentElement)setTimeout(capturePointer,100)});document.addEventListener('webkitfullscreenchange',function(){if(document.webkitFullscreenElement)setTimeout(capturePointer,100)});
+	
+	// ========== ПОДДЕРЖКА ГЕЙМПАДА ==========
+	const gamepadManager = {
+		gamepads: {},
+		buttonStates: {},
+		axisThreshold: 0.15,
+		axisDeadzone: 0.1,
+		
+		// Маппинг кнопок геймпада на клавиши
+		buttonMapping: {
+			0: 'Space',      // A (Xbox) / Cross (PS) - прыжок/использовать
+			1: 'Escape',     // B (Xbox) / Circle (PS) - назад/меню
+			2: 'KeyE',       // X (Xbox) / Square (PS) - использовать
+			3: 'KeyR',       // Y (Xbox) / Triangle (PS) - перезарядка
+			4: 'KeyQ',       // LB - предыдущее оружие
+			5: 'KeyF',       // RB - следующее оружие
+			6: 'ControlLeft',// LT - присесть
+			7: 'ShiftLeft',  // RT - бег
+			8: 'Tab',        // Select/Back - карта
+			9: 'Enter',      // Start - пауза/меню
+			10: 'KeyC',      // L3 - присесть
+			11: 'KeyV',      // R3 - ближний бой
+			12: 'ArrowUp',   // D-pad Up
+			13: 'ArrowDown', // D-pad Down
+			14: 'ArrowLeft', // D-pad Left
+			15: 'ArrowRight',// D-pad Right
+			16: 'F1'         // Home/Guide - помощь
+		},
+		
+		// Симуляция клавиш
+		simulateKeyEvent: function(code, pressed) {
+			const eventType = pressed ? 'keydown' : 'keyup';
+			const event = new KeyboardEvent(eventType, {
+				code: code,
+				key: code,
+				keyCode: this.getKeyCode(code),
+				which: this.getKeyCode(code),
+				bubbles: true,
+				cancelable: true
+			});
+			canvasElement.dispatchEvent(event);
+		},
+		
+		getKeyCode: function(code) {
+			const keyCodeMap = {
+				'Space': 32, 'Enter': 13, 'Escape': 27, 'Tab': 9,
+				'ShiftLeft': 16, 'ControlLeft': 17, 'AltLeft': 18,
+				'KeyW': 87, 'KeyA': 65, 'KeyS': 83, 'KeyD': 68,
+				'KeyE': 69, 'KeyR': 82, 'KeyQ': 81, 'KeyF': 70,
+				'KeyC': 67, 'KeyV': 86,
+				'ArrowUp': 38, 'ArrowDown': 40, 'ArrowLeft': 37, 'ArrowRight': 39,
+				'Digit1': 49, 'Digit2': 50, 'Digit3': 51, 'Digit4': 52,
+				'F1': 112
+			};
+			return keyCodeMap[code] || 0;
+		},
+		
+		// Симуляция движения мыши
+		simulateMouseMove: function(deltaX, deltaY) {
+			const event = new MouseEvent('mousemove', {
+				movementX: deltaX,
+				movementY: deltaY,
+				bubbles: true,
+				cancelable: true
+			});
+			canvasElement.dispatchEvent(event);
+		},
+		
+		// Симуляция клика мыши
+		simulateMouseButton: function(button, pressed) {
+			const eventType = pressed ? 'mousedown' : 'mouseup';
+			const event = new MouseEvent(eventType, {
+				button: button,
+				buttons: pressed ? (1 << button) : 0,
+				bubbles: true,
+				cancelable: true
+			});
+			canvasElement.dispatchEvent(event);
+		},
+		
+		// Обработка осей (стиков)
+		processAxes: function(gamepad, index) {
+			if (!gamepad.axes || gamepad.axes.length < 4) return;
+			
+			// Левый стик (оси 0 и 1) - движение WASD
+			const leftX = Math.abs(gamepad.axes[0]) > this.axisDeadzone ? gamepad.axes[0] : 0;
+			const leftY = Math.abs(gamepad.axes[1]) > this.axisDeadzone ? gamepad.axes[1] : 0;
+			
+			// Управление WASD с левого стика
+			const wPressed = leftY < -this.axisThreshold;
+			const sPressed = leftY > this.axisThreshold;
+			const aPressed = leftX < -this.axisThreshold;
+			const dPressed = leftX > this.axisThreshold;
+			
+			const axisKey = `axis_${index}`;
+			if (!this.buttonStates[axisKey]) {
+				this.buttonStates[axisKey] = {w: false, a: false, s: false, d: false};
+			}
+			
+			if (this.buttonStates[axisKey].w !== wPressed) {
+				this.simulateKeyEvent('KeyW', wPressed);
+				this.buttonStates[axisKey].w = wPressed;
+			}
+			if (this.buttonStates[axisKey].s !== sPressed) {
+				this.simulateKeyEvent('KeyS', sPressed);
+				this.buttonStates[axisKey].s = sPressed;
+			}
+			if (this.buttonStates[axisKey].a !== aPressed) {
+				this.simulateKeyEvent('KeyA', aPressed);
+				this.buttonStates[axisKey].a = aPressed;
+			}
+			if (this.buttonStates[axisKey].d !== dPressed) {
+				this.simulateKeyEvent('KeyD', dPressed);
+				this.buttonStates[axisKey].d = dPressed;
+			}
+			
+			// Правый стик (оси 2 и 3) - взгляд (симуляция мыши)
+			if (gamepad.axes.length >= 4) {
+				const rightX = Math.abs(gamepad.axes[2]) > this.axisDeadzone ? gamepad.axes[2] : 0;
+				const rightY = Math.abs(gamepad.axes[3]) > this.axisDeadzone ? gamepad.axes[3] : 0;
+				
+				if (rightX !== 0 || rightY !== 0) {
+					// Чувствительность можно настроить
+					const sensitivity = 8;
+					const deltaX = rightX * sensitivity;
+					const deltaY = rightY * sensitivity;
+					this.simulateMouseMove(deltaX, deltaY);
+				}
+			}
+		},
+		
+		// Обработка кнопок
+		processButtons: function(gamepad, index) {
+			if (!gamepad.buttons) return;
+			
+			for (let i = 0; i < gamepad.buttons.length; i++) {
+				const button = gamepad.buttons[i];
+				const pressed = button.pressed || button.value > 0.5;
+				const stateKey = `${index}_${i}`;
+				
+				// Проверяем изменение состояния кнопки
+				if (this.buttonStates[stateKey] !== pressed) {
+					this.buttonStates[stateKey] = pressed;
+					
+					// Кнопки триггеров (6 и 7) на мышь
+					if (i === 6) {
+						// LT - правая кнопка мыши (прицеливание/альт. атака)
+						this.simulateMouseButton(2, pressed);
+					} else if (i === 7) {
+						// RT - левая кнопка мыши (стрельба)
+						this.simulateMouseButton(0, pressed);
+					} else if (this.buttonMapping[i]) {
+						// Остальные кнопки на клавиши
+						this.simulateKeyEvent(this.buttonMapping[i], pressed);
+					}
+				}
+			}
+		},
+		
+		// Главный цикл обработки
+		update: function() {
+			const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+			
+			for (let i = 0; i < gamepads.length; i++) {
+				const gamepad = gamepads[i];
+				if (!gamepad) continue;
+				
+				// Обрабатываем оси и кнопки
+				this.processAxes(gamepad, i);
+				this.processButtons(gamepad, i);
+			}
+		},
+		
+		// Инициализация
+		init: function() {
+			window.addEventListener('gamepadconnected', (e) => {
+				console.log('🎮 Геймпад подключен:', e.gamepad.id);
+				this.gamepads[e.gamepad.index] = e.gamepad;
+				
+				// Показываем уведомление
+				if (!isTelegramWebApp) {
+					const notification = document.createElement('div');
+					notification.textContent = `🎮 Геймпад подключен: ${e.gamepad.id}`;
+					notification.style.cssText = 'position:fixed;top:50px;left:50%;transform:translateX(-50%);background:rgba(76,175,80,0.9);color:white;padding:12px 24px;border-radius:8px;z-index:10000;font-size:14px;';
+					document.body.appendChild(notification);
+					setTimeout(() => notification.remove(), 3000);
+				}
+			});
+			
+			window.addEventListener('gamepaddisconnected', (e) => {
+				console.log('🎮 Геймпад отключен:', e.gamepad.id);
+				delete this.gamepads[e.gamepad.index];
+				
+				if (!isTelegramWebApp) {
+					const notification = document.createElement('div');
+					notification.textContent = `🎮 Геймпад отключен`;
+					notification.style.cssText = 'position:fixed;top:50px;left:50%;transform:translateX(-50%);background:rgba(244,67,54,0.9);color:white;padding:12px 24px;border-radius:8px;z-index:10000;font-size:14px;';
+					document.body.appendChild(notification);
+					setTimeout(() => notification.remove(), 3000);
+				}
+			});
+			
+			// Запускаем цикл обновления
+			const updateLoop = () => {
+				this.update();
+				requestAnimationFrame(updateLoop);
+			};
+			updateLoop();
+			
+			console.log('🎮 Система поддержки геймпадов инициализирована');
+		}
+	};
+	
+	// Инициализируем геймпад после загрузки страницы
+	window.addEventListener('load', () => {
+		gamepadManager.init();
+	});
+	// ========== КОНЕЦ ПОДДЕРЖКИ ГЕЙМПАДА ==========
+	
+	window.addEventListener('load',prepareGame);
+</script>

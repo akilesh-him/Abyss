@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111719">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=62">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=62">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=62">
+<meta name="description" content="Bounce Tales: a source-informed browser recreation of the classic mobile platform adventure.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bounce Tales">
+<meta property="og:description" content="A little world of Bounce. Play the classic mobile platform adventure in your browser.">
+<meta property="og:image" content="https://prasannaone.github.io/BounceTales/bounce-tales-web-preview.png">
+<meta property="og:image:alt" content="Bounce Tales · A little world of Bounce">
+<meta property="og:image:width" content="1536">
+<meta property="og:image:height" content="857">
+<meta property="og:url" content="https://prasannaone.github.io/BounceTales/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image:alt" content="Bounce Tales · A little world of Bounce">
+<meta name="twitter:title" content="Bounce Tales">
+<meta name="twitter:description" content="A little world of Bounce. Play the classic mobile platform adventure in your browser.">
+<meta name="twitter:image" content="https://prasannaone.github.io/BounceTales/bounce-tales-web-preview.png">
+<title>Bounce Tales</title>
+<link rel="stylesheet" href="style.css?v=62">
+</head>
+<body>
+<main id="app">
+  <header class="topbar">
+    <a class="brand" href="https://prasannaone.github.io/BounceTales/" aria-label="Bounce Tales home">Bounce Tales</a>
+    <div class="header-actions">
+      <a class="header-btn heart-link" href="https://ko-fi.com/prasannaone" target="_blank" rel="noopener noreferrer" aria-label="Support Bounce Tales on Ko-fi" title="Support Bounce Tales"><svg class="heart-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg></a>
+      <button class="header-btn share-only" id="share-site" type="button" aria-label="Share Bounce Tales" title="Share"><svg class="share-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12 16.2 6.7M8 12l8.2 5.3"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="5.5" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/></svg></button>
+      <button class="header-btn settings-trigger" id="open-settings" type="button" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙</span></button>
+    </div>
+  </header>
+
+  <div class="game-stage">
+    <div class="pause-toolbar" aria-label="Gameplay actions">
+      <button class="pause-mini" id="pause-mini" type="button" aria-label="Pause game" title="Pause" hidden>Ⅱ</button>
+    </div>
+    <section class="game-wrap" aria-label="Bounce Tales game" id="game-wrap">
+    <canvas id="game" width="240" height="320" aria-label="Bounce Tales game screen">Bounce Tales. Hold left or right to move, hold jump to bounce, and use the star button to change an unlocked form.</canvas>
+    <canvas id="game-text" width="480" height="640" aria-hidden="true"></canvas>
+    <div class="statusline" id="statusline">LOADING ORIGINAL GAME…</div>
+    <div class="egg-hud" id="egg-hud" hidden aria-hidden="true"></div>
+    <div class="fps-counter" id="fps-counter" hidden>-- FPS</div>
+
+    <!-- Original-style game title scene. All menu scenes remain inside the 240×320 game viewport. -->
+    <div class="overlay game-scene" id="menu" aria-label="Main menu">
+      <div class="game-panel title-panel">
+        <h1>Bounce Tales</h1>
+        <div class="title-actions">
+          <button id="continue-game" class="game-primary">CONTINUE</button>
+          <button id="open-chapters" class="game-secondary">CHAPTERS</button>
+          <button id="open-guide" class="game-tertiary">HOW TO PLAY</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay game-scene" id="level-screen" hidden aria-label="Chapter selection">
+      <div class="game-panel book-panel">
+        <p class="eyebrow">CHAPTER BOOK</p>
+        <div class="book-topline"><button id="level-prev" class="page-arrow" aria-label="Previous chapter">‹</button><span id="level-position">01 / 15</span><button id="level-next" class="page-arrow" aria-label="Next chapter">›</button></div>
+        <canvas id="level-cover" width="160" height="104" aria-label="Original chapter cover art"></canvas>
+        <h2 id="level-name">Misty Morning</h2>
+        <p id="level-chapter" class="chapter-label">CHAPTER 1 · GREEN HILL</p>
+        <p id="level-record" class="level-record">Not yet completed · 0/30 eggs</p>
+        <p id="level-lock" class="level-lock" hidden>LOCKED · COLLECT MORE EGGS</p>
+        <button id="play-level" class="game-primary">PLAY CHAPTER</button>
+        <button id="back-title" class="game-tertiary">MAIN MENU</button>
+      </div>
+    </div>
+
+    <div class="overlay game-scene" id="pause-layer" hidden aria-label="Pause menu">
+      <div class="game-panel pause-panel">
+        <p class="eyebrow">GAME PAUSED</p><h2>Pause Menu</h2>
+        <button id="resume" class="game-primary">RESUME</button>
+        <button id="restart" class="game-secondary">RESTART CHAPTER</button>
+        <button id="pause-chapters" class="game-tertiary">CHAPTER SELECTION</button>
+      </div>
+    </div>
+
+    <div class="overlay game-scene" id="complete-layer" hidden aria-label="Chapter complete">
+      <div class="game-panel result-panel">
+        <p class="eyebrow">CHAPTER COMPLETE</p><h2 id="complete-title">Misty Morning</h2>
+        <div class="result-score"><strong id="complete-eggs">0 / 30</strong><span>EGGS COLLECTED</span></div>
+        <p id="complete-stats" class="level-record">Time 00:00 · Score 0</p>
+        <button id="next-level" class="game-primary">NEXT CHAPTER</button>
+        <button id="result-chapters" class="game-tertiary">CHAPTER BOOK</button>
+      </div>
+    </div>
+
+    <div class="overlay game-scene" id="guide-layer" hidden aria-label="How to play">
+      <div class="game-panel guide-panel">
+        <p class="eyebrow">BOUNCE'S FIELD GUIDE</p><h2>How to Play</h2>
+        <p><b>◀ / ▶</b> Move Bounce across the level.</p>
+        <p><b>JUMP</b> Bounce from the ground and obstacles. Hold for the normal jump action.</p>
+        <p><b>*</b> Change form when a new form has been unlocked. Some obstacles need a particular form.</p>
+        <p><b>Eggs</b> Collect them, find checkpoints and discover the level's hidden routes.</p>
+        <p><b>PC</b> A/D or arrows move · Space jumps · Shift or Q changes form · Escape pauses. Standard gamepads work too.</p>
+        <button id="guide-back" class="game-primary">GOT IT</button>
+      </div>
+    </div>
+    </section>
+  </div>
+
+  <section class="controls" id="game-controls" aria-label="Gameplay controls">
+    <div class="main-controls">
+      <button data-key-id="3" class="control direction" aria-label="Move left">◀</button>
+      <button data-key-id="4" class="control direction" aria-label="Move right">▶</button>
+      <button data-key-id="7" class="control jump" aria-label="Jump">JUMP</button>
+    </div>
+    <div class="special-control-row"><button data-key-id="20" class="control special" aria-label="Change form" title="Change form">*</button></div>
+  </section>
+  <p class="hint sr-only" id="game-hint" role="status" aria-live="polite" aria-atomic="true"></p>
+  <p class="keyboard-hint" id="keyboard-hint">Keyboard: A / D or ← / → move · Space jump · Shift form · Esc pause</p>
+</main>
+
+<section class="settings-overlay" id="settings-layer" hidden aria-modal="true" role="dialog" aria-labelledby="settings-title">
+  <div class="settings-panel">
+    <div class="settings-heading">
+      <div><p class="eyebrow">BOUNCE TALES</p><h2 id="settings-title">Options</h2></div>
+      <button id="close-settings" class="close-settings" type="button" aria-label="Close options">×</button>
+    </div>
+    <div class="settings-tabs" role="tablist" aria-label="Options sections">
+      <button type="button" class="settings-tab active" id="settings-game-tab" role="tab" aria-selected="true" aria-controls="settings-game-pane" data-settings-tab="game">GAME</button>
+      <button type="button" class="settings-tab" id="settings-about-tab" role="tab" aria-selected="false" aria-controls="settings-about-pane" data-settings-tab="about">ABOUT</button>
+    </div>
+    <section class="settings-pane" id="settings-game-pane" role="tabpanel" aria-labelledby="settings-game-tab">
+      <label class="setting-row compact" for="language-choice"><span><strong>Game language</strong><small>Original JAR translations. Auto follows your device language when available.</small></span>
+        <select id="language-choice"><option value="auto">Device language</option><option value="xx">English</option><option value="bs-BA">Bosnian</option><option value="cs-CZ">Czech</option><option value="de">German</option><option value="hr-HR">Croatian</option><option value="hu-HU">Hungarian</option><option value="mk-MK">Macedonian</option><option value="sk-SK">Slovak</option><option value="sl-SI">Slovenian</option><option value="sq">Albanian</option><option value="sr-YU">Serbian</option></select>
+      </label>
+      <label class="setting-row compact" for="fps-mode"><span><strong>Frame pacing</strong><small>Auto follows the display. Original game timing is preserved.</small></span>
+        <select id="fps-mode"><option value="auto">Auto</option><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option></select>
+      </label>
+      <label class="setting-row compact" for="smooth-motion"><span><strong>Smooth motion</strong><small>OFF keeps discrete JAR-style ticks. ON interpolates rendering only, without changing the 60 Hz simulation.</small></span><input id="smooth-motion" type="checkbox"></label>
+      <label class="setting-row compact" for="show-fps"><span><strong>FPS counter</strong><small>Show rendering rate.</small></span><input id="show-fps" type="checkbox"></label>
+      <label class="setting-row compact" for="music-enabled"><span><strong>Original music</strong><small>Play the game’s soundtrack.</small></span><input id="music-enabled" type="checkbox" checked></label>
+      <div class="settings-actions-row">
+        <button id="fullscreen-btn" class="settings-action" type="button">⛶ Fullscreen</button>
+        <button id="reset-game" class="settings-action danger" type="button">Reset progress</button>
+      </div>
+      <button id="open-control-editor" class="settings-action control-editor-launch" type="button">☷ Customize touch controls</button>
+      <p class="settings-note">Simulation remains fixed at 60 Hz. Frame pacing and optional render interpolation only affect how frames are presented.</p>
+    </section>
+    <section class="settings-pane about-pane" id="settings-about-pane" role="tabpanel" aria-labelledby="settings-about-tab" hidden>
+      <div class="about-brand-row"><div class="about-mark">B</div><div><p class="eyebrow">INDEPENDENT HTML5 PORT</p><h3>Bounce Tales</h3></div></div>
+      <p class="about-copy">A preservation-minded browser recreation using the original 2.0.3 Java ME game resources.</p>
+      <div class="creator-line"><span>PROJECT CREATOR</span><strong>Made by Prasanna ❤️</strong></div>
+      <div class="about-links-row">
+        <a class="about-link" href="https://t.me/prasannaone" target="_blank" rel="noopener noreferrer"><span class="link-icon">↗</span><span><strong>Telegram</strong><small>@prasannaone</small></span></a>
+        <a class="about-link" href="https://github.com/PrasannaOne/BounceTales" target="_blank" rel="noopener noreferrer"><span class="link-icon">⌘</span><span><strong>GitHub</strong><small>github.com/PrasannaOne/BounceTales</small></span></a>
+      </div>
+      <a class="about-link support-link" href="https://ko-fi.com/prasannaone" target="_blank" rel="noopener noreferrer"><span class="link-icon" aria-hidden="true">☕</span><span class="support-text"><strong>Support Bounce Tales</strong><small>Enjoying Bounce Tales? If you'd like to support this independent project, you can buy me a coffee.</small></span><span class="support-arrow" aria-hidden="true">↗</span></a>
+      <p class="about-disclaimer">Not affiliated with Nokia or Rovio. Original game assets remain the property of their respective owners.</p>
+    </section>
+  </div>
+</section>
+
+<section class="control-editor-overlay" id="control-editor-layer" hidden aria-modal="false" role="dialog" aria-labelledby="control-editor-title">
+  <div class="control-editor-panel">
+    <div class="control-editor-heading">
+      <div>
+        <p class="eyebrow">MAKE IT YOURS</p>
+        <h2 id="control-editor-title">Touch controls</h2>
+      </div>
+      <button id="close-control-editor" class="close-settings" type="button" aria-label="Close control editor">×</button>
+    </div>
+    <p class="control-editor-copy">Drag the actual buttons on the game screen to move them. Choose one below to change its size.</p>
+    <div class="control-editor-picker" role="group" aria-label="Choose a button to customise">
+      <button type="button" class="control-pick active" data-pick-control="left" aria-pressed="true">Left</button>
+      <button type="button" class="control-pick" data-pick-control="right" aria-pressed="false">Right</button>
+      <button type="button" class="control-pick" data-pick-control="jump" aria-pressed="false">Jump</button>
+      <button type="button" class="control-pick" data-pick-control="form" aria-pressed="false">Form</button>
+    </div>
+    <p id="control-editor-live-hint" class="control-editor-live-hint">Your live game buttons are directly draggable while this editor is open.</p>
+    <label class="control-size-row" for="control-size">
+      <span><strong>Button size</strong><small id="control-size-value">100%</small></span>
+      <input id="control-size" type="range" min="75" max="125" step="5" value="100">
+    </label>
+    <p class="control-editor-note">Your layout stays on this device. Save to keep it, or cancel to undo your changes.</p>
+    <div class="control-editor-actions">
+      <button id="reset-control-layout" class="settings-action reset-layout" type="button">Reset</button>
+      <button id="cancel-control-editor" class="settings-action" type="button">Cancel</button>
+      <button id="save-control-layout" class="settings-action save-layout" type="button">Save layout</button>
+    </div>
+  </div>
+</section>
+<script src="src/fixed-point.js?v=62"></script>
+<script src="src/original-input-map.js?v=62"></script>
+<script src="src/original-camera.js?v=62"></script>
+<script src="src/rlef-reader.js?v=62"></script>
+<script src="src/bounce-physics.js?v=62"></script>
+<script src="src/terrain-collision.js?v=62"></script>
+<script src="src/original-collision.js?v=62"></script>
+<script src="src/game-timing.js?v=62"></script>
+<script src="src/event-engine.js?v=62"></script>
+<script src="src/original-sprite-animation.js?v=62"></script>
+<script src="src/original-enemies.js?v=62"></script>
+<script src="src/original-water.js?v=62"></script>
+<script src="src/original-trampoline.js?v=62"></script>
+<script src="src/original-cannon.js?v=62"></script>
+<script src="src/midp-graphics.js?v=62"></script>
+<script src="src/original-progression.js?v=62"></script>
+<script src="src/game-particles.js?v=62"></script>
+<script src="src/sprite-atlas.js?v=62"></script>
+<script src="src/audio-controller.js?v=62"></script>
+<script src="src/control-layout.js?v=62"></script>
+<script src="src/original-hud.js?v=62"></script>
+<script src="src/module-registry.js?v=62"></script>
+<script src="src/port-engine.js?v=62"></script>
+<script src="game.js?v=62"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=62',{updateViaCache:'none'}).catch(() => {}));
+}
+</script>
+</body>
+</html>
