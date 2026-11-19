@@ -140,9 +140,22 @@ async function boot(host, onStatus) {
       autostart: true,
     });
 
-    emulator.add_listener("emulator-loaded", function () {
-      if (emulator) watchBoot(container, token, report);
+    // Show how much of the image has arrived. v86 streams the ISO lazily with
+    // range requests, so the boot starts before the download is complete.
+    emulator.add_listener("download-progress", function (event) {
+      if (!emulator || token !== bootToken) return;
+      const total = Number(event && event.total) || 0;
+      const loaded = Number(event && event.loaded) || 0;
+      if (!total || loaded >= total) return;
+      const percent = Math.min(99, Math.round((loaded / total) * 100));
+      report(`Downloading the Linux desktop… ${percent}%`, "loading");
+      setStatus(`Downloading the Linux desktop… ${percent}%`, "loading");
     });
+
+    // Do not wait for emulator-loaded before polling: if that event lands
+    // before the listener is attached the view would sit on the spinner until
+    // the late fallback fires minutes later.
+    watchBoot(container, token, report);
   } catch (error) {
     if (token !== bootToken) return;
     destroyMachine();
@@ -166,7 +179,7 @@ function watchBoot(host, token, report) {
     // The live CD stops at an isolinux "boot:" prompt. Keep pressing Enter for
     // the first minute so the default entry starts even on a slow machine;
     // an extra Enter before the desktop is harmless.
-    if (ticks <= 60 && ticks % 5 === 0) {
+    if (ticks <= 20 || (ticks <= 60 && ticks % 5 === 0)) {
       try {
         emulator.keyboard_send_text("\n");
       } catch (error) {

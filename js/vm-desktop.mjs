@@ -31,6 +31,7 @@
   var warmupTimer = null;
   var local = null;
   var localWarming = false;
+  var localReady = false;
   var localShown = false;
   var active = false;
   var generation = 0;
@@ -89,18 +90,31 @@
         return;
       }
     }
-    if (!silent) showLocal(message);
+    if (!silent) {
+      showLocal(message);
+      // A silent warm-up may have finished while the remote console was still
+      // connecting, in which case there is nothing left to wait for.
+      if (localReady) hideOverlay();
+    }
     // A warm-up boot may already be running; show it rather than starting over.
     if (localWarming) return;
     localWarming = true;
+    localReady = false;
     local.boot(localHost, function (text, state) {
       setStatus(text, state);
+      if (state === 'ready') localReady = true;
+      if (state === 'error') {
+        // Allow a later retry instead of staying stuck on a failed boot.
+        localWarming = false;
+        localReady = false;
+      }
       if (localShown && (state === 'ready' || state === 'error')) hideOverlay();
     });
   }
 
   function stopLocal() {
     localWarming = false;
+    localReady = false;
     localShown = false;
     if (local && local.destroy) local.destroy();
   }
@@ -169,6 +183,15 @@
     stopLocal();
     setStatus('Waking the cloud desktop…', 'loading');
     overlayTitle('Waking the cloud desktop', 'Starting the remote machine if it is idle.', 'loading');
+
+    // Boot the in-browser machine in the background while the remote console is
+    // still negotiating. If the cloud desktop answers first the warm-up is torn
+    // down unused; if it does not, the fallback is already most of the way up.
+    clearWarmup();
+    warmupTimer = setTimeout(function () {
+      if (token !== generation) return;
+      startLocal('The remote machine is still starting, so a local Linux is booting meanwhile.', true);
+    }, WARMUP_MS);
 
     try {
       var res = await fetch('/api/vms/desktop', {

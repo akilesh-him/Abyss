@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"/><title>vm boot bench</title></head>
+<body>
+<div id="host"></div>
+<p id="vm-status">starting</p>
+<script type="module">
+  import './../js/inbrowser-vm.mjs';
+  const host = document.getElementById('host');
+  const t0 = performance.now();
+  window.SlipstreamInBrowserVM.boot(host, (text, state) => {
+    window.__vmText = text;
+    window.__vmState = state;
+    if (state === 'ready' || state === 'error') {
+      window.__vmReadyAt = Math.round(performance.now() - t0);
+    }
+  });
+</script>
+</body>
+</html>

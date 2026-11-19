@@ -91,6 +91,27 @@ function json(res, status, data) {
   });
   res.end(JSON.stringify(data));
 }
+/* Parses a single `bytes=` range header.
+   Returns undefined when the header should be ignored (multi-range or
+   malformed), null when the range cannot be satisfied, or {start, end}. */
+function parseByteRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim());
+  if (!match) return undefined;
+  let start = match[1] === "" ? null : Number(match[1]);
+  let end = match[2] === "" ? null : Number(match[2]);
+  if (start === null && end === null) return undefined;
+  if (start === null) {
+    if (!(end > 0)) return null;
+    start = Math.max(size - end, 0);
+    end = size - 1;
+  } else if (end === null) {
+    end = size - 1;
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return undefined;
+  if (start >= size || start > end) return null;
+  return { start, end: Math.min(end, size - 1) };
+}
+
 async function readJsonBody(req, limit = 100000) {
   const chunks = [];
   let size = 0;
@@ -629,11 +650,31 @@ export function createSlipstreamServer() {
         return json(res, 404, { error: "Not found." });
       const info = await stat(file);
       if (!info.isFile()) return json(res, 404, { error: "Not found." });
+      // v86 reads its disk images through `Range: bytes=...` requests and
+      // aborts any read answered with 200 plus the whole file. Honouring ranges
+      // is what lets the in-browser Linux start on the sectors it needs instead
+      // of waiting for the entire ~51 MB ISO to download before booting.
+      let start = 0;
+      let end = Math.max(info.size - 1, 0);
+      let partial = false;
+      const rangeHeader = req.headers.range;
+      if (rangeHeader) {
+        const parsed = parseByteRange(rangeHeader, info.size);
+        if (parsed === null) {
+          res.setHeader("Content-Range", `bytes */${info.size}`);
+          return json(res, 416, { error: "Requested range not satisfiable." });
+        }
+        if (parsed) {
+          start = parsed.start;
+          end = parsed.end;
+          partial = true;
+        }
+      }
       res.setHeader(
         "Content-Type",
         mime[extname(file)] || "application/octet-stream",
       );
-      res.setHeader("Content-Length", info.size);
+      res.setHeader("Accept-Ranges", "bytes");
       // The emulator payload under /vm/ is large (the disk image alone is
       // ~51 MB) and effectively immutable, so browsers may keep it instead of
       // re-downloading it on every visit. Other files stay uncached.
@@ -641,9 +682,17 @@ export function createSlipstreamServer() {
         "Cache-Control",
         relative.startsWith("vm/") ? "public, max-age=86400" : "no-store",
       );
+      if (partial) {
+        res.statusCode = 206;
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${info.size}`);
+        res.setHeader("Content-Length", end - start + 1);
+      } else {
+        res.setHeader("Content-Length", info.size);
+      }
       if (pathname === "/sw.js") res.setHeader("Service-Worker-Allowed", "/");
       if (req.method === "HEAD") return res.end();
-      createReadStream(file).pipe(res);
+      if (!info.size) return res.end();
+      createReadStream(file, { start, end }).pipe(res);
     } catch {
       if (!res.headersSent) json(res, 404, { error: "Not found." });
       else res.end();
