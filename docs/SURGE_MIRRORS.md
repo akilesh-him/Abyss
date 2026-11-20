@@ -2,16 +2,16 @@
 
 The `Deploy Surge mirrors` GitHub Actions workflow builds `dist/` and deploys it to every domain listed below whenever `main` is updated. It can also be started manually from the repository's Actions tab.
 
-- https://abyss-dreamy-meteor-gentle-starling.surge.sh
-- https://abyss-young-rabbit-patient-zinnia.surge.sh
-- https://abyss-indigo-maple-indigo-lantern.surge.sh
-- https://abyss-mellow-harbor-silver-zephyr.surge.sh
-- https://abyss-lively-forest-calm-finch.surge.sh
-- https://abyss-gentle-meadow-azure-comet.surge.sh
-- https://abyss-faint-moon-silky-panda.surge.sh
-- https://abyss-tender-quartz-golden-panda.surge.sh
-- https://abyss-tidy-badger-vivid-garden.surge.sh
-- https://abyss-cobalt-mosaic-indigo-jasmine.surge.sh
+- https://abyss-brisk-falcon-hidden-brook.surge.sh
+- https://abyss-cosmic-otter-frosty-willow.surge.sh
+- https://abyss-electric-heron-mossy-canyon.surge.sh
+- https://abyss-fearless-crane-silent-pebble.surge.sh
+- https://abyss-fluffy-dragon-swift-island.surge.sh
+- https://abyss-honest-raven-warm-spruce.surge.sh
+- https://abyss-jolly-bison-misty-tulip.surge.sh
+- https://abyss-lucky-foxglove-neat-rocket.surge.sh
+- https://abyss-mighty-glacier-quiet-orchid.surge.sh
+- https://abyss-polished-seashell-zesty-voyage.surge.sh
 
 ## Configure deployment
 

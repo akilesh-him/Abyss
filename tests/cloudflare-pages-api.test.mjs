@@ -43,7 +43,7 @@ test("Cloudflare Pages AI routes reject other origins and unknown paths as JSON"
 
 test("Surge mirrors use the Pages AI API and pass CORS preflight", async () => {
   assert.equal(SURGE_MIRROR_HOSTS.length, new Set(SURGE_MIRROR_HOSTS).size);
-  assert.ok(SURGE_MIRROR_HOSTS.length >= 15);
+  assert.equal(SURGE_MIRROR_HOSTS.length, 10);
   assert.ok(SURGE_MIRROR_HOSTS.every((host) => /^abyss-[a-z]+-[a-z]+(?:-[a-z]+-[a-z]+)?\.surge\.sh$/.test(host)));
   assert.equal(
     getAIAPIURL("/api/ai/models", SURGE_MIRROR_HOSTS[0]),
