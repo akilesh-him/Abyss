@@ -70,6 +70,18 @@ const gameAssetSources = {
   },
 };
 const routes = {
+  /* Engine assets are served from the same ASCII paths the Pages build ships
+     in dist/ (js/proxy-runtime.js, sw.js and the hosting tests all use them);
+     the Chinese aliases stay for pages that are already cached. */
+  "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
+  "/scramjet-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
+  "/controller-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
+  "/baremux/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
+  "/epoxy/": resolve(
+    root,
+    "node_modules/@mercuryworkshop/epoxy-transport/dist",
+  ),
+  "/uv/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
   "/代理引擎/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
   "/代理引擎V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
   "/控制器V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),

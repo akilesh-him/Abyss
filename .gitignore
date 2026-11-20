@@ -30,6 +30,9 @@ Thumbs.db
 *.war
 # Large media files
 *.mp4
+# The homepage hero video must reach the Cloudflare Pages build so
+# tools/build.mjs can split it into < 25 MiB parts for deployment.
+!img/purple-thundercloud.mp4
 *.tiff
 *.avi
 *.flv

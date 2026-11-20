@@ -108,16 +108,33 @@ function desktopPainted(host) {
    Cloudflare Pages applies to the build output, so the build ships
    dist/vm/dsl.iso.partN parts; other hosts (the Docker/Render path) serve
    the single vm/dsl.iso from the repo. Fetch whichever is present and hand
-   v86 the whole image as an in-memory buffer. */
+   v86 the whole image as an in-memory buffer.
+
+   Pages answers a request for an asset it does not have with index.html
+   and status 200 (the SPA fallback), so `response.ok` alone would feed
+   that HTML to v86 as if it were the disc; only a response whose
+   Content-Type is neither HTML nor JSON is the asset. */
+function isAsset(response) {
+  const type = (response.headers.get("content-type") || "").toLowerCase();
+  return (
+    response.ok &&
+    !type.includes("text/html") &&
+    !type.includes("application/json")
+  );
+}
+
 async function loadCdrom(report) {
   const single = await fetch(BASE + "dsl.iso");
-  if (single.ok) return await single.arrayBuffer();
+  if (isAsset(single)) {
+    const image = await single.arrayBuffer();
+    if (image.byteLength) return image;
+  }
   const chunks = [];
   let loaded = 0;
   const MiB = 1048576;
   for (let part = 1; part <= 100; part++) {
     const response = await fetch(BASE + "dsl.iso.part" + part);
-    if (!response.ok) break;
+    if (!isAsset(response)) break;
     const chunk = new Uint8Array(await response.arrayBuffer());
     chunks.push(chunk);
     loaded += chunk.byteLength;
