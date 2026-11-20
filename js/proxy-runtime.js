@@ -35,12 +35,6 @@
     });
   }
 
-  function wispURL() {
-    const configured = window.SlipstreamProxyConfig?.wispURLs || [];
-    if (configured.length) return configured[0];
-    return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
-  }
-
   async function registerRootWorker(engineName) {
     await navigator.serviceWorker.register("/sw.js", {
       scope: "/",
@@ -97,15 +91,45 @@
     });
   }
 
+  /* Wisp relays that are known to accept a Wisp handshake, fastest first
+     (measured: mercurywork 1891ms avg, scramjet-app 2121ms, anura 2666ms).
+     They are only used after the operator's own endpoints and this host's
+     /wisp have failed, so a self-hosted setup keeps its own traffic. */
+  var publicWispFallbacks = [
+    "wss://wisp.mercurywork.shop/",
+    "wss://scramjet-app-akilesh-him.wasmer.app/wisp/",
+    "wss://anura.pro/wisp/",
+  ];
+
+  function configuredWispURLs() {
+    var config = window.SlipstreamProxyConfig || {};
+    /* `wispURLs` is the canonical spelling; `wispUrls`/`wispURL` are accepted
+       so older proxy-config.js files and other env spellings still work. */
+    var configured = config.wispURLs || config.wispUrls || config.wispURL || [];
+    if (typeof configured === "string") configured = [configured];
+    var list = [];
+    for (var i = 0; i < configured.length; i++) {
+      var entry = configured[i];
+      if (typeof entry === "string" && entry.trim()) list.push(entry.trim());
+    }
+    return list;
+  }
+
   function wispCandidates() {
     var list = [];
-    var configured = window.SlipstreamProxyConfig?.wispURLs || [];
+    var configured = configuredWispURLs();
     for (var i = 0; i < configured.length; i++) {
       if (!list.includes(configured[i])) list.push(configured[i]);
     }
     var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
     if (!list.includes(sameOrigin)) {
       list.push(sameOrigin);
+    }
+    /* Static hosts (Cloudflare Pages) cannot answer a WebSocket upgrade, so
+       same-origin always fails there; without these the proxy gave up with
+       "The host must route WebSocket requests to Wisp." */
+    for (var j = 0; j < publicWispFallbacks.length; j++) {
+      if (!list.includes(publicWispFallbacks[j])) list.push(publicWispFallbacks[j]);
     }
     return list;
   }
@@ -133,7 +157,16 @@
         lastError = err;
       }
     }
-    throw lastError || new Error("Could not connect to any browsing server.");
+    throw lastError
+      ? new Error(
+          "Could not connect to a browsing server. Tried " +
+            candidates.length +
+            " Wisp endpoints (" +
+            candidates.join(", ") +
+            "): " +
+            lastError.message,
+        )
+      : new Error("Could not connect to any browsing server.");
   }
 
   async function waitForWorker(registration, engineName) {

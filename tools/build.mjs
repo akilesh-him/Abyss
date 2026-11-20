@@ -87,8 +87,56 @@ if (process.env.WISP_URLS) {
     wispUrls.push(wispURL.href);
   }
 }
+// Dead relays (a suspended Render box, an expired DuckDNS host) used to get
+// baked into the config and cost a failed handshake on every page load. Probe
+// each configured endpoint now and ship only the ones that answer.
+async function probeWisp(url, timeoutMs = 5000) {
+  if (typeof WebSocket !== "function") return null;
+  return await new Promise((resolve) => {
+    let socket = null;
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (socket) try { socket.close(); } catch {}
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    try {
+      socket = new WebSocket(url);
+    } catch {
+      return finish(false);
+    }
+    socket.onopen = () => finish(true);
+    socket.onerror = () => {};
+    socket.onclose = () => finish(false);
+  });
+}
 if (wispUrls.length) {
-  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispUrls }) + ';\n');
+  // A known-good relay is probed alongside the configured list so a build
+  // machine that has simply lost its network cannot be mistaken for "every
+  // endpoint is dead" (and cannot silently delete a private relay either).
+  const canary = "wss://wisp.mercurywork.shop/";
+  const noWebSocket = typeof WebSocket !== "function";
+  const [canaryOk, ...probed] = await Promise.all([
+    noWebSocket ? Promise.resolve(null) : probeWisp(canary),
+    ...wispUrls.map(async (url) => ({ url, ok: noWebSocket ? null : await probeWisp(url) })),
+  ]);
+  let shipped = wispUrls;
+  if (noWebSocket) {
+    console.warn("build: this Node has no WebSocket; shipping the Wisp list unverified.");
+  } else if (canaryOk !== true) {
+    console.warn("build: could not reach any public Wisp relay from this machine; shipping the configured list unverified.");
+  } else {
+    shipped = probed.filter((entry) => entry.ok === true).map((entry) => entry.url);
+    for (const entry of probed)
+      if (entry.ok !== true)
+        console.warn(`build: dropping dead Wisp endpoint: ${entry.url}`);
+  }
+  // js/proxy-runtime.js reads `wispURLs` (the spelling js/proxy-config.js has
+  // always used); writing `wispUrls` here silently dropped the whole list.
+  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs: shipped }) + ';\n');
 }
 for (const [name, path] of Object.entries({
   scramjet: "scramjet",
