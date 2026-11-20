@@ -49,10 +49,9 @@ test("Adsterra Popunder and Smartlink use the current Abyss placements", async (
   assert.ok(home);
   assert.doesNotMatch(home, /adsterra-banner/);
   assert.match((await readFile(new URL("../index.html", import.meta.url), "utf8")), /<script src="js\/ads\.js" defer><\/script>/);
-  assert.match(ads, /https:\/\/abscloud\.org\/1\/efe30146e99ef9c281a3548c245350ec/);
+  assert.doesNotMatch(ads, /https:\/\/abscloud\.org\/1\/efe30146e99ef9c281a3548c245350ec/);
   assert.match(ads, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
   assert.match(ads, /placement_sub_id/);
-  assert.match(ads, /dataset\.cfasync = "false"/);
   assert.doesNotMatch(ads, /bauval\.org|asiafilm\.org|auctionr\.org/);
 
   function runAds() {
@@ -81,9 +80,7 @@ test("Adsterra Popunder and Smartlink use the current Abyss placements", async (
     };
   }
   const instance = runAds();
-  assert.equal(instance.appended.length, 1);
-  assert.equal(instance.appended[0].src, "https://abscloud.org/1/efe30146e99ef9c281a3548c245350ec");
-  assert.equal(instance.appended[0].dataset.cfasync, "false");
+  assert.equal(instance.appended.length, 0);
   instance.click(false);
   for (let i = 0; i < 39; i++) {
     instance.click(true);

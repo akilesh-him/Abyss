@@ -1,11 +1,5 @@
 (() => {
-  // Adsterra Popunder tag for the Abyss site.
-  // Keep it site-wide and exclude it from Cloudflare Rocket Loader.
-  const popunder = document.createElement("script");
-  popunder.async = false;
-  popunder.dataset.cfasync = "false";
-  popunder.src = "https://abscloud.org/1/efe30146e99ef9c281a3548c245350ec";
-  (document.head || document.documentElement).appendChild(popunder);
+  // Smartlink ad logic: opens every 40 clicks (first 39 clicks do nothing, 40th click opens ad, never on 1st click)
 
   /*
   // [SAVED CODE - Original 10-click smartlink ad threshold]
