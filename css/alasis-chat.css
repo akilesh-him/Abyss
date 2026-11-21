@@ -465,7 +465,7 @@
   transform: none !important;
 }
 
-#v-chat @media (hover: hover) {
+@media (hover: hover) {
 
 #v-chat .sidebar-voice:hover .sidebar-voice-pop {
   opacity: 1 !important;
@@ -1185,7 +1185,7 @@
   height: 4px !important;
 }
 
-#v-chat @media (prefers-reduced-motion:reduce) {
+@media (prefers-reduced-motion:reduce) {
 
 #v-chat .bot-thinking-dots i {
   opacity: .6 !important;
@@ -1365,7 +1365,7 @@
   font-variant-numeric: tabular-nums !important;
 }
 
-#v-chat @media (prefers-reduced-motion:reduce) {
+@media (prefers-reduced-motion:reduce) {
 
 #v-chat .msg-reaction-pill,
 #v-chat .msg-reaction-pill:hover,
@@ -2272,7 +2272,7 @@
   background: linear-gradient(100deg,#ffffff0f 40%,#ffffff21 50%,#ffffff0f 60%) 0 0/200% 100% !important;
 }
 
-#v-chat @media (width<=760px) {
+@media (width<=760px) {
 
 #v-chat .profile-card {
   width: 340px !important;
@@ -6017,7 +6017,7 @@
   background: #ffffffe0 !important;
 }
 
-#v-chat @media (prefers-reduced-motion:reduce) {
+@media (prefers-reduced-motion:reduce) {
 
 #v-chat .call-tile.ringing .call-tile-avatar:before {
   opacity: .5 !important;
@@ -6334,7 +6334,7 @@
   display: none !important;
 }
 
-#v-chat @media (hover: none) {
+@media (hover: none) {
 
 #v-chat .dm-call {
   display: flex !important;
@@ -7303,7 +7303,7 @@
   cursor: default !important;
 }
 
-#v-chat @media (width<=760px) {
+@media (width<=760px) {
 
 #v-chat .tw-body {
   grid-template-columns: 1fr !important;
@@ -7750,7 +7750,7 @@ html {
   background: #8b7bff !important;
 }
 
-#v-chat @media (max-width: 900px) {
+@media (max-width: 900px) {
 
 #v-chat .community-chat-members {
   display: none !important;
@@ -7759,7 +7759,7 @@ html {
 
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat .community-chat-sidebar {
   padding: 16px 8px !important;
@@ -7789,7 +7789,7 @@ html {
 
 }
 
-#v-chat @media (max-width: 420px) {
+@media (max-width: 420px) {
 
 #v-chat .community-chat-sidebar {
   padding: 14px 6px !important;
@@ -8065,7 +8065,7 @@ html {
   font-size: 18px !important;
 }
 
-#v-chat @media (hover: none) {
+@media (hover: none) {
 
 #v-chat .msg-actions {
   opacity: 1 !important;
@@ -8075,7 +8075,7 @@ html {
 
 }
 
-#v-chat @media (max-width: 480px) {
+@media (max-width: 480px) {
 
 #v-chat .chat-emoji-grid {
   grid-template-columns: repeat(6, 32px) !important;
@@ -8212,7 +8212,7 @@ html {
   height: 19px !important;
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat #community-chat-status {
   display: none !important;
@@ -8525,7 +8525,7 @@ html {
   line-height: 16px !important;
 }
 
-#v-chat @media (max-width: 480px) {
+@media (max-width: 480px) {
 
 #v-chat .chat-notifications {
   top: 10px !important;
@@ -8642,7 +8642,7 @@ html {
   display: none !important;
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat .chat-slowmode {
   padding-left: 14px !important;
@@ -8786,7 +8786,7 @@ html {
   background: currentColor !important;
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat .chat-typing-indicator {
   padding-left: 14px !important;
@@ -8982,7 +8982,7 @@ html {
   color: #ffb36b !important;
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat .chat-moderation-panel {
   top: 54px !important;
@@ -9041,7 +9041,7 @@ html {
   cursor: not-allowed !important;
 }
 
-#v-chat @media (max-width: 640px) {
+@media (max-width: 640px) {
 
 #v-chat .chat-channel-readonly {
   margin-left: 14px !important;
@@ -9473,7 +9473,7 @@ html {
   height: 13px !important;
 }
 
-#v-chat @media (hover: none) {
+@media (hover: none) {
 
 #v-chat .dm-close {
   opacity: .75 !important;
@@ -10040,7 +10040,7 @@ html {
     top: calc(54px + env(safe-area-inset-top)) !important;
 }
 
-#v-chat @media (max-width: 380px) {
+@media (max-width: 380px) {
 
 #v-chat .community-chat-sidebar {
   padding-left: 5px !important;
@@ -10267,7 +10267,7 @@ html {
     display: none !important;
 }
 
-#v-chat @media screen and (max-width: 380px) {
+@media screen and (max-width: 380px) {
 
 #v-chat .chat-sidebar-section {
   gap: 8px !important;
@@ -10511,7 +10511,7 @@ html {
   cursor: wait !important;
 }
 
-#v-chat @media(max-width:640px) {
+@media(max-width:640px) {
 
 #v-chat .chat-channel-create-modal {
   padding: 16px !important;
@@ -10525,8 +10525,6 @@ html {
 }
 
 
-#v-chat .community-chat-header { height:auto !important; min-height:56px !important; padding-top:10px !important; padding-bottom:10px !important; }
-#v-chat .chat-heading-main { flex:1 1 auto; min-width:0; }
 #v-chat .community-chat-header h1 { font-size:16px !important; line-height:1.25 !important; margin:0 !important; }
 #v-chat #community-chat-status { font-size:12px !important; line-height:1.4 !important; color:#ffffff8c !important; margin:2px 0 0 !important; overflow-wrap:anywhere; }
 #v-chat #chat-signin-action { display:inline-flex !important; align-items:center; width:auto !important; height:auto !important; margin-top:7px; padding:5px 11px !important; font-size:10.5px !important; font-weight:700 !important; letter-spacing:.05em; text-transform:uppercase; text-decoration:none !important; border:1px solid #ffffff2e !important; border-radius:7px !important; background:#ffffff14 !important; color:#fff !important; }
