@@ -38,7 +38,7 @@
      3. localStorage override                               (runtime, web only)
      The value may be a full origin ("https://x") or an origin + path prefix
      ("/proxy" style prefixes are appended per-route by the caller). */
-  var DEFAULT_BACKEND = 'https://abyss-cc.wasmer.app';
+  var DEFAULT_BACKEND = 'https://wisp.mercurywork.shop';
 
   function readMetaBackend() {
     try {
