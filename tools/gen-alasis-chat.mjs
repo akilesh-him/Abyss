@@ -139,7 +139,7 @@ function transformBlock(css, scope) {
 
     if (selector.startsWith("@media") || selector.startsWith("@supports")) {
       const inner = transformBlock(body, scope);
-      if (inner.trim()) out += "\n" + scope + selector + " {\n" + inner + "\n}\n";
+      if (inner.trim()) out += "\n" + selector + " {\n" + inner + "\n}\n";
       continue;
     }
     if (selector.startsWith("@")) continue;
