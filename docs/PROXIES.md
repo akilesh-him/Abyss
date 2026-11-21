@@ -23,6 +23,10 @@ Every stream the browser proxies is carried inside a Wisp WebSocket, so the tran
 - `server-origins.mjs` rejects `ws://` in `WISP_URLS` for remote hosts, and `tools/build.mjs` already requires `wss://`.
 - `serveGameProxy` fetches only `https://` game sources and rejects a source that redirects to plain HTTP.
 
+## Why the Wisp handshake is never disguised client-side
+
+Do not wrap `window.WebSocket` to add camouflage subprotocols or heartbeat bytes to a Wisp/Bare/Epoxy transport. Wisp v2 announces itself solely through the exact `wisp-v2` WebSocket subprotocol; offering an extra protocol makes the relay pick a different version than the client, and the Epoxy (Rust/WASM) core then fails on the first `INFO` packet (`0x05`) with `Wisp(InvalidPacketType(5))`. A raw `0x00` byte is not a valid Wisp frame either. Disguise the page instead (`js/tab-cloak.mjs`); leave transport frames untouched.
+
 ## Upstream (residential) proxy for selected hosts
 
 The Wisp relay opens TCP streams from its own IP. Sites that score IP reputation (Google sign-in especially) reject datacenter ranges. The Node relay can carry chosen hostnames over a SOCKS5 or HTTP CONNECT upstream while everything else dials directly:
