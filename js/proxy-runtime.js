@@ -124,9 +124,9 @@
      They are only used after the operator's own endpoints and this host's
      /wisp have failed, so a self-hosted setup keeps its own traffic. */
   var publicWispFallbacks = [
-    "wss://wisp.mercurywork.shop/",
-    "wss://scramjet-app-akilesh-him.wasmer.app/wisp/",
     "wss://anura.pro/wisp/",
+    "wss://scramjet-app-akilesh-him.wasmer.app/wisp/",
+    "wss://wisp.mercurywork.shop/",
   ];
 
   /* Proxy traffic is encrypted end to end, so a relay is only usable over
