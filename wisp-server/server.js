@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { upstreamWispOptions } from "../server/upstream-proxy.mjs";
+
+const wispOptions = upstreamWispOptions(process.env);
 
 const srv = http.createServer((req, res) => {
   // Serve Ultraviolet static files natively
@@ -39,7 +42,7 @@ const srv = http.createServer((req, res) => {
 });
 
 srv.on("upgrade", (req, socket, head) => {
-  if (req.url.startsWith("/wisp/")) wisp.routeRequest(req, socket, head);
+  if (req.url.startsWith("/wisp/")) wisp.routeRequest(req, socket, head, wispOptions);
   else socket.end();
 });
 

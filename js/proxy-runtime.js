@@ -129,6 +129,26 @@
     "wss://anura.pro/wisp/",
   ];
 
+  /* Proxy traffic is encrypted end to end, so a relay is only usable over
+     TLS. `ws://` is accepted for a relay on this machine (development), never
+     for a remote host: a remote plaintext handshake would expose every
+     request and cookie in it. */
+  function secureWispUrl(url) {
+    if (!/^wss?:\/\//i.test(url)) return "";
+    var parsed;
+    try {
+      parsed = new URL(url);
+    } catch (_) {
+      return "";
+    }
+    if (parsed.protocol === "wss:") return parsed.href;
+    if (parsed.protocol !== "ws:") return "";
+    var host = parsed.hostname;
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1"
+      ? parsed.href
+      : "";
+  }
+
   function configuredWispURLs() {
     var config = window.SlipstreamProxyConfig || {};
     /* `wispURLs` is the canonical spelling; `wispUrls`/`wispURL` are accepted
@@ -138,7 +158,10 @@
     var list = [];
     for (var i = 0; i < configured.length; i++) {
       var entry = configured[i];
-      if (typeof entry === "string" && entry.trim()) list.push(entry.trim());
+      if (typeof entry !== "string" || !entry.trim()) continue;
+      var secure = secureWispUrl(entry.trim());
+      if (secure) list.push(secure);
+      else console.warn("[Slipstream] Refusing an unencrypted Wisp endpoint:", entry);
     }
     return list;
   }
@@ -153,7 +176,7 @@
        (file://, data:, about:blank) `location.host` is empty or the file's
        own path, so a same-origin WebSocket is meaningless — skip it and rely
        on the configured absolute wss:// relays instead. */
-    if (!standalone) {
+    if (!standalone && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))) {
       var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
       if (!list.includes(sameOrigin)) {
         list.push(sameOrigin);

@@ -43,7 +43,7 @@ export function getController() {
     const mod = await import(/* @vite-ignore */ SCRAM_PATHS.libcurlPath);
     const LibcurlTransport = mod.default || mod;
 
-    const transport = new LibcurlTransport({ wisp: '' });
+    const transport = new LibcurlTransport({ wisp: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/' });
     await transport.init();
 
     transportRef = transport;

@@ -3,9 +3,22 @@
 
   var windows = {};
   var activeZ = 200;
+  var activeId = null;
 
   function isOS() {
     return document.body.getAttribute("data-layout") === "os";
+  }
+
+  /* The desktop bar renders one workspace dot per window and shows the focused
+     window's title, so every structural change is announced once. */
+  function announce() {
+    document.dispatchEvent(new CustomEvent("oswindowschange", { detail: { windows: list(), active: activeId } }));
+  }
+
+  function list() {
+    return Object.keys(windows).map(function (id) {
+      return { id: id, title: windows[id].title || id };
+    });
   }
 
   function createWindow(id, title, viewId) {
@@ -45,32 +58,32 @@
     win.appendChild(body);
     document.body.appendChild(win);
 
-    var windowObj = { id: id, element: win, body: body, sourceView: sourceView, viewId: viewId };
+    var windowObj = { id: id, title: title, element: win, body: body, sourceView: sourceView, viewId: viewId };
     windows[id] = windowObj;
 
-    // Draggable
-    var isDragging = false, startX, startY, initialX, initialY;
+    // Draggable. The document listeners only live for the duration of a drag
+    // so opening several windows does not stack permanent handlers.
+    function onMove(e) {
+      win.style.left = Math.max(0, initialX + (e.clientX - startX)) + "px";
+      win.style.top = Math.max(0, initialY + (e.clientY - startY)) + "px";
+    }
+
+    function onUp() {
+      document.removeEventListener("mousemove", onMove);
+      document.removeEventListener("mouseup", onUp);
+    }
+
+    var startX, startY, initialX, initialY;
     titlebar.addEventListener("mousedown", function (e) {
       if (e.target.closest("button")) return;
-      isDragging = true;
       startX = e.clientX;
       startY = e.clientY;
       initialX = win.offsetLeft;
       initialY = win.offsetTop;
       focusWindow(id);
+      document.addEventListener("mousemove", onMove);
+      document.addEventListener("mouseup", onUp);
       e.preventDefault();
-    });
-
-    document.addEventListener("mousemove", function (e) {
-      if (!isDragging) return;
-      var dx = e.clientX - startX;
-      var dy = e.clientY - startY;
-      win.style.left = Math.max(0, initialX + dx) + "px";
-      win.style.top = Math.max(0, initialY + dy) + "px";
-    });
-
-    document.addEventListener("mouseup", function () {
-      isDragging = false;
     });
 
     win.addEventListener("mousedown", function () {
@@ -85,6 +98,8 @@
       }
       delete windows[id];
       win.remove();
+      if (activeId === id) activeId = null;
+      announce();
     };
 
     titlebar.querySelector(".maximize").onclick = function () {
@@ -106,6 +121,10 @@
     };
 
     focusWindow(id);
+    // Route the view's address bar hash to the app shell so the window, the
+    // dock highlight and the site state all agree on what is open.
+    if (typeof window.showView === "function") window.showView(viewId);
+    announce();
     return windowObj;
   }
 
@@ -113,8 +132,22 @@
     activeZ++;
     if (windows[id]) {
       windows[id].element.style.zIndex = String(activeZ);
+      windows[id].element.hidden = false;
+      activeId = id;
+      announce();
     }
   }
+
+  window.OSWindows = {
+    list: list,
+    active: function () { return activeId; },
+    focus: focusWindow,
+    open: createWindow,
+    close: function (id) {
+      if (!windows[id]) return;
+      windows[id].element.querySelector(".close").click();
+    },
+  };
 
   document.addEventListener("click", function (e) {
     if (!isOS()) return;

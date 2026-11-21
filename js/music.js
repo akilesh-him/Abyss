@@ -38,9 +38,58 @@
 
     React.useEffect(function () { searchMusic(''); }, []);
 
+    /* A tiny control surface for the desktop dashboard, which lives outside
+       this React tree. It stays in sync because the effect re-runs whenever
+       the track or the play state changes. */
+    React.useEffect(function () {
+      window.AbyssMusicPlayer = {
+        toggle: togglePlay,
+        current: function () { return currentTrack; },
+        playing: function () { return isPlaying; },
+        play: function (track) { if (track) playTrack(track); else togglePlay(); },
+        stop: function () {
+          if (audioRef.current) audioRef.current.pause();
+          setIsPlaying(false);
+        }
+      };
+    }, [currentTrack, isPlaying]);
+
+    React.useEffect(function () {
+      var session = navigator.mediaSession;
+      if (!session || !session.setActionHandler) return;
+      try {
+        session.setActionHandler('play', function () { setIsPlaying(true); if (audioRef.current) audioRef.current.play().catch(function () {}); });
+        session.setActionHandler('pause', function () { if (audioRef.current) audioRef.current.pause(); setIsPlaying(false); });
+      } catch (error) { /* Unsupported action names are fine. */ }
+    }, []);
+
     function handleSearch(e) {
       e.preventDefault();
       searchMusic(query.trim());
+    }
+
+    /* Publishing the current track through the Media Session API is what lets
+       the desktop bar/dashboard show "now playing" and control playback. The
+       artwork is re-declared at a few sizes so the OS picker has a sensible
+       image instead of one tiny thumbnail. */
+    function publishMediaSession(track, playing) {
+      var session = navigator.mediaSession;
+      if (!session) return;
+      try {
+        if (typeof window.MediaMetadata === 'function') {
+          session.metadata = new window.MediaMetadata({
+            title: track.title || 'Unknown track',
+            artist: track.artist || '',
+            album: track.album || '',
+            artwork: track.artwork ? [
+              { src: track.artwork, sizes: '400x400', type: 'image/jpeg' }
+            ] : []
+          });
+        }
+        session.playbackState = playing ? 'playing' : 'paused';
+      } catch (error) {
+        /* Older browsers expose a partial Media Session; ignore it. */
+      }
     }
 
     function playTrack(track) {
@@ -50,6 +99,7 @@
         audioRef.current.src = track.previewUrl;
         audioRef.current.play().catch(function () { setIsPlaying(false); });
       }
+      publishMediaSession(track, true);
     }
 
     function togglePlay() {
@@ -112,7 +162,12 @@
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '16px' } },
           h('button', { type: 'button', onClick: togglePlay, style: { background: 'var(--accent)', color: '#fff', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: '16px', cursor: 'pointer' } }, isPlaying ? '⏸' : '▶'),
-          h('audio', { ref: audioRef, onEnded: function () { setIsPlaying(false); }, onPlay: function () { setIsPlaying(true); }, onPause: function () { setIsPlaying(false); } })
+          h('audio', {
+            ref: audioRef,
+            onEnded: function () { setIsPlaying(false); publishMediaSession(currentTrack, false); },
+            onPlay: function () { setIsPlaying(true); publishMediaSession(currentTrack, true); },
+            onPause: function () { setIsPlaying(false); publishMediaSession(currentTrack, false); }
+          })
         )
       ) : null
     );

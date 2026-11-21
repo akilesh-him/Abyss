@@ -99,4 +99,13 @@ window.SlipstreamApps = [
     description: "Share photos, videos, and stories with friends and followers.",
     proxy_url: "https://www.instagram.com/",
   },
+  {
+    id: "slipstream-geforcenow",
+    name: "GeForce NOW",
+    category: "Gaming",
+    developer: "NVIDIA",
+    img: "https://play.geforcenow.com/favicon.ico",
+    description: "Stream PC games from the cloud. Launches through the Ultraviolet/Wisp/Epoxy proxy backend (WISP_URLS) with unbuffered WebSockets, TCP_NODELAY, and Pointer Lock enabled for mouse aim and gamepad input.",
+    proxy_url: "https://play.geforcenow.com/",
+  },
 ];

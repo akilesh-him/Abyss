@@ -12,6 +12,8 @@ export function parseWispUrls(value) {
     const url = new URL(value);
     if (!['wss:', 'ws:'].includes(url.protocol) || url.username || url.password || url.hash)
       throw new Error('WISP_URLS must contain comma-separated WebSocket (ws:// or wss://) URLs without credentials or a fragment.');
+    if (url.protocol === 'ws:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
+      throw new Error('WISP_URLS may only use ws:// for a relay on this machine; remote relays must use wss://.');
     if (!url.pathname.endsWith('/')) url.pathname += '/';
     return url.href;
   });

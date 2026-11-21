@@ -1,12 +1,8 @@
 [package]
 name = "akilesh_him/abyss-cc"
-version = "1.2.0"
+version = "1.2.1"
 description = "Official Wasmer Wisp Proxy Server for Abyss Portal"
 license = "MIT"
 
 [dependencies]
 "wasmer/wisp-server" = "*"
-
-[[commands]]
-name = "start"
-package = "wasmer/wisp-server"

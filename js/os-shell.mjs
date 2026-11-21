@@ -1,0 +1,535 @@
+/* Caelestia-inspired desktop shell for the "Windows desktop" layout.
+ *
+ * Adds the two surfaces the reference shell under reference-ui/shell-qml is
+ * built around but this site was missing:
+ *
+ *   - a floating bar with the logo, one workspace dot per open app window,
+ *     the focused window title, a clock and a small status cluster;
+ *   - a tabbed dashboard (overview / media / performance) that drops down
+ *     from the bar, mirroring Caelestia's dashboard modules.
+ *
+ * Only browser APIs are used, and every reading is feature-detected: when a
+ * browser does not expose device memory, a battery or media metadata the card
+ * says so instead of inventing a number.
+ */
+(function () {
+  "use strict";
+
+  var bar = null;
+  var dashboard = null;
+  var clockButtons = [];
+  var workspacesEl = null;
+  var activeWindowEl = null;
+  var statusEl = null;
+  var bigClock = null;
+  var bigDate = null;
+  var uptimeEl = null;
+  var calendarEl = null;
+  var mediaEl = null;
+  var metersEl = null;
+  var battery = null;
+  var currentTab = "overview";
+  var tickTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function isOS() {
+    return document.body.getAttribute("data-layout") === "os";
+  }
+
+  function formatTime(date) {
+    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+
+  function formatDate(date) {
+    return date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  }
+
+  function formatLongDate(date) {
+    return date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  }
+
+  function formatUptime(ms) {
+    var minutes = Math.floor(ms / 60000);
+    if (minutes < 1) return "just now";
+    var hours = Math.floor(minutes / 60);
+    if (hours < 1) return minutes + "m";
+    var days = Math.floor(hours / 24);
+    if (days < 1) return hours + "h " + (minutes % 60) + "m";
+    return days + "d " + (hours % 24) + "h";
+  }
+
+  var CAL_ICON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>';
+  var DASH_ICON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/></svg>';
+  var GEAR_ICON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var BATTERY_ICON =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>';
+  var MUSIC_ICON =
+    '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
+
+  /* ---------- markup ---------- */
+
+  function build() {
+    if (bar) return;
+
+    bar = document.createElement("div");
+    bar.className = "cs-topbar";
+    bar.id = "cs-topbar";
+    bar.setAttribute("role", "toolbar");
+    bar.setAttribute("aria-label", "Desktop bar");
+    bar.innerHTML =
+      '<div class="cs-group cs-group-left">' +
+        '<button class="cs-logo" id="cs-launcher" type="button" aria-label="Open launcher"><img src="img/logo.png" alt=""/></button>' +
+        '<div class="cs-workspaces" id="cs-workspaces" role="group" aria-label="Open windows"></div>' +
+        '<span class="cs-active-window" id="cs-active-window">Desktop</span>' +
+      "</div>" +
+      '<div class="cs-group cs-group-center">' +
+        '<button class="cs-clock-btn" id="cs-clock" type="button" aria-label="Open dashboard" aria-expanded="false">' +
+          '<span class="cs-clock-time" id="cs-clock-time"></span>' +
+          '<span class="cs-clock-date" id="cs-clock-date"></span>' +
+        "</button>" +
+      "</div>" +
+      '<div class="cs-group cs-group-right">' +
+        '<span class="cs-status" id="cs-status" role="status" aria-live="off"></span>' +
+        '<button class="cs-icon-btn" id="cs-dashboard-btn" type="button" aria-label="Open dashboard" aria-expanded="false">' + DASH_ICON + "</button>" +
+        '<a class="cs-tray" href="#settings" aria-label="Settings" title="Settings">' + GEAR_ICON + "</a>" +
+      "</div>";
+
+    dashboard = document.createElement("div");
+    dashboard.className = "cs-dashboard";
+    dashboard.id = "cs-dashboard";
+    dashboard.setAttribute("aria-label", "Desktop dashboard");
+    // Note: not `data-open`, which the site-wide click delegation uses to open
+    // the mobile sheet.
+    dashboard.setAttribute("data-cs-open", "false");
+    dashboard.innerHTML =
+      '<header class="cs-dash-header">' +
+        '<div class="cs-user">' +
+          '<span class="cs-avatar" aria-hidden="true">A</span>' +
+          '<div class="cs-user-copy"><strong>Abyss</strong><small id="cs-uptime"></small></div>' +
+        "</div>" +
+        '<div class="cs-big-clock"><strong id="cs-big-time"></strong><span id="cs-big-date"></span></div>' +
+      "</header>" +
+      '<nav class="cs-tabs" role="tablist" aria-label="Dashboard sections">' +
+        '<button class="cs-tab" type="button" role="tab" data-cs-tab="overview" aria-selected="true">Dashboard</button>' +
+        '<button class="cs-tab" type="button" role="tab" data-cs-tab="media" aria-selected="false">Media</button>' +
+        '<button class="cs-tab" type="button" role="tab" data-cs-tab="performance" aria-selected="false">Performance</button>' +
+      "</nav>" +
+      '<section class="cs-panel" data-cs-panel="overview">' +
+        '<div class="cs-grid">' +
+          '<article class="cs-card">' +
+            '<div class="cs-calendar-head"><b id="cs-cal-month"></b><span id="cs-cal-count"></span></div>' +
+            '<div class="cs-calendar-grid" id="cs-calendar"></div>' +
+          "</article>" +
+          '<article class="cs-card">' +
+            "<h3>Quick actions</h3>" +
+            '<div class="cs-actions">' +
+              '<a class="cs-action" href="#music"><span>Open Music</span><span aria-hidden="true">›</span></a>' +
+              '<a class="cs-action" href="#movies"><span>Open Movies</span><span aria-hidden="true">›</span></a>' +
+              '<a class="cs-action" href="#apps"><span>Browse apps</span><span aria-hidden="true">›</span></a>' +
+              '<a class="cs-action" href="#settings"><span>Desktop settings</span><span aria-hidden="true">›</span></a>' +
+            "</div>" +
+          "</article>" +
+        "</div>" +
+      "</section>" +
+      '<section class="cs-panel" data-cs-panel="media" hidden>' +
+        '<div class="cs-card"><div class="cs-media" id="cs-media"></div></div>' +
+      "</section>" +
+      '<section class="cs-panel" data-cs-panel="performance" hidden>' +
+        '<div class="cs-card">' +
+          "<h3>This browser</h3>" +
+          '<div class="cs-meters" id="cs-meters"></div>' +
+        "</div>" +
+      "</section>";
+
+    document.body.appendChild(bar);
+    document.body.appendChild(dashboard);
+
+    clockButtons = [$("cs-clock"), $("cs-dashboard-btn")].filter(Boolean);
+    workspacesEl = $("cs-workspaces");
+    activeWindowEl = $("cs-active-window");
+    statusEl = $("cs-status");
+    bigClock = $("cs-big-time");
+    bigDate = $("cs-big-date");
+    uptimeEl = $("cs-uptime");
+    calendarEl = $("cs-calendar");
+    mediaEl = $("cs-media");
+    metersEl = $("cs-meters");
+
+    $("cs-launcher").addEventListener("click", function () {
+      var start = document.getElementById("os-start-button");
+      if (start) start.click();
+    });
+
+    $("cs-clock").addEventListener("click", toggleDashboard);
+    $("cs-dashboard-btn").addEventListener("click", toggleDashboard);
+
+    mediaEl.addEventListener("click", function (event) {
+      var toggle = event.target.closest("#cs-media-toggle");
+      if (!toggle || !window.AbyssMusicPlayer) return;
+      event.preventDefault();
+      window.AbyssMusicPlayer.toggle();
+    });
+
+    dashboard.querySelector(".cs-tabs").addEventListener("click", function (event) {
+      var tab = event.target.closest("[data-cs-tab]");
+      if (tab) selectTab(tab.getAttribute("data-cs-tab"));
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !isDashboardOpen()) return;
+      closeDashboard();
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!isDashboardOpen()) return;
+      if (event.target.closest("[data-cs-tab], #cs-dashboard button, #cs-dashboard input")) return;
+      if (event.target.closest("#cs-dashboard a[href^='#']")) {
+        closeDashboard();
+        return;
+      }
+      if (event.target.closest("#cs-dashboard, #cs-topbar")) return;
+      closeDashboard();
+    });
+
+    document.addEventListener("oswindowschange", renderWorkspaces);
+    window.addEventListener("ubglayout", function () { renderAll(); });
+
+    renderAll();
+    renderCalendar();
+    renderMedia();
+    renderMeters();
+  }
+
+  /* ---------- dashboard state ---------- */
+
+  function isDashboardOpen() {
+    return !!dashboard && dashboard.getAttribute("data-cs-open") === "true";
+  }
+
+  function openDashboard() {
+    if (!dashboard) return;
+    dashboard.setAttribute("data-cs-open", "true");
+    clockButtons.forEach(function (button) { button.setAttribute("aria-expanded", "true"); });
+    renderCalendar();
+    renderMedia();
+    renderMeters();
+    syncMedia();
+  }
+
+  function closeDashboard() {
+    if (!dashboard) return;
+    dashboard.setAttribute("data-cs-open", "false");
+    clockButtons.forEach(function (button) { button.setAttribute("aria-expanded", "false"); });
+  }
+
+  function toggleDashboard() {
+    if (isDashboardOpen()) closeDashboard();
+    else openDashboard();
+  }
+
+  function selectTab(name) {
+    currentTab = name;
+    dashboard.querySelectorAll("[data-cs-tab]").forEach(function (tab) {
+      tab.setAttribute("aria-selected", String(tab.getAttribute("data-cs-tab") === name));
+    });
+    dashboard.querySelectorAll("[data-cs-panel]").forEach(function (panel) {
+      panel.hidden = panel.getAttribute("data-cs-panel") !== name;
+    });
+    if (name === "media") syncMedia();
+    if (name === "performance") renderMeters();
+  }
+
+  /* ---------- clock ---------- */
+
+  function renderClock() {
+    var now = new Date();
+    var time = formatTime(now);
+    var timeEl = $("cs-clock-time");
+    var dateEl = $("cs-clock-date");
+    if (timeEl) timeEl.textContent = time;
+    if (dateEl) dateEl.textContent = formatDate(now);
+    if (bigClock) bigClock.textContent = time;
+    if (bigDate) bigDate.textContent = formatLongDate(now);
+    if (uptimeEl) uptimeEl.textContent = "up " + formatUptime(performance.now());
+    if (calendarEl) {
+      var today = String(now.getDate());
+      var marked = calendarEl.querySelector("[data-today=\"true\"]");
+      // Roll the calendar over at midnight without rebuilding it every second.
+      if (!marked || marked.textContent !== today) renderCalendar();
+    }
+  }
+
+  /* ---------- calendar (Monday-first, like the reference shell) ---------- */
+
+  function renderCalendar() {
+    if (!calendarEl) return;
+    var now = new Date();
+    var year = now.getFullYear();
+    var month = now.getMonth();
+    var label = $("cs-cal-month");
+    if (label) {
+      label.textContent = now.toLocaleDateString([], { month: "long", year: "numeric" });
+    }
+    var weekdays = ["M", "T", "W", "T", "F", "S", "S"];
+    var markup = weekdays
+      .map(function (day) { return '<span data-weekday="true">' + day + "</span>"; })
+      .join("");
+
+    var firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Monday = 0
+    for (var i = 0; i < firstWeekday; i++) markup += "<span></span>";
+
+    var daysInMonth = new Date(year, month + 1, 0).getDate();
+    for (var day = 1; day <= daysInMonth; day++) {
+      var isToday = day === now.getDate();
+      markup += '<span' + (isToday ? ' data-today="true"' : "") + ">" + day + "</span>";
+    }
+    calendarEl.innerHTML = markup;
+
+    var count = $("cs-cal-count");
+    if (count) count.textContent = daysInMonth + " days";
+  }
+
+  /* ---------- workspaces ---------- */
+
+  function renderWorkspaces() {
+    if (!workspacesEl) return;
+    var api = window.OSWindows;
+    var list = api && typeof api.list === "function" ? api.list() : [];
+    var active = api && typeof api.active === "function" ? api.active() : null;
+
+    if (!list.length) {
+      workspacesEl.innerHTML = '<span class="cs-workspace" data-active="true" aria-hidden="true"></span>';
+      if (activeWindowEl) activeWindowEl.textContent = "Desktop";
+      return;
+    }
+
+    workspacesEl.innerHTML = list
+      .map(function (win) {
+        var isActive = win.id === active;
+        return (
+          '<button class="cs-workspace" type="button" data-window="' + escapeHtml(win.id) + '" data-active="' +
+          String(isActive) + '" aria-label="' + escapeHtml(win.title) + '" title="' + escapeHtml(win.title) + '"></button>'
+        );
+      })
+      .join("");
+
+    var focused = list.filter(function (win) { return win.id === active; })[0] || list[list.length - 1];
+    if (activeWindowEl) activeWindowEl.textContent = focused ? focused.title : "Desktop";
+  }
+
+  document.addEventListener("click", function (event) {
+    var dot = event.target.closest(".cs-workspace[data-window]");
+    if (!dot) return;
+    var api = window.OSWindows;
+    if (api && typeof api.focus === "function") api.focus(dot.getAttribute("data-window"));
+  });
+
+  /* ---------- status cluster ---------- */
+
+  function renderBattery() {
+    if (!statusEl) return;
+    if (!battery) {
+      statusEl.innerHTML = "";
+      return;
+    }
+    var percent = Math.round((battery.level || 0) * 100);
+    statusEl.innerHTML =
+      BATTERY_ICON + "<span>" + percent + "%" + (battery.charging ? " ⚡" : "") + "</span>";
+  }
+
+  function watchBattery() {
+    if (!navigator.getBattery) return;
+    navigator.getBattery().then(function (manager) {
+      battery = manager;
+      renderBattery();
+      renderMeters();
+      manager.addEventListener("levelchange", renderBattery);
+      manager.addEventListener("chargingchange", renderBattery);
+    }).catch(function () { /* Battery reporting is optional. */ });
+  }
+
+  /* ---------- media (from the browser's media session) ---------- */
+
+  function readMedia() {
+    var session = navigator.mediaSession;
+    var metadata = session && session.metadata;
+    if (metadata && metadata.title) {
+      var artwork = metadata.artwork && metadata.artwork.length
+        ? metadata.artwork[metadata.artwork.length - 1].src
+        : "";
+      return {
+        title: metadata.title,
+        artist: metadata.artist || "",
+        album: metadata.album || "",
+        artwork: artwork,
+        playing: session.playbackState !== "paused" && session.playbackState !== "none",
+        controllable: !!(window.AbyssMusicPlayer && window.AbyssMusicPlayer.current && window.AbyssMusicPlayer.current()),
+      };
+    }
+
+    // Media Session is optional; fall back to the Music player's own state.
+    var player = window.AbyssMusicPlayer;
+    var track = player && typeof player.current === "function" ? player.current() : null;
+    if (!track) return null;
+    return {
+      title: track.title || "Unknown track",
+      artist: track.artist || "",
+      album: track.album || "",
+      artwork: track.artwork || "",
+      playing: typeof player.playing === "function" ? !!player.playing() : false,
+      controllable: true,
+    };
+  }
+
+  function renderMedia() {
+    if (!mediaEl) return;
+    mediaEl.innerHTML =
+      '<div class="cs-media-art" aria-hidden="true">' + MUSIC_ICON + "</div>" +
+      '<div class="cs-media-copy">' +
+        '<div class="cs-media-title">Nothing playing</div>' +
+        '<p class="cs-media-meta">Start a track in Music and it shows up here.</p>' +
+        '<a class="cs-action" href="#music"><span>Open Music</span><span aria-hidden="true">›</span></a>' +
+      "</div>";
+  }
+
+  var mediaSignature = "";
+
+  function syncMedia() {
+    if (!mediaEl) return;
+    var track = readMedia();
+    var signature = track
+      ? [track.title, track.artist, track.album, track.artwork, track.playing, track.controllable].join("|")
+      : "empty";
+    // Repaint only on change so the card does not flicker while open.
+    if (signature === mediaSignature) return;
+    mediaSignature = signature;
+
+    if (!track) {
+      mediaEl.dataset.state = "empty";
+      renderMedia();
+      return;
+    }
+
+    mediaEl.dataset.state = "track";
+    var meta = [track.artist, track.album].filter(Boolean).join(" · ");
+    var controls = track.controllable
+      ? '<div class="cs-media-actions">' +
+          '<button class="cs-icon-btn" type="button" id="cs-media-toggle" aria-label="' +
+            (track.playing ? "Pause" : "Play") + '">' + (track.playing ? "❚❚" : "▶") + "</button>" +
+          '<a class="cs-icon-btn" href="#music" aria-label="Open Music">' + MUSIC_ICON.replace('width="34" height="34"', 'width="16" height="16"') + "</a>" +
+        "</div>"
+      : '<a class="cs-action" href="#music"><span>Open Music</span><span aria-hidden="true">›</span></a>';
+    mediaEl.innerHTML =
+      '<div class="cs-media-art">' +
+        (track.artwork ? '<img src="' + escapeHtml(track.artwork) + '" alt=""/>' : MUSIC_ICON) +
+      "</div>" +
+      '<div class="cs-media-copy">' +
+        '<div class="cs-media-title">' + escapeHtml(track.title) + "</div>" +
+        '<p class="cs-media-meta">' + escapeHtml(meta || "Unknown artist") + "</p>" +
+        '<span class="cs-media-state" data-playing="' + String(track.playing) + '"><i></i>' +
+          (track.playing ? "Playing in this tab" : "Paused") +
+        "</span>" +
+        controls +
+      "</div>";
+  }
+
+  /* ---------- performance ---------- */
+
+  function meter(label, value, percent) {
+    return (
+      '<div class="cs-meter">' +
+        '<div class="cs-meter-head"><span>' + label + "</span><span>" + value + "</span></div>" +
+        '<div class="cs-meter-bar"><i style="width:' + Math.max(0, Math.min(100, percent)) + '%"></i></div>' +
+      "</div>"
+    );
+  }
+
+  var metersSignature = "";
+
+  function renderMeters() {
+    if (!metersEl) return;
+    var rows = [];
+
+    var cores = navigator.hardwareConcurrency;
+    rows.push(
+      '<div class="cs-meter"><div class="cs-meter-head"><span>CPU threads</span><span>' +
+        (cores || "unknown") + "</span></div></div>"
+    );
+
+    if (navigator.deviceMemory) {
+      rows.push(meter("Device memory", navigator.deviceMemory + " GB", (navigator.deviceMemory / 16) * 100));
+    } else {
+      rows.push('<div class="cs-meter"><div class="cs-meter-head"><span>Device memory</span><span>not exposed</span></div></div>');
+    }
+
+    var memory = performance.memory;
+    if (memory && memory.jsHeapSizeLimit) {
+      var used = memory.usedJSHeapSize / 1048576;
+      var limit = memory.jsHeapSizeLimit / 1048576;
+      rows.push(meter("JavaScript heap", used.toFixed(0) + " / " + limit.toFixed(0) + " MB", (used / limit) * 100));
+    }
+
+    if (battery) {
+      rows.push(meter(
+        "Battery" + (battery.charging ? " (charging)" : ""),
+        Math.round((battery.level || 0) * 100) + "%",
+        (battery.level || 0) * 100
+      ));
+    } else {
+      rows.push('<div class="cs-meter"><div class="cs-meter-head"><span>Battery</span><span>not exposed</span></div></div>');
+    }
+
+    rows.push(
+      '<div class="cs-meter"><div class="cs-meter-head"><span>Session</span><span>' +
+        formatUptime(performance.now()) + "</span></div></div>"
+    );
+
+    var signature = rows.join("");
+    if (signature === metersSignature) return;
+    metersSignature = signature;
+    metersEl.innerHTML = signature;
+  }
+
+  /* ---------- lifecycle ---------- */
+
+  function renderAll() { renderClock(); renderWorkspaces(); }
+
+  var tickCount = 0;
+
+  function start() {
+    build();
+    if (tickTimer) clearInterval(tickTimer);
+    tickTimer = setInterval(function () {
+      if (!bar) return;
+      tickCount++;
+      renderClock();
+      if (!isDashboardOpen()) return;
+      syncMedia();
+      // Readings move slowly and repainting resets the panel's scroll, so the
+      // meters refresh on a slower cadence than the clock.
+      if (currentTab === "performance" && tickCount % 5 === 0) renderMeters();
+    }, 1000);
+    renderClock();
+    watchBattery();
+    renderWorkspaces();
+  }
+
+  window.OSDashboard = {
+    open: openDashboard,
+    close: closeDashboard,
+    toggle: toggleDashboard,
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

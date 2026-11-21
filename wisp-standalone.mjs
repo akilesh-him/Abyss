@@ -1,6 +1,13 @@
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import http from "node:http";
+import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 
+const wispOptions = upstreamWispOptions(process.env);
+
+// Cloud-gaming Wisp relay. Node.js build above; for production ultra-low
+// latency swap/sidecar this with a Rust Wisp server (wisp-server-rust /
+// epoxy-tls) listening on the same /wisp/ path with TCP_NODELAY enabled and
+// UDP tunneling exposed for WebRTC media, then point the client wisp URL at it.
 const PORT = Number(process.env.PORT) || Number(process.env.NODE_PORT) || 8080;
 const HOST = process.env.HOST || "0.0.0.0";
 
@@ -34,7 +41,7 @@ server.on("upgrade", (req, socket, head) => {
       req.headers['user-agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 KhanAcademyStudent/2.4';
 
       req.url = "/wisp/";
-      wisp.routeRequest(req, socket, head);
+      wisp.routeRequest(req, socket, head, wispOptions);
     } else {
       socket.destroy();
     }

@@ -16,12 +16,15 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
     games:
       '<path d="M7 6h10c3 0 4 3 4 7s-1 5-3 4l-3-2H9l-3 2c-2 1-3-1-3-4s1-7 4-7Z"/><path d="M6 11h5m-2.5-2.5v5m7-3h.1m2 2h.1"/>',
     apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    geforce: '<path d="M4 4h16v12H4z"/><path d="M8 20h8m-4-4v4"/>',
     browser:
       '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/>',
     links:
       '<path d="m10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 3 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
     ai: '<path d="M4 4h16v13H10l-6 4V4Z"/><path d="M8 9h8m-8 4h5"/>',
     movies: '<path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v4m8-4v4M8 8v12m8-12v12"/>',
+    music:
+      '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     vm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6m-3-4v4"/>',
   };
   var navNames = { ai: "AI", vm: "Cloud Desktop" };

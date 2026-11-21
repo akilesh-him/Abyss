@@ -327,7 +327,7 @@
       '<header class="player-bar"><button class="pbtn" id="game-exit" type="button">← Back</button><h2 id="game-title"></h2>' +
       '<button class="pbtn" id="game-fav" type="button" aria-label="Favorite">★ Favorite</button><button class="pbtn" id="game-reload" type="button">Reload</button>' +
       '<button class="pbtn" id="game-newtab" type="button">New tab</button><button class="pbtn" id="game-full" type="button">Fullscreen</button></header>' +
-      '<div class="player-stage"><div class="player-loader" id="game-status"></div><iframe id="game-frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe></div>';
+      '<div class="player-stage"><div class="player-loader" id="game-status"></div><iframe id="game-frame" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock; keyboard-map; microphone; clipboard-read; clipboard-write" allowfullscreen></iframe></div>';
     document.body.appendChild(el);
     el.querySelector('#game-exit').onclick = closeGame;
     el.querySelector('#game-reload').onclick = function () { if (activeId) play(activeId, true); };

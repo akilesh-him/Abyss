@@ -13,6 +13,7 @@ import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensu
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMultiplayerWebSocketUpgrade } from "./multiplayer-server.mjs";
 import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
+import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -195,9 +196,15 @@ async function serveGameProxy(req, res, url) {
     ? 'https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/UGS-Files/' + encodeURIComponent(file)
     : providerFiles.get(provider + '|' + file);
   if (!target) return json(res, 400, { error: 'Unknown game destination.' });
+  // Nothing is fetched over plaintext: a game host that only speaks HTTP is
+  // treated as unavailable rather than downgrading the connection.
+  if (!target.startsWith('https://'))
+    return json(res, 400, { error: 'Game source is not available over HTTPS.' });
   try {
     const response = await fetch(target, { signal: AbortSignal.timeout(30000) });
     if (!response.ok) return json(res, response.status, { error: 'Game source is unavailable.' });
+    if (response.url && !response.url.startsWith('https://'))
+      return json(res, 502, { error: 'Game source redirected to an unencrypted address.' });
     const base = '<base href="' + new URL('.', target).href.replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '">';
     const original = await response.text();
     const html = /<head\b[^>]*>/i.test(original) ? original.replace(/<head\b[^>]*>/i, match => match + base) : base + original;
@@ -644,6 +651,7 @@ async function servePublicGameApi(req, res, url, name) {
 export function createSlipstreamServer() {
   const publicOrigins = parsePublicOrigins(process.env.PUBLIC_ORIGINS || "");
   const wispUrls = parseWispUrls(process.env.WISP_URLS || process.env.WISP_URL || "");
+  const wispUpstreamOptions = upstreamWispOptions(process.env);
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, "http://localhost");
@@ -1090,9 +1098,14 @@ export function createSlipstreamServer() {
       )
       {
         console.log('[WispServer DPI Shield] Incoming Wisp WebSocket upgrade cloaked and routed securely.');
+        // Ultra-low-latency socket tuning for cloud-gaming media/control traffic.
+        // Disables Nagle buffering so WebRTC signalling and input frames are
+        // forwarded immediately instead of being coalesced/delayed.
+        socket.setNoDelay(true);
+        socket.setKeepAlive(true, 30000);
         req.headers['sec-websocket-protocol'] = 'tls-encrypted, wisp-v1';
         req.url = "/wisp/";
-        wisp.routeRequest(req, socket, head);
+        wisp.routeRequest(req, socket, head, wispUpstreamOptions);
       }
       else socket.destroy();
     } catch (e) {
