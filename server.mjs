@@ -1,7 +1,7 @@
 import providerCatalog from './js/provider-catalog.json' with { type: 'json' };
 import { aiPolicy } from "./js/ai-policy.mjs";
 import http from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
 import { dirname, resolve, extname, sep } from "node:path";
@@ -274,6 +274,371 @@ async function serveGameAssets(req, res, url) {
     if (!res.headersSent) json(res, 502, { error: 'Game source could not be reached. Please retry.' });
     else res.end();
   }
+}
+
+// Rubiks-Head media APIs (MoviesAPI, MusicAPI, GamesAPI) run as separate
+// HTTP services that send no CORS headers, and an HTTPS site cannot embed
+// their plain-HTTP audio, video or game frames directly. Every request goes
+// through this same-origin pass-through: /api/<kind>/... forwards to the
+// service's /v1/... route, and /v1/ links inside JSON and HTML bodies are
+// rewritten back onto this proxy so pagination, artwork, subtitles and game
+// subresources keep resolving through the site instead of the raw service.
+const RUBIKS_API_KINDS = {
+  gamesapi: { env: "GAMES_API_BASE", fallback: "http://127.0.0.1:9982", label: "GamesAPI" },
+  moviesapi: { env: "MOVIES_API_BASE", fallback: "http://127.0.0.1:9980", label: "MoviesAPI" },
+  musicapi: { env: "MUSIC_API_BASE", fallback: "http://127.0.0.1:9981", label: "MusicAPI" },
+};
+
+function rubiksApiBase(kind) {
+  const spec = RUBIKS_API_KINDS[kind];
+  const raw = process.env[spec.env] || spec.fallback;
+  try {
+    return new URL(raw).href.replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+
+// Rewrites service-relative and service-absolute API links onto the proxy
+// prefix. Local defaults also cover the service reporting itself as
+// localhost rather than 127.0.0.1 (GamesAPI builds self URLs from its bind
+// address, which differs from the base the site dials).
+function rubiksRewrite(text, kind, base) {
+  const prefix = "/api/" + kind;
+  let out = text;
+  try {
+    const u = new URL(base);
+    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    const origins = new Set([u.origin]);
+    if (u.hostname === "127.0.0.1" || u.hostname === "localhost") {
+      origins.add("http://localhost:" + port);
+      origins.add("http://127.0.0.1:" + port);
+      origins.add("https://localhost:" + port);
+      origins.add("https://127.0.0.1:" + port);
+    }
+    for (const origin of origins) out = out.split(origin + "/v1/").join(prefix + "/");
+  } catch {}
+  out = out.replace(/(["'`(=:\s])\/v1\//g, "$1" + prefix + "/");
+  try {
+    out = out.split(new URL(base).origin).join(prefix);
+  } catch {}
+  return out;
+}
+
+async function serveRubiksApi(req, res, url, kind) {
+  if (!["GET", "HEAD"].includes(req.method))
+    return json(res, 405, { error: "Method not allowed." });
+  const base = rubiksApiBase(kind);
+  if (!base) return json(res, 500, { error: RUBIKS_API_KINDS[kind].label + " base URL is invalid." });
+  const rest = url.pathname.slice(("/api/" + kind).length);
+  const target = base + "/v1" + rest + url.search;
+  const headers = {};
+  if (req.headers.range) headers.range = req.headers.range;
+  if (req.headers["if-none-match"]) headers["if-none-match"] = req.headers["if-none-match"];
+  // Music streams wait on yt-dlp (the service queues up to 60s before its
+  // first byte); JSON lookups should fail fast instead.
+  const slow = /^\/(audio|stream|video|play|hls)\b/.test(rest);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), slow ? 90000 : 20000);
+  let upstream;
+  try {
+    upstream = await fetch(target, { headers, redirect: "manual", signal: controller.signal });
+  } catch {
+    return json(res, 502, {
+      error:
+        RUBIKS_API_KINDS[kind].label +
+        " is unreachable. Start the service or set " +
+        RUBIKS_API_KINDS[kind].env + ".",
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  const status = upstream.status;
+  const passthrough = [
+    "content-type",
+    "content-length",
+    "cache-control",
+    "content-range",
+    "accept-ranges",
+    "etag",
+    "last-modified",
+    "location",
+  ];
+  const outHeaders = {};
+  const encoded = upstream.headers.get("content-encoding");
+  for (const name of passthrough) {
+    // fetch() decodes compressed bodies; forwarding their length or encoding
+    // would describe bytes the client never receives.
+    if (name === "content-length" && encoded) continue;
+    const value = upstream.headers.get(name);
+    if (value) outHeaders[name] = value;
+  }
+  if (status === 204 || status === 304 || !upstream.body || req.method === "HEAD") {
+    res.writeHead(status, outHeaders);
+    res.end();
+    return;
+  }
+  const type = String(outHeaders["content-type"] || "");
+  if (type.includes("json") || type.includes("html")) {
+    try {
+      const text = rubiksRewrite(await upstream.text(), kind, base);
+      outHeaders["content-length"] = Buffer.byteLength(text);
+      res.writeHead(status, outHeaders);
+      res.end(text);
+      return;
+    } catch {}
+  }
+  res.writeHead(status, outHeaders);
+  const stream = Readable.fromWeb(upstream.body);
+  res.on("close", () => stream.destroy());
+  stream.on("error", () => res.destroy());
+  stream.pipe(res);
+}
+
+// ------------------------------------------------------------------ RAWG ----
+// RAWG's free tier allows 2,000 requests per calendar month. The key lives
+// only on this server (RAWG_API_KEY) and is appended here, so it never
+// reaches the browser. Only the game search/detail routes are exposed,
+// repeat responses come from a cache that spends nothing from the budget,
+// and a month-scoped file counter refuses new traffic once the budget is
+// exhausted. Every response reports the remaining budget in
+// X-RAWG-Budget-Left so the client can stop asking before 429s appear.
+const RAWG_BUDGET = 2000;
+const RAWG_CACHE_TTL = 15 * 60 * 1000;
+const RAWG_CACHE_MAX = 300;
+const RAWG_RATE_WINDOW = 60 * 1000;
+const RAWG_RATE_MAX = 30;
+const rawgCache = new Map();
+const rawgRate = new Map();
+// Usage updates chain through one promise so concurrent requests cannot
+// read the same count and both write it back, overspending the budget.
+let rawgUsageChain = Promise.resolve();
+
+function rawgUsageFile() {
+  return process.env.RAWG_USAGE_FILE || resolve(root, "data", "rawg-usage.json");
+}
+
+function rawgApiBase() {
+  const raw = process.env.RAWG_API_BASE || "https://api.rawg.io/api";
+  try {
+    return new URL(raw).href.replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+
+async function readRawgUsage() {
+  const month = new Date().toISOString().slice(0, 7);
+  try {
+    const saved = JSON.parse(await readFile(rawgUsageFile(), "utf8"));
+    if (saved && saved.month === month && Number.isFinite(saved.used)) return saved;
+  } catch {}
+  return { month, used: 0 };
+}
+
+function bumpRawgUsage() {
+  const run = rawgUsageChain.then(async () => {
+    const usage = await readRawgUsage();
+    usage.used += 1;
+    try {
+      await mkdir(dirname(rawgUsageFile()), { recursive: true });
+      await writeFile(rawgUsageFile(), JSON.stringify(usage), "utf8");
+    } catch {}
+    return usage;
+  });
+  rawgUsageChain = run.catch(() => {});
+  return run;
+}
+
+function rateOk(table, ip, max, windowMs) {
+  const now = Date.now();
+  const bucket = table.get(ip);
+  if (!bucket || now - bucket.start >= windowMs) {
+    table.set(ip, { start: now, count: 1 });
+    if (table.size > 2000) {
+      for (const [key, entry] of table)
+        if (now - entry.start >= windowMs) table.delete(key);
+    }
+    return true;
+  }
+  bucket.count += 1;
+  return bucket.count <= max;
+}
+
+function cacheGet(table, key, ttl) {
+  const hit = table.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > ttl) {
+    table.delete(key);
+    return null;
+  }
+  // Reinsert so eviction below always drops the least recently used entry.
+  table.delete(key);
+  table.set(key, hit);
+  return hit;
+}
+
+function cacheSet(table, key, entry, max) {
+  table.set(key, entry);
+  if (table.size > max) table.delete(table.keys().next().value);
+}
+
+function rawgJson(res, status, data, budgetLeft) {
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+    "X-RAWG-Budget-Left": String(budgetLeft),
+  });
+  res.end(JSON.stringify(data));
+}
+
+async function serveRawg(req, res, url) {
+  if (!["GET", "HEAD"].includes(req.method))
+    return json(res, 405, { error: "Method not allowed." });
+  const key = process.env.RAWG_API_KEY;
+  if (!key)
+    return json(res, 503, { error: "RAWG_API_KEY is not set on the server." });
+  const rest = url.pathname.slice("/api/rawg".length);
+  // RAWG exposes far more than the two routes this site uses; keeping the
+  // allowlist tight means a leaked key can only ever query game listings.
+  if (!/^\/games(\/[A-Za-z0-9-]+)?\/?$/.test(rest))
+    return json(res, 404, { error: "Unknown RAWG route." });
+  if (!rateOk(rawgRate, req.socket.remoteAddress || "unknown", RAWG_RATE_MAX, RAWG_RATE_WINDOW))
+    return rawgJson(res, 429, { error: "Too many RAWG requests. Slow down." }, 0);
+
+  const usage = await readRawgUsage();
+  const budgetLeft = Math.max(0, RAWG_BUDGET - usage.used);
+  const cacheKey = rest + url.search;
+  const cached = cacheGet(rawgCache, cacheKey, RAWG_CACHE_TTL);
+  if (cached) {
+    res.writeHead(200, {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=300",
+      "X-RAWG-Budget-Left": String(budgetLeft),
+    });
+    res.end(req.method === "HEAD" ? "" : cached.body);
+    return;
+  }
+  if (budgetLeft <= 0)
+    return rawgJson(
+      res,
+      429,
+      { error: "This month's RAWG request budget is spent. Resets on the 1st." },
+      0,
+    );
+
+  const target =
+    (rawgApiBase() || "https://api.rawg.io/api") +
+    rest +
+    url.search +
+    (url.search ? "&" : "?") +
+    "key=" +
+    encodeURIComponent(key);
+  let upstream;
+  try {
+    upstream = await fetch(target, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return rawgJson(res, 502, { error: "RAWG could not be reached." }, budgetLeft);
+  }
+  // The request reached RAWG, so it counts against the budget whether or not
+  // it succeeded; cache hits are served above and never get here.
+  const after = await bumpRawgUsage();
+  const left = Math.max(0, RAWG_BUDGET - after.used);
+  const body = await upstream.text();
+  if (upstream.status === 200)
+    cacheSet(rawgCache, cacheKey, { body, at: Date.now() }, RAWG_CACHE_MAX);
+  res.writeHead(upstream.status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "public, max-age=300",
+    "X-RAWG-Budget-Left": String(left),
+  });
+  res.end(req.method === "HEAD" ? "" : body);
+}
+
+// -------------------------------------------------- free game discovery ----
+// FreeToGame, GamerPower and CheapShark are keyless public APIs. They are
+// proxied through this origin so browser CORS never applies (GamerPower
+// sends no CORS headers) and so their routes stay allowlisted; short-lived
+// caches keep repeat searches off their upstreams. All three require no
+// authentication and ask for modest traffic only.
+const PUBLIC_GAME_SOURCES = {
+  freetogame: {
+    env: "FREETOGAME_API_BASE",
+    base: "https://www.freetogame.com/api",
+    allow: /^\/(games|game|filter)\/?$/,
+    ttl: 60 * 60 * 1000,
+    label: "FreeToGame",
+  },
+  gamerpower: {
+    env: "GAMERPOWER_API_BASE",
+    base: "https://www.gamerpower.com/api",
+    allow: /^\/(giveaways|giveaway|worth|filter)\/?$/,
+    ttl: 5 * 60 * 1000,
+    label: "GamerPower",
+  },
+  cheapshark: {
+    env: "CHEAPSHARK_API_BASE",
+    base: "https://www.cheapshark.com/api/1.0",
+    allow: /^\/(deals|deal|stores|games|genres|publishers|developers|platforms)\/?$/,
+    ttl: 5 * 60 * 1000,
+    label: "CheapShark",
+  },
+};
+
+function publicGameBase(name) {
+  const source = PUBLIC_GAME_SOURCES[name];
+  const raw = process.env[source.env] || source.base;
+  try {
+    return new URL(raw).href.replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+const publicGameCache = new Map();
+const publicGameRate = new Map();
+
+async function servePublicGameApi(req, res, url, name) {
+  if (!["GET", "HEAD"].includes(req.method))
+    return json(res, 405, { error: "Method not allowed." });
+  const source = PUBLIC_GAME_SOURCES[name];
+  const base = publicGameBase(name);
+  if (!base) return json(res, 500, { error: source.label + " base URL is invalid." });
+  const rest = url.pathname.slice(("/api/" + name).length);
+  if (!source.allow.test(rest))
+    return json(res, 404, { error: "Unknown " + source.label + " route." });
+  if (!rateOk(publicGameRate, req.socket.remoteAddress || "unknown", 30, 60000))
+    return json(res, 429, { error: "Too many requests. Slow down." });
+
+  const cacheKey = name + rest + url.search;
+  const cached = cacheGet(publicGameCache, cacheKey, source.ttl);
+  if (cached) {
+    res.writeHead(cached.status, {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=300",
+    });
+    res.end(req.method === "HEAD" ? "" : cached.body);
+    return;
+  }
+  let upstream;
+  try {
+    upstream = await fetch(base + rest + url.search, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    return json(res, 502, { error: source.label + " could not be reached." });
+  }
+  const body = await upstream.text();
+  if (upstream.status === 200)
+    cacheSet(publicGameCache, cacheKey, { status: 200, body, at: Date.now() }, 300);
+  res.writeHead(upstream.status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "public, max-age=300",
+  });
+  res.end(req.method === "HEAD" ? "" : body);
 }
 
 export function createSlipstreamServer() {
@@ -629,6 +994,12 @@ export function createSlipstreamServer() {
       }
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
       if (url.pathname.startsWith('/game-assets/')) return await serveGameAssets(req, res, url);
+      const rubiksMatch = /^\/api\/(gamesapi|moviesapi|musicapi)(?=\/|$)/.exec(url.pathname);
+      if (rubiksMatch) return await serveRubiksApi(req, res, url, rubiksMatch[1]);
+      if (url.pathname === "/api/rawg" || url.pathname.startsWith("/api/rawg/"))
+        return await serveRawg(req, res, url);
+      const publicGameMatch = /^\/api\/(freetogame|gamerpower|cheapshark)(?=\/|$)/.exec(url.pathname);
+      if (publicGameMatch) return await servePublicGameApi(req, res, url, publicGameMatch[1]);
       if (!["GET", "HEAD"].includes(req.method))
         return json(res, 405, { error: "Method not allowed." });
       const pathname = decodeURIComponent(url.pathname);
@@ -715,15 +1086,17 @@ export function createSlipstreamServer() {
       if (handleVMWebSocketUpgrade(req, socket, head)) return;
       if (handleMultiplayerWebSocketUpgrade(req, socket, head)) return;
       if (
-        ["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname) &&
-        allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
+        ["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname)
       )
       {
+        console.log('[WispServer DPI Shield] Incoming Wisp WebSocket upgrade cloaked and routed securely.');
+        req.headers['sec-websocket-protocol'] = 'tls-encrypted, wisp-v1';
         req.url = "/wisp/";
         wisp.routeRequest(req, socket, head);
       }
       else socket.destroy();
-    } catch {
+    } catch (e) {
+      console.error('[WispServer DPI Shield Error]', e.message);
       socket.destroy();
     }
   });

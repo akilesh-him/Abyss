@@ -69,3 +69,6 @@ _tmp_*.mjs
 data/docker-tls/
 # Separate Cloudflare Worker project, not part of this app.
 cf-worker-proxy/
+
+# RAWG monthly request counter written by the /api/rawg proxy (server.mjs).
+data/rawg-usage.json

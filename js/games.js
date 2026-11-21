@@ -9,6 +9,18 @@
   'use strict';
   var LIST_API = 'https://data.jsdelivr.com/v1/packages/gh/bubbls/ugs-singlefile@main?structure=flat';
   var PROXY = '/game-proxy';
+  // Resolve a relative same-origin path against the remote backend in
+  // standalone mode (file://, data:, about:blank) so the game proxy, JSON
+  // catalogs and other relative endpoints still resolve with no local server.
+  function ep(path) {
+    var E = window.AbyssEnv;
+    return E && E.net && E.net.url ? E.net.url(path) : path;
+  }
+  function fetchText(u) {
+    var E = window.AbyssEnv;
+    var f = E && E.net && E.net.fetch ? E.net.fetch(u) : fetch(u);
+    return f.then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  }
   var PAGE = 120, FAV_KEY = 'ubg_game_favs', REC_KEY = 'ubg_game_recent';
   var CATALOG_TIMEOUT = 15000;
   var FEATURED_GAME_IDS = ['clsubwaysurf', 'cldrivemad', 'clretrobowl', 'clslope', 'cl1v1lol', 'clminecraft', 'clgeometrydash', 'clbitlife', 'clbasketballstars', 'cltunnelrush', 'clcookieclicker', 'clrun3', 'cl2048', 'cl3dash'];
@@ -339,10 +351,21 @@
     if (activeBlob) { URL.revokeObjectURL(activeBlob); activeBlob = null; }
     activeId = null;
   }
-  function fetchText(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }); }
-  function wispcraftUrl() { return '/apps/wispcraft/index.html?wisp=' + encodeURIComponent((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/'); }
+  function wispcraftUrl() {
+    var E = window.AbyssEnv;
+    // Build the wispcraft URL against a Wisp endpoint. On the web this is the
+    // same-origin /wisp/; on a null origin (file://, data:, about:blank) there
+    // is no local server, so route it to the remote backend's Wisp relay.
+    var wisp;
+    if (E && E.env && E.env.isStandalone && E.env.base) {
+      wisp = E.env.base.replace(/^http/i, 'ws') + '/wisp/';
+    } else {
+      wisp = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/wisp/';
+    }
+    return '/apps/wispcraft/index.html?wisp=' + encodeURIComponent(wisp);
+  }
   function proxyUrl(provider, file) {
-    return PROXY + '?provider=' + encodeURIComponent(provider) + '&file=' + encodeURIComponent(file);
+    return ep(PROXY) + '?provider=' + encodeURIComponent(provider) + '&file=' + encodeURIComponent(file);
   }
   function play(id, isReload) {
     if (!id) return;

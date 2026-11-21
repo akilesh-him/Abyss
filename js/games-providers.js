@@ -4,6 +4,14 @@
 // fail gracefully otherwise.
 window.UBG_GAME_PROVIDERS = [
   {
+    id: 'rubiks-games-api',
+    name: 'Rubiks Head GamesAPI',
+    source: 'https://github.com/Rubiks-Head/GamesAPI',
+    catalog: 'https://raw.githubusercontent.com/Rubiks-Head/GamesAPI/main/games.json',
+    base: 'https://cdn.jsdelivr.net/gh/Rubiks-Head/GamesAPI@main/',
+    priority: -1,
+  },
+  {
     id: 'ugs',
     name: 'UGS Library',
     source: 'https://github.com/bubbls/ugs-singlefile',

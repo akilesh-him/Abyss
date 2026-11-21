@@ -2,6 +2,13 @@ export function mountVMDashboard(document) {
   const container = document.getElementById("v-vms");
   if (!container) return;
 
+  // Route /api/* calls through the remote backend in standalone mode (null
+  // origin) so the VM dashboard works from file://, data: and about:blank.
+  const apiFetch = (path, opts) => {
+    const E = window.AbyssEnv;
+    return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
+  };
+
   container.innerHTML = `
     <div style="max-width: 1280px; margin: 0 auto; padding: 32px 20px;">
       <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
@@ -119,7 +126,7 @@ export function mountVMDashboard(document) {
 
   async function fetchVMs() {
     try {
-      const res = await fetch("/api/vms");
+      const res = await apiFetch("/api/vms");
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load VMs.");
       renderVMs(data.vms || []);
@@ -254,7 +261,7 @@ export function mountVMDashboard(document) {
 
     statusEl.textContent = `Deploying batch of ${count} virtual machine(s) via ${provider === "xcloud" ? "X-Cloud" : "local"}...`;
     try {
-      const res = await fetch("/api/vms/bulk-create", {
+      const res = await apiFetch("/api/vms/bulk-create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ count, templateId, prefix, provider }),
@@ -281,12 +288,12 @@ export function mountVMDashboard(document) {
       activeSockets.get(id)?.close();
       activeSockets.delete(id);
       consoleLogs.delete(id);
-      await fetch(`/api/vms/${id}`, { method: "DELETE" });
+      await apiFetch(`/api/vms/${id}`, { method: "DELETE" });
       fetchVMs();
       return;
     }
 
-    await fetch(`/api/vms/${id}/${action}`, { method: "POST" });
+    await apiFetch(`/api/vms/${id}/${action}`, { method: "POST" });
     setTimeout(fetchVMs, 500);
   });
 
@@ -294,7 +301,7 @@ export function mountVMDashboard(document) {
 
   deleteAllBtn.onclick = async () => {
     if (!confirm("Are you sure you want to terminate ALL deployed virtual machines?")) return;
-    const res = await fetch("/api/vms");
+    const res = await apiFetch("/api/vms");
     const data = await res.json();
     const ids = (data.vms || []).map((v) => v.id);
     if (!ids.length) return;
@@ -303,7 +310,7 @@ export function mountVMDashboard(document) {
     activeSockets.forEach((socket) => socket.close());
     activeSockets.clear();
     consoleLogs.clear();
-    await fetch("/api/vms/bulk-delete", {
+    await apiFetch("/api/vms/bulk-delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids }),

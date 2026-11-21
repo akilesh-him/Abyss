@@ -4,6 +4,10 @@
   const PRESENCE_MS = 20000;
   const STORAGE_NAME = 'ubg_chat_name';
   const STORAGE_ID = 'ubg_chat_user_id';
+  // Route all chat storage through AbyssEnv's safe store so file://, data: and
+  // about:blank fall back to memory instead of throwing a SecurityError. The
+  // later fallbacks keep non-browser harnesses (and older embeds) working.
+  const store = () => (window.AbyssEnv && window.AbyssEnv.storage) || window.localStorage || (typeof localStorage !== "undefined" ? localStorage : null) || { getItem: () => null, setItem() {} };
   const $ = id => {
     let el = document.getElementById(id);
     if (id === 'chat-mention-suggestions') {
@@ -37,17 +41,17 @@
   let registeredDisplayName = null;
 
   const getUserId = () => {
-    let id = localStorage.getItem(STORAGE_ID);
+    let id = store().getItem(STORAGE_ID);
     if (!id) {
       id = crypto.randomUUID ? crypto.randomUUID() : 'user-' + Math.random().toString(36).slice(2);
-      localStorage.setItem(STORAGE_ID, id);
+      store().setItem(STORAGE_ID, id);
     }
     return id;
   };
-  const cleanName = () => (registeredDisplayName || ($('community-chat-name')?.value || localStorage.getItem(STORAGE_NAME) || 'Guest').trim().slice(0, 24) || 'Guest');
+  const cleanName = () => (registeredDisplayName || ($('community-chat-name')?.value || store().getItem(STORAGE_NAME) || 'Guest').trim().slice(0, 24) || 'Guest');
   const saveIdentity = () => {
     const name = cleanName();
-    localStorage.setItem(STORAGE_NAME, name);
+    store().setItem(STORAGE_NAME, name);
     if (!registeredUserId) getUserId();
     return name;
   };
@@ -59,7 +63,7 @@
       input.readOnly = true;
       input.title = 'This is your permanent account display name.';
     }
-    localStorage.setItem(STORAGE_NAME, registeredDisplayName);
+    store().setItem(STORAGE_NAME, registeredDisplayName);
   };
   const client = () => window.UBG_SUPABASE || null;
   const resolveIdentity = async c => {
@@ -795,7 +799,7 @@
     const currentLifecycle = ++lifecycle;
     getUserId();
     setupMentionAutocomplete();
-    const saved = localStorage.getItem(STORAGE_NAME);
+    const saved = store().getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
     if (!client()) {
       started = false;
@@ -896,7 +900,7 @@
         p_body: message.text,
       });
       if (error) throw error;
-      fetch('/api/webhook/log', {
+      (window.AbyssEnv && window.AbyssEnv.net ? window.AbyssEnv.net.fetch : fetch)('/api/webhook/log', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'chat', name: message.name, text: message.text, userId: message.userId })
@@ -951,7 +955,7 @@
     bindComposer();
     bindAuthLifecycle();
     getUserId();
-    const saved = localStorage.getItem(STORAGE_NAME);
+    const saved = store().getItem(STORAGE_NAME);
     if (saved && $('community-chat-name')) $('community-chat-name').value = saved;
     $('community-chat-name')?.addEventListener('change', () => {
       saveIdentity();

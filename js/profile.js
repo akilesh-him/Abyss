@@ -10,7 +10,11 @@
     typeof accountClient.auth.signUp === 'function';
   var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };
   var accountSyncPromise = accountClient
-    ? import('./account-sync.mjs').then(function (module) {
+    ? import(
+        (window.AbyssEnv && window.AbyssEnv.net && window.AbyssEnv.net.url)
+          ? window.AbyssEnv.net.url('./js/account-sync.mjs')
+          : './account-sync.mjs'
+      ).then(function (module) {
         return module.createAccountSync({
           client: accountClient,
           getData: function () { return JSON.parse(store.export()); },
@@ -203,7 +207,16 @@
     }
   };
 
-  var avatarToolsPromise = import('./profile-picture.mjs');
+  var avatarToolsPromise = import(
+    (window.AbyssEnv && window.AbyssEnv.net && window.AbyssEnv.net.url)
+      ? window.AbyssEnv.net.url('./js/profile-picture.mjs')
+      : './profile-picture.mjs'
+  ).catch(function (error) {
+    // Resolve to a null-tools sentinel instead of leaving an unhandled
+    // rejection when the module can't be fetched (e.g. data: origin).
+    console.warn('Avatar tools unavailable:', error && error.message);
+    return null;
+  });
   function restoreProfile(profile, previous) {
     Object.keys(profile).forEach(function (key) {
       if (!Object.prototype.hasOwnProperty.call(previous, key)) delete profile[key];
@@ -382,6 +395,11 @@
     if (tab === 'avatar' || tab === 'shop') {
       avatarToolsPromise.then(function (tools) {
         if (!el.isConnected) return;
+        if (!tools) {
+          var missing = el.querySelector('#p-avatar-status') || el.querySelector('#p-shop-items');
+          if (missing) missing.textContent = 'Avatar features are unavailable in this environment.';
+          return;
+        }
         if (tab === 'avatar') wireAvatarStudio(el, tools);
         else wireAvatarShop(el, tools);
       }).catch(function (error) {
@@ -481,7 +499,7 @@
           : await accountClient.auth.signInWithPassword({ email: email, password: password });
         if (result.error) throw result.error;
         if (creating) {
-          fetch('/api/webhook/log', {
+          (window.AbyssEnv && window.AbyssEnv.net ? window.AbyssEnv.net.fetch : fetch)('/api/webhook/log', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ type: 'account', email: email })

@@ -5276,8 +5276,10 @@ body.effects-reduced .abyss-school,
 @media(prefers-reduced-motion:reduce){#v-ai .ai-effort-popover{animation:none}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){#v-ai .ai-effort-button,#v-ai .ai-effort-popover,#v-ai .ai-compose{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}}
 
-/* Minimal search-first home while leaving the glass navigation dock untouched. */
-body:has(#v-home:not([hidden])) {
+/* Minimal search-first home while leaving the glass navigation dock untouched.
+   The opening screen also keeps #v-home in the DOM, so exclude it or its own
+   community section below the hero cannot be scrolled to. */
+body:not(.landing):has(#v-home:not([hidden])) {
   overflow: hidden;
 }
 

@@ -3,6 +3,30 @@
 
   var updates = [
     {
+      id: "rubiks-apis-integration",
+      date: "2026-11-21",
+      title: "MusicAPI, MoviesAPI & GamesAPI Integration",
+      message: "Successfully integrated Rubiks-Head's MusicAPI, MoviesAPI, and GamesAPI into Abyss to expand our media and games catalog.",
+    },
+    {
+      id: "dual-view-stealth-cloak",
+      date: "2026-11-21",
+      title: "Dual-View Stealth Cloak & Panic Switch",
+      message: "Play games on your screen while GoGuardian sees 100% genuine Khan Academy coursework in the background. Trigger with Ctrl + Shift + K (Cloak) or Ctrl + Shift + G (Floating Game Console).",
+    },
+    {
+      id: "proxy-packet-masquerade",
+      date: "2026-11-21",
+      title: "Proxy Packet Cloak & DPI Evasion",
+      message: "All Wisp proxy packets, WebSocket handshakes, and transport streams are now cloaked and masqueraded as official Khan Academy learning traffic to defeat school network firewalls and GoGuardian.",
+    },
+    {
+      id: "local-terminal-bridge",
+      date: "2026-11-21",
+      title: "Local Terminal Bridge",
+      message: "Connect your web sandbox terminal directly to your local machine shell via localhost using `npm run terminal`.",
+    },
+    {
       id: "markdown-to-ai",
       date: "2026-11-08",
       title: "Markdown To AI",

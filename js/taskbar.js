@@ -4,6 +4,10 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
 (function () {
   "use strict";
 
+  // Route taskbar persistence through AbyssEnv's safe store so file://, data:
+  // and about:blank fall back to memory instead of throwing a SecurityError.
+  var store = function () { return (window.AbyssEnv && window.AbyssEnv.storage) || window.localStorage; };
+
   mountEffectsSetting(document.getElementById("toggle-effects"));
   mountHomeMotion(document.getElementById("hero"));
 
@@ -81,8 +85,8 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
   var resumeButton = document.getElementById("os-resume-workspace");
   var workspaceStatus = document.getElementById("os-workspace-status");
   var workspaceStore = createWorkspaceStore({
-    getItem: function (key) { return window.localStorage.getItem(key); },
-    setItem: function (key, value) { return window.localStorage.setItem(key, value); },
+    getItem: function (key) { var E = window.AbyssEnv; return E ? E.storage.getItem(key) : window.localStorage.getItem(key); },
+    setItem: function (key, value) { var E = window.AbyssEnv; if (E) return E.storage.setItem(key, value); return window.localStorage.setItem(key, value); },
   });
 
   function setStartMenu(open) {
@@ -216,7 +220,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       var temp = wxData.current.temperature_2m;
       var unit = wxData.current_units?.temperature_2m || "°C";
       weatherResult.textContent = "Temperature: " + temp + " " + unit;
-      localStorage.setItem("abyss_weather_city", loc.name);
+      store().setItem("abyss_weather_city", loc.name);
     } catch {
       weatherResult.textContent = "Could not fetch weather.";
     }
@@ -250,7 +254,7 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       });
     };
   }
-  var savedCity = localStorage.getItem("abyss_weather_city");
+  var savedCity = store().getItem("abyss_weather_city");
   if (savedCity) {
     cityLabel.textContent = savedCity;
     fetchWeather(savedCity);

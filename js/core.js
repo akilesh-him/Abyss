@@ -22,8 +22,18 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
-  function ls(key, fallback) { try { var v = localStorage.getItem(key); return v === null ? fallback : v; } catch (e) { return fallback; } }
-  function lsSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function ls(key, fallback) {
+    // Route through the dual-mode safe storage (AbyssEnv) so file://, data:
+    // and about:blank fall back to memory instead of throwing SecurityError.
+    var E = window.AbyssEnv;
+    var v = E ? E.storage.getItem(key) : (function () { try { return localStorage.getItem(key); } catch (e) { return null; } })();
+    return v === null || v === undefined ? fallback : v;
+  }
+  function lsSet(key, val) {
+    var E = window.AbyssEnv;
+    if (E) { E.storage.setItem(key, val); return; }
+    try { localStorage.setItem(key, val); } catch (e) {}
+  }
 
   window.UBGUI = { $: $, $$: $$, toast: toast, escapeHtml: escapeHtml, formatTime: formatTime, ls: ls, lsSet: lsSet,
     findGameName: function (el) { return (el && (el.getAttribute('data-game-name') || (el.textContent || '').trim())) || ''; } };

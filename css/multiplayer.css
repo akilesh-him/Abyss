@@ -186,8 +186,6 @@
 html, body {
     background: var(--abyss-bg) !important;
     width: 100%;
-    height: 100%;
-    overflow: hidden;
     color: var(--text);
     font-family: Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif;
 }

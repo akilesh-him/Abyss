@@ -1,4 +1,10 @@
 const $ = (id) => document.getElementById(id);
+// Route /api/* calls through the remote backend in standalone mode (null
+// origin) and force credentials:'omit' so CORS * responses succeed there.
+const apiFetch = (path, opts) => {
+  const E = window.AbyssEnv;
+  return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
+};
 const detector = $("ai-mode-detector"), chat = $("ai-mode-chat"), code = $("ai-mode-code");
 const workspace = document.querySelector(".ai-workspace"), panel = $("ai-detector-panel");
 if (detector && workspace && panel) {
@@ -67,7 +73,7 @@ if (detector && workspace && panel) {
     else if(total)providerStatus.textContent=total+" model(s) selected across "+new Set(selectedModels().map(item=>item.provider)).size+" provider(s).";
   }
   async function loadModels(){
-    try{const response=await fetch("/api/ai/detector/models",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load AI providers.");models=Array.isArray(data.models)?data.models:[];renderModelPicker();if(data.warnings?.length)providerStatus.textContent=data.warnings.join(" ");}
+    try{const response=await apiFetch("/api/ai/detector/models",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load AI providers.");models=Array.isArray(data.models)?data.models:[];renderModelPicker();if(data.warnings?.length)providerStatus.textContent=data.warnings.join(" ");}
     catch(error){modelList.innerHTML='<p class="ai-detector-model-loading"></p>';modelList.firstChild.textContent=error.message;providerStatus.textContent="Provider discovery failed.";}
   }
   selectAll?.addEventListener("click",()=>{
@@ -114,7 +120,7 @@ if (detector && workspace && panel) {
     const selected=selectedModels();if(!selected.length){status.textContent="Select at least one connected model.";return;}
     runButton.disabled=true;runButton.textContent="Analyzing with "+selected.length+" models…";status.textContent="Sending the same content to each selected model…";results.hidden=true;
     try{
-      const response=await fetch("/api/ai/detect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...((mode==="text")?{text:value}:{url:value}),models:selected})});
+      const response=await apiFetch("/api/ai/detect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...((mode==="text")?{text:value}:{url:value}),models:selected})});
       const data=await response.json();if(!response.ok)throw new Error(data.error||"Scan failed.");
       render(data,mode==="text"?value:data.text);status.textContent="Analysis complete · "+data.successfulModels+" model(s) responded.";
     }catch(error){status.textContent=error.message||"Could not complete the scan.";}

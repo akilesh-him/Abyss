@@ -45,8 +45,12 @@ for (const entry of [
   "vm-desktop.html",
   "vm-agent",
   "vm-sandbox.mjs",
+  "music",
+  "movies",
 ])
   await cp(entry, "dist/" + entry, { recursive: true });
+await mkdir("dist/games", { recursive: true });
+await cp("games/catalog.json", "dist/games/catalog.json");
 /* Cloudflare Pages rejects any asset over 25 MiB in the build output; the
    Damn Small Linux image is ~51 MiB and the homepage hero video ~40 MiB
    (both live in the repo, which the Docker/Render path serves whole), so
@@ -181,3 +185,7 @@ if (oversized.length)
 console.log(
   "Build complete. Cloudflare Pages provides the AI API; Wisp requires a WebSocket-capable server.",
 );
+/* Dual-target output: also emit a fully self-contained standalone.html (all
+   JS/CSS/SVG/Base64 assets inlined) plus a data:text/html URI, so the same
+   app runs from file://, data: and about:blank with no local server. */
+await import("./build-standalone.mjs");

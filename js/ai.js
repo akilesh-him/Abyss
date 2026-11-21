@@ -172,8 +172,8 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     }
 
     usage = createAIUsage({
-      getItem: function (key) { return window.localStorage.getItem(key); },
-      setItem: function (key, value) { return window.localStorage.setItem(key, value); },
+      getItem: function (key) { var E = window.AbyssEnv; return E ? E.storage.getItem(key) : window.localStorage.getItem(key); },
+      setItem: function (key, value) { var E = window.AbyssEnv; if (E) return E.storage.setItem(key, value); return window.localStorage.setItem(key, value); },
     });
     refreshUsage();
     setInterval(function () {

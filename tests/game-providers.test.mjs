@@ -40,7 +40,11 @@ test('providers are enabled when the catalog arrives before the Games view mount
   for(const file of ['games-providers.js','games-data.js','games.js'])vm.runInNewContext(await readFile(new URL('../js/'+file,import.meta.url),'utf8'),context);
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.throws(()=>mount(),/markup-ready/);
-  const option=root.innerHTML.match(/<option value="3kh0-lite"[^>]*>/)[0];
-  assert.ok(!option.includes('disabled'));
-  assert.ok(!root.innerHTML.includes('value="duckmath"'));
+  // The provider dropdown was replaced by one unified grid; the markup must
+  // still be built before games.js queries it, and bundled catalog providers
+  // must be playable while providers without catalogs stay out of the list.
+  assert.match(root.innerHTML,/id="g-search"/);
+  const games=context.window.UBGGames.allGames();
+  assert.ok(games.some(game=>game.provider==='3kh0-lite'));
+  assert.ok(!games.some(game=>game.provider==='duckmath'));
 });

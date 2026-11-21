@@ -1,5 +1,11 @@
 (function () {
   "use strict";
+  /* APP_ENV (js/app-env.js) is the dual-mode runtime detector. It exposes
+     isStandalone, base/baseProxyUrl and resolveUrl()/resolveWebSocket() so the
+     same engine wiring works on https://localhost, https://, file://, data:
+     and about:blank without per-environment code changes. */
+  var APP = window.APP_ENV || { isStandalone: false, base: "", resolveUrl: function (p) { return p; }, resolveWebSocket: function (u) { return u; } };
+  var standalone = !!APP.isStandalone;
   var v1Ready;
   var v1Controller;
   var v2Ready;
@@ -12,14 +18,17 @@
   var holyWispReady;
   var activeEngine;
   var preferredEngine = window.UBGUI
-    ? window.UBGUI.ls("abyss_proxy_engine", "v2")
-    : "v2";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "v2";
+    ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
+    : "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "fusion";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement("script");
-      script.src = src;
+      // Resolve relative engine paths to the absolute remote backend when
+      // running standalone (file://, data:, about:blank) so no local server is
+      // required. On the web this is a no-op (same-origin relative path).
+      script.src = APP.resolveUrl(src);
       script.onload = resolve;
       script.onerror = function () {
         script.remove();
@@ -35,8 +44,27 @@
     });
   }
 
+  /* Service workers are unavailable on null origins (file://, data:,
+     about:blank) and throw on registration. Skip cleanly in standalone mode;
+     the engine falls back to its no-worker path. */
+  function serviceWorkersAllowed() {
+    if (standalone) return false;
+    try {
+      return !!(window.navigator && "serviceWorker" in window.navigator && APP.canUseServiceWorker !== false);
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function registerRootWorker(engineName) {
-    await navigator.serviceWorker.register("/sw.js", {
+    if (!serviceWorkersAllowed())
+      throw new Error(
+        engineName +
+          " requires a secure origin with Service Worker support. Running from " +
+          APP.protocol +
+          " without a local server.",
+      );
+    await navigator.serviceWorker.register(APP.resolveUrl("/sw.js"), {
       scope: "/",
       updateViaCache: "none",
     });
@@ -121,9 +149,15 @@
     for (var i = 0; i < configured.length; i++) {
       if (!list.includes(configured[i])) list.push(configured[i]);
     }
-    var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
-    if (!list.includes(sameOrigin)) {
-      list.push(sameOrigin);
+    /* Only probe a same-origin /wisp on the web. On a null origin
+       (file://, data:, about:blank) `location.host` is empty or the file's
+       own path, so a same-origin WebSocket is meaningless — skip it and rely
+       on the configured absolute wss:// relays instead. */
+    if (!standalone) {
+      var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp";
+      if (!list.includes(sameOrigin)) {
+        list.push(sameOrigin);
+      }
     }
     /* Static hosts (Cloudflare Pages) cannot answer a WebSocket upgrade, so
        same-origin always fails there; without these the proxy gave up with
@@ -199,7 +233,7 @@
   function initializeV1() {
     if (v1Ready) return v1Ready;
     v1Ready = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$scramjetLoadController)
         await loadScript("/scramjet/scramjet.all.js");
@@ -207,16 +241,16 @@
       v1Controller = new (window.$scramjetLoadController().ScramjetController)({
         prefix: "/proxy/",
         files: {
-          all: "/scramjet/scramjet.all.js",
-          sync: "/scramjet/scramjet.sync.js",
-          wasm: "/scramjet/scramjet.wasm.wasm",
+          all: APP.resolveUrl("/scramjet/scramjet.all.js"),
+          sync: APP.resolveUrl("/scramjet/scramjet.sync.js"),
+          wasm: APP.resolveUrl("/scramjet/scramjet.wasm.wasm"),
         },
       });
       await v1Controller.init();
       await registerRootWorker("Browser");
       var url = await ensureWisp();
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/js/transport.mjs"), [{ wisp: url }]);
       return v1Controller;
     })().catch(function (error) {
       v1Ready = null;
@@ -228,7 +262,7 @@
   function initializeV2() {
     if (v2Ready) return v2Ready;
     v2Ready = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$scramjet)
         await loadScript("/scramjet-v2/scramjet_bundled.js");
@@ -238,7 +272,7 @@
       var Transport = await window.SlipstreamV2TransportReady;
       if (!Transport) throw new Error("Scramjet v2 transport is unavailable.");
       var transport = new Transport({ wisp: url });
-      var registration = await navigator.serviceWorker.register("/proxy-v2/sw.js", {
+      var registration = await navigator.serviceWorker.register(APP.resolveUrl("/proxy-v2/sw.js"), {
         scope: "/proxy-v2/",
         updateViaCache: "none",
       });
@@ -248,9 +282,9 @@
         transport: transport,
         config: {
           prefix: "/proxy-v2/",
-          scramjetPath: "/scramjet-v2/scramjet_bundled.js",
-          injectPath: "/controller-v2/controller.inject.js",
-          wasmPath: "/scramjet-v2/scramjet.wasm",
+          scramjetPath: APP.resolveUrl("/scramjet-v2/scramjet_bundled.js"),
+          injectPath: APP.resolveUrl("/controller-v2/controller.inject.js"),
+          wasmPath: APP.resolveUrl("/scramjet-v2/scramjet.wasm"),
         },
       });
       await v2Controller.wait();
@@ -265,14 +299,14 @@
   function initializeSherpa() {
     if (sherpaReady) return sherpaReady;
     sherpaReady = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.$sherpaLoadController)
         await loadScript("/sherpa/sherpa.all.js");
       if (!window.BareMux) await loadScript("/baremux/index.js");
       var url = await ensureWisp();
       var registration = await navigator.serviceWorker.register(
-        "/proxy-sherpa/sw.js",
+        APP.resolveUrl("/proxy-sherpa/sw.js"),
         {
           scope: "/proxy-sherpa/",
           updateViaCache: "none",
@@ -283,14 +317,14 @@
       sherpaController = new SherpaController({
         prefix: "/proxy-sherpa/",
         files: {
-          all: "/sherpa/sherpa.all.js",
-          sync: "/sherpa/sherpa.sync.js",
-          wasm: "/sherpa/sherpa.wasm.wasm",
+          all: APP.resolveUrl("/sherpa/sherpa.all.js"),
+          sync: APP.resolveUrl("/sherpa/sherpa.sync.js"),
+          wasm: APP.resolveUrl("/sherpa/sherpa.wasm.wasm"),
         },
       });
       await sherpaController.init();
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/js/transport.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/js/transport.mjs"), [{ wisp: url }]);
       return sherpaController;
     })().catch(function (error) {
       sherpaReady = null;
@@ -302,7 +336,7 @@
   function initializeUltraviolet() {
     if (ultravioletReady) return ultravioletReady;
     ultravioletReady = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
         await loadScript("/uv/uv.bundle.js");
@@ -312,8 +346,8 @@
         await loadScript("/baremux/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Ultraviolet");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/epoxy/index.mjs"), [{ wisp: url }]);
     })().catch(function (error) {
       ultravioletReady = null;
       throw error;
@@ -324,7 +358,7 @@
   function initializeDynamic() {
     if (dynamicReady) return dynamicReady;
     dynamicReady = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
         await loadScript("/uv/uv.bundle.js");
@@ -334,8 +368,8 @@
         await loadScript("/baremux/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Dynamic");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/epoxy/index.mjs"), [{ wisp: url }]);
     })().catch(function (error) {
       dynamicReady = null;
       throw error;
@@ -346,7 +380,7 @@
   function initializeAero() {
     if (aeroReady) return aeroReady;
     aeroReady = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
         await loadScript("/uv/uv.bundle.js");
@@ -356,8 +390,8 @@
         await loadScript("/baremux/index.js");
       var url = await ensureWisp();
       await registerRootWorker("Aero");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/epoxy/index.mjs"), [{ wisp: url }]);
     })().catch(function (error) {
       aeroReady = null;
       throw error;
@@ -368,7 +402,7 @@
   function initializeHolyWisp() {
     if (holyWispReady) return holyWispReady;
     holyWispReady = (async function () {
-      if (!navigator.serviceWorker)
+      if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
       if (!window.Ultraviolet)
         await loadScript("/uv/uv.bundle.js");
@@ -378,8 +412,8 @@
         await loadScript("/baremux/index.js");
       var url = await ensureWisp();
       await registerRootWorker("HolyWisp");
-      var connection = new BareMux.BareMuxConnection("/baremux/worker.js");
-      await connection.setTransport("/epoxy/index.mjs", [{ wisp: url }]);
+      var connection = new BareMux.BareMuxConnection(APP.resolveUrl("/baremux/worker.js"));
+      await connection.setTransport(APP.resolveUrl("/epoxy/index.mjs"), [{ wisp: url }]);
     })().catch(function (error) {
       holyWispReady = null;
       throw error;
@@ -629,29 +663,45 @@
     createFrame: async function (element, initialUrl) {
       await initialize();
       var client;
-      if (activeEngine === "v1") client = v1Controller.createFrame(element);
-      else if (["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine))
-        client = createUltravioletFrame(element);
-      else if (activeEngine === "sherpa") {
-        try { client = sherpaController.createFrame(element); }
-        catch (sherpaError) {
-          console.warn("Sherpa could not create a frame; trying the v1 backup.", sherpaError);
-          activeEngine = "v1";
-          try { await initializeV1(); client = v1Controller.createFrame(element); }
-          catch (v1Error) {
-            activeEngine = null;
-            throw new Error("Sherpa could not create a frame (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").", { cause: v1Error });
-          }
-        }
-      } else {
-        try { client = createV2Frame(element); }
-        catch (v2Error) {
-          console.warn("Scramjet v2 could not create a frame; trying the v1 backup.", v2Error);
-          activeEngine = "v1";
-          try { await initializeV1(); client = v1Controller.createFrame(element); }
-          catch (v1Error) {
-            activeEngine = null;
-            throw new Error("Scramjet v2 could not create a frame (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").", { cause: v1Error });
+      var currentEng = activeEngine || preferredEngine;
+
+      if (currentEng === "fusion") {
+        console.log("[Omni-Fusion Engine] Optimizing and routing request across available proxy transports...");
+      }
+
+      if (activeEngine === "v1") {
+        try { client = v1Controller.createFrame(element); } catch(e) {}
+      }
+      if (!client && ["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine)) {
+        try { client = createUltravioletFrame(element); } catch(e) {}
+      }
+      if (!client && activeEngine === "sherpa") {
+        try { client = sherpaController.createFrame(element); } catch(e) {}
+      }
+
+      // Default / Fusion auto-optimizing cascade
+      if (!client) {
+        try {
+          client = createV2Frame(element);
+          activeEngine = "v2";
+        } catch (v2Err) {
+          console.warn("[Omni-Fusion] v2 transport failed, cascading to Ultraviolet...", v2Err);
+          try {
+            await initializeUltraviolet();
+            client = createUltravioletFrame(element);
+            activeEngine = "ultraviolet";
+          } catch (uvErr) {
+            console.warn("[Omni-Fusion] Ultraviolet failed, cascading to Sherpa...", uvErr);
+            try {
+              await initializeSherpa();
+              client = sherpaController.createFrame(element);
+              activeEngine = "sherpa";
+            } catch (sherpaErr) {
+              console.warn("[Omni-Fusion] Sherpa failed, cascading to v1 backup...", sherpaErr);
+              await initializeV1();
+              client = v1Controller.createFrame(element);
+              activeEngine = "v1";
+            }
           }
         }
       }

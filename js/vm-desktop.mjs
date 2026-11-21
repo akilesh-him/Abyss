@@ -13,6 +13,13 @@
 (function () {
   'use strict';
 
+  // Route /api/* calls through the remote backend in standalone mode (null
+  // origin) so the VM console works from file://, data: and about:blank.
+  var apiFetch = function (path, opts) {
+    var E = window.AbyssEnv;
+    return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
+  };
+
   var VIEW_ID = 'v-vm';
   var CONNECT_TIMEOUT_MS = 12000;
   var GRACE_MS = 1500;
@@ -194,7 +201,7 @@
     }, WARMUP_MS);
 
     try {
-      var res = await fetch('/api/vms/desktop', {
+      var res = await apiFetch('/api/vms/desktop', {
         headers: await authHeaders(),
         credentials: 'same-origin',
       });
@@ -277,16 +284,21 @@
   }
 
   function cleanupMultiplayer() {
+    // Never let a missing teardown method throw: callers rely on this
+    // returning so they can unlock body scrolling when leaving the view.
     if (cursorOverlay) {
-      cursorOverlay.destroy();
+      try { if (typeof cursorOverlay.destroy === 'function') cursorOverlay.destroy(); } catch (e) {}
       cursorOverlay = null;
     }
     if (chat) {
-      chat.destroy();
+      try { if (typeof chat.destroy === 'function') chat.destroy(); } catch (e) {}
       chat = null;
     }
     if (multiplayerClient) {
-      multiplayerClient.destroy();
+      try {
+        if (typeof multiplayerClient.destroy === 'function') multiplayerClient.destroy();
+        else if (typeof multiplayerClient.disconnect === 'function') multiplayerClient.disconnect();
+      } catch (e) {}
       multiplayerClient = null;
     }
     currentRoomId = null;
@@ -312,13 +324,15 @@
     } else if (active) {
       active = false;
       generation++;
+      // Unlock page scrolling first so a teardown failure cannot trap the
+      // visitor on a page that refuses to scroll.
+      document.body.classList.remove('vm-desktop-active');
       clearTimer();
       clearWarmup();
       stopLocal();
       cleanupMultiplayer();
       currentVmData = null;
       if (frame) { frame.onload = null; frame.onerror = null; frame.removeAttribute('src'); }
-      document.body.classList.remove('vm-desktop-active');
       hideOverlay();
     }
   }
@@ -364,8 +378,7 @@
         clearTimer();
         clearWarmup();
         stopLocal();
-        try { if (multiplayerClient && typeof multiplayerClient.destroy === 'function') multiplayerClient.destroy(); } catch (e) {}
-        multiplayerClient = null;
+        cleanupMultiplayer();
         currentVmData = null;
         if (frame) { frame.onload = null; frame.onerror = null; frame.removeAttribute('src'); }
         document.body.classList.remove('vm-desktop-active');

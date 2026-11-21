@@ -52142,22 +52142,6 @@
       "norm": "bandit-undertale-baldi-plus"
     },
     {
-      "id": "mollomm1:chapter1",
-      "provider": "mollomm1-test",
-      "name": "Chapter 1",
-      "file": "https://raw.githubusercontent.com/Mollomm1/test/main/chapter1.unx.part001",
-      "cover": null,
-      "norm": "mollomm1-chapter1"
-    },
-    {
-      "id": "smg:index",
-      "provider": "smg-webport",
-      "name": "Super Mario Galaxy",
-      "file": "https://raw.githubusercontent.com/T4ctica1YT/SMGwebport/main/index.html",
-      "cover": null,
-      "norm": "smg-index"
-    },
-    {
       "id": "nawsif:adofai",
       "provider": "nawsif-html",
       "name": "Adofai",
@@ -52798,14 +52782,6 @@
       "norm": "callofdutywebcollection"
     },
     {
-      "id": "ultimate-catalog:734e18ef",
-      "provider": "ultimate-catalog",
-      "name": "Call of Duty: Black Ops Zombies",
-      "file": "http://vel.gg/bo1z",
-      "cover": null,
-      "norm": "callofdutyblackopszombies"
-    },
-    {
       "id": "ultimate-catalog:f6750523",
       "provider": "ultimate-catalog",
       "name": "Call of Duty: Black Ops Zombies (2)",
@@ -52921,7 +52897,7 @@
       "id": "ultimate-catalog:58db458c",
       "provider": "ultimate-catalog",
       "name": "Cheese Cube",
-      "file": "http://cheese-cube.pages.dev",
+      "file": "https://cheese-cube.pages.dev",
       "cover": null,
       "norm": "cheesecube"
     },
@@ -53105,7 +53081,7 @@
       "id": "ultimate-catalog:20c1b5df",
       "provider": "ultimate-catalog",
       "name": "Counter-Strike: Source Surf",
-      "file": "http://surfd.net",
+      "file": "https://surfd.net",
       "cover": null,
       "norm": "counterstrikesourcesurf"
     },
@@ -54857,7 +54833,7 @@
       "id": "ultimate-catalog:c63266f0",
       "provider": "ultimate-catalog",
       "name": "Kino der Toten",
-      "file": "http://kino-der-toten.pages.dev",
+      "file": "https://kino-der-toten.pages.dev",
       "cover": null,
       "norm": "kinodertoten"
     },
@@ -55465,7 +55441,7 @@
       "id": "ultimate-catalog:36f5e0ec",
       "provider": "ultimate-catalog",
       "name": "Moon (Zombies)",
-      "file": "http://moon-zombies.pages.dev",
+      "file": "https://moon-zombies.pages.dev",
       "cover": null,
       "norm": "moonzombies"
     },
@@ -55537,7 +55513,7 @@
       "id": "ultimate-catalog:d7f7948a",
       "provider": "ultimate-catalog",
       "name": "My Femboy Roommate",
-      "file": "http://github.com/gays-studio/mfr-webport",
+      "file": "https://github.com/gays-studio/mfr-webport",
       "cover": null,
       "norm": "myfemboyroommate"
     },
@@ -56230,14 +56206,6 @@
       "norm": "proevolutionsoccer2014psp"
     },
     {
-      "id": "ultimate-catalog:161ff4bf",
-      "provider": "ultimate-catalog",
-      "name": "Pro Evolution Soccer 6",
-      "file": "http://pes6.optijuegos.net",
-      "cover": null,
-      "norm": "proevolutionsoccer6"
-    },
-    {
       "id": "ultimate-catalog:1c3c2de9",
       "provider": "ultimate-catalog",
       "name": "Project I.G.I.: I'm Going In",
@@ -56329,7 +56297,7 @@
       "id": "ultimate-catalog:543fe4f4",
       "provider": "ultimate-catalog",
       "name": "Quake II (q2.pieter.com)",
-      "file": "http://q2.pieter.com",
+      "file": "https://q2.pieter.com",
       "cover": null,
       "norm": "quakeiiq2pietercom"
     },
@@ -56377,7 +56345,7 @@
       "id": "ultimate-catalog:c359011b",
       "provider": "ultimate-catalog",
       "name": "QuakeWorld",
-      "file": "http://q1.pieter.com",
+      "file": "https://q1.pieter.com",
       "cover": null,
       "norm": "quakeworld"
     },
@@ -56537,7 +56505,7 @@
       "id": "ultimate-catalog:69091e4b",
       "provider": "ultimate-catalog",
       "name": "Return to Castle Wolfenstein (rtcw.pieter.com)",
-      "file": "http://rtcw.pieter.com",
+      "file": "https://rtcw.pieter.com",
       "cover": null,
       "norm": "returntocastlewolfensteinrtcwpietercom"
     },
@@ -56825,7 +56793,7 @@
       "id": "ultimate-catalog:7d2a7463",
       "provider": "ultimate-catalog",
       "name": "The Simpsons: Hit & Run",
-      "file": "http://shar-wasm.cjoseph.workers.dev/?skipmovie",
+      "file": "https://shar-wasm.cjoseph.workers.dev/?skipmovie",
       "cover": null,
       "norm": "thesimpsonshitrun"
     },
@@ -56897,7 +56865,7 @@
       "id": "ultimate-catalog:ca4efa39",
       "provider": "ultimate-catalog",
       "name": "Skate 3",
-      "file": "http://skate.aaddpp.lol",
+      "file": "https://skate.aaddpp.lol",
       "cover": null,
       "norm": "skate3"
     },
@@ -57065,7 +57033,7 @@
       "id": "ultimate-catalog:dc5465c3",
       "provider": "ultimate-catalog",
       "name": "Sonic Robo Blast 2 Legacy (SRB2LegacyWeb)",
-      "file": "http://legacyweb.gvbvdxx.me/",
+      "file": "https://legacyweb.gvbvdxx.me/",
       "cover": null,
       "norm": "sonicroboblast2legacysrb2legacyweb"
     },
@@ -57734,14 +57702,6 @@
       "norm": "thereisnogamewrongdimension"
     },
     {
-      "id": "ultimate-catalog:3e06cb07",
-      "provider": "ultimate-catalog",
-      "name": "Tomb Raider",
-      "file": "http://xproger.info/projects/OpenLara/",
-      "cover": null,
-      "norm": "tombraider"
-    },
-    {
       "id": "ultimate-catalog:8b58d9e6",
       "provider": "ultimate-catalog",
       "name": "Toonstruck",
@@ -57937,7 +57897,7 @@
       "id": "ultimate-catalog:7a6300e6",
       "provider": "ultimate-catalog",
       "name": "Urban Terror",
-      "file": "http://ut.pieter.com",
+      "file": "https://ut.pieter.com",
       "cover": null,
       "norm": "urbanterror"
     },
@@ -58421,13 +58381,13 @@
     "mollomm1": 1,
     "nawsif": 1,
     "t4ctica1yt": 1,
-    "mollomm1-test": 3,
-    "smg-webport": 2,
+    "mollomm1-test": 2,
+    "smg-webport": 1,
     "genizy-web-port": 3,
     "bandit-undertale": 2,
     "nawsif-html": 3,
     "s3wp": 1,
-    "ultimate-catalog": 776
+    "ultimate-catalog": 773
   },
   "unavailable": {
     "duckmath": "source unavailable or incomplete",

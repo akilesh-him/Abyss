@@ -19,7 +19,13 @@ const SCramGames = {
   async loadCatalog() {
     const all = [];
     try {
-      const res = await fetch('/js/scram-games.json', { cache: 'no-cache' });
+      // Resolve through APP_ENV so this works from a null origin too (the
+      // JSON catalog is fetched from the remote backend in standalone mode).
+      const E = window.AbyssEnv;
+      const url = E && E.net && E.net.url ? E.net.url('/js/scram-games.json') : '/js/scram-games.json';
+      const opts = E && E.net && E.net.fetch ? {} : { cache: 'no-cache' };
+      const f = E && E.net && E.net.fetch ? E.net.fetch(url, opts) : fetch(url, { cache: 'no-cache' });
+      const res = await f;
       const data = await res.json();
       const fromScram = Array.isArray(data.games) ? data.games : [];
       all.push(...fromScram.filter(g => g.scramjet && g.scramjet.url));
@@ -69,7 +75,8 @@ const SCramGames = {
     openGameWithFallback(frame, urls).then(() => {
       frame.hidden = false;
       if (status) status.textContent = '';
-      try { history.pushState({ scram: id }, '', '#scram/' + encodeURIComponent(id)); } catch {}
+      // Use hash assignment (works identically on https:// and file:// / data:).
+      try { location.hash = '#scram/' + encodeURIComponent(id); } catch {}
     }).catch((err) => {
       if (status) status.textContent = 'Scramjet launch failed: ' + err.message;
       frame.hidden = false;
@@ -84,7 +91,7 @@ const SCramGames = {
     if (frame) { frame.hidden = true; frame.src = 'about:blank'; }
     if (status) status.textContent = '';
     currentFrameUrl = null;
-    try { history.pushState({}, '', '#scram'); } catch {}
+    try { location.hash = '#scram'; } catch {}
   },
 
   reload() {
@@ -131,7 +138,7 @@ SCramGames.init = function () {
   const full = document.getElementById('scram-full');
   if (back) back.onclick = () => {
     SCramGames.exit();
-    try { history.pushState({}, '', '#games'); } catch {}
+    try { location.hash = '#games'; } catch {}
     if (window.showView) window.showView('v-games');
   };
   if (reload) reload.onclick = () => SCramGames.reload();

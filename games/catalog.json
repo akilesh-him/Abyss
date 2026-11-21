@@ -1,0 +1,12 @@
+[
+  { "id": "clsubwaysurf", "name": "Subway Surfers", "provider": "ugs", "file": "subwaysurf.html", "category": "arcade" },
+  { "id": "cldrivemad", "name": "Drive Mad", "provider": "ugs", "file": "drivemad.html", "category": "driving" },
+  { "id": "clretrobowl", "name": "Retro Bowl", "provider": "ugs", "file": "retrobowl.html", "category": "sports" },
+  { "id": "clslope", "name": "Slope", "provider": "ugs", "file": "slope.html", "category": "arcade" },
+  { "id": "cl1v1lol", "name": "1v1.LOL", "provider": "ugs", "file": "1v1lol.html", "category": "action" },
+  { "id": "clminecraft", "name": "Minecraft Classic", "provider": "ugs", "file": "minecraft.html", "category": "arcade" },
+  { "id": "clgeometrydash", "name": "Geometry Dash", "provider": "ugs", "file": "geometrydash.html", "category": "arcade" },
+  { "id": "clbitlife", "name": "BitLife", "provider": "ugs", "file": "bitlife.html", "category": "simulation" },
+  { "id": "cltunnelrush", "name": "Tunnel Rush", "provider": "ugs", "file": "tunnelrush.html", "category": "arcade" },
+  { "id": "clcookieclicker", "name": "Cookie Clicker", "provider": "ugs", "file": "cookieclicker.html", "category": "idle" }
+]

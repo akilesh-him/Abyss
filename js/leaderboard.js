@@ -18,7 +18,9 @@
   }
 
   function saveIdentity(value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    var E = window.AbyssEnv;
+    if (E) E.storage.setItem(key, JSON.stringify(value));
+    else localStorage.setItem(key, JSON.stringify(value));
     identity = value;
   }
 

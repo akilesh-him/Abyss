@@ -5,7 +5,7 @@
   function on(el, event, handler) { if (el) el.addEventListener(event, handler); }
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-music': 'music', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -20,6 +20,7 @@
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === key); });
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'v-movies' && window.AbyssMovies) window.AbyssMovies.mount();
+    if (id === 'v-music' && window.AbyssMusic) window.AbyssMusic.mount();
     if (id === 'v-browser' && window.UBGBrowserInit) window.UBGBrowserInit();
   }
   window.showView = showView;
@@ -67,6 +68,7 @@
  if (a === 'vms') return showView('v-vms');
  if (a === 'vm') return showView('v-vm');
     if (a === 'movies') return showView('v-movies');
+    if (a === 'music') return showView('v-music');
     if (a === 'chat') { showView('v-chat'); return; }
     if (a === 'profile') { location.hash = 'settings'; return; }
     if (a === 'account') {
@@ -314,7 +316,14 @@
       if (!document.body.classList.contains('landing')) route();
     });
     on(window, 'ubgenter', function () {
-      if (!/^#account(?:\/|$)/.test(location.hash)) history.replaceState(null, '', '#home');
+      if (!/^#account(?:\/|$)/.test(location.hash)) {
+        // Replace the hash without adding a history entry. Using the
+        // AbyssEnv helper keeps this working on null origins (file://, data:,
+        // about:blank) where history.replaceState can throw a SecurityError.
+        var E = window.AbyssEnv;
+        if (E && E.route) E.route.replace('home');
+        else history.replaceState(null, '', '#home');
+      }
       route();
     });
     on(window, 'ubgrecent', function () { if (!$('#v-home').hidden) renderHome(); });
