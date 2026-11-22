@@ -151,7 +151,7 @@
 
   document.addEventListener("click", function (e) {
     if (!isOS()) return;
-    var link = e.target.closest(".os-taskbar-app, .os-pinned a, .os-start-menu a");
+    var link = e.target.closest(".os-taskbar-app, .os-pinned a, .os-start-menu a, .os-icon");
     if (!link) return;
     var href = link.getAttribute("href") || "";
     if (href.startsWith("#")) {
@@ -170,6 +170,11 @@
         createWindow(target.id, target.title, target.viewId);
         var startMenu = document.getElementById("os-start-menu");
         if (startMenu) startMenu.hidden = true;
+      } else {
+        // Routes without a window (Home, Music, Account…) are pages, but the
+        // default was already prevented above, so the link went nowhere and
+        // Home could not leave Settings. Hand the route back to the shell.
+        location.hash = href.slice(1);
       }
     }
   });

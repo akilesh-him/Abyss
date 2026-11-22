@@ -619,13 +619,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   transition: background 0.15s ease;
 }
 
-.os-win-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
-}
-
-.os-win-btn.close:hover {
-  background: #e5534b;
-}
 
 .os-window-title {
   flex: 1;
@@ -689,15 +682,864 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   top: 76px;
 }
 
+/* ==========================================================================
+ * v2 — "Abyss slate" restyle
+ *
+ * The first pass read like a rounded template: everything was a pill on the
+ * same flat glass. This pass gives the desktop shell its own identity:
+ *   - one deep slate palette with an aurora edge instead of neutral grey
+ *   - rounded rectangles (18-24px) for chrome, pills only for controls
+ *   - a saturated accent cap on the focused surface, quiet everywhere else
+ *   - a real desktop surface: app icons on the left, widgets on the right
+ * ========================================================================== */
+
+:root {
+  --cs-surface: rgba(15, 18, 28, 0.68);
+  --cs-surface-2: rgba(24, 28, 41, 0.7);
+  --cs-surface-3: rgba(255, 255, 255, 0.07);
+  --cs-line: rgba(255, 255, 255, 0.1);
+  --cs-line-soft: rgba(255, 255, 255, 0.07);
+  --cs-edge: linear-gradient(140deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.04) 46%, rgba(255, 255, 255, 0.16));
+  --cs-text: #f2f4fb;
+  --cs-muted: #9aa3bb;
+  --cs-radius: 20px;
+  --cs-radius-lg: 26px;
+  --cs-blur: blur(30px) saturate(165%);
+  --cs-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+  --cs-accent: var(--accent2, #9fb0e0);
+}
+
+/* Shared glass edge: a 1px gradient ring drawn with a mask so it follows the
+ * element's own radius. */
+.cs-topbar,
+.cs-dashboard,
+.os-window,
+body[data-layout="os"] .os-taskbar,
+body[data-layout="os"] .os-start-menu {
+  position: fixed;
+  isolation: isolate;
+}
+
+.cs-topbar::before,
+.cs-dashboard::before,
+.os-window::before,
+body[data-layout="os"] .os-taskbar::before,
+body[data-layout="os"] .os-start-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--cs-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* A single aurora bloom sits behind the bar and tints every surface below. */
+body[data-layout="os"]::before {
+  content: "";
+  position: fixed;
+  inset: -10vh -10vw auto;
+  height: 70vh;
+  z-index: 0;
+  background:
+    radial-gradient(46% 60% at 26% 6%, color-mix(in srgb, var(--cs-accent) 34%, transparent), transparent 70%),
+    radial-gradient(38% 52% at 78% 0%, rgba(120, 96, 220, 0.22), transparent 72%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+/* The home view is the desktop surface in this layout. */
+body[data-layout="os"] #v-home {
+  position: relative;
+  isolation: isolate;
+}
+
+body[data-layout="os"] #v-home::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(70% 50% at 50% 110%, rgba(0, 0, 0, 0.55), transparent 70%),
+    linear-gradient(180deg, rgba(6, 8, 14, 0.25), rgba(6, 8, 14, 0.6));
+  pointer-events: none;
+}
+
+/* ---------- bar v2 ---------- */
+
+.cs-topbar {
+  top: 14px;
+  height: 54px;
+  padding: 7px 9px;
+  gap: 8px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(34, 39, 56, 0.66), rgba(11, 13, 21, 0.82));
+  box-shadow: var(--cs-shadow);
+}
+
+.cs-logo,
+.cs-tray,
+.cs-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--cs-text);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+}
+
+.cs-logo:hover,
+.cs-tray:hover,
+.cs-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+
+.cs-logo img {
+  width: 21px;
+  height: 21px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.cs-workspaces {
+  gap: 4px;
+  padding: 0 8px;
+  height: 26px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.cs-workspace {
+  width: 7px;
+  height: 7px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.cs-workspace[data-active="true"] {
+  width: 22px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cs-accent) 70%, #fff), var(--cs-accent));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cs-accent) 45%, transparent);
+}
+
+.cs-active-window {
+  max-width: 200px;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.cs-active-window::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 999px;
+  background: var(--cs-accent);
+  vertical-align: middle;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cs-accent) 60%, transparent);
+}
+
+.cs-clock-btn {
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+}
+
+.cs-clock-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cs-clock-time {
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+}
+
+.cs-clock-date {
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.cs-status {
+  padding: 0 10px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+/* ---------- dashboard v2 ---------- */
+
+.cs-dashboard {
+  top: 78px;
+  width: min(940px, calc(100vw - 24px));
+  padding: 20px;
+  border-radius: 26px;
+  background: linear-gradient(170deg, rgba(22, 26, 39, 0.9), rgba(9, 11, 18, 0.94));
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  transform: translateX(-50%) translateY(-10px) scale(0.985);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.cs-dashboard::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 170px;
+  border-radius: inherit;
+  background: radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--cs-accent) 16%, transparent), transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.cs-user .cs-avatar {
+  border-radius: 14px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cs-accent) 80%, #fff), color-mix(in srgb, var(--accent, #a68369) 70%, #0b0d14));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.cs-tabs {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
+
+.cs-tab {
+  border-radius: 11px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.cs-tab[aria-selected="true"] {
+  color: #0a0c13;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cs-accent) 86%, #fff), var(--cs-accent));
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--cs-accent) 30%, transparent);
+}
+
+.cs-card {
+  padding: 16px 17px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset, 0 14px 34px rgba(0, 0, 0, 0.28);
+}
+
+.cs-action {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+}
+
+.cs-action:hover {
+  background: color-mix(in srgb, var(--cs-accent) 18%, rgba(255, 255, 255, 0.05));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 34%, transparent) inset;
+  transform: translateX(3px);
+}
+
+/* ---------- windows v2 ---------- */
+
+.os-window {
+  border-radius: 22px;
+  background: linear-gradient(170deg, rgba(20, 24, 36, 0.94), rgba(9, 11, 18, 0.96));
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  transition: box-shadow 0.2s ease;
+}
+
+.os-window:focus-within {
+  box-shadow: 0 44px 120px rgba(0, 0, 0, 0.7), 0 0 0 1px color-mix(in srgb, var(--cs-accent) 26%, transparent), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+.os-window.maximized {
+  border-radius: 18px;
+}
+
+.os-window-titlebar {
+  height: 40px;
+  padding: 0 12px;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+}
+
+.os-window-controls {
+  gap: 7px;
+}
+
+/* Traffic lights: a 12px dot centred over a 22px hit target. The dot is
+ * absolutely positioned so the glyph sits on top of it instead of becoming a
+ * second grid row, which pushed the row height around and looked broken on
+ * hover. The button itself never paints a background. */
+.os-window-controls {
+  gap: 8px;
+}
+
+.os-win-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.os-win-btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.os-win-btn.close::before { background: #ef6a5f; }
+.os-win-btn.minimize::before { background: #e8bf5a; }
+.os-win-btn.maximize::before { background: #61c46f; }
+
+.os-win-btn:hover,
+.os-win-btn.close:hover,
+.os-win-btn.minimize:hover,
+.os-win-btn.maximize:hover,
+.os-win-btn:focus-visible {
+  background: transparent;
+  outline: none;
+}
+
+.os-win-btn:hover::before {
+  filter: brightness(1.12);
+  transform: scale(1.08);
+}
+
+.os-win-btn:focus-visible::before {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-accent) 45%, transparent);
+}
+
+.os-window-controls:hover .os-win-btn {
+  color: rgba(0, 0, 0, 0.5);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.os-win-btn:active::before {
+  transform: scale(0.92);
+}
+
+.os-window-title {
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.os-window-body {
+  background: rgba(6, 8, 13, 0.6);
+}
+
+.os-window-body > .view {
+  padding: 20px;
+}
+
+/* ---------- dock v2 ---------- */
+
+body[data-layout="os"] .os-taskbar {
+  bottom: 18px;
+  z-index: 312;
+  gap: 7px;
+  min-height: 64px;
+  padding: 9px 12px;
+  border-radius: 20px;
+  background: linear-gradient(175deg, rgba(30, 35, 50, 0.72), rgba(11, 13, 21, 0.86));
+  box-shadow: var(--cs-shadow);
+  backdrop-filter: var(--cs-blur);
+  -webkit-backdrop-filter: var(--cs-blur);
+}
+
+body[data-layout="os"] .os-start-button,
+body[data-layout="os"] .os-taskbar-app,
+body[data-layout="os"] .os-taskbar-tray {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+body[data-layout="os"] .os-taskbar-tray {
+  width: 40px;
+}
+
+body[data-layout="os"] .os-start-button:hover,
+body[data-layout="os"] .os-taskbar-app:hover,
+body[data-layout="os"] .os-taskbar-tray:hover,
+body[data-layout="os"] .os-taskbar-app:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset, 0 10px 24px rgba(0, 0, 0, 0.35);
+  transform: translateY(-3px);
+}
+
+body[data-layout="os"] .os-start-button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--cs-accent) 26%, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 40%, transparent) inset;
+}
+
+body[data-layout="os"] .os-taskbar-app[data-active="true"] {
+  background: color-mix(in srgb, var(--cs-accent) 22%, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 42%, transparent) inset;
+}
+
+body[data-layout="os"] .os-taskbar-app[data-running="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--cs-accent);
+  transform: translateX(-50%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cs-accent) 70%, transparent);
+}
+
+body[data-layout="os"] .os-taskbar-app::before,
+body[data-layout="os"] .os-taskbar-tray::before {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  padding: 5px 9px;
+  border-radius: 8px;
+  color: var(--cs-text);
+  background: rgba(8, 10, 16, 0.94);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px) scale(0.96);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+body[data-layout="os"] .os-taskbar-app:hover::before,
+body[data-layout="os"] .os-taskbar-tray:hover::before {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  transition-delay: 0.25s;
+}
+
+body[data-layout="os"] .os-mark i {
+  background: var(--cs-accent);
+  border-radius: 1px;
+}
+
+body[data-layout="os"] .os-clock {
+  min-width: 66px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------- start menu v2 ---------- */
+
+body[data-layout="os"] .os-start-menu {
+  bottom: 96px;
+  width: min(620px, calc(100vw - 28px));
+  padding: 20px;
+  border-radius: 24px;
+  background: linear-gradient(170deg, rgba(26, 30, 44, 0.94), rgba(10, 12, 19, 0.97));
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.66), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  backdrop-filter: var(--cs-blur);
+  -webkit-backdrop-filter: var(--cs-blur);
+}
+
+body[data-layout="os"] .os-start-search {
+  height: 44px;
+  padding: 0 8px 0 16px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+body[data-layout="os"] .os-start-search:focus-within {
+  border-color: color-mix(in srgb, var(--cs-accent) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cs-accent) 16%, transparent);
+}
+
+body[data-layout="os"] .os-pinned {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+body[data-layout="os"] .os-pinned a {
+  gap: 9px;
+  padding: 14px 6px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px transparent inset;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+body[data-layout="os"] .os-pinned a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+body[data-layout="os"] .os-pinned img,
+body[data-layout="os"] .os-pin-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: var(--cs-accent);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body[data-layout="os"] .os-start-heading {
+  margin-top: 4px;
+}
+
+body[data-layout="os"] .os-workspace-actions {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+body[data-layout="os"] .os-workspace-actions button {
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+body[data-layout="os"] .os-workspace-actions button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+body[data-layout="os"] .os-start-footer {
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 0 0 24px 24px;
+}
+
+/* ---------- desktop surface ---------- */
+
+/* Only the Windows desktop layout owns the shortcut grid. */
+.os-icons {
+  display: none;
+}
+
+/* slipstream.css hides every #v-home child except .hero for the search-first
+ * home; the desktop surface is exactly what should remain visible here. */
+body[data-layout="os"] #v-home > .os-icons {
+  display: grid !important;
+}
+
+body[data-layout="os"] #v-home > .os-desktop-widgets {
+  display: flex !important;
+}
+
+body[data-layout="os"] #v-home > .os-brand {
+  display: flex !important;
+}
+
+body[data-layout="os"] .os-icons {
+  position: absolute;
+  top: 84px;
+  left: 22px;
+  z-index: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, 98px);
+  gap: 4px 2px;
+  max-height: calc(100vh - 220px);
+}
+
+body[data-layout="os"] .os-icon {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  width: 94px;
+  padding: 10px 6px 8px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--cs-text);
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+body[data-layout="os"] .os-icon:hover,
+body[data-layout="os"] .os-icon:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+body[data-layout="os"] .os-icon:active {
+  transform: scale(0.96);
+}
+
+body[data-layout="os"] .os-icon-glyph {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  color: #f4f7ff;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset, 0 12px 26px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body[data-layout="os"] .os-icon[data-tone="accent"] .os-icon-glyph {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cs-accent) 78%, #fff), color-mix(in srgb, var(--cs-accent) 55%, #0b0d14));
+  color: #0a0c13;
+}
+
+body[data-layout="os"] .os-icon[data-tone="warm"] .os-icon-glyph {
+  background: linear-gradient(160deg, rgba(255, 172, 120, 0.85), rgba(196, 96, 92, 0.55));
+  color: #1a0d0a;
+}
+
+body[data-layout="os"] .os-icon img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+/* ---------- widgets v2 ---------- */
+
+body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
+  top: 84px;
+  right: 22px;
+  left: auto;
+  width: 272px;
+  gap: 12px;
+  z-index: 3;
+}
+
+.os-widget {
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.02)), rgba(10, 12, 20, 0.62);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+}
+
+.os-widget > small:first-child {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.os-clock-widget strong {
+  display: block;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.os-clock-widget #os-desktop-date {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.os-weather-widget #os-weather-city-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.os-weather-widget .os-weather-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.os-weather-widget .os-weather-form input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  color: var(--cs-text);
+  background: rgba(0, 0, 0, 0.32);
+  font: inherit;
+  font-size: 12px;
+}
+
+.os-weather-widget .os-weather-form input:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--cs-accent) 45%, transparent);
+}
+
+.os-weather-widget .os-weather-form button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  color: #0b0d14;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cs-accent) 86%, #fff), var(--cs-accent));
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.os-weather-widget .btn.outline {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-weight: 600 !important;
+}
+
+.os-media-widget .os-media-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.os-media-widget .os-media-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--cs-accent) 62%, transparent), rgba(166, 131, 105, 0.5));
+}
+
+.os-media-widget .os-media-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.os-media-widget .os-media-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.os-media-widget .os-media-title {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.os-media-widget .os-media-meta {
+  overflow: hidden;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.52);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.os-media-widget .os-media-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  color: #0b0d14;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cs-accent) 86%, #fff), var(--cs-accent));
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.os-media-widget .os-media-toggle:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 980px) {
+  body[data-layout="os"] #v-home > .os-desktop-widgets {
+    display: none !important;
+  }
+}
+
 @media (max-width: 820px) {
-  .cs-active-window,
-  .cs-clock-date {
-    display: none;
+  body[data-layout="os"] .os-icons {
+    top: 76px;
+    left: 10px;
+    grid-template-rows: repeat(4, 92px);
+  }
+
+  body[data-layout="os"] .os-icon {
+    width: 84px;
+    font-size: 11px;
+  }
+
+  .cs-topbar {
+    height: 48px;
+    padding: 5px 7px;
   }
 
   .cs-dashboard {
-    top: 62px;
+    top: 68px;
     padding: 14px;
+    border-radius: 20px;
+  }
+
+  .cs-active-window,
+  .cs-clock-date {
+    display: none;
   }
 
   .cs-grid {
@@ -707,5 +1549,598 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   .os-window {
     width: calc(100vw - 24px);
     height: calc(100vh - 170px);
+  }
+}
+
+/* ==========================================================================
+ * v3 — aura
+ *
+ * The desktop should feel alive before anything is open: drifting colour,
+ * a light that follows the pointer, colour-coded apps and motion that
+ * settles instead of popping. All motion is CSS-only, transform/opacity,
+ * and disabled under prefers-reduced-motion.
+ * ========================================================================== */
+
+@keyframes cs-aurora {
+  0%   { transform: translate3d(-3%, -2%, 0) scale(1); opacity: 0.85; }
+  50%  { transform: translate3d(2%, 3%, 0) scale(1.1); opacity: 1; }
+  100% { transform: translate3d(5%, -1%, 0) scale(1.04); opacity: 0.9; }
+}
+
+@keyframes cs-bar-in {
+  from { opacity: 0; transform: translate(-50%, -14px) scale(0.98); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes cs-dock-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cs-icon-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes cs-widget-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes cs-window-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes cs-dot-breathe {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 0.9; }
+}
+
+@keyframes cs-sheen {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to   { transform: translateX(240%) skewX(-18deg); }
+}
+
+/* ---- ambient wallpaper ---- */
+
+body[data-layout="os"]::before {
+  animation: cs-aurora 26s ease-in-out infinite alternate;
+  transform-origin: 40% 0%;
+  will-change: transform, opacity;
+  background:
+    radial-gradient(42% 54% at 24% 4%, color-mix(in srgb, var(--cs-accent) 46%, transparent), transparent 70%),
+    radial-gradient(34% 46% at 76% -4%, rgba(126, 92, 255, 0.34), transparent 72%),
+    radial-gradient(30% 40% at 52% 2%, rgba(56, 200, 214, 0.2), transparent 70%);
+}
+
+/* Pointer light. Falls back to a fixed glow where no pointer has moved yet. */
+body[data-layout="os"] #v-home::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    460px circle at var(--cs-px, 62%) var(--cs-py, 26%),
+    color-mix(in srgb, var(--cs-accent) 15%, transparent),
+    transparent 64%
+  );
+  opacity: 0.85;
+}
+
+body[data-layout="os"] .cs-topbar {
+  animation: cs-bar-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+body[data-layout="os"] .os-taskbar {
+  animation: cs-dock-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 0.05s both;
+}
+
+body[data-layout="os"] .os-desktop-widgets .os-widget {
+  animation: cs-widget-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+body[data-layout="os"] .os-desktop-widgets .os-widget:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+body[data-layout="os"] .os-desktop-widgets .os-widget:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+/* A soft top highlight sells the glass. No overflow clipping here: the dock
+ * tooltips and hovered tiles need to escape the surface. */
+.cs-topbar::after,
+body[data-layout="os"] .os-taskbar::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 52%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 86%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---- brand watermark ---- */
+
+body[data-layout="os"] .os-brand {
+  position: absolute;
+  left: 32px;
+  bottom: 104px;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  pointer-events: none;
+  user-select: none;
+}
+
+body[data-layout="os"] .os-brand strong {
+  font-size: clamp(48px, 7vw, 92px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  color: transparent;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03) 72%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.45));
+}
+
+body[data-layout="os"] .os-brand span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.52em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--cs-accent) 62%, transparent);
+}
+
+/* ---- colour-coded icons ---- */
+
+body[data-layout="os"] .os-icon {
+  animation: cs-icon-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 120ms);
+}
+
+body[data-layout="os"] .os-icon-glyph {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.18s ease;
+}
+
+/* A soft corner sheen + floor shade. The old version was a hard-edged band
+ * across the top half, which cut straight through the glyph and made every
+ * icon look unfinished. This sits behind the art instead. */
+body[data-layout="os"] .os-icon-glyph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 92% at 20% -4%, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.16));
+  pointer-events: none;
+}
+
+body[data-layout="os"] .os-icon-glyph svg {
+  position: relative;
+  z-index: 1;
+  width: 27px;
+  height: 27px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+body[data-layout="os"] .os-icon:hover .os-icon-glyph {
+  transform: translateY(-2px) scale(1.06);
+}
+
+body[data-layout="os"] .os-icon[data-tone="violet"] .os-icon-glyph {
+  background: linear-gradient(155deg, #a68bff, #5b34e0 72%);
+  color: #f6f2ff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22) inset, 0 14px 30px rgba(83, 51, 214, 0.45);
+}
+
+body[data-layout="os"] .os-icon[data-tone="cyan"] .os-icon-glyph {
+  background: linear-gradient(155deg, #7ce8e2, #169fb4 74%);
+  color: #04252b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28) inset, 0 14px 30px rgba(22, 159, 180, 0.42);
+}
+
+body[data-layout="os"] .os-icon[data-tone="blue"] .os-icon-glyph {
+  background: linear-gradient(155deg, #7fb8ff, #2f62d8 74%);
+  color: #061a3a;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24) inset, 0 14px 30px rgba(47, 98, 216, 0.42);
+}
+
+body[data-layout="os"] .os-icon[data-tone="amber"] .os-icon-glyph {
+  background: linear-gradient(155deg, #ffc479, #e06a3c 74%);
+  color: #2a1206;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.26) inset, 0 14px 30px rgba(224, 106, 60, 0.4);
+}
+
+body[data-layout="os"] .os-icon[data-tone="green"] .os-icon-glyph {
+  background: linear-gradient(155deg, #8ff0b4, #22a06b 74%);
+  color: #05231a;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24) inset, 0 14px 30px rgba(34, 160, 107, 0.4);
+}
+
+body[data-layout="os"] .os-icon[data-tone="pink"] .os-icon-glyph {
+  background: linear-gradient(155deg, #ff9ed6, #c035a2 74%);
+  color: #2c0621;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.24) inset, 0 14px 30px rgba(192, 53, 162, 0.4);
+}
+
+body[data-layout="os"] .os-icon[data-tone="slate"] .os-icon-glyph {
+  background: linear-gradient(155deg, #c3cbdd, #5a6785 76%);
+  color: #10192b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset, 0 14px 30px rgba(30, 42, 68, 0.45);
+}
+
+body[data-layout="os"] .os-icon:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ---- dock personality ---- */
+
+body[data-layout="os"] .os-taskbar-app:hover,
+body[data-layout="os"] .os-taskbar-tray:hover {
+  transform: translateY(-9px) scale(1.14);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 40%, transparent) inset, 0 16px 32px rgba(0, 0, 0, 0.45);
+  z-index: 3;
+}
+
+body[data-layout="os"] .os-taskbar-app:active {
+  transform: translateY(-4px) scale(1.04);
+}
+
+body[data-layout="os"] .os-taskbar-app[data-active="true"] {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cs-accent) 34%, rgba(255, 255, 255, 0.06)), color-mix(in srgb, var(--cs-accent) 12%, rgba(255, 255, 255, 0.04)));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 45%, transparent) inset, 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+body[data-layout="os"] .os-taskbar-app[data-running="true"]::after {
+  animation: cs-dot-breathe 3.4s ease-in-out infinite;
+}
+
+body[data-layout="os"] .os-start-button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--cs-accent) 32%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+
+body[data-layout="os"] .os-start-button:hover::after,
+body[data-layout="os"] .os-start-button[aria-expanded="true"]::after {
+  opacity: 1;
+}
+
+/* ---- bar / dashboard accents ---- */
+
+body[data-layout="os"] .cs-logo {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--cs-accent) 34%, rgba(255, 255, 255, 0.08)), rgba(255, 255, 255, 0.04));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 34%, transparent) inset, 0 0 18px color-mix(in srgb, var(--cs-accent) 22%, transparent);
+}
+
+body[data-layout="os"] .cs-clock-time {
+  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.72));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+body[data-layout="os"] #cs-dashboard-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--cs-accent) 30%, rgba(255, 255, 255, 0.06));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 45%, transparent) inset;
+  color: #0a0c13;
+}
+
+body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
+  box-shadow:
+    0 44px 120px rgba(0, 0, 0, 0.66),
+    0 0 0 1px color-mix(in srgb, var(--cs-accent) 24%, transparent),
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+/* ---- windows ---- */
+
+body[data-layout="os"] .os-window {
+  animation: cs-window-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+body[data-layout="os"] .os-window:focus-within::before {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--cs-accent) 70%, #fff), transparent 40%, color-mix(in srgb, var(--cs-accent) 40%, transparent));
+  opacity: 0.9;
+}
+
+body[data-layout="os"] .os-window-titlebar {
+  position: relative;
+  overflow: hidden;
+}
+
+body[data-layout="os"] .os-window-titlebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body[data-layout="os"] .os-window:hover .os-window-titlebar::after {
+  opacity: 1;
+  animation: cs-sheen 1.4s ease-in-out;
+}
+
+/* ---- widgets ---- */
+
+body[data-layout="os"] .os-widget {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.22s ease;
+}
+
+body[data-layout="os"] .os-widget::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(70% 100% at 20% 0%, rgba(255, 255, 255, 0.12), transparent 68%);
+  pointer-events: none;
+}
+
+body[data-layout="os"] .os-widget:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.5), 0 0 0 1px color-mix(in srgb, var(--cs-accent) 22%, transparent) inset;
+}
+
+body[data-layout="os"] .os-clock-widget strong {
+  background: linear-gradient(170deg, #ffffff 10%, rgba(255, 255, 255, 0.66));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.4));
+}
+
+body[data-layout="os"] .cs-meter-bar i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cs-accent) 45%, #fff), var(--cs-accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cs-accent) 45%, transparent);
+}
+
+/* ---- accessibility & small screens ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-layout="os"]::before,
+  body[data-layout="os"] .cs-topbar,
+  body[data-layout="os"] .os-taskbar,
+  body[data-layout="os"] .os-icon,
+  body[data-layout="os"] .os-widget,
+  body[data-layout="os"] .os-window,
+  body[data-layout="os"] .os-taskbar-app[data-running="true"]::after {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  body[data-layout="os"] .os-brand {
+    display: none;
+  }
+
+  body[data-layout="os"] #v-home::before {
+    background: radial-gradient(340px circle at 70% 18%, color-mix(in srgb, var(--cs-accent) 12%, transparent), transparent 66%);
+  }
+}
+
+/* ==========================================================================
+ * v4 — floating islands
+ *
+ * The single full-width capsule read as a website header. The bar keeps its
+ * position and behaviour but becomes three separate glass islands: identity
+ * and open windows on the left, a clock as the focal point, system + controls
+ * on the right. Nothing inside them is boxed twice.
+ * ========================================================================== */
+
+body[data-layout="os"] .cs-topbar {
+  top: 12px;
+  height: auto;
+  padding: 0;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body[data-layout="os"] .cs-topbar::before,
+body[data-layout="os"] .cs-topbar::after {
+  display: none;
+}
+
+body[data-layout="os"] .cs-group {
+  position: relative;
+  isolation: isolate;
+  height: 46px;
+  padding: 0 8px;
+  gap: 6px;
+  border-radius: 15px;
+  background: linear-gradient(165deg, rgba(38, 43, 60, 0.66), rgba(9, 11, 18, 0.86));
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.46), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.2s ease;
+}
+
+body[data-layout="os"] .cs-group::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.03) 46%, rgba(255, 255, 255, 0.12));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+body[data-layout="os"] .cs-group:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.09) inset;
+}
+
+body[data-layout="os"] .cs-group-left {
+  padding-left: 7px;
+  padding-right: 12px;
+}
+
+body[data-layout="os"] .cs-group-right {
+  padding-left: 14px;
+  padding-right: 6px;
+  gap: 3px;
+}
+
+/* The clock island is the one piece that gets to be loud. */
+body[data-layout="os"] .cs-group-center {
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: linear-gradient(170deg, rgba(44, 49, 68, 0.72), rgba(10, 12, 20, 0.9));
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.5),
+    0 0 0 1px color-mix(in srgb, var(--cs-accent) 16%, transparent) inset,
+    0 0 30px color-mix(in srgb, var(--cs-accent) 12%, transparent);
+}
+
+body[data-layout="os"] .cs-clock-btn {
+  align-items: center;
+  gap: 10px;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+body[data-layout="os"] .cs-clock-btn:hover {
+  background: none;
+}
+
+body[data-layout="os"] .cs-clock-btn:active {
+  transform: none;
+}
+
+body[data-layout="os"] .cs-clock-time {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+body[data-layout="os"] .cs-clock-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+body[data-layout="os"] .cs-clock-date::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cs-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cs-accent) 60%, transparent);
+}
+
+/* Inside islands the controls are flat: one glass surface, not two. */
+body[data-layout="os"] .cs-topbar .cs-logo,
+body[data-layout="os"] .cs-topbar .cs-icon-btn,
+body[data-layout="os"] .cs-topbar .cs-tray {
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-layout="os"] .cs-topbar .cs-logo {
+  background: color-mix(in srgb, var(--cs-accent) 20%, rgba(255, 255, 255, 0.02));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 26%, transparent) inset;
+}
+
+body[data-layout="os"] .cs-topbar .cs-logo:hover,
+body[data-layout="os"] .cs-topbar .cs-icon-btn:hover,
+body[data-layout="os"] .cs-topbar .cs-tray:hover {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+
+body[data-layout="os"] .cs-topbar .cs-workspaces {
+  height: auto;
+  padding: 0 4px;
+  gap: 5px;
+  background: transparent;
+  box-shadow: none;
+}
+
+body[data-layout="os"] .cs-topbar .cs-status {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+body[data-layout="os"] .cs-topbar .cs-active-window {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+body[data-layout="os"] .cs-topbar .cs-active-window::before {
+  width: 4px;
+  height: 4px;
+  margin-right: 6px;
+}
+
+@media (max-width: 820px) {
+  body[data-layout="os"] .cs-topbar {
+    top: 8px;
+    gap: 6px;
+  }
+
+  body[data-layout="os"] .cs-group {
+    height: 42px;
+    padding: 0 6px;
+    border-radius: 13px;
+  }
+
+  body[data-layout="os"] .cs-group-center {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+  }
+
+  body[data-layout="os"] .cs-clock-time {
+    font-size: 14px;
+  }
+
+  body[data-layout="os"] .cs-clock-date {
+    display: none;
   }
 }

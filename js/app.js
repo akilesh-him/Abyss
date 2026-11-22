@@ -16,7 +16,19 @@
     document.body.classList.toggle('ai-active', id === 'v-ai');
     // A view hosted inside a desktop window keeps showing there; only the
     // views in the main app column follow the route.
-    $$('.view').forEach(function (v) { v.hidden = v.closest('.os-window-body') ? false : v.id !== id; });
+    //
+    // On the desktop layout #v-home is the wallpaper, so it stays mounted
+    // behind open windows: opening Games or Browser used to hide it and take
+    // the desktop icons with it. Page routes (Settings, Apps…) still replace
+    // it, and can never stack underneath it.
+    var osLayout = !!(window.UBG && window.UBG.settings && window.UBG.settings.layout === 'os');
+    var target = document.getElementById(id);
+    var targetInWindow = !!(target && target.closest('.os-window-body'));
+    $$('.view').forEach(function (v) {
+      if (v.closest('.os-window-body')) { v.hidden = false; return; }
+      if (osLayout && targetInWindow) { v.hidden = v.id !== 'v-home'; return; }
+      v.hidden = v.id !== id;
+    });
     window.dispatchEvent(new CustomEvent('slipstreamnavigate', { detail: { view: id } }));
     var key = NAV[id] || '';
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === key); });

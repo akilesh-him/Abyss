@@ -76,6 +76,165 @@
   var MUSIC_ICON =
     '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
 
+  /* ---------- desktop surface ---------- */
+
+  var DESKTOP_ICONS = [
+    {
+      hash: "#games",
+      label: "Games",
+      tone: "violet",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M21.58 16.09l-1.09-7.66C20.21 6.46 18.52 5 16.53 5H7.47C5.48 5 3.79 6.46 3.51 8.43l-1.09 7.66C2.2 17.63 3.39 19 4.94 19c.81 0 1.58-.37 2.09-1.01L9 15.5h6l1.97 2.49c.51.64 1.28 1.01 2.09 1.01 1.55 0 2.74-1.37 2.52-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4.5-1a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm3.5 2a1 1 0 110-2 1 1 0 010 2z"/></svg>',
+    },
+    {
+      hash: "#apps",
+      label: "Web apps",
+      tone: "cyan",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zM4 20h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zM16 4v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>',
+    },
+    {
+      hash: "#browser",
+      label: "Browser",
+      tone: "blue",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41C17.92 5.77 20 8.6 20 12c0 2.08-.8 3.97-2.1 5.39z"/></svg>',
+    },
+    {
+      hash: "#movies",
+      label: "Movies",
+      tone: "amber",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>',
+    },
+    {
+      hash: "#chat",
+      label: "Community",
+      tone: "green",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>',
+    },
+    {
+      hash: "#ai",
+      label: "AI studio",
+      tone: "pink",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>',
+    },
+    {
+      hash: "#settings",
+      label: "Settings",
+      tone: "slate",
+      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94a7.07 7.07 0 000-1.88l2.03-1.58a.5.5 0 00.12-.64l-1.92-3.32a.5.5 0 00-.61-.22l-2.39.96a7.03 7.03 0 00-1.62-.94l-.36-2.54a.5.5 0 00-.5-.42h-3.84a.5.5 0 00-.5.42l-.36 2.54a7.03 7.03 0 00-1.62.94l-2.39-.96a.5.5 0 00-.61.22L2.74 8.84a.5.5 0 00.12.64l2.03 1.58a7.07 7.07 0 000 1.88l-2.03 1.58a.5.5 0 00-.12.64l1.92 3.32a.5.5 0 00.61.22l2.39-.96a7.03 7.03 0 001.62.94l.36 2.54a.5.5 0 00.5.42h3.84a.5.5 0 00.5-.42l.36-2.54a7.03 7.03 0 001.62-.94l2.39.96a.5.5 0 00.61-.22l1.92-3.32a.5.5 0 00-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1112 8.5a3.5 3.5 0 010 7z"/></svg>',
+    },
+  ];
+
+  var DOCK_WINDOW_IDS = {
+    "#home": "home",
+    "#games": "games",
+    "#apps": "apps",
+    "#browser": "browser",
+    "#movies": "movies",
+    "#chat": "chat",
+    "#ai": "ai",
+    "#settings": "settings",
+  };
+
+  function buildDesktopSurface() {
+    var home = $("v-home");
+    if (home && !document.querySelector(".os-brand")) {
+      var brand = document.createElement("div");
+      brand.className = "os-brand";
+      brand.setAttribute("aria-hidden", "true");
+      brand.innerHTML = "<strong>Abyss</strong><span>desktop</span>";
+      home.appendChild(brand);
+    }
+    if (home && !document.querySelector(".os-icons")) {
+      var grid = document.createElement("div");
+      grid.className = "os-icons";
+      grid.setAttribute("role", "list");
+      grid.setAttribute("aria-label", "Desktop shortcuts");
+      grid.innerHTML = DESKTOP_ICONS.map(function (icon, index) {
+        return (
+          '<a class="os-icon" role="listitem" href="' + icon.hash + '"' +
+          ' style="--i:' + index + '"' +
+          (icon.tone ? ' data-tone="' + icon.tone + '"' : "") +
+          '><span class="os-icon-glyph" aria-hidden="true">' + icon.svg + "</span><span>" +
+          escapeHtml(icon.label) + "</span></a>"
+        );
+      }).join("");
+      home.appendChild(grid);
+    }
+    buildMediaWidget();
+  }
+
+  /* Dock links mirror the window state: a dot for a running app, an accent
+     tile for the route the shell is currently on. */
+  function syncDock() {
+    var running = {};
+    var api = window.OSWindows;
+    if (api && typeof api.list === "function") {
+      api.list().forEach(function (win) { running[win.id] = true; });
+    }
+    document.querySelectorAll(".os-taskbar-app").forEach(function (link) {
+      var id = DOCK_WINDOW_IDS[link.getAttribute("href")];
+      link.setAttribute("data-running", String(!!(id && running[id])));
+      link.setAttribute("data-active", String(link.getAttribute("href") === location.hash));
+    });
+  }
+
+  var mediaWidgetSignature = "";
+
+  function buildMediaWidget() {
+    var host = $("os-desktop-widgets");
+    if (!host || $("os-widget-media")) return;
+    var card = document.createElement("div");
+    card.className = "os-widget os-media-widget";
+    card.id = "os-widget-media";
+    card.hidden = true;
+    card.innerHTML =
+      "<small>Now playing</small>" +
+      '<div class="os-media-row">' +
+        '<span class="os-media-art" id="os-media-widget-art" aria-hidden="true">' +
+          MUSIC_ICON.replace('width="34" height="34"', 'width="18" height="18"') +
+        "</span>" +
+        '<div class="os-media-text">' +
+          '<div class="os-media-title" id="os-media-widget-title">Nothing playing</div>' +
+          '<div class="os-media-meta" id="os-media-widget-meta">Open Music to start a track</div>' +
+        "</div>" +
+        '<button class="os-media-toggle" id="os-media-widget-toggle" type="button" aria-label="Play or pause">▶</button>' +
+      "</div>";
+    host.appendChild(card);
+    card.querySelector("#os-media-widget-toggle").addEventListener("click", function () {
+      if (window.AbyssMusicPlayer) window.AbyssMusicPlayer.toggle();
+      syncMediaWidget(true);
+    });
+  }
+
+  function syncMediaWidget(force) {
+    var card = $("os-widget-media");
+    if (!card) return;
+    if (!isOS()) {
+      card.hidden = true;
+      return;
+    }
+    var track = readMedia();
+    if (!track) {
+      card.hidden = true;
+      mediaWidgetSignature = "empty";
+      return;
+    }
+    var signature = [track.title, track.artist, track.artwork, track.playing].join("|");
+    if (!force && signature === mediaWidgetSignature) return;
+    mediaWidgetSignature = signature;
+
+    card.hidden = false;
+    $("os-media-widget-title").textContent = track.title;
+    $("os-media-widget-meta").textContent = [track.artist, track.playing ? "Playing" : "Paused"]
+      .filter(Boolean)
+      .join(" · ");
+    $("os-media-widget-art").innerHTML = track.artwork
+      ? '<img src="' + escapeHtml(track.artwork) + '" alt=""/>'
+      : MUSIC_ICON.replace('width="34" height="34"', 'width="18" height="18"');
+    var toggle = $("os-media-widget-toggle");
+    toggle.textContent = track.playing ? "❚❚" : "▶";
+    toggle.disabled = !track.controllable;
+  }
+
   /* ---------- markup ---------- */
 
   function build() {
@@ -201,13 +360,24 @@
       closeDashboard();
     });
 
-    document.addEventListener("oswindowschange", renderWorkspaces);
-    window.addEventListener("ubglayout", function () { renderAll(); });
+    document.addEventListener("oswindowschange", function () {
+      renderWorkspaces();
+      syncDock();
+    });
+    window.addEventListener("ubglayout", function () {
+      renderAll();
+      syncDock();
+      syncMediaWidget(true);
+    });
+    window.addEventListener("hashchange", syncDock);
 
+    buildDesktopSurface();
     renderAll();
     renderCalendar();
     renderMedia();
     renderMeters();
+    syncDock();
+    syncMediaWidget(true);
   }
 
   /* ---------- dashboard state ---------- */
@@ -506,13 +676,39 @@
 
   var tickCount = 0;
 
+  /* A soft accent light follows the pointer across the desktop surface. It
+     only writes two custom properties, batched to one frame. */
+  var pointerBound = false;
+
+  function watchPointer() {
+    if (pointerBound) return;
+    pointerBound = true;
+    var pending = false;
+    var lastX = 0;
+    var lastY = 0;
+    document.addEventListener("pointermove", function (event) {
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (pending || !isOS()) return;
+      pending = true;
+      requestAnimationFrame(function () {
+        pending = false;
+        var root = document.documentElement.style;
+        root.setProperty("--cs-px", lastX + "px");
+        root.setProperty("--cs-py", lastY + "px");
+      });
+    }, { passive: true });
+  }
+
   function start() {
     build();
+    watchPointer();
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = setInterval(function () {
       if (!bar) return;
       tickCount++;
       renderClock();
+      syncMediaWidget(false);
       if (!isDashboardOpen()) return;
       syncMedia();
       // Readings move slowly and repainting resets the panel's scroll, so the

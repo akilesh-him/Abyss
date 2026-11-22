@@ -1,49 +1,42 @@
 (() => {
-  // Smartlink ad logic: opens every 40 clicks (first 39 clicks do nothing, 40th click opens ad, never on 1st click)
+  // Smartlink ad logic: one ad per minute of use.
+  //
+  // The old counter needed 40 clicks in a single session (it reset on every
+  // reload), so most visits never reached it. A minute is time-based, and the
+  // ad itself is opened from the next real click: browsers block window.open()
+  // from a timer, so firing it from the timer alone would never show anything.
 
-  /*
-  // [SAVED CODE - Original 10-click smartlink ad threshold]
-  let trustedClicksOriginal = 0;
-  window.addEventListener("click", (event) => {
-    if (!event.isTrusted) return;
-    const player = document.getElementById('v-player');
-    if (player && !player.hidden) return;
-    let liveState = {};
-    try { liveState = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}"); } catch {}
-    trustedClicksOriginal += 1;
-    if (trustedClicksOriginal === 10) {
-      const smartlink = new URL("https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa");
-      smartlink.searchParams.set("placement_sub_id", window.location.hostname);
-      window.open(smartlink.href, "_blank", "noopener,noreferrer");
-    }
-  }, true);
-  */
+  const AD_URL = "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa";
+  const INTERVAL_MS = 60 * 1000;
 
-  // New smartlink ad logic: opens every 40 clicks (first 39 clicks do nothing, 40th click opens ad)
-  let trustedClicks = 0;
-  window.addEventListener("click", (event) => {
-    if (!event.isTrusted) return;
+  let due = false;
 
-    // If playing a game (player view is open), ignore all clicks so ads never pop up during gameplay
-    const player = document.getElementById('v-player');
-    if (player && !player.hidden) return;
+  function isPlaying() {
+    const player = document.getElementById("v-player");
+    return !!player && !player.hidden;
+  }
 
-    // Check live setting on every click
-    let liveState = {};
-    try {
-      liveState = JSON.parse(localStorage.getItem("ubgforever_repo_state_v1") || "{}");
-    } catch {}
-    const currentNoNsfw = liveState.settings?.noNsfwContent !== false;
+  function openSmartlink() {
+    const smartlink = new URL(AD_URL);
+    smartlink.searchParams.set("placement_sub_id", window.location.hostname);
+    window.open(smartlink.href, "_blank", "noopener,noreferrer");
+  }
 
-    trustedClicks += 1;
-    if (trustedClicks % 40 === 0) {
-      const smartlink = new URL("https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa");
-      smartlink.searchParams.set("placement_sub_id", window.location.hostname);
-      window.open(
-        smartlink.href,
-        "_blank",
-        "noopener,noreferrer",
-      );
-    }
-  }, true);
+  setInterval(() => {
+    // Don't queue an ad that would interrupt a running game; it will be armed
+    // again a minute later.
+    if (isPlaying()) return;
+    due = true;
+  }, INTERVAL_MS);
+
+  window.addEventListener(
+    "click",
+    (event) => {
+      if (!event.isTrusted || !due) return;
+      if (isPlaying()) return;
+      due = false;
+      openSmartlink();
+    },
+    true,
+  );
 })();
