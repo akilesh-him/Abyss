@@ -68115,19 +68115,18 @@ var routes = {
   /* Engine assets are served from the same ASCII paths the Pages build ships
      in dist/ (js/proxy-runtime.js, sw.js and the hosting tests all use them);
      the Chinese aliases stay for pages that are already cached. */
-  "/scramjet/": resolve2(root, "dist/scramjet"),
-  "/scramjet-v2/": resolve2(root, "dist/scramjet-v2"),
-  "/controller-v2/": resolve2(root, "dist/controller-v2"),
+  "/rt/": resolve2(root, "dist/rt"),
+  "/rt2/": resolve2(root, "dist/rt2"),
+  "/rctl/": resolve2(root, "dist/rctl"),
   "/baremux/": resolve2(root, "dist/baremux"),
   "/epoxy/": resolve2(root, "dist/epoxy"),
   "/uv/": resolve2(root, "dist/uv"),
-  "/\u4EE3\u7406\u5F15\u64CE/": resolve2(root, "dist/scramjet"),
-  "/\u4EE3\u7406\u5F15\u64CEV2/": resolve2(root, "dist/scramjet-v2"),
-  "/\u63A7\u5236\u5668V2/": resolve2(root, "dist/controller-v2"),
+  "/\u4EE3\u7406\u5F15\u64CE/": resolve2(root, "dist/rt"),
+  "/\u4EE3\u7406\u5F15\u64CEV2/": resolve2(root, "dist/rt2"),
+  "/\u63A7\u5236\u5668V2/": resolve2(root, "dist/rctl"),
   "/\u88F8\u4EE3\u7406/": resolve2(root, "dist/baremux"),
   "/\u73AF\u6C27/": resolve2(root, "dist/epoxy"),
   "/\u7D2B\u5916/": resolve2(root, "dist/uv"),
-  "/scram/": resolve2(root, "public/scram"),
   "/libcurl/": resolve2(root, "public/libcurl")
 };
 var providerFiles = new Map(provider_catalog_default.games.map((game) => [game.provider + "|" + game.file, game.file]));
@@ -68790,11 +68789,11 @@ function createSlipstreamServer() {
         if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
         try {
           await Promise.all([
-            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CE/"], "scramjet.all.js")),
-            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CE/"], "scramjet.wasm.wasm")),
-            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CEV2/"], "scramjet_bundled.js")),
-            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CEV2/"], "scramjet.wasm")),
-            stat(resolve2(routes["/\u63A7\u5236\u5668V2/"], "controller.api.js")),
+            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CE/"], "engine.js")),
+            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CE/"], "core.wasm")),
+            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CEV2/"], "bundle.js")),
+            stat(resolve2(routes["/\u4EE3\u7406\u5F15\u64CEV2/"], "core.wasm")),
+            stat(resolve2(routes["/\u63A7\u5236\u5668V2/"], "api.js")),
             stat(resolve2(root, "proxy-v2/sw.js")),
             stat(resolve2(root, "proxy-sherpa/sw.js")),
             stat(resolve2(root, "sherpa/sherpa.all.js")),
@@ -68805,9 +68804,6 @@ function createSlipstreamServer() {
             stat(resolve2(routes["/\u7D2B\u5916/"], "uv.config.js")),
             stat(resolve2(routes["/\u7D2B\u5916/"], "uv.handler.js")),
             stat(resolve2(routes["/\u7D2B\u5916/"], "uv.sw.js")),
-            stat(resolve2(routes["/scram/"], "scramjet.js")),
-            stat(resolve2(routes["/scram/"], "scramjet.wasm")),
-            stat(resolve2(routes["/scram/"], "controller", "controller.api.js")),
             stat(resolve2(root, "public", "libcurl", "index.mjs"))
           ]);
           if (req.method === "HEAD") {

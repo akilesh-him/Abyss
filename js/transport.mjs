@@ -1,7 +1,7 @@
 import EpoxyTransport from "/epoxy/index.mjs";
 const pairs = (headers) =>
   headers?.[Symbol.iterator] ? headers : Object.entries(headers || {});
-// scramjet v1 sends header objects but epoxy expects ordered pairs.
+// The v1 engine sends header objects.
 export default class SlipstreamTransport extends EpoxyTransport {
   async request(url, method, body, headers, signal) {
     const response = await super.request(

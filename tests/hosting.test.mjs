@@ -13,14 +13,14 @@ test('hosted Node service serves browser engine assets with executable MIME type
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok', service: 'slipstream' });
   for (const [path, type] of [
-    ['/scramjet/scramjet.all.js', 'text/javascript'],
-    ['/scramjet/scramjet.sync.js', 'text/javascript'],
-    ['/scramjet/scramjet.wasm.wasm', 'application/wasm'],
-    ['/scramjet-v2/scramjet_bundled.js', 'text/javascript'],
-    ['/scramjet-v2/scramjet.wasm', 'application/wasm'],
-    ['/controller-v2/controller.api.js', 'text/javascript'],
-    ['/controller-v2/controller.inject.js', 'text/javascript'],
-    ['/controller-v2/controller.sw.js', 'text/javascript'],
+    ['/rt/engine.js', 'text/javascript'],
+    ['/rt/sync.js', 'text/javascript'],
+    ['/rt/core.wasm', 'application/wasm'],
+    ['/rt2/bundle.js', 'text/javascript'],
+    ['/rt2/core.wasm', 'application/wasm'],
+    ['/rctl/api.js', 'text/javascript'],
+    ['/rctl/inject.js', 'text/javascript'],
+    ['/rctl/sw.js', 'text/javascript'],
     ['/proxy-v2/sw.js', 'text/javascript'],
     ['/proxy-sherpa/sw.js', 'text/javascript'],
     ['/sherpa/sherpa.all.js', 'text/javascript'],

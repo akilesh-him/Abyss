@@ -2201,25 +2201,25 @@ body[data-layout="proxy"] #v-browser{min-height:calc(100vh - var(--top) - 24px)}
   .chat-header-actions{gap:2px!important}
   .community-chat-main .community-chat-message{grid-template-columns:29px minmax(0,1fr)!important;padding:6px 3px!important}
 
-/* ---------------------------------------------------------------- scramjet games (Singularity-v2 technique with backup fallback) */
-.scram-page{max-width:1400px;margin:0 auto;padding:16px}
-.scram-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:0 4px}
-.scram-header h1{flex:1;font:700 22px/1.2 var(--display);margin:0}
-.scram-btn{height:38px;padding:0 16px;border-radius:8px;background:var(--panel2);color:var(--text);font-weight:600;font-size:13px;border:1px solid var(--line)}
-.scram-btn:hover{background:var(--panel);box-shadow:0 0 0 3px #fff}
-.scram-stage{position:relative;height:70vh;min-height:420px;border-radius:var(--r2);overflow:hidden;background:#000;border:1px solid var(--line)}
-.scram-frame{width:100%;height:100%;border:0;display:block;background:#000}
-.scram-status{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:rgba(10,12,22,.85);color:#cfd2d6;font-size:15px;text-align:center;backdrop-filter:blur(6px)}
-.scram-games{margin-top:24px;padding:0 4px}
-.scram-games h2{font:700 20px/1.2 var(--display);margin:0 0 14px}
-.scram-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
-.scram-tile{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);transition:transform .15s,border-color .15s}
-.scram-tile:hover,.scram-tile:focus-visible{transform:translateY(-4px);border-color:var(--accent2)}
-.scram-tile-cover{aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--panel2);display:grid;place-items:center}
-.scram-tile-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.scram-mono{font:800 34px/1 var(--display);letter-spacing:-.04em;background:linear-gradient(180deg,#fff 10%,var(--accent2) 55%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
-.scram-tile-name{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.scram-empty{padding:40px 8px;color:var(--muted);text-align:center}
+/* ---------------------------------------------------------------- proxied arcade games (iframe + controller with backup fallback) */
+.arcade-page{max-width:1400px;margin:0 auto;padding:16px}
+.arcade-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:0 4px}
+.arcade-header h1{flex:1;font:700 22px/1.2 var(--display);margin:0}
+.arcade-btn{height:38px;padding:0 16px;border-radius:8px;background:var(--panel2);color:var(--text);font-weight:600;font-size:13px;border:1px solid var(--line)}
+.arcade-btn:hover{background:var(--panel);box-shadow:0 0 0 3px #fff}
+.arcade-stage{position:relative;height:70vh;min-height:420px;border-radius:var(--r2);overflow:hidden;background:#000;border:1px solid var(--line)}
+.arcade-frame{width:100%;height:100%;border:0;display:block;background:#000}
+.arcade-status{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:rgba(10,12,22,.85);color:#cfd2d6;font-size:15px;text-align:center;backdrop-filter:blur(6px)}
+.arcade-games{margin-top:24px;padding:0 4px}
+.arcade-games h2{font:700 20px/1.2 var(--display);margin:0 0 14px}
+.arcade-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.arcade-tile{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.arcade-tile:hover,.arcade-tile:focus-visible{transform:translateY(-4px);border-color:var(--accent2)}
+.arcade-tile-cover{aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:var(--panel2);display:grid;place-items:center}
+.arcade-tile-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.arcade-mono{font:800 34px/1 var(--display);letter-spacing:-.04em;background:linear-gradient(180deg,#fff 10%,var(--accent2) 55%,var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+.arcade-tile-name{font-size:13px;font-weight:600;line-height:1.3;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.arcade-empty{padding:40px 8px;color:var(--muted);text-align:center}
 
 
 /* Zen: the purple thundercloud video becomes neutral graphite. */

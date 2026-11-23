@@ -1010,7 +1010,7 @@ test("HTTP serves proxy runtime and denies private paths and traversal", async (
       assert.equal(response.status, path === "/" ? 200 : 404, path);
     }
     for (const path of [
-      "/scramjet/scramjet.all.js",
+      "/rt/engine.js",
       "/baremux/worker.js",
       "/epoxy/index.mjs",
       "/sw.js",

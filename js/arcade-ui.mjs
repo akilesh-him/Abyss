@@ -1,19 +1,18 @@
-/* Scramjet games UI: renders a grid of scramjet-proxied games and launches them
- * in an iframe using the scramjet controller (Singularity-v2 technique) with
- * backup URL fallback.
+/* Arcade games UI: renders a grid of proxied games and launches them in an
+ * iframe using the engine controller, with backup URL fallback.
  */
-import { openGameWithFallback, warmUp } from './scram-game.mjs';
+import { openGameWithFallback } from './arcade-engine.mjs';
 
-const GRID_ID = 'scram-grid';
-const FRAME_ID = 'scram-frame';
-const STATUS_ID = 'scram-status';
-const GAMES_WRAPPER_ID = 'scram-games';
-const TITLE_ID = 'scram-title';
+const GRID_ID = 'arcade-grid';
+const FRAME_ID = 'arcade-frame';
+const STATUS_ID = 'arcade-status';
+const GAMES_WRAPPER_ID = 'arcade-games';
+const TITLE_ID = 'arcade-title';
 
 let games = [];
 let currentFrameUrl = null;
 
-const SCramGames = {
+const ArcadeGames = {
   games: [],
 
   async loadCatalog() {
@@ -22,15 +21,17 @@ const SCramGames = {
       // Resolve through APP_ENV so this works from a null origin too (the
       // JSON catalog is fetched from the remote backend in standalone mode).
       const E = window.AbyssEnv;
-      const url = E && E.net && E.net.url ? E.net.url('/js/scram-games.json') : '/js/scram-games.json';
+      const url = E && E.net && E.net.url ? E.net.url('/js/arcade-games.json') : '/js/arcade-games.json';
       const opts = E && E.net && E.net.fetch ? {} : { cache: 'no-cache' };
       const f = E && E.net && E.net.fetch ? E.net.fetch(url, opts) : fetch(url, { cache: 'no-cache' });
       const res = await f;
       const data = await res.json();
-      const fromScram = Array.isArray(data.games) ? data.games : [];
-      all.push(...fromScram.filter(g => g.scramjet && g.scramjet.url));
+      const entries = Array.isArray(data.games) ? data.games : [];
+      // The catalog lists one or more URLs per game under `engine`; entries
+      // that only carry `urls` were previously dropped, leaving the grid empty.
+      all.push(...entries.filter(g => g.engine && (g.engine.url || (g.engine.urls || []).length)));
     } catch (e) {
-      console.warn('[Scramjet] Could not load scram-games.json:', e.message);
+      console.warn('[Arcade] Could not load arcade-games.json:', e.message);
     }
     this.games = all;
     return this.games;
@@ -42,21 +43,21 @@ const SCramGames = {
     if (!grid || !wrapper) return;
     wrapper.hidden = false;
     if (!this.games.length) {
-      grid.innerHTML = '<div class="scram-empty">No scramjet games configured. Add games to js/scram-games.json.</div>';
+      grid.innerHTML = '<div class="arcade-empty">No arcade games configured. Add games to js/arcade-games.json.</div>';
       return;
     }
     grid.innerHTML = this.games.map(g => `
-      <button class="scram-tile" type="button" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name || g.id)}" data-urls="${escapeHtml(JSON.stringify(g.scramjet.urls || [g.scramjet.url]))}" aria-label="Play ${escapeHtml(g.name || g.id)}">
-        <span class="scram-tile-cover">${g.cover ? '<img src="' + escapeHtml(g.cover) + '" alt="" loading="lazy" decoding="async">' : '<span class="scram-mono">' + escapeHtml((g.name || g.id).replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase()) + '</span>'}</span>
-        <span class="scram-tile-name">${escapeHtml(g.name || g.id)}</span>
+      <button class="arcade-tile" type="button" data-id="${escapeHtml(g.id)}" data-name="${escapeHtml(g.name || g.id)}" data-urls="${escapeHtml(JSON.stringify(g.engine.urls || [g.engine.url]))}" aria-label="Play ${escapeHtml(g.name || g.id)}">
+        <span class="arcade-tile-cover">${g.cover ? '<img src="' + escapeHtml(g.cover) + '" alt="" loading="lazy" decoding="async">' : '<span class="arcade-mono">' + escapeHtml((g.name || g.id).replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase()) + '</span>'}</span>
+        <span class="arcade-tile-name">${escapeHtml(g.name || g.id)}</span>
       </button>
     `).join('');
-    grid.querySelectorAll('.scram-tile').forEach(btn => {
+    grid.querySelectorAll('.arcade-tile').forEach(btn => {
       btn.onclick = () => {
         const id = btn.getAttribute('data-id');
         const name = btn.getAttribute('data-name');
         const urls = JSON.parse(btn.getAttribute('data-urls'));
-        SCramGames.launch(id, urls, name);
+        ArcadeGames.launch(id, urls, name);
       };
     });
   },
@@ -68,17 +69,17 @@ const SCramGames = {
     const wrapper = document.getElementById(GAMES_WRAPPER_ID);
     if (!frame) return;
     wrapper.hidden = false;
-    if (title) title.textContent = name || 'Scramjet Game';
-    if (status) status.textContent = 'Launching via scramjet proxy…';
+    if (title) title.textContent = name || 'Arcade Game';
+    if (status) status.textContent = 'Launching…';
     frame.hidden = true;
     currentFrameUrl = urls[0] || null;
     openGameWithFallback(frame, urls).then(() => {
       frame.hidden = false;
       if (status) status.textContent = '';
       // Use hash assignment (works identically on https:// and file:// / data:).
-      try { location.hash = '#scram/' + encodeURIComponent(id); } catch {}
+      try { location.hash = '#arcade/' + encodeURIComponent(id); } catch {}
     }).catch((err) => {
-      if (status) status.textContent = 'Scramjet launch failed: ' + err.message;
+      if (status) status.textContent = 'Launch failed: ' + err.message;
       frame.hidden = false;
     });
   },
@@ -91,7 +92,7 @@ const SCramGames = {
     if (frame) { frame.hidden = true; frame.src = 'about:blank'; }
     if (status) status.textContent = '';
     currentFrameUrl = null;
-    try { location.hash = '#scram'; } catch {}
+    try { location.hash = '#arcade'; } catch {}
   },
 
   reload() {
@@ -113,7 +114,7 @@ const SCramGames = {
   fullscreen() {
     const frame = document.getElementById(FRAME_ID);
     if (!frame) return;
-    const req = frame.requestFullscreen || frame.webkitRequestFullscreen || frame.mozRequestFullscreen || frame.msRequestFullscreen;
+    const req = frame.requestFullscreen || frame.webkitRequestFullscreen || frame.mozRequestFullScreen || frame.msRequestFullscreen;
     if (req) req.call(frame);
   },
 
@@ -129,24 +130,21 @@ function escapeHtml(v) {
 }
 
 // Expose globally for app.js
-window.UBGScram = SCramGames;
+window.UBGArcade = ArcadeGames;
 
-SCramGames.init = function () {
-  const back = document.getElementById('scram-back');
-  const reload = document.getElementById('scram-reload');
-  const newtab = document.getElementById('scram-newtab');
-  const full = document.getElementById('scram-full');
+ArcadeGames.init = function () {
+  const back = document.getElementById('arcade-back');
+  const reload = document.getElementById('arcade-reload');
+  const newtab = document.getElementById('arcade-newtab');
+  const full = document.getElementById('arcade-full');
   if (back) back.onclick = () => {
-    SCramGames.exit();
+    ArcadeGames.exit();
     try { location.hash = '#games'; } catch {}
     if (window.showView) window.showView('v-games');
   };
-  if (reload) reload.onclick = () => SCramGames.reload();
-  if (newtab) newtab.onclick = () => SCramGames.newTab();
-  if (full) full.onclick = () => SCramGames.fullscreen();
+  if (reload) reload.onclick = () => ArcadeGames.reload();
+  if (newtab) newtab.onclick = () => ArcadeGames.newTab();
+  if (full) full.onclick = () => ArcadeGames.fullscreen();
 };
 
-// Auto-warm the scramjet engine on load
-warmUp();
-
-export default SCramGames;
+export default ArcadeGames;

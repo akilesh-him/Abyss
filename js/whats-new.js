@@ -126,7 +126,7 @@
       id: "sherpa-proxy-engine",
       date: "2026-11-08",
       title: "Sherpa browser engine",
-      message: "Sherpa is now available as a Browser proxy option alongside Scramjet v1 and v2.",
+      message: "Sherpa is now available as a Browser proxy option alongside the v1 and v2 engines.",
     },
     {
       id: "live-count-glass-navigation",

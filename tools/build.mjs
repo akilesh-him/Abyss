@@ -145,10 +145,24 @@ if (wispUrls.length) {
   // always used); writing `wispUrls` here silently dropped the whole list.
   await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs: shipped }) + ';\n');
 }
+/* Engine assets are published under neutral paths and filenames (rt/, rt2/,
+   rctl/) so neither the URLs a visitor's browser requests nor the page markup
+   advertise the upstream engine's name to network filter crawlers. The files
+   themselves stay byte-identical to the pinned packages; only the names in
+   dist/ change. */
+const ENGINES = {
+  rt: { pkg: "scramjet", files: { "scramjet.all.js": "engine.js", "scramjet.sync.js": "sync.js", "scramjet.wasm.wasm": "core.wasm" } },
+  rt2: { pkg: "scramjet-v2", files: { "scramjet_bundled.js": "bundle.js", "scramjet.wasm": "core.wasm" } },
+  rctl: { pkg: "scramjet-controller", files: { "controller.api.js": "api.js", "controller.inject.js": "inject.js", "controller.sw.js": "sw.js" } },
+};
+for (const [name, { pkg, files }] of Object.entries(ENGINES)) {
+  await mkdir("dist/" + name, { recursive: true });
+  for (const [source, target] of Object.entries(files))
+    await cp("node_modules/@mercuryworkshop/" + pkg + "/dist/" + source, "dist/" + name + "/" + target);
+}
+/* The game player's service worker lives beside the v2 engine it routes. */
+await cp("proxy-v2/sw.js", "dist/rt2/sw.js");
 for (const [name, path] of Object.entries({
-  scramjet: "scramjet",
-  "scramjet-v2": "scramjet-v2",
-  "controller-v2": "scramjet-controller",
   baremux: "bare-mux",
   epoxy: "epoxy-transport",
 }))

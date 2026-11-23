@@ -384,7 +384,7 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
   vm.runInNewContext(await source("proxy-runtime.js"), context);
   const client = await context.window.SlipstreamProxy.createFrame("browser");
   assert.equal(configuration.config.prefix, "/proxy-v2/");
-  assert.equal(configuration.config.injectPath, "/controller-v2/controller.inject.js");
+  assert.equal(configuration.config.injectPath, "/rctl/inject.js");
   assert.equal(client.go("https://example.com"), "https://example.com");
   assert.equal(client.back(), "back");
   assert.equal(client.forward(), "forward");

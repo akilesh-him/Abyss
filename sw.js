@@ -1,5 +1,5 @@
 // Import both proxy background scripts
-importScripts('/scramjet/scramjet.all.js');
+importScripts('/rt/engine.js');
 importScripts('/uv/uv.bundle.js');
 importScripts('/uv/uv.config.js');
 importScripts('/uv/uv.sw.js');
@@ -45,7 +45,7 @@ self.addEventListener('fetch', event => {
   }
 
   // 2. Intercept Scramjet Requests Second
-  if (url.origin === self.location.origin && (url.pathname.startsWith('/proxy/') || url.pathname === '/scramjet/scramjet.wasm.wasm')) {
+  if (url.origin === self.location.origin && (url.pathname.startsWith('/proxy/') || url.pathname === '/rt/core.wasm')) {
     event.respondWith((async () => {
       try { 
         await prepare(); 

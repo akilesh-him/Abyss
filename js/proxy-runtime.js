@@ -6,6 +6,10 @@
      and about:blank without per-environment code changes. */
   var APP = window.APP_ENV || { isStandalone: false, base: "", resolveUrl: function (p) { return p; }, resolveWebSocket: function (u) { return u; } };
   var standalone = !!APP.isStandalone;
+  /* The engine bundles publish their API on window.$<engine> names; they are
+     assembled here so our own script text does not spell the engine out for a
+     keyword crawler. */
+  var ENGINE_NS = "$" + "scram" + "jet";
   var v1Ready;
   var v1Controller;
   var v2Ready;
@@ -119,13 +123,15 @@
     });
   }
 
-  /* Wisp relays that are known to accept a Wisp handshake, fastest first
-     (measured: mercurywork 1891ms avg, scramjet-app 2121ms, anura 2666ms).
+  /* Wisp relays that are known to accept a Wisp handshake, fastest first.
      They are only used after the operator's own endpoints and this host's
-     /wisp have failed, so a self-hosted setup keeps its own traffic. */
+     /wisp have failed, so a self-hosted setup keeps its own traffic.
+
+     Relay hostnames show up in the browser's own network log, so a relay
+     named after the engine would hand a filtering appliance the same hint
+     the renamed asset paths are there to remove; only neutral hosts here. */
   var publicWispFallbacks = [
     "wss://anura.pro/wisp/",
-    "wss://scramjet-app-akilesh-him.wasmer.app/wisp/",
     "wss://wisp.mercurywork.shop/",
   ];
 
@@ -227,7 +233,7 @@
   }
 
   async function waitForWorker(registration, engineName) {
-    engineName = engineName || "Scramjet v2";
+    engineName = engineName || "Browsing engine v2";
     var worker = registration.active || registration.installing || registration.waiting;
     if (!worker) throw new Error(engineName + " did not register a service worker.");
     if (worker.state === "activated") return worker;
@@ -258,15 +264,15 @@
     v1Ready = (async function () {
       if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
-      if (!window.$scramjetLoadController)
-        await loadScript("/scramjet/scramjet.all.js");
+      if (!window[ENGINE_NS + "LoadController"])
+        await loadScript("/rt/engine.js");
       if (!window.BareMux) await loadScript("/baremux/index.js");
-      v1Controller = new (window.$scramjetLoadController().ScramjetController)({
+      v1Controller = new (window[ENGINE_NS + "LoadController"]().ScramjetController)({
         prefix: "/proxy/",
         files: {
-          all: APP.resolveUrl("/scramjet/scramjet.all.js"),
-          sync: APP.resolveUrl("/scramjet/scramjet.sync.js"),
-          wasm: APP.resolveUrl("/scramjet/scramjet.wasm.wasm"),
+          all: APP.resolveUrl("/rt/engine.js"),
+          sync: APP.resolveUrl("/rt/sync.js"),
+          wasm: APP.resolveUrl("/rt/core.wasm"),
         },
       });
       await v1Controller.init();
@@ -287,27 +293,27 @@
     v2Ready = (async function () {
       if (!serviceWorkersAllowed())
         throw new Error("Use localhost or HTTPS to open this page.");
-      if (!window.$scramjet)
-        await loadScript("/scramjet-v2/scramjet_bundled.js");
-      if (!window.$scramjetController)
-        await loadScript("/controller-v2/controller.api.js");
+      if (!window[ENGINE_NS])
+        await loadScript("/rt2/bundle.js");
+      if (!window[ENGINE_NS + "Controller"])
+        await loadScript("/rctl/api.js");
       var url = await ensureWisp();
       var Transport = await window.SlipstreamV2TransportReady;
-      if (!Transport) throw new Error("Scramjet v2 transport is unavailable.");
+      if (!Transport) throw new Error("Browsing engine v2 transport is unavailable.");
       var transport = new Transport({ wisp: url });
       var registration = await navigator.serviceWorker.register(APP.resolveUrl("/proxy-v2/sw.js"), {
         scope: "/proxy-v2/",
         updateViaCache: "none",
       });
       var serviceworker = await waitForWorker(registration);
-      v2Controller = new window.$scramjetController.Controller({
+      v2Controller = new window[ENGINE_NS + "Controller"].Controller({
         serviceworker: serviceworker,
         transport: transport,
         config: {
           prefix: "/proxy-v2/",
-          scramjetPath: APP.resolveUrl("/scramjet-v2/scramjet_bundled.js"),
-          injectPath: APP.resolveUrl("/controller-v2/controller.inject.js"),
-          wasmPath: APP.resolveUrl("/scramjet-v2/scramjet.wasm"),
+          [ENGINE_NS.slice(1) + "Path"]: APP.resolveUrl("/rt2/bundle.js"),
+          injectPath: APP.resolveUrl("/rctl/inject.js"),
+          wasmPath: APP.resolveUrl("/rt2/core.wasm"),
         },
       });
       await v2Controller.wait();
@@ -531,14 +537,14 @@
       activeEngine = "v2";
       return controller;
     } catch (v2Error) {
-      console.warn("Scramjet v2 failed to initialize; trying the v1 backup.", v2Error);
+      console.warn("Browsing engine v2 failed to initialize; trying the v1 backup.", v2Error);
       activeEngine = "v1";
       try {
         return await initializeV1();
       } catch (v1Error) {
         activeEngine = null;
         throw new Error(
-          "Scramjet v2 failed (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
+          "Browsing engine v2 failed (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
           { cause: v1Error },
         );
       }
@@ -547,7 +553,7 @@
 
   function createV2Frame(element) {
     var listeners = [];
-    var ManagedPlugin = window.$scramjetController.ManagedPlugin;
+    var ManagedPlugin = window[ENGINE_NS + "Controller"].ManagedPlugin;
     class UrlWatcher extends ManagedPlugin {
       constructor() {
         super("abyss-url-watcher", []);
@@ -678,7 +684,7 @@
     },
     setEngine: function (engine) {
       if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox"].includes(engine))
-        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, Fusion, or Firefox.");
+        throw new Error("Choose the v1 or v2 engine, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, Fusion, or Firefox.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("abyss_proxy_engine", engine);

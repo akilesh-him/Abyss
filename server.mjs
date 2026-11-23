@@ -76,19 +76,18 @@ const routes = {
   /* Engine assets are served from the same ASCII paths the Pages build ships
      in dist/ (js/proxy-runtime.js, sw.js and the hosting tests all use them);
      the Chinese aliases stay for pages that are already cached. */
-  "/scramjet/": resolve(root, "dist/scramjet"),
-  "/scramjet-v2/": resolve(root, "dist/scramjet-v2"),
-  "/controller-v2/": resolve(root, "dist/controller-v2"),
+  "/rt/": resolve(root, "dist/rt"),
+  "/rt2/": resolve(root, "dist/rt2"),
+  "/rctl/": resolve(root, "dist/rctl"),
   "/baremux/": resolve(root, "dist/baremux"),
   "/epoxy/": resolve(root, "dist/epoxy"),
   "/uv/": resolve(root, "dist/uv"),
-  "/代理引擎/": resolve(root, "dist/scramjet"),
-  "/代理引擎V2/": resolve(root, "dist/scramjet-v2"),
-  "/控制器V2/": resolve(root, "dist/controller-v2"),
+  "/代理引擎/": resolve(root, "dist/rt"),
+  "/代理引擎V2/": resolve(root, "dist/rt2"),
+  "/控制器V2/": resolve(root, "dist/rctl"),
   "/裸代理/": resolve(root, "dist/baremux"),
   "/环氧/": resolve(root, "dist/epoxy"),
   "/紫外/": resolve(root, "dist/uv"),
-  "/scram/": resolve(root, "public/scram"),
   "/libcurl/": resolve(root, "public/libcurl"),
 };
 const providerFiles = new Map(providerCatalog.games.map(game => [game.provider + '|' + game.file, game.file]));
@@ -866,11 +865,11 @@ export function createSlipstreamServer() {
         if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
         try {
           await Promise.all([
-            stat(resolve(routes["/代理引擎/"], "scramjet.all.js")),
-            stat(resolve(routes["/代理引擎/"], "scramjet.wasm.wasm")),
-            stat(resolve(routes["/代理引擎V2/"], "scramjet_bundled.js")),
-            stat(resolve(routes["/代理引擎V2/"], "scramjet.wasm")),
-            stat(resolve(routes["/控制器V2/"], "controller.api.js")),
+            stat(resolve(routes["/代理引擎/"], "engine.js")),
+            stat(resolve(routes["/代理引擎/"], "core.wasm")),
+            stat(resolve(routes["/代理引擎V2/"], "bundle.js")),
+            stat(resolve(routes["/代理引擎V2/"], "core.wasm")),
+            stat(resolve(routes["/控制器V2/"], "api.js")),
             stat(resolve(root, "proxy-v2/sw.js")),
             stat(resolve(root, "proxy-sherpa/sw.js")),
             stat(resolve(root, "sherpa/sherpa.all.js")),
@@ -881,9 +880,6 @@ export function createSlipstreamServer() {
             stat(resolve(routes["/紫外/"], "uv.config.js")),
             stat(resolve(routes["/紫外/"], "uv.handler.js")),
             stat(resolve(routes["/紫外/"], "uv.sw.js")),
-            stat(resolve(routes["/scram/"], "scramjet.js")),
-            stat(resolve(routes["/scram/"], "scramjet.wasm")),
-            stat(resolve(routes["/scram/"], "controller", "controller.api.js")),
             stat(resolve(root, "public", "libcurl", "index.mjs")),
           ]);
           if (req.method === "HEAD") { res.writeHead(200, { "Cache-Control": "no-store" }); return res.end(); }

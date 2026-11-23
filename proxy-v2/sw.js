@@ -1,4 +1,4 @@
-importScripts("/controller-v2/controller.sw.js");
+importScripts("/rctl/sw.js");
 
 addEventListener("fetch", (event) => {
   if (self.$scramjetController.shouldRoute(event)) {

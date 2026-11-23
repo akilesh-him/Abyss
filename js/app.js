@@ -5,7 +5,7 @@
   function on(el, event, handler) { if (el) el.addEventListener(event, handler); }
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-music': 'music', 'v-roblox': 'roblox', 'v-runner': 'runner', 'v-firefox': 'firefox', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-music': 'music', 'v-roblox': 'roblox', 'v-runner': 'runner', 'v-firefox': 'firefox', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-arcade': 'arcade' };
 
   function featureEnabled(name) { return !window.AbyssFeatures || window.AbyssFeatures[name] !== false; }
 
@@ -72,21 +72,21 @@
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
     if (a === 'billing') return showView('v-billing');
     if (a === 'browser') { if (!featureEnabled('browser')) return showView('v-home'); return showView('v-browser'); }
-    if (a === 'scram') {
-      showView('v-scram');
-      if (window.UBGScram) {
-        window.UBGScram.init();
-        window.UBGScram.loadCatalog().then(function () { window.UBGScram.renderGrid(); });
+    if (a === 'arcade') {
+      showView('v-arcade');
+      if (window.UBGArcade) {
+        window.UBGArcade.init();
+        window.UBGArcade.loadCatalog().then(function () { window.UBGArcade.renderGrid(); });
       }
       return;
     }
-    if (a === 'play-scram' && rest) {
-      showView('v-scram');
-      if (window.UBGScram) {
-        window.UBGScram.init();
-        window.UBGScram.loadCatalog().then(function () {
-          var g = window.UBGScram.games.find(function (x) { return x.id === rest; });
-          if (g) window.UBGScram.launch(g.id, g.scramjet.urls, g.name || g.id);
+    if (a === 'play-arcade' && rest) {
+      showView('v-arcade');
+      if (window.UBGArcade) {
+        window.UBGArcade.init();
+        window.UBGArcade.loadCatalog().then(function () {
+          var g = window.UBGArcade.games.find(function (x) { return x.id === rest; });
+          if (g) window.UBGArcade.launch(g.id, g.engine.urls, g.name || g.id);
         });
       }
       return;

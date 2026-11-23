@@ -1,11 +1,11 @@
 {
   "games": [
     {
-      "id": "scram:instagram",
-      "provider": "scram",
+      "id": "arcade:instagram",
+      "provider": "arcade",
       "name": "Instagram",
       "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtpqj3LOBjOPQV7yHL_rcLpvIJvUxsmyQy7d17u4lcRA&s=10",
-      "scramjet": {
+      "engine": {
         "urls": [
           "https://www.instagram.com/",
           "https://instagram.com/"

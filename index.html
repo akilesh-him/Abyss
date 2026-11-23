@@ -31,8 +31,8 @@
   <script src="js/multiplayer-client.mjs" type="module"></script>
   <script src="js/vm-multiplayer-overlay.mjs" type="module"></script>
   <script src="js/multiplayer-chat.mjs" type="module"></script>
-  <script src="js/scram-game.mjs" type="module"></script>
-  <script src="js/scram-ui.mjs" type="module"></script>
+  <script src="js/arcade-engine.mjs" type="module"></script>
+  <script src="js/arcade-ui.mjs" type="module"></script>
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -531,23 +531,23 @@
       </div>
       </div>
     </section>
-    <!-- Scramjet-proxied games (Singularity-v2 technique: iframe + controller with backup fallback) -->
-    <section class="view" id="v-scram" hidden>
-      <div class="scram-page">
-        <header class="scram-header">
-          <button type="button" id="scram-back" class="scram-btn">&larr; Back</button>
-          <h1 id="scram-title">Scramjet Game</h1>
-          <button type="button" id="scram-reload" class="scram-btn">Reload</button>
-          <button type="button" id="scram-newtab" class="scram-btn">New tab</button>
-          <button type="button" id="scram-full" class="scram-btn">Fullscreen</button>
+    <!-- Proxied arcade games (iframe + controller with backup fallback) -->
+    <section class="view" id="v-arcade" hidden>
+      <div class="arcade-page">
+        <header class="arcade-header">
+          <button type="button" id="arcade-back" class="arcade-btn">&larr; Back</button>
+          <h1 id="arcade-title">Arcade Game</h1>
+          <button type="button" id="arcade-reload" class="arcade-btn">Reload</button>
+          <button type="button" id="arcade-newtab" class="arcade-btn">New tab</button>
+          <button type="button" id="arcade-full" class="arcade-btn">Fullscreen</button>
         </header>
-        <div class="scram-stage">
-          <div id="scram-status" class="scram-status">Loading scramjet engine…</div>
-          <iframe id="scram-frame" class="scram-frame" title="Game" sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
+        <div class="arcade-stage">
+          <div id="arcade-status" class="arcade-status">Loading the arcade engine…</div>
+          <iframe id="arcade-frame" class="arcade-frame" title="Game" sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
         </div>
-        <div class="scram-games" id="scram-games" hidden>
-          <h2>Scramjet Games</h2>
-          <div class="scram-grid" id="scram-grid"></div>
+        <div class="arcade-games" id="arcade-games" hidden>
+          <h2>Arcade Games</h2>
+          <div class="arcade-grid" id="arcade-grid"></div>
         </div>
       </div>
     </section>
