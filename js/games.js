@@ -8,6 +8,10 @@
 (function () {
   'use strict';
   var LIST_API = 'https://data.jsdelivr.com/v1/packages/gh/bubbls/ugs-singlefile@main?structure=flat';
+  // FreeToGame publishes a keyless, CORS-enabled catalog. It is the only source
+  // in this list whose games are external install links rather than playable
+  // files, so they are marked `external` and open on the publisher's site.
+  var F2P_API = 'https://www.freetogame.com/api/games';
   var PROXY = '/game-proxy';
   // Resolve a relative same-origin path against the remote backend in
   // standalone mode (file://, data:, about:blank) so the game proxy, JSON
@@ -22,10 +26,11 @@
     return f.then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
   }
   var PAGE = 120, FAV_KEY = 'ubg_game_favs', REC_KEY = 'ubg_game_recent';
-  var CATALOG_TIMEOUT = 15000;
+  var CATALOG_TIMEOUT = 5000;
   var FEATURED_GAME_IDS = ['clsubwaysurf', 'cldrivemad', 'clretrobowl', 'clslope', 'cl1v1lol', 'clminecraft', 'clgeometrydash', 'clbitlife', 'clbasketballstars', 'cltunnelrush', 'clcookieclicker', 'clrun3', 'cl2048', 'cl3dash'];
 
   var providerGames = [], bundledGames = [], providerFilter = 'ugs';
+  var liveUgs = null, liveFree = [];
   var root = null;
   var all = [], byId = {}, filtered = [], rendered = 0, query = '', letter = 'ALL', observer = null;
   var favs = readList(FAV_KEY), recents = readList(REC_KEY);
@@ -62,7 +67,7 @@
       search: (name + ' ' + id.replace(/^cl/i, '')).toLowerCase(), letter: /[A-Z]/.test(c) ? c : '#', norm: normId(id) };
   }
   function setGames(games) {
-    var remote = games.filter(function (g) { return g.id !== 'wispcraft'; });
+    var remote = games.concat(liveFree).filter(function (g) { return g.id !== 'wispcraft'; });
     var local = [{ id: 'wispcraft', name: 'Wispcraft', provider: 'ugs', file: '/apps/wispcraft/index.html' }];
     // dedup by normalized id: keep highest priority most polished up to date provider copy
     var chosen = {};
@@ -310,12 +315,38 @@
       if (root) applyFilter();
       window.dispatchEvent(new CustomEvent('ubggames'));
       return loadUgs().then(function (games) {
-        if (games.length) setGames(games.concat(bundledGames));
+        if (games.length) { liveUgs = games; setGames(games.concat(bundledGames)); }
         if (root) applyFilter();
         window.dispatchEvent(new CustomEvent('ubggames'));
       }).catch(function () {});
+    }).then(function () {
+      return loadFreeToGame().then(function (games) {
+        liveFree = games;
+        setGames((liveUgs || snapshotGames()).concat(bundledGames));
+        if (root) applyFilter();
+        window.dispatchEvent(new CustomEvent('ubggames'));
+      });
     }).catch(function (error) {
       console.warn('[Games] bundled providers unavailable:', error.message);
+    });
+  }
+  function loadFreeToGame() {
+    return fetchJson(F2P_API, 12000).then(function (list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (g) { return g && g.id && g.title && g.game_url; })
+        .map(function (g) {
+          return {
+            id: 'f2p-' + g.id,
+            provider: 'freetogame',
+            name: String(g.title).slice(0, 90),
+            file: g.game_url,
+            cover: g.thumbnail || null,
+            external: g.game_url,
+          };
+        });
+    }).catch(function (error) {
+      console.warn('[Games] FreeToGame catalog unavailable:', error.message);
+      return [];
     });
   }
 

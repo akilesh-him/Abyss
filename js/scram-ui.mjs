@@ -69,7 +69,7 @@ const SCramGames = {
     if (!frame) return;
     wrapper.hidden = false;
     if (title) title.textContent = name || 'Scramjet Game';
-    if (status) status.textContent = 'Launching via scramjet proxyâ€¦';
+    if (status) status.textContent = 'Launching via scramjet proxy…';
     frame.hidden = true;
     currentFrameUrl = urls[0] || null;
     openGameWithFallback(frame, urls).then(() => {
@@ -98,7 +98,7 @@ const SCramGames = {
     if (currentFrameUrl) {
       const frame = document.getElementById(FRAME_ID);
       const status = document.getElementById(STATUS_ID);
-      if (status) status.textContent = 'Reloadingâ€¦';
+      if (status) status.textContent = 'Reloading…';
       frame.hidden = true;
       openGameWithFallback(frame, [currentFrameUrl]).then(() => {
         frame.hidden = false;

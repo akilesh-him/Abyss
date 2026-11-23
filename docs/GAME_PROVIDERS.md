@@ -14,6 +14,13 @@ The original UGS snapshot is retained. Additional verified entries are bundled i
 | noahs-hub | 411 | https://github.com/Onex558/uranium-source-/blob/main/nth.js |
 | seraph | 501 | https://github.com/DominumNetwork/dominum/blob/main/src/assets/libraries/seraph/games.json |
 | ubg98 | 317 | https://ubg98.github.io/assets/js/games.json |
+| gamearter | 44 | https://gamearter.com/ |
+| idev-games | 6 | https://idev.games/embed/ |
+| madkidgames | 28 | https://www.madkidgames.com/full/ |
+
+GameArter, iDev.Games and MadKidGames publish no keyless JSON catalog (GameDistribution's API rejects requests without a publisher account), so their entries are bundled with a `direct` URL and play in the Games player without the game proxy. Every embed was fetched and checked for framing: GameArter and iDev.Games send no `X-Frame-Options`, MadKidGames sends `frame-ancestors *`. GameArter requires these records in `/ads.txt`, which is now served at the domain root.
+
+FreeToGame is the exception: `https://www.freetogame.com/api/games` is keyless and CORS-enabled, so `js/games.js` fetches it at runtime and lists the results as external links beside the playable grid. A failed request only drops those links.
 
 These are catalog entries, not a claim that every game was played. Relative assets resolve against the game source through an injected base element. The game proxy accepts only bundled destinations or valid UGS filenames, not arbitrary user URLs.
 

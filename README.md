@@ -30,6 +30,7 @@ The frontend uses plain JavaScript. Each new lifecycle has a specific owner rath
 ## Features and services
 
 - Original games catalog with local cover mappings and a local Wispcraft client.
+- Roblox section that searches all of Roblox (`/api/roblox/search`) and lists one account's public experiences (`/api/roblox/games`). Roblox has no embeddable player and its client is a native app, so every card opens the official experience page in a new tab and the visitor plays on their own Roblox account; nothing is proxied and no Roblox credentials are stored. Set `ROBLOX_USER_ID` (and optionally `ROBLOX_API_KEY` for authoritative visibility) to enable the account list. Setting `ROBLOX_WEBPORT_URL` to a self-hosted [Roblox webport](docs/ROBLOX_WEBPORT.md) additionally offers in-browser play: each visitor connects their own alt-account cookie, which the portal seals with `COOKIE_SECRET` and hands to the webport as a single-use launch ticket.
 - Daily Portal: one UTC-day-shared game discovery, plus Desktop, Windows-inspired OS, Games-only and Proxy-only layouts. OS mode can save and resume the active game, app, or browser page locally on the device.
 - Curated apps in independent app-style windows, plus a local HTML editor.
 - Scramjet v2 alpha by default with Browser-toolbar options for stable v1 and Sherpa, plus automatic fallback to v1 and BareMux/Epoxy through `/wisp/`, with Startpage search.

@@ -533,7 +533,10 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
 
     async function loadModels() {
       try {
-        var response = await fetch(getAIAPIURL("/api/ai/models"), { cache: "no-store" });
+        var response = await fetch(getAIAPIURL("/api/ai/models"), {
+          cache: "no-store",
+          signal: AbortSignal.timeout(8000),
+        });
         var data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load AI choices.");
         if (!Array.isArray(data.models))
@@ -582,7 +585,9 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         modelsAvailable = false;
         selectedModel = null;
         send.disabled = true;
-        modelStatus.textContent = error.message || "AI choices are unavailable right now.";
+        modelStatus.textContent = error && error.name === "TimeoutError"
+          ? "The AI service did not respond. Check your connection and reload."
+          : error.message || "AI choices are unavailable right now.";
       }
     }
     void loadModels();

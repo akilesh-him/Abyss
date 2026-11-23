@@ -38,6 +38,26 @@
   window.UBGUI = { $: $, $$: $$, toast: toast, escapeHtml: escapeHtml, formatTime: formatTime, ls: ls, lsSet: lsSet,
     findGameName: function (el) { return (el && (el.getAttribute('data-game-name') || (el.textContent || '').trim())) || ''; } };
 
+  /* ---------- standardized fetch with timeout (AbortController) ---------- */
+  function fetchWithTimeout(input, init, timeoutMs) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, timeoutMs == null ? 5000 : timeoutMs);
+    var opts = init ? Object.assign({}, init) : {};
+    opts.signal = controller.signal;
+    return globalThis.fetch(input, opts).then(function (res) {
+      clearTimeout(timer);
+      return res;
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  /* ---------- fallback thumbnail SVG (never show broken images) ---------- */
+  function iconFallback() {
+    return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="%23221d2c"/><circle cx="24" cy="20" r="7" fill="none" stroke="%23a68369" stroke-width="2"/><path d="M24 28v8" fill="none" stroke="%23a68369" stroke-width="2" stroke-linecap="round"/></svg>';
+  }
+
   /* ---------- backend (apps catalogue) ---------- */
   var SUPABASE_URL = 'https://belwkmissywvtefueyxj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_VY3fx5JdleQ0Tr9dTbY9Jw_FeWEM9yx';
@@ -47,28 +67,28 @@
 
   /* ---------- themes ---------- */
   var THEMES = {
-    default:  { name: 'Abyss', bg: '#120f16', bg2: '#181420', panel: '#221d2c', panel2: '#2e273b', text: '#f6f4f8', muted: '#b0a6c0', accent: '#a68369', accent2: '#9fb0e0' },
-    ocean:    { name: 'Ocean',    bg: '#0d1316', bg2: '#141d21', panel: '#1c292e', panel2: '#25353c', text: '#f1f5f6', muted: '#9aaeb2', accent: '#a68369', accent2: '#9fb0e0' },
-    midnight: { name: 'Midnight', bg: '#100e18', bg2: '#181522', panel: '#242033', panel2: '#302943', text: '#f4f5ff', muted: '#a59ec4', accent: '#a68369', accent2: '#9fb0e0' },
-    violet:   { name: 'Violet',   bg: '#140f1a', bg2: '#1e1628', panel: '#2b213b', panel2: '#392d4f', text: '#faf5ff', muted: '#b2a1c8', accent: '#a68369', accent2: '#9fb0e0' },
-    emerald:  { name: 'Emerald',  bg: '#0e1613', bg2: '#15221c', panel: '#1f332a', panel2: '#2a443a', text: '#f0fff8', muted: '#9ab8ab', accent: '#a68369', accent2: '#9fb0e0' },
-    sunset:   { name: 'Sunset',   bg: '#18110f', bg2: '#221916', panel: '#302420', panel2: '#3f302b', text: '#fff8f2', muted: '#c0afa8', accent: '#a68369', accent2: '#9fb0e0' },
-    rose:     { name: 'Rose',     bg: '#180f14', bg2: '#22151c', panel: '#302029', panel2: '#3f2b38', text: '#fff6fa', muted: '#c0aab6', accent: '#a68369', accent2: '#9fb0e0' },
-    mono:     { name: 'Mono',     bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#a68369', accent2: '#9fb0e0' }
+    default: { name: 'Zen', bg: '#101010', bg2: '#181818', panel: '#202020', panel2: '#2b2b2b', text: '#e2e2e2', muted: '#a0a0a6', accent: '#0a84ff', accent2: '#c8c8ce' },
+    ocean: { name: 'Zen Slate', bg: '#0d1013', bg2: '#15191d', panel: '#1c2126', panel2: '#262c32', text: '#e2e5e8', muted: '#9aa1a8', accent: '#0a84ff', accent2: '#c8ced4' },
+    midnight: { name: 'Zen Night', bg: '#0b0b0e', bg2: '#121216', panel: '#191a1e', panel2: '#232428', text: '#dfe0e4', muted: '#97989e', accent: '#4c8dff', accent2: '#c4c6cc' },
+    violet: { name: 'Zen Graphite', bg: '#101011', bg2: '#171719', panel: '#1f1f21', panel2: '#292a2c', text: '#e4e4e6', muted: '#9b9b9f', accent: '#0a84ff', accent2: '#c8c8ca' },
+    emerald: { name: 'Zen Steel', bg: '#0f1112', bg2: '#161a1b', panel: '#1d2223', panel2: '#272d2e', text: '#e3e6e6', muted: '#9ba3a3', accent: '#0a84ff', accent2: '#c8cece' },
+    sunset: { name: 'Zen Ash', bg: '#121212', bg2: '#191919', panel: '#212121', panel2: '#2c2c2c', text: '#e5e5e5', muted: '#a2a2a2', accent: '#0a84ff', accent2: '#cccccc' },
+    rose: { name: 'Zen Smoke', bg: '#111112', bg2: '#18181a', panel: '#202022', panel2: '#2a2a2d', text: '#e3e3e5', muted: '#a0a0a4', accent: '#0a84ff', accent2: '#c9c9cd' },
+    mono: { name: 'Zen Mono', bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#0a84ff', accent2: '#d4d4d8' }
   };
   var WALLPAPERS = {
     thundercloud: { name: 'Thundercloud' },
     plain: { name: 'Plain' },
     aurora: { name: 'Aurora' },
-    sunset: { name: 'Sunset' },
-    ocean: { name: 'Ocean' },
+    sunset: { name: 'Zen Ash', bg: '#121212', bg2: '#191919', panel: '#212121', panel2: '#2c2c2c', text: '#e5e5e5', muted: '#a2a2a2', accent: '#0a84ff', accent2: '#cccccc' },
+    ocean: { name: 'Zen Slate', bg: '#0d1013', bg2: '#15191d', panel: '#1c2126', panel2: '#262c32', text: '#e2e5e8', muted: '#9aa1a8', accent: '#0a84ff', accent2: '#c8ced4' },
     starlight: { name: 'Starlight' },
     grid: { name: 'Grid' },
     custom: { name: 'Custom' }
   };
   var LAYOUTS = {
-    desktop: { name: 'Desktop' },
     os: { name: 'Windows desktop' },
+    zen: { name: 'Zen Browser' },
     games: { name: 'Games only' },
     proxy: { name: 'Proxy only' }
   };
@@ -88,10 +108,19 @@
     theme: ls('stash_theme', 'default'),
     wallpaper: ls('stash_wallpaper', 'thundercloud'),
     customWallpaper: ls('stash_custom_wallpaper', ''),
-    layout: ls('stash_layout', 'desktop'),
+    layout: ls('stash_layout', 'os'),
     tabName: ls('stash_tab_name', 'Abyss'),
     tabIcon: ls('stash_tab_icon', 'img/logo.png'),
+    noAds: ls('abyss_no_ads', 'false') === 'true',
+    effects: ls('stash_effects', 'false') === 'true',
   };
+  // The plain "Desktop" layout was removed; anyone still saved on it moves to the
+  // Windows desktop, which is now the default.
+  if (settings.layout === 'desktop') {
+    settings.layout = 'os';
+    lsSet('stash_layout', settings.layout);
+  }
+
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream' || settings.tabName === 'Abyss') {
     settings.tabName = 'Abyss';
     lsSet('stash_tab_name', settings.tabName);
@@ -140,7 +169,7 @@
   }
 
   function setLayout(key, save) {
-    if (!LAYOUTS[key]) key = 'desktop';
+    if (!LAYOUTS[key]) key = 'os';
     settings.layout = key;
     if (save !== false) lsSet('stash_layout', key);
     document.body.setAttribute('data-layout', key);
@@ -162,7 +191,7 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, paintPlaytime: paintPlaytime, tick: tick };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, layouts: LAYOUTS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, setLayout: setLayout, paintPlaytime: paintPlaytime, tick: tick, fetchWithTimeout: fetchWithTimeout, iconFallback: iconFallback };
 
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" id="ubg-root">
 <head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
-<meta content="#0b1020" name="theme-color"/>
+<meta charset="UTF-8" />
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#101010" name="theme-color"/>
 <title id="site-tab-title">Abyss</title>
 <meta name="abyss-backend" content="https://wisp.mercurywork.shop"/>
 <script src="js/app-env.js"></script>
@@ -11,17 +11,20 @@
 <link rel="preload" href="img/logo.png" as="image"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
 <link href="css/app.css?v=3" rel="stylesheet"/>
-<link href="css/slipstream.css?v=3" rel="stylesheet"/>
-<link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
+<link href="css/slipstream.css?v=3" rel="stylesheet"/>  <link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
+  <link href="css/zen-chat.css?v=2" rel="stylesheet"/>
+  <link href="css/zen-layout.css?v=2" rel="stylesheet"/>
 <link href="css/billing.css?v=3" rel="stylesheet"/>
 <link href="css/ai-detector.css?v=2" rel="stylesheet"/>
-<link href="css/entrance.css" rel="stylesheet"/>
 <link href="css/vm-desktop.css?v=1" rel="stylesheet"/>
 <link href="css/os-desktop.css?v=6" rel="stylesheet"/>
+<link href="css/os-apps.css?v=1" rel="stylesheet"/>
   <link href="css/movies.css" rel="stylesheet"/>
+  <link href="css/roblox.css" rel="stylesheet"/>
   <link href="css/multiplayer.css" rel="stylesheet"/>
+  <link href="css/cursor.css?v=4" rel="stylesheet"/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="js/multiplayer-client.mjs" type="module"></script>
@@ -29,9 +32,8 @@
   <script src="js/multiplayer-chat.mjs" type="module"></script>
   <script src="js/scram-game.mjs" type="module"></script>
   <script src="js/scram-ui.mjs" type="module"></script>
-  <script src="js/ads.js" defer></script>
 </head>
-<body class="landing">
+<body>
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 
 <video class="app-bg-video" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
@@ -39,52 +41,21 @@
 
 
 
-<section aria-label="University opening screen" id="landing">
-  <header class="entrance-header">
-    <a class="entrance-brand" href="https://www.harvard.edu/" aria-label="Harvard University"><img src="img/landing/harvard-logo.svg" alt="Harvard University" width="200" height="50"/></a>
-    <a class="entrance-notice" href="https://www.harvard.edu/federal-lawsuits/"><span aria-hidden="true"></span>Learn about our lawsuits to protect our students and researchers</a>
-    <div class="entrance-actions">
-      <button id="entrance-search-toggle" type="button" aria-expanded="false" aria-controls="entrance-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><span>Search</span></button>
-      <button id="entrance-menu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h20M2 17h20"/></svg><span>Menu</span></button>
-    </div>
-    <form id="entrance-search" action="https://www.harvard.edu/search/" method="get" role="search" hidden>
-      <label class="sr-only" for="entrance-query">Search Harvard</label>
-      <input id="entrance-query" name="q_as" type="search" placeholder="Search Harvard" required/>
-      <button type="submit">Search</button>
-    </form>
-  </header>
-  <main>
-    <section class="entrance-hero" aria-labelledby="entrance-title">
-      <video id="entrance-globe" autoplay muted loop playsinline preload="none" poster="img/landing/globe.webp" aria-hidden="true"><source data-src="img/landing/globe.webm" type="video/webm"/></video>
-      <div class="entrance-shade"></div>
-      <div class="entrance-copy">
-        <h1 id="entrance-title">Harvard in the World</h1>
-        <p>Our community is working across all seven continents to build a better future<br class="entrance-wide-break"/> through research, technology, and scholarship.</p>
-        <a class="entrance-cta" href="https://worldwide.harvard.edu/events/worldwide-week-harvard-home/"><span aria-hidden="true">→</span>Learn about Worldwide Week</a>
-      </div>
-      <button id="entrance-motion" type="button" aria-label="Pause background video" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 6h4v12H7zm6 0h4v12h-4z"/></svg></button>
-    </section>
-    <section class="entrance-community">
-      <h2>Our global community</h2>
-      <div><p class="entrance-stat">20+ locations abroad</p><a href="https://www.harvard.edu/about/harvard-in-the-world/">Explore Harvard around the world <span aria-hidden="true">→</span></a></div>
-    </section>
-  
-</main>
-</section>
-
 <!-- ============ App shell ============ -->
 <div id="shell">
   <header class="topbar" id="topbar" aria-label="Taskbar">
     <a class="brand" href="#home" aria-label="Abyss home"><img alt="" src="img/logo.png"/><span>Abyss</span></a>
-    <nav class="topnav" id="topnav" aria-label="主导航">
-      <a data-nav="home" href="#home">首页</a>
-      <a data-nav="games" href="#games">游戏</a>
-      <a data-nav="apps" href="#apps">应用</a>
-      <a data-nav="movies" href="#movies">电影</a>
-      <a data-nav="music" href="#music">音乐</a>
-      <a data-nav="browser" href="#browser">浏览器</a>
-      <a data-nav="vm" href="#vm">云桌面</a>
-      <a data-nav="ai" href="#ai" class="ai-nav">AI 助手 <span class="nav-new">↗</span></a>
+    <nav class="topnav" id="topnav" aria-label="Main navigation">
+      <a data-nav="home" href="#home">Home</a>
+      <a data-nav="games" href="#games">Games</a>
+      <a data-nav="apps" href="#apps">Apps</a>
+      <a data-nav="movies" href="#movies" data-feature="movies">Movies</a>
+      <a data-nav="music" href="#music" data-feature="music">Music</a>
+      <a data-nav="runner" href="#runner" data-feature="runner">Runner</a>
+      <a data-nav="firefox" href="#firefox">Firefox WASM</a>
+      <a data-nav="browser" href="#browser" data-feature="browser">Browser</a>
+      <a data-nav="vm" href="#vm" data-feature="cloudVms">Desktop</a>
+      <a data-nav="ai" href="#ai" class="ai-nav">AI Assistant <span class="nav-new">↗</span></a>
     </nav>
 
     <div class="top-actions">
@@ -130,11 +101,11 @@
         <div class="hero-copy">
           <p class="eyebrow" id="hero-eyebrow"></p>
           <div class="hero-identity"><h1>Abyss</h1></div>
-          <p class="hero-sub"><b id="hx-count">56,000+</b> games · <b id="hx-apps">0</b> apps</p>
+          <p class="hero-sub"><b id="hx-count">5,575</b> games · <b id="hx-apps">0</b> apps</p>
           <form class="hero-search" id="hero-form" role="search" autocomplete="off">
             <svg class="hero-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
             <input id="hero-input" type="search" placeholder="Search the web or enter a website" aria-label="Search the web or enter a website" spellcheck="false"/>
-            <button type="submit" aria-label="搜索"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+            <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
           </form>
           <p class="home-online" id="home-online" aria-live="polite" aria-atomic="true">
             <span id="home-online-count">Connecting to live count…</span>
@@ -205,7 +176,7 @@
     <section class="view" id="v-app" hidden>
       <button class="back" id="app-back" type="button">← Back</button>
       <div class="app-hero">
-        <img alt="" id="detail-app-img" src=""/>
+        <img alt="" id="detail-app-img" src="" onerror="this.onerror=null;this.src=(window.UBG&&window.UBG.iconFallback?window.UBG.iconFallback():'');"/>
         <div class="app-hero-body">
           <p class="eyebrow" id="detail-cat">App</p>
           <h1 id="detail-app-title"></h1>
@@ -272,7 +243,7 @@
         </section>
         <section class="card">
           <h2>Layout</h2>
-          <p class="muted">Switch between the full dashboard, a Windows-inspired desktop with a Start menu and taskbar, or focused games and proxy views. Settings stay available in every layout.</p>
+          <p class="muted">Run the Windows-inspired desktop with a Start menu and taskbar, narrow the app to focused games and proxy views, or switch to the Zen Browser shell with workspaces and a vertical tab sidebar. Settings stay available in every layout.</p>
           <label class="layout-select"><span>Workspace layout</span><select id="layout-select" aria-label="Workspace layout"></select></label>
         </section>
         <section class="card">
@@ -285,14 +256,10 @@
           </div>
         </section>
         <section class="card">
-          <h2>Ads & Content</h2>
-          <label class="toggle"><input id="toggle-no-nsfw" type="checkbox"/><span class="tg"></span><span><b>No Ads</b><small>Disable Smartlink and popunder ads across the portal.</small></span></label>
-        </section>
-        <section class="card">
           <h2>Performance</h2>
-          <label class="toggle"><input id="toggle-ram-opt" type="checkbox"/><span class="tg"></span><span><b>Free memory when closing apps</b><small>Unloads an app as soon as you leave its player.</small></span></label>
-          <label class="toggle"><input id="toggle-ult-opt" type="checkbox"/><span class="tg"></span><span><b>Hide loading text</b><small>Keep app loading screens minimal.</small></span></label>
-          <label class="toggle"><input id="toggle-effects" type="checkbox"/><span class="tg"></span><span><b>Reduce effects</b><small>Pause animated tiles and simplify glass.</small></span></label>
+          <label class="toggle"><input id="toggle-ram-opt" type="checkbox" role="switch" aria-checked="true"/><span class="tg"></span><span><b>Free memory when closing apps</b><small>Unloads an app as soon as you leave its player.</small></span></label>
+          <label class="toggle"><input id="toggle-ult-opt" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Hide loading text</b><small>Keep app loading screens minimal.</small></span></label>
+          <label class="toggle"><input id="toggle-effects" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Reduce effects</b><small>Pause animated tiles and simplify glass.</small></span></label>
         </section>
         <section class="card">
           <h2>Time on site</h2>
@@ -334,8 +301,8 @@
             </article>
             <article class="billing-plan billing-plan-pro">
               <div class="billing-plan-top"><div><span class="billing-plan-kicker">THE FULL EXPERIENCE</span><h2>Pro</h2></div><span class="billing-coming-soon">COMING SOON</span></div>
-              <div class="billing-price"><strong>0.5¢</strong><span>first month</span></div>
-              <p class="billing-renewal">Then 0.6¢ / month</p>
+              <div class="billing-price"><strong>—</strong><span>not available yet</span></div>
+              <p class="billing-renewal">Pro cannot be purchased yet.</p>
               <ul class="billing-features">
                 <li>Everything in Plus</li>
                 <li>100 AI images a month with Nano Banana</li>
@@ -373,8 +340,24 @@
       <div id="music-root"></div>
     </section>
 
+    <section class="view runner-view" id="v-runner" hidden>
+      <div id="exe-runner-root"></div>
+    </section>
+
+    <section class="view firefox-view" id="v-firefox" hidden>
+      <div id="firefox-wasm-root"></div>
+    </section>
+
+    <!-- Roblox launcher (built by js/roblox.js) -->
+    <section class="view roblox-view" id="v-roblox" hidden>
+      <div id="roblox-root"></div>
+    </section>
+
     <!-- Browser (built by js/browser.js) -->
     <section class="view" id="v-browser" hidden><div id="browser-root"></div></section>
+
+    <!-- Zen Browser layout (built by js/zen-layout.mjs) -->
+    <section class="view" id="v-zen" hidden><div id="zen-layout-root"></div></section>
 
     <section class="view" id="v-ai" hidden>
       <div class="ai-page-layout">
@@ -547,15 +530,15 @@
     <section class="view" id="v-scram" hidden>
       <div class="scram-page">
         <header class="scram-header">
-          <button type="button" id="scram-back" class="scram-btn">â† Back</button>
+          <button type="button" id="scram-back" class="scram-btn">&larr; Back</button>
           <h1 id="scram-title">Scramjet Game</h1>
           <button type="button" id="scram-reload" class="scram-btn">Reload</button>
           <button type="button" id="scram-newtab" class="scram-btn">New tab</button>
           <button type="button" id="scram-full" class="scram-btn">Fullscreen</button>
         </header>
         <div class="scram-stage">
-          <div id="scram-status" class="scram-status">Loading scramjet engineâ€¦</div>
-          <iframe id="scram-frame" class="scram-frame" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
+          <div id="scram-status" class="scram-status">Loading scramjet engine…</div>
+          <iframe id="scram-frame" class="scram-frame" title="Game" sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
         </div>
         <div class="scram-games" id="scram-games" hidden>
           <h2>Scramjet Games</h2>
@@ -567,53 +550,73 @@
     <section class="view" id="v-account" hidden></section>
 
     <!-- Community chat workspace (Discord Glassmorphism Edition) -->
-    <section class="view community-chat-page" id="v-chat" hidden aria-labelledby="community-chat-title">
+    <section class="view community-chat-page" id="v-chat" data-chat-layout="zen-browser" hidden aria-labelledby="community-chat-title">
       <div class="community-chat-layout">
 
-        <!-- 1. SERVER / SPACE RAIL (Far Left) -->
-        <nav class="chat-server-rail" aria-label="Servers and Direct Messages">
-          <button class="chat-rail-icon active" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm">
-            <span class="chat-rail-badge-pill"></span>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
-          </button>
-          <div class="chat-rail-divider"></div>
-          <div class="chat-rail-server-list" id="chat-rail-server-list">
-            <button class="chat-rail-icon" type="button" title="Abyss Community" data-server-id="00000000-0000-0000-0000-000000000001">
-              <span class="chat-rail-badge-pill"></span>
-              <span class="chat-rail-abbr">TC</span>
-            </button>
-          </div>
-          <button class="chat-rail-icon chat-rail-add" id="chat-rail-add-server" type="button" title="Add a Server">
-            <span>＋</span>
-          </button>
-        </nav>
-
-        <!-- 2. CHANNEL & DM SIDEBAR (Inner Left) -->
-        <aside class="community-chat-sidebar" aria-label="Chat navigation">
-          <!-- Sidebar Top Header -->
-          <div class="chat-sidebar-header" id="chat-sidebar-header">
-            <h2 class="chat-sidebar-title" id="chat-sidebar-title">ABYSS COMMUNITY</h2>
-            <button class="chat-sidebar-menu-btn" id="chat-server-menu-btn" type="button" title="Server Options">⌄</button>
+        <!-- ZEN SIDEBAR: browser chrome, quick-find pill, essentials, tabs -->
+        <aside class="community-chat-sidebar zen-sidebar" aria-label="Chat navigation">
+          <div class="zen-chrome">
+            <div class="zen-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="zen-chrome-actions">
+              <button type="button" id="zen-sidebar-toggle" class="zen-icon-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">◫</button>
+              <button type="button" id="zen-back" class="zen-icon-btn" title="Back" aria-label="Back">←</button>
+              <button type="button" id="zen-forward" class="zen-icon-btn" title="Forward" aria-label="Forward">→</button>
+              <button type="button" id="zen-refresh" class="zen-icon-btn" title="Refresh chat" aria-label="Refresh chat">↻</button>
+            </div>
           </div>
 
-          <!-- Sidebar Search -->
-          <div class="chat-sidebar-search">
-            <span>⌕</span>
+          <div class="zen-url-pill" id="zen-url-pill">
+            <span class="zen-url-lock" aria-hidden="true">⌂</span>
+            <span class="zen-url-text" id="zen-url-text">abyss.chat/general</span>
+            <button type="button" id="zen-url-edit" class="zen-url-edit" aria-label="Find or start a conversation">⌕</button>
+          </div>
+          <div class="zen-url-find" id="zen-url-find" hidden>
             <input type="search" id="chat-sidebar-search-input" placeholder="Find or start a conversation" aria-label="Find or start a conversation">
           </div>
 
-          <!-- Direct Messages View Navigation -->
+          <div class="zen-essentials" role="group" aria-label="Essentials">
+            <button class="chat-rail-icon active zen-tile" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm" aria-label="Direct messages">✉</button>
+            <div class="chat-rail-server-list zen-tile-host" id="chat-rail-server-list">
+              <button class="chat-rail-icon zen-tile" type="button" title="Abyss Community" data-server-id="00000000-0000-0000-0000-000000000001" aria-label="Abyss Community">TC</button>
+            </div>
+            <button class="zen-tile" type="button" data-zen-channel="movies" title="Movies watch party" aria-label="Movies watch party">🎬</button>
+            <button class="zen-tile" type="button" data-zen-voice="Lounge" title="Voice Lounge" aria-label="Voice Lounge">🔊</button>
+            <button class="zen-tile" type="button" data-zen-dm="messages" title="Direct Messages" aria-label="Direct messages">♙</button>
+            <button class="chat-rail-add zen-tile" id="chat-rail-add-server" type="button" title="Add a Server" aria-label="Add a server">＋</button>
+          </div>
+
+          <div class="zen-workspace" id="chat-sidebar-header">
+            <span class="zen-ws-dot" aria-hidden="true"></span>
+            <h2 class="chat-sidebar-title zen-ws-name" id="chat-sidebar-title">Abyss Community</h2>
+            <button class="chat-sidebar-menu-btn zen-ws-menu" id="chat-server-menu-btn" type="button" title="Server options" aria-label="Server options">⌄</button>
+          </div>
+
           <div class="chat-primary-nav" id="chat-primary-nav">
             <button class="chat-primary-item active" type="button" id="chat-nav-friends" data-chat-view="friends"><span>♙</span> Friends</button>
             <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
           </div>
 
-          <div class="chat-sidebar-divider"></div>
+          <div class="chat-server-section" id="chat-section-channels">
+            <div class="chat-section-heading"><span>Channels</span></div>
+            <div id="chat-text-channels-list" class="zen-channel-list">
+              <button class="chat-room-current chat-room-link active" type="button" data-channel-id="11111111-1111-1111-1111-111111111111" data-channel-name="general">
+                <span>#</span><span>general</span><i class="chat-active-channel-dot">●</i>
+              </button>
+              <button class="chat-room-link" type="button" data-channel-id="22222222-2222-2222-2222-222222222222" data-channel-name="introductions"><span>#</span> introductions</button>
+              <button class="chat-room-link" type="button" data-channel-id="33333333-3333-3333-3333-333333333333" data-channel-name="gaming"><span>#</span> gaming</button>
+              <button class="chat-room-link" type="button" data-channel-id="55555555-5555-5555-5555-555555555555" data-channel-name="movies"><span>#</span> movies</button>
+            </div>
+            <div class="zen-hairline"></div>
+            <button type="button" id="btn-create-channel-trigger" class="zen-new-channel">＋ New Channel</button>
+            <div class="chat-section-heading chat-voice-heading"><span>Voice</span></div>
+            <div id="chat-voice-channels-list">
+              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge"><span>🔊</span> Lounge</button>
+            </div>
+          </div>
 
-          <!-- DM List Section -->
           <div class="chat-sidebar-section" id="chat-section-dms">
             <div class="chat-section-heading">
-              <span>DIRECT MESSAGES</span>
+              <span>Direct messages</span>
               <button type="button" id="btn-add-friend-trigger" title="Direct Message User" aria-label="Direct Message User">＋</button>
             </div>
             <div class="chat-dm-list" id="chat-dm-list">
@@ -625,32 +628,7 @@
             </div>
           </div>
 
-          <!-- Channels Section -->
-          <div class="chat-server-section" id="chat-section-channels">
-            <div class="chat-section-heading">
-              <span>TEXT CHANNELS</span>
-              <button type="button" id="btn-create-channel-trigger" title="Create Channel">＋</button>
-            </div>
-            <div id="chat-text-channels-list">
-              <button class="chat-room-current chat-room-link active" type="button" data-channel-id="11111111-1111-1111-1111-111111111111" data-channel-name="general">
-                <span>#</span><span>general</span><i class="chat-active-channel-dot">●</i>
-              </button>
-              <button class="chat-room-link" type="button" data-channel-id="22222222-2222-2222-2222-222222222222" data-channel-name="introductions"><span>#</span> introductions</button>
-              <button class="chat-room-link" type="button" data-channel-id="33333333-3333-3333-3333-333333333333" data-channel-name="gaming"><span>#</span> gaming</button>
-            </div>
-
-            <div class="chat-section-heading chat-voice-heading" style="margin-top: 14px;">
-              <span>VOICE CHANNELS</span>
-            </div>
-            <div id="chat-voice-channels-list">
-              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge">
-                <span>🔊</span> Lounge
-              </button>
-            </div>
-          </div>
-
-          <!-- Pinned User Control Bar at Bottom -->
-          <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar">
+          <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar zen-footer">
             <div class="chat-current-user">
               <div class="chat-user-avatar-wrap">
                 <span class="chat-user-avatar" id="chat-self-avatar">Y</span>
@@ -660,6 +638,7 @@
                 <b id="chat-user-label">You</b>
                 <small id="chat-user-custom-status">Online</small>
               </div>
+              <div class="zen-dots-pager" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
               <div class="chat-user-controls">
                 <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone">🎤</button>
                 <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio">🎧</button>
@@ -672,9 +651,12 @@
             </div>
           </div>
         </aside>
-
         <!-- 3. MAIN STAGE (Center) -->
         <main class="community-chat-main">
+          <div class="zen-edge-controls">
+            <button type="button" id="zen-edge-focus" title="Focus the message view" aria-label="Focus the message view">⤢</button>
+            <button type="button" id="zen-edge-members" title="Toggle the members drawer" aria-label="Toggle the members drawer">👥</button>
+          </div>
           <!-- Top Header Bar -->
           <header class="community-chat-header">
             <div class="chat-heading-main">
@@ -693,6 +675,7 @@
                 <span>⌕</span>
                 <input type="search" id="chat-message-search-input" placeholder="Search messages" aria-label="Search messages">
               </label>
+              <button type="button" id="zen-layout-toggle" title="Switch between the Zen and classic chat layouts" aria-label="Switch chat layout" aria-pressed="true">Zen</button>
               <a href="#home" title="Back to Abyss home">⌂</a>
             </div>
           </header>
@@ -725,6 +708,20 @@
 
           <!-- CHAT ROOM MESSAGE FEED & COMPOSER -->
           <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
+            <!-- Watch party theatre (movies channel) -->
+            <section class="zen-watch" id="watch-theater" aria-label="Watch party" hidden>
+              <div class="zen-watch-head">
+                <b>Watch party</b>
+                <form id="watch-url-form" class="zen-watch-form">
+                  <input id="watch-url-input" type="text" placeholder="Paste a YouTube, Vimeo or .mp4 link" aria-label="Video link">
+                  <button type="submit">Load</button>
+                </form>
+              </div>
+              <div class="zen-watch-stage" id="watch-stage"></div>
+              <p class="zen-watch-error" id="watch-error" hidden></p>
+              <div class="zen-watch-presets" id="watch-presets" aria-label="Preset clips"></div>
+            </section>
+
             <!-- Channel Welcome Header -->
             <div class="chat-welcome" id="chat-welcome">
               <div class="chat-welcome-icon">#</div>
@@ -869,6 +866,7 @@
     <section class="view" id="v-vm" hidden aria-label="Cloud desktop">
       <div class="vm-stage">
         <iframe class="vm-frame" id="vm-desktop-frame" title="Cloud desktop"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-presentation allow-downloads"
                 allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad"
                 referrerpolicy="no-referrer"></iframe>
 
@@ -961,7 +959,7 @@
     </header>
     <div class="player-stage" id="player-frame-container">
       <div class="player-loader" id="player-loader-overlay"><span class="spin"></span><p id="player-loader-tip"></p></div>
-      <iframe allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad" id="player-iframe" title="App"></iframe>
+      <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad" id="player-iframe" title="App" referrerpolicy="no-referrer"></iframe>
     </div>
   </div>
 
@@ -978,21 +976,22 @@
     <div class="proxy-popup-stage" id="proxy-popup-stage"></div>
   </section>
   <!-- Mobile tab bar + sheet -->
-  <nav class="tabbar" id="tabbar" aria-label="Primary">
-    <a data-nav="home" href="#home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
-    <a data-nav="games" href="#games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/><path d="M17.3 5H6.7a4 4 0 00-3.9 3.2L1.5 15a3 3 0 005.2 2.4L8 16h8l1.3 1.4A3 3 0 0022.5 15l-1.3-6.8A4 4 0 0017.3 5z"/></svg><span>Games</span></a>
-    <a data-nav="apps" href="#apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></a>
-    <a data-nav="movies" href="#movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4M3 9h18m-18 6h18"/></svg><span>Movies</span></a>
-    <a data-nav="chat" href="#chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span>Chat</span></a>
-    <button data-open="sheet" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
-  </nav>
+    <nav class="tabbar" id="tabbar" aria-label="Primary">
+      <a data-nav="home" href="#home" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+      <a data-nav="games" href="#games" aria-label="Games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/><path d="M17.3 5H6.7a4 4 0 00-3.9 3.2L1.5 15a3 3 0 005.2 2.4L8 16h8l1.3 1.4A3 3 0 0022.5 15l-1.3-6.8A4 4 0 0017.3 5z"/></svg><span>Games</span></a>
+      <a data-nav="apps" href="#apps" aria-label="Apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></a>
+      <a data-nav="movies" href="#movies" data-feature="movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4M3 9h18m-18 6h18"/></svg><span>Movies</span></a>
+      <a data-nav="runner" href="#runner" data-feature="runner" aria-label="Runner"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg><span>Runner</span></a>
+      <a data-nav="chat" href="#chat" aria-label="Community chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span>Chat</span></a>
+      <button data-open="sheet" type="button" aria-label="More options"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
+    </nav>
   <div class="sheet-wrap" id="sheet" hidden>
     <div class="sheet-back" data-close="sheet"></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-label="More options">
       <div class="sheet-grip"></div>
       <a href="#ai" data-close="sheet">AI assistant</a>
-      <a href="#movies" data-close="sheet">Movies</a>
-      <a href="#browser" data-close="sheet">Browser</a>
+      <a href="#movies" data-close="sheet" data-feature="movies">Movies</a>
+      <a href="#browser" data-close="sheet" data-feature="browser">Browser</a>
       <a href="#chat" data-close="sheet">Community chat</a>
       <a href="#settings" data-close="sheet">Settings</a>
       <a href="https://discord.gg/MTUV9d4GVS" target="_blank" rel="noopener noreferrer" data-close="sheet">Discord ↗</a>
@@ -1012,7 +1011,8 @@
 
 <script src="js/storage.js"></script>
 <script src="js/core.js"></script>
-<script src="js/entrance.js"></script>
+<script src="js/config/features.js"></script>
+<script src="js/ads.js"></script>
 <script src="js/links-data.js"></script>
 <script src="js/proxy-config.js"></script>
 <script src="js/proxy-runtime.js"></script>
@@ -1035,11 +1035,17 @@
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 <script src="js/movies.js"></script>
 <script src="js/music.js"></script>
+<script src="js/exe-runner.mjs"></script>
+<script src="js/firefox-wasm.mjs"></script>
+<script src="js/roblox.js"></script>
 <script src="js/app.js?v=4"></script>
 <script type="module" src="js/billing.mjs"></script>
 <script type="module" src="js/taskbar.js"></script>
 <script type="module" src="js/os-windows.mjs"></script>
 <script type="module" src="js/os-shell.mjs"></script>
+<script type="module" src="js/os-apps.mjs"></script>
+<script type="module" src="js/os-desktop.mjs"></script>
+<script type="module" src="js/zen-layout.mjs"></script>
 <script type="module" src="js/runtimes/apk/index.mjs"></script>
 <script src="js/whats-new.js"></script>
 <script type="module" src="js/ai-codespace.mjs"></script>

@@ -9,12 +9,18 @@
     typeof accountClient.auth.signInWithPassword === 'function' &&
     typeof accountClient.auth.signUp === 'function';
   var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };
+  // Resolve from this script's own URL. A plain './js/account-sync.mjs' is
+  // ambiguous: it means /js/account-sync.mjs when resolved against the
+  // document, but /js/js/account-sync.mjs when resolved against profile.js.
+  var accountSyncUrl = (function () {
+    var own = document.currentScript && document.currentScript.src;
+    if (own && /^https?:/i.test(own)) return new URL('account-sync.mjs', own).href;
+    var env = window.AbyssEnv;
+    if (env && env.env && env.env.isStandalone && env.net && env.net.url) return env.net.url('/js/account-sync.mjs');
+    return 'js/account-sync.mjs';
+  })();
   var accountSyncPromise = accountClient
-    ? import(
-        (window.AbyssEnv && window.AbyssEnv.net && window.AbyssEnv.net.url)
-          ? window.AbyssEnv.net.url('./js/account-sync.mjs')
-          : './account-sync.mjs'
-      ).then(function (module) {
+    ? import(accountSyncUrl).then(function (module) {
         return module.createAccountSync({
           client: accountClient,
           getData: function () { return JSON.parse(store.export()); },
@@ -112,6 +118,19 @@
     if (signout) signout.hidden = !signedIn;
     var profileHub = document.getElementById('settings-profile-hub-btn');
     if (profileHub) profileHub.hidden = !signedIn;
+  }
+
+  // The session check is reported asynchronously. If it never reports back the
+  // panel would sit on "Checking account session…" forever, so fall back to the
+  // signed-out state after a few seconds.
+  if (accountClient) {
+    setTimeout(function () {
+      if (String(accountSnapshot.status || '').indexOf('Checking') !== 0) return;
+      accountSnapshot = { status: 'Not signed in.', user: null };
+      updateAccountPanel();
+      updateAccountPage();
+      updateSettingsAccount();
+    }, 8000);
   }
 
   async function signOutFromSettings() {
@@ -494,8 +513,15 @@
       if (button) { button.disabled = true; button.textContent = creating ? 'Creating…' : 'Signing in…'; }
       var status = el.querySelector('#p-account-status');
       try {
+        var confirmUrl = /^https?:$/i.test(location.protocol)
+          ? location.origin + location.pathname + location.search
+          : undefined;
         var result = creating
-          ? await accountClient.auth.signUp({ email: email, password: password })
+          ? await accountClient.auth.signUp({
+              email: email,
+              password: password,
+              options: confirmUrl ? { emailRedirectTo: confirmUrl } : undefined
+            })
           : await accountClient.auth.signInWithPassword({ email: email, password: password });
         if (result.error) throw result.error;
         if (creating) {

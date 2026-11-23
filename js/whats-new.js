@@ -108,7 +108,7 @@
       id: "no-nsfw-ads-setting",
       date: "2026-11-08",
       title: "No NSFW content setting",
-      message: "The No NSFW content setting keeps the homepage banner and Smartlink popup while other ad formats stay disabled.",
+      message: "The No NSFW content setting keeps ad formats disabled across the site.",
     },
     {
       id: "browser-page-interaction",
@@ -121,12 +121,6 @@
       date: "2026-11-08",
       title: "Abysss are swimming",
       message: "Meet animated abysss drifting across the site. The existing background now carries through to AI and Browser, and the animation respects reduced-motion settings.",
-    },
-    {
-      id: "adsterra-placements",
-      date: "2026-11-08",
-      title: "Adsterra placements",
-      message: "Updated Adsterra placements: the site-wide Popunder tag and Abyss Smartlink are now configured.",
     },
     {
       id: "sherpa-proxy-engine",
@@ -215,6 +209,11 @@
     if (event.key === "Escape" && !panel.hidden) {
       setOpen(false);
       toggle.focus();
+    }
+  });
+  document.addEventListener("click", function (event) {
+    if (!panel.hidden && !toggle.contains(event.target) && !panel.contains(event.target)) {
+      setOpen(false);
     }
   });
 })();

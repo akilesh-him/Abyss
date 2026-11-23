@@ -174,6 +174,7 @@ function initYoutube() {
     frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
     frame.allowFullscreen = true;
     frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.sandbox = "allow-scripts allow-same-origin allow-presentation";
     frame.loading = "lazy";
     player.replaceChildren(frame);
     status.textContent = "";

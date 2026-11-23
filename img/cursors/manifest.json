@@ -1,6 +1,11 @@
 {
   "cursors": [
     {
+      "id": "custom-purple",
+      "name": "Custom Purple",
+      "hotspot": "2 2"
+    },
+    {
       "id": "school-circle",
       "name": "Circle",
       "hotspot": "6 2"

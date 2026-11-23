@@ -1,8 +1,26 @@
 [package]
 name = "akilesh_him/abyss-cc"
-version = "1.2.1"
-description = "Official Wasmer Wisp Proxy Server for Abyss Portal"
+version = "2.0.1"
+description = "Full Abyss Web Portal & Wisp Proxy Server on Wasmer Edge"
 license = "MIT"
 
-[dependencies]
-"wasmer/wisp-server" = "*"
+[fs]
+"server-bundle.mjs" = "server-bundle.mjs"
+"index.html" = "index.html"
+"sw.js" = "sw.js"
+"dist" = "dist"
+"js" = "js"
+"css" = "css"
+"img" = "img"
+"apps" = "apps"
+"terminal" = "terminal"
+"links" = "links"
+
+[env]
+PORT = "8080"
+NODE_ENV = "production"
+
+[[commands]]
+name = "start"
+runner = "node"
+entrypoint = "server-bundle.mjs"

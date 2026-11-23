@@ -23,6 +23,8 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
       '<path d="m10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 3 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',
     ai: '<path d="M4 4h16v13H10l-6 4V4Z"/><path d="M8 9h8m-8 4h5"/>',
     movies: '<path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v4m8-4v4M8 8v12m8-12v12"/>',
+    runner:
+      '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15.5 10 12l2.5 2.5L16 9l2 3"/><circle cx="7.5" cy="7.5" r="1.2"/>',
     music:
       '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
     vm: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6m-3-4v4"/>',

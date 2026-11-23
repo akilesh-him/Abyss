@@ -110,7 +110,7 @@
         <strong>Floating Game Launcher</strong>
         <button id="khan-dual-launcher-close" style="background:none; border:none; color:#b0a6c0; cursor:pointer; font-size:16px;">✕</button>
       </div>
-      <div style="padding:10px; background:#120f16; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <div style="padding:10px; background:#101010; border-bottom:1px solid rgba(255,255,255,0.08);">
         <input type="text" id="khan-dual-search" placeholder="Search games..." style="width:100%; background:#181420; border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:8px 12px; color:#fff; font-size:13px; outline:none;"/>
       </div>
       <div id="khan-dual-list" style="flex:1; overflow-y:auto; padding:10px; display:grid; gap:8px;">

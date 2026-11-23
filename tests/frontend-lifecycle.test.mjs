@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import vm from "node:vm";
 import {
   createAttachmentQueue,
@@ -40,58 +40,17 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("Adsterra Popunder and Smartlink use the current Abyss placements", async () => {
-  const [html, ads] = await Promise.all([
-    readFile(new URL("../index.html", import.meta.url), "utf8"),
-    source("ads.js"),
-  ]);
+test("no ad network or popunder script ships with the portal", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
   assert.ok(home);
   assert.doesNotMatch(home, /adsterra-banner/);
-  assert.match((await readFile(new URL("../index.html", import.meta.url), "utf8")), /<script src="js\/ads\.js" defer><\/script>/);
-  assert.doesNotMatch(ads, /https:\/\/abscloud\.org\/1\/efe30146e99ef9c281a3548c245350ec/);
-  assert.match(ads, /https:\/\/araplhn\.org\/4\/4efcbf1fe8f5022bbde698258ef3a8aa/);
-  assert.match(ads, /placement_sub_id/);
-  assert.doesNotMatch(ads, /bauval\.org|asiafilm\.org|auctionr\.org/);
-
-  function runAds() {
-    const written = [];
-    const listeners = {};
-    const appended = [];
-    const context = {
-      URL,
-      localStorage: { getItem: () => JSON.stringify({ settings: { noNsfwContent: true } }) },
-      window: {
-        addEventListener: (type, listener, capture) => { listeners[type] = { listener, capture }; },
-        location: { hostname: "abyss-fr.pages.dev" },
-        open: (...args) => written.push(args),
-      },
-      document: {
-        createElement: () => ({ dataset: {}, setAttribute() {} }),
-        head: { appendChild: (node) => appended.push(node) },
-        documentElement: { appendChild: (node) => appended.push(node) },
-        getElementById: () => null,
-      },
-    };
-    vm.runInNewContext(ads, context);
-    return {
-      written, appended, listeners,
-      click(isTrusted) { listeners.click.listener({ isTrusted }); },
-    };
-  }
-  const instance = runAds();
-  assert.equal(instance.appended.length, 0);
-  instance.click(false);
-  for (let i = 0; i < 39; i++) {
-    instance.click(true);
-  }
-  assert.equal(instance.written.length, 0);
-  instance.click(true);
-  assert.equal(instance.written.length, 1);
-  instance.click(true);
-  assert.equal(instance.written.length, 1);
-  const smartlink = new URL(instance.written[0][0]);
-  assert.equal(smartlink.href, "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa?placement_sub_id=abyss-fr.pages.dev");
+  assert.ok(!html.includes("toggle-no-nsfw"), "the No Ads toggle must be gone");
+  assert.ok(!/adsterra|popunder|smartlink|araplhn/i.test(html), "no ad network may be referenced");
+  // Any shipped ad helper must be inert: no remote hosts, no redirects.
+  const ads = await readFile(new URL("../js/ads.js", import.meta.url), "utf8").catch(() => "");
+  assert.ok(!/https?:\/\//.test(ads), "the ad helper must not load anything remotely");
+  assert.ok(!/window\.open|location\.(href|replace)/.test(ads), "the ad helper must not redirect");
 });
 
 test("abysss swim continuously behind the existing wallpaper", async () => {
@@ -157,8 +116,8 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
   assert.equal(attributes["data-layout"], "games");
   assert.equal(saved.get("stash_layout"), "games");
   context.window.UBG.setLayout("unrecognized");
-  assert.equal(attributes["data-layout"], "desktop");
-  assert.equal(saved.get("stash_layout"), "desktop");
+  assert.equal(attributes["data-layout"], "os");
+  assert.equal(saved.get("stash_layout"), "os");
 });
 
 test("daily portal pick is stable for the UTC day and handles an empty catalog", async () => {

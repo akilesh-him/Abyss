@@ -1,14 +1,4 @@
-/* Client-side Linux desktop powered by v86 (WebAssembly x86 emulator).
-   The runtime is loaded lazily from /vm/libv86.js and the machine is torn
-   down whenever the page is left, so it never runs in the background.
-
-   This module is the fallback half of the full-screen cloud desktop: when the
-   remote xCloud machine is asleep or unreachable, this boots a real Linux
-   desktop inside the visitor's own tab so the view is never empty.
-
-   The guest is Damn Small Linux, which starts a Fluxbox desktop with windows,
-   a mouse pointer and a small application menu. v86 draws text mode into a
-   <div> and graphics mode into a <canvas>; the desktop uses the canvas. */
+/* Client-side Linux desktop powered by v86 (WebAssembly x86 emulator). */
 
 const BASE = "/vm/";
 const SCRIPT_ID = "v86-runtime-script";
@@ -57,14 +47,9 @@ function destroyMachine() {
   emulator = null;
   try {
     machine.destroy();
-  } catch (error) {
-    /* The machine may already be stopped. */
-  }
+  } catch (error) {}
 }
 
-/* The boot splash and the desktop both draw into the canvas, so resolution is
-   what separates them: isolinux uses 640x480, while the X desktop runs at
-   800x600 or larger. v86 also hides the canvas itself in text mode. */
 function desktopVisible(host) {
   const canvas = host.querySelector("canvas");
   if (!canvas) return false;
@@ -72,9 +57,6 @@ function desktopVisible(host) {
   return getComputedStyle(canvas).display !== "none";
 }
 
-/* The boot console is mostly black with a few lines of text, while the desktop
-   paints a full-screen wallpaper. Sampling the frame for how much of it is lit
-   therefore separates "still booting" from "desktop is up". */
 function desktopPainted(host) {
   const canvas = host.querySelector("canvas");
   if (!canvas || !canvas.width) return false;
@@ -104,16 +86,6 @@ function desktopPainted(host) {
   return lit / total >= 0.45;
 }
 
-/* The Damn Small Linux image is ~51 MiB, above the 25 MiB per-asset limit
-   Cloudflare Pages applies to the build output, so the build ships
-   dist/vm/dsl.iso.partN parts; other hosts (the Docker/Render path) serve
-   the single vm/dsl.iso from the repo. Fetch whichever is present and hand
-   v86 the whole image as an in-memory buffer.
-
-   Pages answers a request for an asset it does not have with index.html
-   and status 200 (the SPA fallback), so `response.ok` alone would feed
-   that HTML to v86 as if it were the disc; only a response whose
-   Content-Type is neither HTML nor JSON is the asset. */
 function isAsset(response) {
   const type = (response.headers.get("content-type") || "").toLowerCase();
   return (
@@ -124,35 +96,55 @@ function isAsset(response) {
 }
 
 async function loadCdrom(report) {
-  const single = await fetch(BASE + "dsl.iso");
-  if (isAsset(single)) {
-    const image = await single.arrayBuffer();
-    if (image.byteLength) return image;
-  }
+  // Try loading single local iso first
+  try {
+    const single = await fetch(BASE + "dsl.iso");
+    if (isAsset(single)) {
+      const image = await single.arrayBuffer();
+      if (image.byteLength) return image;
+    }
+  } catch (e) {}
+
+  // Try loading parts
   const chunks = [];
   let loaded = 0;
   const MiB = 1048576;
   for (let part = 1; part <= 100; part++) {
-    const response = await fetch(BASE + "dsl.iso.part" + part);
-    if (!isAsset(response)) break;
-    const chunk = new Uint8Array(await response.arrayBuffer());
-    chunks.push(chunk);
-    loaded += chunk.byteLength;
-    const text = `Loading the Linux desktop… ${Math.floor(loaded / MiB)} MiB`;
-    report(text, "loading");
-    setStatus(text, "loading");
+    try {
+      const response = await fetch(BASE + "dsl.iso.part" + part);
+      if (!isAsset(response)) break;
+      const chunk = new Uint8Array(await response.arrayBuffer());
+      chunks.push(chunk);
+      loaded += chunk.byteLength;
+      const text = `Loading the Linux desktop… ${Math.floor(loaded / MiB)} MiB`;
+      report(text, "loading");
+      setStatus(text, "loading");
+    } catch (error) {
+      break;
+    }
   }
-  if (!chunks.length) return null;
-  const image = new ArrayBuffer(loaded);
-  let offset = 0;
-  for (const chunk of chunks) {
-    new Uint8Array(image).set(chunk, offset);
-    offset += chunk.byteLength;
+  if (chunks.length) {
+    const image = new ArrayBuffer(loaded);
+    let offset = 0;
+    for (const chunk of chunks) {
+      new Uint8Array(image).set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return image;
   }
-  return image;
+
+  // Fallback to external reliable Linux ISO mirror if local parts are missing
+  try {
+    report("Downloading Linux disk image from mirror...", "loading");
+    const fallback = await fetch("https://cdn.jsdelivr.net/gh/copy/v86@master/images/linux3.iso");
+    if (fallback.ok) {
+      return await fallback.arrayBuffer();
+    }
+  } catch (e) {}
+
+  return null;
 }
 
-/** Boots the Linux desktop into the given host element and reports progress. */
 async function boot(host, onStatus) {
   const report = typeof onStatus === "function" ? onStatus : function () {};
   const token = ++bootToken;
@@ -161,7 +153,6 @@ async function boot(host, onStatus) {
   if (!container) return;
 
   destroyMachine();
-  // v86 expects a text <div> followed by its <canvas> inside the container.
   container.innerHTML =
     '<div style="white-space: pre; font: 14px monospace; line-height: 14px"></div>' +
     "<canvas></canvas>";
@@ -170,99 +161,58 @@ async function boot(host, onStatus) {
   setStatus("Loading the Linux desktop…", "loading");
 
   try {
-    const V86 = await loadRuntime();
+    const [V86, image] = await Promise.all([loadRuntime(), loadCdrom(report)]);
     if (token !== bootToken) return;
-    const cdromImage = await loadCdrom(report);
-    if (token !== bootToken) return;
-    if (!cdromImage) {
-      report("The Linux desktop image is unavailable.", "error");
-      setStatus("The Linux desktop image is unavailable.", "error");
-      return;
+    if (!image) {
+      throw new Error("Could not load the Linux disc image.");
     }
-    report("Booting the Linux desktop…", "loading");
-    setStatus("Booting the Linux desktop…", "loading");
+
+    report("Starting the virtual machine…", "loading");
+    setStatus("Starting the virtual machine…", "loading");
+
+    const bios = await fetch(BASE + "seabios.bin").then(r => r.arrayBuffer());
+    const vgabios = await fetch(BASE + "vgabios.bin").then(r => r.arrayBuffer());
+
+    if (token !== bootToken) return;
 
     emulator = new V86({
       wasm_path: BASE + "v86.wasm",
-      memory_size: 256 * 1024 * 1024,
+      memory_size: 128 * 1024 * 1024,
       vga_memory_size: 8 * 1024 * 1024,
       screen_container: container,
-      bios: { url: BASE + "seabios.bin" },
-      vga_bios: { url: BASE + "vgabios.bin" },
-      cdrom: { buffer: cdromImage },
-      // The guest has no relay, so a NIC only makes DSL wait for DHCP.
-      net_device: { type: "none" },
+      bios: { buffer: bios },
+      vga_bios: { buffer: vgabios },
+      cdrom: { buffer: image },
       autostart: true,
     });
 
-    // Do not wait for emulator-loaded before polling: if that event lands
-    // before the listener is attached the view would sit on the spinner until
-    // the late fallback fires minutes later.
-    watchBoot(container, token, report);
+    const start = Date.now();
+    await new Promise(function (resolve, reject) {
+      const timer = setInterval(function () {
+        if (token !== bootToken) {
+          clearInterval(timer);
+          reject(new Error("VM boot cancelled."));
+          return;
+        }
+        if (desktopVisible(container) && desktopPainted(container)) {
+          clearInterval(timer);
+          resolve();
+        } else if (Date.now() - start > 45000) {
+          clearInterval(timer);
+          if (desktopVisible(container)) resolve();
+          else reject(new Error("VM boot timed out."));
+        }
+      }, 500);
+    });
+
+    if (token !== bootToken) return;
+    report("Linux desktop ready.", "ready");
+    setStatus("Linux desktop ready.", "ready");
   } catch (error) {
     if (token !== bootToken) return;
-    destroyMachine();
-    const message = error.message || "The Linux desktop could not start.";
-    report(message, "error");
-    setStatus(message, "error");
+    report(error.message || "VM failed to boot.", "error");
+    setStatus(error.message || "VM failed to boot.", "error");
   }
 }
 
-/* emulator-loaded only means the runtime is ready; wait for the guest to put
-   its desktop on screen before telling the user the machine is up. */
-function watchBoot(host, token, report) {
-  let ticks = 0;
-  const timer = setInterval(function () {
-    if (!emulator || token !== bootToken) {
-      clearInterval(timer);
-      return;
-    }
-    ticks += 1;
-
-    // The live CD stops at an isolinux "boot:" prompt. Keep pressing Enter for
-    // the first minute so the default entry starts even on a slow machine;
-    // an extra Enter before the desktop is harmless.
-    if (ticks <= 20 || (ticks <= 60 && ticks % 5 === 0)) {
-      try {
-        emulator.keyboard_send_text("\n");
-      } catch (error) {
-        /* The keyboard adapter may not be ready yet. */
-      }
-    }
-
-    if (desktopVisible(host) && desktopPainted(host)) {
-      clearInterval(timer);
-      report("Linux desktop is ready — move the mouse and click around.", "ready");
-      setStatus("Linux desktop is ready — move the mouse and click around.", "ready");
-      return;
-    }
-
-    // Fall back to a text prompt or to "anything rendered at all" if the guest
-    // never reaches graphic mode (for example if X fails on a slow machine).
-    const screen = host.firstElementChild;
-    const text = (screen && screen.textContent) || "";
-    if (/(?:~ #|login:|\/root%)/.test(text)) {
-      clearInterval(timer);
-      report("Linux is running — click the terminal, then type.", "ready");
-      setStatus("Linux is running — click the terminal, then type.", "ready");
-      return;
-    }
-    // Last resort so the view never stays on a spinner if the guest paints a
-    // desktop that does not cover enough of the frame.
-    if (ticks > 180 && desktopVisible(host)) {
-      clearInterval(timer);
-      report("Linux desktop is ready — move the mouse and click around.", "ready");
-      setStatus("Linux desktop is ready — move the mouse and click around.", "ready");
-      return;
-    }
-    if (ticks > 300) clearInterval(timer);
-  }, 1000);
-}
-
-function destroy() {
-  bootToken++;
-  destroyMachine();
-  if (container) container.innerHTML = "";
-}
-
-window.SlipstreamInBrowserVM = { boot: boot, destroy: destroy };
+window.SlipstreamInBrowserVM = { boot: boot, stop: destroyMachine };

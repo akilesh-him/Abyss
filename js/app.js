@@ -5,7 +5,16 @@
   function on(el, event, handler) { if (el) el.addEventListener(event, handler); }
   var apps = (window.SlipstreamApps || []).slice(), sorted = [], category = 'all', sortKey = 'alphabetical', shown = 24, current = null, appsLoaded = false;
   var LEGACY = { 'home-page-view': 'v-home', 'search-page-view': 'v-search', 'app-details-view': 'v-app', 'app-player-view': 'v-player', 'browser-page-view': 'v-browser', 'game-vault-view': 'v-games', 'settings-page-view': 'v-settings' };
-  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-music': 'music', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
+  var NAV = { 'v-home': 'home', 'v-games': 'games', 'v-apps': 'apps', 'v-app': 'apps', 'v-search': '', 'v-browser': 'browser', 'v-vms': 'vms', 'v-vm': 'vm', 'v-movies': 'movies', 'v-music': 'music', 'v-roblox': 'roblox', 'v-runner': 'runner', 'v-firefox': 'firefox', 'v-chat': 'chat', 'v-settings': '', 'v-ai': 'ai', 'v-scram': 'scram' };
+
+  function featureEnabled(name) { return !window.AbyssFeatures || window.AbyssFeatures[name] !== false; }
+
+  function applyFeatureGates() {
+    $$('[data-feature]').forEach(function (el) {
+      var f = el.getAttribute('data-feature');
+      if (f && !featureEnabled(f)) el.hidden = true;
+    });
+  }
 
   /* ---------- views ---------- */
   function showView(id) {
@@ -35,6 +44,9 @@
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'v-movies' && window.AbyssMovies) window.AbyssMovies.mount();
     if (id === 'v-music' && window.AbyssMusic) window.AbyssMusic.mount();
+    if (id === 'v-roblox' && window.AbyssRoblox) window.AbyssRoblox.mount();
+    if (id === 'v-runner' && window.AbyssExeRunner) window.AbyssExeRunner.mount();
+    if (id === 'v-firefox' && window.AbyssFirefoxWasm) window.AbyssFirefoxWasm.mount();
     if (id === 'v-browser' && window.UBGBrowserInit) window.UBGBrowserInit();
   }
   window.showView = showView;
@@ -59,7 +71,7 @@
     if (a === 'apps') return showApps('all');
     if (a === 'settings') { renderSettings(); return showView('v-settings'); }
     if (a === 'billing') return showView('v-billing');
-    if (a === 'browser') return showView('v-browser');
+    if (a === 'browser') { if (!featureEnabled('browser')) return showView('v-home'); return showView('v-browser'); }
     if (a === 'scram') {
       showView('v-scram');
       if (window.UBGScram) {
@@ -79,10 +91,13 @@
       }
       return;
     }
- if (a === 'vms') return showView('v-vms');
- if (a === 'vm') return showView('v-vm');
-    if (a === 'movies') return showView('v-movies');
-    if (a === 'music') return showView('v-music');
+  if (a === 'vms') { if (!featureEnabled('cloudVms')) return showView('v-home'); return showView('v-vms'); }
+  if (a === 'vm') { if (!featureEnabled('cloudVms')) return showView('v-home'); return showView('v-vm'); }
+    if (a === 'movies') { if (!featureEnabled('movies')) return showView('v-home'); return showView('v-movies'); }
+    if (a === 'music') { if (!featureEnabled('music')) return showView('v-home'); return showView('v-music'); }
+    if (a === 'roblox') return showView('v-roblox');
+    if (a === 'runner') { if (!featureEnabled('runner')) return showView('v-home'); return showView('v-runner'); }
+    if (a === 'firefox') return showView('v-firefox');
     if (a === 'chat') { showView('v-chat'); return; }
     if (a === 'profile') { location.hash = 'settings'; return; }
     if (a === 'account') {
@@ -151,7 +166,8 @@
 
   /* ---------- tiles ---------- */
   function appIcon(a, cls) {
-    return a.img ? '<img class="' + cls + '" src="' + esc(a.img) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '<div class="' + cls + '"></div>';
+    var fb = window.UBG && window.UBG.iconFallback ? window.UBG.iconFallback() : '';
+    return a.img ? '<img class="' + cls + '" src="' + esc(a.img) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + fb + '\'">' : '<div class="' + cls + '"></div>';
   }
   function appTile(a) {
     return '<a class="app-tile" href="#app/' + esc(a.id) + '">' + appIcon(a, 'app-ico') + '<div><b>' + esc(a.name) + '</b><small>' + esc(a.category || 'App') + '</small><p>' + esc(plain(a.description)) + '</p></div></a>';
@@ -266,8 +282,10 @@
     $('#detail-stat-downloads').textContent = a.downloads !== undefined ? Number(a.downloads).toLocaleString() : '—';
     $('#detail-stat-filesize').textContent = a.file_size || '—'; $('#detail-stat-category').textContent = a.category || '—';
     $('#detail-stat-developer').textContent = a.developer || '—'; $('#detail-stat-submittedby').textContent = a.submitted_by || '—';
+    function hideEmpty(id) { var dd = $(id); if (dd && (dd.textContent === '—' || !dd.textContent)) { var row = dd.parentElement; if (row) row.hidden = true; } }
+    hideEmpty('#detail-stat-downloads'); hideEmpty('#detail-stat-filesize'); hideEmpty('#detail-stat-category'); hideEmpty('#detail-stat-developer'); hideEmpty('#detail-stat-submittedby');
     var w = $('#detail-desc-wrapper'), c = $('#detail-desc-content'), b = $('#detail-desc-btn');
-    c.innerHTML = a.description || ''; w.classList.add('clamp'); b.textContent = 'Read more'; b.hidden = true;
+    c.textContent = a.description || ''; w.classList.add('clamp'); b.textContent = 'Read more'; b.hidden = true;
     showView('v-app');
     setTimeout(function () { if (c.scrollHeight > w.clientHeight + 4) b.hidden = false; else w.classList.remove('clamp'); }, 60);
     var tl = $('#versions-timeline-container'); tl.innerHTML = '';
@@ -289,6 +307,9 @@
   /* ---------- app player ---------- */
   function launchPlayer(push) {
     var a = current; if (!a) return;
+    /* Some catalog entries are shortcuts into a built-in view (e.g. the Roblox
+       launcher) rather than something that can run inside the player iframe. */
+    if (a.view) { location.hash = a.view; return; }
     if (push !== false) {
       location.hash = 'play/' + a.id;
       return;
@@ -307,8 +328,8 @@
     $('#wallpaper-grid').innerHTML = Object.keys(window.UBG.wallpapers).map(function (k) { var wallpaper = window.UBG.wallpapers[k]; return '<button type="button" class="wallpaper-card' + (S.wallpaper === k ? ' on' : '') + '" data-wallpaper-key="' + k + '" aria-pressed="' + (S.wallpaper === k) + '"><span class="wallpaper-preview wallpaper-' + k + '" aria-hidden="true"></span><b>' + wallpaper.name + '</b></button>'; }).join('');
     $('#layout-select').innerHTML = Object.keys(window.UBG.layouts).map(function (k) { return '<option value="' + k + '"' + (S.layout === k ? ' selected' : '') + '>' + window.UBG.layouts[k].name + '</option>'; }).join('');
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
-    var contentSettings = window.UBGStore.get().settings || {};
-    $('#toggle-no-nsfw').checked = contentSettings.noNsfwContent !== false;
+    $('#toggle-ram-opt').setAttribute('aria-checked', String(S.ramOpt)); $('#toggle-ult-opt').setAttribute('aria-checked', String(S.ultOpt)); $('#toggle-effects').setAttribute('aria-checked', String(!!S.effects));
+    document.documentElement.classList.toggle('reduce-motion', !!S.effects);
     window.UBG.paintPlaytime();
     if (window.UBGProfile) window.UBGProfile.renderSettings();
   }
@@ -401,19 +422,9 @@
       var ic = e.target.closest('.icon-pick'); if (ic) { window.UBG.setTabIcon(ic.getAttribute('data-icon')); }
     });
     on($('#tab-name-save'), 'click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
-    on($('#toggle-ram-opt'), 'change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); });
-    on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); });
-    on($('#toggle-no-nsfw'), 'change', function (e) {
-      var state = window.UBGStore.get();
-      var settings = state.settings || (state.settings = {});
-      var previous = settings.noNsfwContent !== false;
-      settings.noNsfwContent = e.target.checked;
-      if (!window.UBGStore.save()) {
-        settings.noNsfwContent = previous;
-        e.target.checked = previous;
-        U.toast('Browser storage is unavailable. This setting could not be saved.');
-      }
-    });
+    on($('#toggle-ram-opt'), 'change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
+    on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
+    on($('#toggle-effects'), 'change', function (e) { window.UBG.settings.effects = e.target.checked; U.lsSet('stash_effects', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); document.documentElement.classList.toggle('reduce-motion', e.target.checked); });
     on($('#layout-select'), 'change', function () { window.UBG.setLayout(this.value); });
 
     if ($('#custom-wallpaper-url-btn')) {
@@ -472,6 +483,24 @@
       var op = e.target.closest('[data-open]');
       if (op) { if (op.getAttribute('data-open') === 'chat') window.openCommunityChat && window.openCommunityChat(); else $('#sheet').hidden = false; }
     });
+    // Escape closes the mobile sheet and the theme popover, and hands focus
+    // back to the control that opened them so keyboard users are never stranded.
+    on(document, 'keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var sheet = $('#sheet');
+      if (sheet && !sheet.hidden) {
+        sheet.hidden = true;
+        var opener = document.querySelector('[data-open="sheet"]');
+        if (opener) opener.focus();
+        return;
+      }
+      var themePop = $('#theme-pop');
+      if (themePop && !themePop.hidden) {
+        themePop.hidden = true;
+        var themeBtn = $('#btn-theme');
+        if (themeBtn) { themeBtn.setAttribute('aria-expanded', 'false'); themeBtn.focus(); }
+      }
+    });
     var chatButton = $('#btn-chat');
     if (chatButton) chatButton.addEventListener('click', function (e) {
       e.preventDefault();
@@ -489,7 +518,7 @@
   }
 
   function init() {
-    buildThemeMenus(); bind(); renderHome(); renderApps();
+    buildThemeMenus(); bind(); applyFeatureGates(); renderHome(); renderApps();
     // Direct account links must bypass the opening screen; otherwise the shell stays hidden
     // and route() is intentionally skipped while body.landing is active.
     if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash)) {

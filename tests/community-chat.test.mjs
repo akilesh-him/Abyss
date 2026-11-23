@@ -75,7 +75,12 @@ test("public chat only renders the shared general channel", async () => {
   assert.match(html, /placeholder="Message #general"/);
   assert.doesNotMatch(html, /createCommunityRoom|joinCommunityRoom|Room code|invite code/i);
   assert.doesNotMatch(script, /function createCommunityRoom|function joinCommunityRoom/);
-  assert.match(sql, /only the GENERAL chat is available/);
+  assert.match(sql, /chat rooms are addressed by p_room/);
+  assert.match(sql, /create or replace function public\.chat_channel_id/);
+  // Each channel the UI can switch to must exist before a message references it
+  // (messages.channel_id is a foreign key), or posting fails.
+  assert.match(sql, /'55555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-000000000001', 'movies'/);
+  assert.match(sql, /when 'movies' then '55555555-5555-5555-5555-555555555555'::uuid/);
   assert.match(sql, /returns table \(display_name text, online boolean, is_you boolean\)/);
   assert.match(sql, /drop function if exists public\.refresh_chat_presence\(text, text\)/);
   assert.match(sql, /from auth\.users as auth_user/);
@@ -83,7 +88,10 @@ test("public chat only renders the shared general channel", async () => {
   assert.match(sql, /on conflict \(user_id\) do nothing/);
   assert.match(sql, /create trigger capture_chat_registered_name/);
   assert.doesNotMatch(sql, /returns table \([^)]*\bemail\b/i);
-  assert.match(sql, /grant execute on function public\.get_registered_chat_users\(\) to anon, authenticated/);
+  // The roster is only readable by signed-in members: anonymous visitors must not be
+  // able to enumerate registered users.
+  assert.match(sql, /revoke all on function public\.get_registered_chat_users\(\) from public, anon/);
+  assert.match(sql, /grant execute on function public\.get_registered_chat_users\(\) to authenticated/);
   assert.match(profile, /id="p-name"/);
 });
 

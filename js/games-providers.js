@@ -223,4 +223,41 @@ window.UBG_GAME_PROVIDERS = [
     base: null,
     priority: 18,
   },
+  // Embed networks bundled into js/provider-catalog.json. None of them serves
+  // a keyless JSON catalog, so their game pages are listed there and play
+  // directly in the Games player instead of being fetched at runtime.
+  {
+    id: 'gamearter',
+    name: 'GameArter',
+    source: 'https://gamearter.com/',
+    catalog: null,
+    base: 'https://gamearter.com/game/',
+    priority: 20,
+  },
+  {
+    id: 'idev-games',
+    name: 'iDev.Games',
+    source: 'https://idev.games/',
+    catalog: null,
+    base: 'https://idev.games/embed/',
+    priority: 21,
+  },
+  {
+    id: 'madkidgames',
+    name: 'MadKidGames',
+    source: 'https://www.madkidgames.com/',
+    catalog: null,
+    base: 'https://www.madkidgames.com/full/',
+    priority: 22,
+  },
+  // The one source here with a real keyless API: games.js pulls it live and
+  // lists the results as external install links next to the playable grid.
+  {
+    id: 'freetogame',
+    name: 'FreeToGame',
+    source: 'https://www.freetogame.com/api-doc',
+    catalog: 'https://www.freetogame.com/api/games',
+    base: null,
+    priority: 30,
+  },
 ];

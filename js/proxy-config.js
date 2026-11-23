@@ -1,11 +1,12 @@
 window.SlipstreamProxyConfig = {
-  // Ranked by measured browsing speed and reliability. The first relay is
-  // also the one whose egress must reach the proxied site, so a relay that
-  // cannot open a stream to a host (mercurywork closes NVIDIA streams with
-  // "unreachable host") is kept last. The earlier "InvalidPacketType" was a
-  // client-side WebSocket wrapper, not these endpoints.
+  // Active dynamic non-static Wisp WebSocket provider endpoints (fastest first).
   wispURLs: [
+    "wss://abyss-cc.wasmer.app/",
+    "wss://wisp.radon.games/",
     "wss://anura.pro/wisp/",
+    "wss://scramjet-app-akilesh-him.wasmer.app/wisp/",
     "wss://wisp.mercurywork.shop/",
+    "wss://wisp.interstellar.site/",
+    "wss://wisp.rhw.app/"
   ],
 };

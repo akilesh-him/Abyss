@@ -30,6 +30,9 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
 for (const entry of [
   "index.html",
+  "ide.html",
+  "win32.html",
+  "_headers",
   "sw.js",
   "proxy-v2",
   "proxy-sherpa",

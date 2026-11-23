@@ -7,6 +7,19 @@
   var PLACEHOLDER = 'https://placehold.co/480x720/151923/ffffff?text=No+Poster';
   var PAGE_SIZE = 100, PAGE_COUNT = 5;
 
+  function fetchWithTimeout(url, ms) {
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, ms || 5000);
+    return fetch(url, { signal: controller.signal }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('Catalog request failed');
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      throw err;
+    });
+  }
+
   function MovieApp() {
     var _a = React.useState([]), movies = _a[0], setMovies = _a[1];
     var _b = React.useState('All'), category = _b[0], setCategory = _b[1];
@@ -27,7 +40,7 @@
             return CATALOG + '/catalog/' + type + '/top.json?skip=' + (i * PAGE_SIZE);
           });
       return Promise.all(requests.map(function (url) {
-        return fetch(url).then(function (r) { if (!r.ok) throw new Error('Catalog request failed'); return r.json(); });
+        return fetchWithTimeout(url).then(function (res) { return res.json(); });
       })).then(function (pages) {
         var seen = {};
         var items = [];
@@ -75,13 +88,13 @@
     function submitSearch(e) { e.preventDefault(); setSelected(null); loadCatalog(query.trim()); }
     function openMovie(m) {
       setSelected(m); setPlayerId(''); setShowIdHelp(false);
-      fetch(CATALOG + '/meta/' + (mediaType === 'Movies' ? 'movie' : 'series') + '/' + encodeURIComponent(m.id) + '.json')
+      fetchWithTimeout(CATALOG + '/meta/' + (mediaType === 'Movies' ? 'movie' : 'series') + '/' + encodeURIComponent(m.id) + '.json')
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) { if (d && d.meta) setSelected(d.meta); }).catch(function () {});
     }
     function play(m) {
       var id = m && (m.tmdb_id || m.moviedb_id || m.tmdbId);
-      if (!id && m && m.id && /^\\d+$/.test(String(m.id))) id = m.id;
+      if (!id && m && m.id && /^\d+$/.test(String(m.id))) id = m.id;
       if (id) { setPlayerId(String(id)); setShowIdHelp(false); }
       else setShowIdHelp(true);
     }
@@ -117,7 +130,7 @@
         ),
         playerId ? h('div', { className: 'tm-player' },
           h('div', { className: 'tm-player-head' }, h('b', null, 'Now playing'), h('button', { type: 'button', onClick: function () { setPlayerId(''); } }, 'Close player')),
-          h('iframe', { src: 'https://cinesrc.st/embed/movie/' + encodeURIComponent(playerId), title: 'CineSRC movie player', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullScreen: true, referrerPolicy: 'origin', loading: 'lazy' })
+          h('iframe', { sandbox: 'allow-scripts allow-same-origin allow-popups allow-presentation', src: 'https://cinesrc.st/embed/movie/' + encodeURIComponent(playerId), title: 'CineSRC movie player', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullScreen: true, referrerPolicy: 'origin', loading: 'lazy' })
         ) : null
       ) : h(React.Fragment, null,
         h('header', { className: 'tm-toolbar' },

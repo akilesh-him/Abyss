@@ -1,5 +1,11 @@
 (() => {
   const ROOM = 'GENERAL';
+  const ROOM_STORAGE = 'ubg_chat_room';
+  const LAYOUT_STORAGE = 'abyss_chat_layout';
+  let activeRoom = 'general';
+  let roomHistory = [];
+  let roomHistoryIndex = -1;
+  const roomParam = () => activeRoom.toUpperCase();
   const POLL_MS = 4000;
   const PRESENCE_MS = 20000;
   const STORAGE_NAME = 'ubg_chat_name';
@@ -355,6 +361,9 @@
 
   const addMessage = message => {
     if (!message || typeof message.id !== 'string' || seen.has(message.id)) return;
+    // A message with no text used to render a bare avatar with no name or body —
+    // the orphaned circle under the welcome banner. Skip it entirely.
+    if (!String(message.text || '').trim()) return;
     seen.add(message.id);
     if (seen.size > 600) seen.delete(seen.values().next().value);
     const box = $('community-chat-messages');
@@ -724,8 +733,10 @@
     try {
       const user = await resolveIdentity(c);
       if (!user) { setStatus('Sign in to a Abyss account to view chat.'); return; }
-      const { data, error } = await c.rpc('get_chat_messages', { p_room: ROOM, p_limit: 300 });
+      const room = roomParam();
+      const { data, error } = await c.rpc('get_chat_messages', { p_room: room, p_limit: 300 });
       if (error) throw error;
+      if (room !== roomParam()) return;
       (data || []).forEach(message => addMessage({
         id: message.id,
         userId: message.user_id,
@@ -894,19 +905,29 @@
       };
       const { error } = await c.rpc('post_chat_message', {
         p_id: message.id,
-        p_room: ROOM,
+        p_room: roomParam(),
         p_user: message.userId,
         p_name: message.name,
         p_body: message.text,
       });
       if (error) throw error;
-      (window.AbyssEnv && window.AbyssEnv.net ? window.AbyssEnv.net.fetch : fetch)('/api/webhook/log', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'chat', name: message.name, text: message.text, userId: message.userId })
-      }).catch(() => {});
-      addMessage(message);
+      // Clear the composer as soon as the message is stored. Anything that runs
+      // after this point is a side effect and must not be able to leave the sent
+      // text sitting in the box.
       input.value = '';
+      const logChat = window.AbyssEnv && window.AbyssEnv.net
+        ? window.AbyssEnv.net.fetch
+        : (typeof fetch === 'function' ? fetch : null);
+      if (logChat) {
+        try {
+          logChat('/api/webhook/log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'chat', name: message.name, text: message.text, userId: message.userId })
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      addMessage(message);
       if (!messageErrorShown && !presenceWarningShown) setStatus('Public chat • messages are visible to everyone.');
     } catch (error) {
       showError('send', error);
@@ -945,7 +966,254 @@
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
   window.sendCommunityMessage = send;
-  window.UBGChat = { start, stop, refreshMessages, refreshPresence, showUserProfileModal };
+  window.UBGChat = { start, stop, refreshMessages, refreshPresence, showUserProfileModal, setRoom: name => applyRoom(name) };
+
+  /* ------------------------------------------------------------ Zen shell */
+
+  const ROOM_CHANNELS = ['general', 'introductions', 'gaming', 'movies'];
+  const roomNodes = selector => (typeof document.querySelectorAll === 'function'
+    ? Array.prototype.slice.call(document.querySelectorAll(selector))
+    : []);
+
+  const WATCH_PRESETS = [
+    { label: 'Big Buck Bunny', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+    { label: 'Sintel', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4' },
+    { label: 'Elephants Dream', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+  ];
+
+  const parseWatchUrl = raw => {
+    const value = String(raw || '').trim();
+    if (!value) return null;
+    const yt = value.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/i);
+    if (yt) return { type: 'iframe', src: 'https://www.youtube.com/embed/' + yt[1], label: 'YouTube' };
+    const vimeo = value.match(/vimeo\.com\/(?:video\/)?(\d{5,})/i);
+    if (vimeo) return { type: 'iframe', src: 'https://player.vimeo.com/video/' + vimeo[1], label: 'Vimeo' };
+    if (/^https?:\/\/.+\.(mp4|webm|ogg)(\?.*)?$/i.test(value)) return { type: 'video', src: value, label: 'Direct video' };
+    return null;
+  };
+
+  const renderWatchStage = entry => {
+    const stage = $('watch-stage');
+    const error = $('watch-error');
+    if (!stage) return;
+    if (error) { error.hidden = true; error.textContent = ''; }
+    stage.replaceChildren();
+    if (!entry) return;
+    let node;
+    if (entry.type === 'video') {
+      node = document.createElement('video');
+      node.src = entry.src;
+      node.controls = true;
+      node.autoplay = true;
+      node.playsInline = true;
+      node.setAttribute('playsinline', 'true');
+    } else {
+      node = document.createElement('iframe');
+      node.src = entry.src;
+      node.title = entry.label + ' player';
+      node.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+      node.setAttribute('allowfullscreen', 'true');
+      node.setAttribute('referrerpolicy', 'origin');
+    }
+    stage.appendChild(node);
+  };
+
+  const renderWatchPresets = () => {
+    const host = $('watch-presets');
+    if (!host) return;
+    host.replaceChildren();
+    WATCH_PRESETS.forEach(preset => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'zen-watch-preset';
+      button.textContent = preset.label;
+      button.onclick = () => renderWatchStage(parseWatchUrl(preset.url));
+      host.appendChild(button);
+    });
+  };
+
+  const loadWatchUrl = raw => {
+    const entry = parseWatchUrl(raw);
+    const error = $('watch-error');
+    if (!entry) {
+      if (error) {
+        error.textContent = 'That link is not a YouTube, Vimeo or direct .mp4/.webm video.';
+        error.hidden = false;
+      }
+      return;
+    }
+    renderWatchStage(entry);
+  };
+
+  const syncWatchTheater = () => {
+    const theater = $('watch-theater');
+    if (!theater) return;
+    const isMovies = activeRoom === 'movies';
+    theater.hidden = !isMovies;
+    if (isMovies) {
+      renderWatchPresets();
+      if (!($('watch-stage')?.childElementCount)) renderWatchStage(parseWatchUrl(WATCH_PRESETS[0].url));
+    }
+  };
+
+  const resetFeed = () => {
+    const box = $('community-chat-messages');
+    if (box && box.replaceChildren) box.replaceChildren();
+    seen.clear();
+    const welcome = $('chat-welcome');
+    if (welcome) welcome.hidden = false;
+  };
+
+  const syncRoomUi = () => {
+    const label = '#' + activeRoom;
+    const title = $('community-chat-title');
+    if (title) title.textContent = activeRoom;
+    const url = $('zen-url-text');
+    if (url) url.textContent = 'abyss.chat/' + activeRoom;
+    const welcomeTitle = $('chat-welcome-title');
+    if (welcomeTitle) welcomeTitle.textContent = 'Welcome to ' + label + '!';
+    const welcomeDesc = $('chat-welcome-desc');
+    if (welcomeDesc) welcomeDesc.textContent = 'This is the start of the ' + label + ' channel.';
+    const input = $('community-chat-input');
+    if (input) {
+      input.placeholder = 'Message ' + label;
+      input.setAttribute('aria-label', 'Message ' + label);
+    }
+    roomNodes('.chat-room-link[data-channel-name]').forEach(btn => {
+      const isActive = String(btn.getAttribute('data-channel-name') || '').toLowerCase() === activeRoom;
+      btn.classList.toggle('active', isActive);
+      btn.classList.toggle('chat-room-current', isActive);
+      btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+    });
+    syncWatchTheater();
+  };
+
+  const applyRoom = (name, options) => {
+    const room = String(name || 'general').toLowerCase();
+    const next = ROOM_CHANNELS.indexOf(room) >= 0 ? room : 'general';
+    const changed = next !== activeRoom;
+    activeRoom = next;
+    try { store().setItem(ROOM_STORAGE, activeRoom); } catch (e) {}
+    if (!options || options.history !== false) {
+      if (roomHistory[roomHistoryIndex] !== activeRoom) {
+        roomHistory = roomHistory.slice(0, roomHistoryIndex + 1);
+        roomHistory.push(activeRoom);
+        roomHistoryIndex = roomHistory.length - 1;
+      }
+    }
+    syncRoomUi();
+    if (changed) {
+      resetFeed();
+      if (started) void refreshMessages();
+    }
+  };
+
+  const stepRoomHistory = step => {
+    const next = roomHistoryIndex + step;
+    if (next < 0 || next >= roomHistory.length) return;
+    roomHistoryIndex = next;
+    applyRoom(roomHistory[next], { history: false });
+  };
+
+  const applyChatLayout = layout => {
+    const value = layout === 'classic' ? 'classic' : 'zen-browser';
+    const view = document.getElementById('v-chat');
+    if (view && view.setAttribute) view.setAttribute('data-chat-layout', value);
+    const button = $('zen-layout-toggle');
+    if (button) {
+      button.textContent = value === 'zen-browser' ? 'Zen' : 'Classic';
+      button.setAttribute('aria-pressed', String(value === 'zen-browser'));
+      button.title = value === 'zen-browser' ? 'Switch to the classic chat layout' : 'Switch to the Zen Browser layout';
+    }
+    try { store().setItem(LAYOUT_STORAGE, value); } catch (e) {}
+    return value;
+  };
+
+  const bindZenShell = () => {
+    roomNodes('.chat-room-link[data-channel-name]').forEach(btn => {
+      if (btn.classList.contains('voice-channel-btn')) return;
+      btn.addEventListener('click', () => applyRoom(btn.getAttribute('data-channel-name')));
+    });
+
+    roomNodes('[data-zen-channel]').forEach(btn => {
+      btn.addEventListener('click', () => applyRoom(btn.getAttribute('data-zen-channel')));
+    });
+
+    const layoutButton = $('zen-layout-toggle');
+    if (layoutButton) {
+      layoutButton.onclick = () => {
+        const view = document.getElementById('v-chat');
+        const current = view && view.getAttribute ? view.getAttribute('data-chat-layout') : 'zen-browser';
+        applyChatLayout(current === 'zen-browser' ? 'classic' : 'zen-browser');
+      };
+    }
+
+    const sidebarToggle = $('zen-sidebar-toggle');
+    if (sidebarToggle) {
+      sidebarToggle.onclick = () => {
+        const view = document.getElementById('v-chat');
+        if (!view) return;
+        const collapsed = view.classList.toggle('zen-sidebar-collapsed');
+        sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+        sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      };
+    }
+
+    const bindToggle = (id, className) => {
+      const button = $(id);
+      if (!button) return;
+      button.onclick = () => {
+        const view = document.getElementById('v-chat');
+        if (!view) return;
+        const on = view.classList.toggle(className);
+        button.setAttribute('aria-pressed', String(on));
+      };
+    };
+    bindToggle('zen-edge-focus', 'zen-focus');
+    bindToggle('zen-edge-members', 'zen-members-open');
+
+    const back = $('zen-back');
+    if (back) back.onclick = () => stepRoomHistory(-1);
+    const forward = $('zen-forward');
+    if (forward) forward.onclick = () => stepRoomHistory(1);
+    const refresh = $('zen-refresh');
+    if (refresh) refresh.onclick = () => {
+      if (!started) { void start(); return; }
+      void refreshMessages();
+      void refreshPresence();
+    };
+
+    const urlEdit = $('zen-url-edit');
+    const urlFind = $('zen-url-find');
+    const findInput = $('chat-sidebar-search-input');
+    if (urlEdit && urlFind) {
+      urlEdit.onclick = () => {
+        urlFind.hidden = !urlFind.hidden;
+        if (!urlFind.hidden && findInput) findInput.focus();
+      };
+    }
+
+    const watchForm = $('watch-url-form');
+    const watchInput = $('watch-url-input');
+    if (watchForm && watchInput) {
+      watchForm.onsubmit = event => {
+        event.preventDefault();
+        loadWatchUrl(watchInput.value);
+      };
+    }
+
+    let savedLayout = null;
+    let savedRoom = null;
+    try { savedLayout = store().getItem(LAYOUT_STORAGE); } catch (e) {}
+    try { savedRoom = store().getItem(ROOM_STORAGE); } catch (e) {}
+    applyChatLayout(savedLayout);
+    applyRoom(savedRoom || 'general');
+  };
+
+  // The Zen-Desktop rail asks the chat to switch rooms through this event.
+  window.addEventListener('abysschatroom', event => {
+    applyRoom(event.detail || 'general');
+  });
 
   window.addEventListener('slipstreamnavigate', event => {
     if (event.detail?.view === 'v-chat') start();
@@ -953,6 +1221,7 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     bindComposer();
+    bindZenShell();
     bindAuthLifecycle();
     getUserId();
     const saved = store().getItem(STORAGE_NAME);

@@ -13,6 +13,8 @@ import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensu
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMultiplayerWebSocketUpgrade } from "./multiplayer-server.mjs";
 import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
+import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
+import { listOwnerExperiences, searchExperiences } from "./roblox-cloud.mjs";
 import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 const root = dirname(fileURLToPath(import.meta.url));
 const mime = {
@@ -74,24 +76,18 @@ const routes = {
   /* Engine assets are served from the same ASCII paths the Pages build ships
      in dist/ (js/proxy-runtime.js, sw.js and the hosting tests all use them);
      the Chinese aliases stay for pages that are already cached. */
-  "/scramjet/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
-  "/scramjet-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
-  "/controller-v2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
-  "/baremux/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
-  "/epoxy/": resolve(
-    root,
-    "node_modules/@mercuryworkshop/epoxy-transport/dist",
-  ),
-  "/uv/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
-  "/代理引擎/": resolve(root, "node_modules/@mercuryworkshop/scramjet/dist"),
-  "/代理引擎V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-v2/dist"),
-  "/控制器V2/": resolve(root, "node_modules/@mercuryworkshop/scramjet-controller/dist"),
-  "/裸代理/": resolve(root, "node_modules/@mercuryworkshop/bare-mux/dist"),
-  "/环氧/": resolve(
-    root,
-    "node_modules/@mercuryworkshop/epoxy-transport/dist",
-  ),
-  "/紫外/": resolve(root, "node_modules/@titaniumnetwork-dev/ultraviolet/dist"),
+  "/scramjet/": resolve(root, "dist/scramjet"),
+  "/scramjet-v2/": resolve(root, "dist/scramjet-v2"),
+  "/controller-v2/": resolve(root, "dist/controller-v2"),
+  "/baremux/": resolve(root, "dist/baremux"),
+  "/epoxy/": resolve(root, "dist/epoxy"),
+  "/uv/": resolve(root, "dist/uv"),
+  "/代理引擎/": resolve(root, "dist/scramjet"),
+  "/代理引擎V2/": resolve(root, "dist/scramjet-v2"),
+  "/控制器V2/": resolve(root, "dist/controller-v2"),
+  "/裸代理/": resolve(root, "dist/baremux"),
+  "/环氧/": resolve(root, "dist/epoxy"),
+  "/紫外/": resolve(root, "dist/uv"),
   "/scram/": resolve(root, "public/scram"),
   "/libcurl/": resolve(root, "public/libcurl"),
 };
@@ -186,6 +182,215 @@ async function getVMUser(req) {
   }
   // Unauthenticated local/dev access: preserve shared fleet behavior for development/tests.
   return null;
+}
+
+/* Optional self-hosted Roblox web client (a "webport"). When its base URL is
+   configured, the section offers to open <base>/play?id=<placeId> instead of
+   the official page. The engine lives on that separate server; the visitor's
+   own .ROBLOSECURITY cookie stays sealed in an HttpOnly cookie here and only
+   leaves through a single-use, 30-second launch ticket. */
+function robloxWebport(req) {
+  const raw = String(process.env.ROBLOX_WEBPORT_URL || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
+  return { url: raw, hasSession: Boolean(req && robloxVaultCookie(req)) };
+}
+
+const ROBLOX_VAULT_COOKIE = 'rbx_vault';
+const ROBLOX_VAULT_MAX_AGE = 7 * 24 * 60 * 60;
+const ROBLOX_COOKIE_MARK = 'WARNING:-DO-NOT-SHARE-THIS';
+const ROBLOX_TICKET_TTL = 30 * 1000;
+const ROBLOX_TICKET_HEADER = 'x-webport-secret';
+/* ticket -> { cookie, expiresAt }. Process memory only: a restart invalidates
+   outstanding tickets, and an entry is deleted the moment it is redeemed. */
+const robloxTickets = new Map();
+
+/* COOKIE_SECRET is a base64-encoded 32-byte key. Anything else disables the
+   vault instead of falling back to a weak key. */
+function robloxVaultKey() {
+  const raw = String(process.env.COOKIE_SECRET || '').trim();
+  if (!raw) return null;
+  let key;
+  try {
+    key = Buffer.from(raw, 'base64');
+  } catch {
+    return null;
+  }
+  return key.length === 32 ? key : null;
+}
+
+/* AES-256-GCM, with the IV and auth tag carried alongside the ciphertext.
+   Format: base64url(iv).base64url(tag).base64url(ciphertext). */
+function robloxEncrypt(plaintext) {
+  const key = robloxVaultKey();
+  if (!key) throw new Error('Roblox session storage is not configured.');
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', key, iv);
+  const sealed = Buffer.concat([cipher.update(String(plaintext), 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), sealed].map(part => part.toString('base64url')).join('.');
+}
+
+function robloxDecrypt(token) {
+  const key = robloxVaultKey();
+  const parts = String(token || '').split('.');
+  if (!key || parts.length !== 3) return null;
+  try {
+    const [iv, tag, sealed] = parts.map(part => Buffer.from(part, 'base64url'));
+    if (iv.length !== 12 || tag.length !== 16) return null;
+    const decipher = createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(sealed), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+function robloxIsCookie(value) {
+  return typeof value === 'string' && value.includes(ROBLOX_COOKIE_MARK);
+}
+
+function readRequestCookie(req, name) {
+  for (const part of String(req.headers.cookie || '').split(';')) {
+    const cut = part.indexOf('=');
+    if (cut === -1 || part.slice(0, cut).trim() !== name) continue;
+    try {
+      return decodeURIComponent(part.slice(cut + 1).trim());
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function robloxVaultCookie(req) {
+  const value = robloxDecrypt(readRequestCookie(req, ROBLOX_VAULT_COOKIE));
+  return robloxIsCookie(value) ? value : null;
+}
+
+/* Secure is set whenever the request arrived over HTTPS (directly or through a
+   TLS-terminating proxy) and on any production origin except loopback, so a
+   cookie holding an account credential is never sent over plaintext on a public
+   deployment while local http://localhost development still works. */
+function requestIsSecure(req) {
+  if (req.socket && req.socket.encrypted) return true;
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (forwarded === 'https') return true;
+  const host = String(req.headers.host || '').replace(/^\[|\](?::\d+)?$/g, '').split(':')[0].toLowerCase();
+  const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  return process.env.NODE_ENV === 'production' && !loopback;
+}
+
+function setRobloxVaultCookie(req, res, token, maxAge) {
+  const parts = [ROBLOX_VAULT_COOKIE + '=' + token, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=' + maxAge];
+  if (requestIsSecure(req)) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+/* POST /api/roblox/session { cookie } seals the visitor's own cookie in the
+   vault; DELETE forgets it. The value is never echoed back or logged. */
+async function serveRobloxSession(req, res) {
+  if (req.method === 'DELETE') {
+    setRobloxVaultCookie(req, res, '', 0);
+    return json(res, 200, { connected: false });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Use POST or DELETE.' });
+  if (!robloxVaultKey()) {
+    return json(res, 503, { error: 'Roblox session storage is not configured on this server.' });
+  }
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.includes('application/json')) return json(res, 400, { error: 'Send a JSON body.' });
+  let body;
+  try {
+    body = await readJsonBody(req, 4096);
+  } catch {
+    return json(res, 400, { error: 'Send a JSON body.' });
+  }
+  const cookie = typeof body.cookie === 'string' ? body.cookie.trim() : '';
+  if (!robloxIsCookie(cookie)) {
+    return json(res, 400, {
+      error: 'That does not look like a .ROBLOSECURITY cookie. Paste the whole WARNING:-DO-NOT-SHARE-THIS value.',
+    });
+  }
+  // Real .ROBLOSECURITY values are about 1 KB; anything far larger would not
+  // fit in a browser cookie after encryption, so reject it early.
+  if (cookie.length > 2048) return json(res, 400, { error: 'That cookie is too long.' });
+  setRobloxVaultCookie(req, res, robloxEncrypt(cookie), ROBLOX_VAULT_MAX_AGE);
+  return json(res, 200, { connected: true });
+}
+
+/* GET /api/roblox/launch?id=<placeId> mints one short-lived ticket and sends
+   the browser to the webport. The cookie itself never appears in a URL. */
+function serveRobloxLaunch(req, res, url) {
+  if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
+  const webport = robloxWebport(req);
+  if (!webport) return json(res, 503, { error: 'The Roblox webport is not configured.' });
+  const cookie = robloxVaultCookie(req);
+  if (!cookie) return json(res, 401, { error: 'Connect your Roblox cookie first.' });
+  const placeId = String(url.searchParams.get('id') || '').trim();
+  if (!/^\d{1,20}$/.test(placeId) || !Number.isSafeInteger(Number(placeId))) {
+    return json(res, 400, { error: 'A numeric Roblox place id is required.' });
+  }
+  const now = Date.now();
+  for (const [ticket, entry] of robloxTickets) if (entry.expiresAt <= now) robloxTickets.delete(ticket);
+  const ticket = randomBytes(24).toString('base64url');
+  robloxTickets.set(ticket, { cookie, expiresAt: now + ROBLOX_TICKET_TTL });
+  res.writeHead(302, {
+    Location: webport.url + '/play?id=' + encodeURIComponent(placeId) + '&ticket=' + encodeURIComponent(ticket),
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.end();
+}
+
+/* GET /api/roblox/redeem-ticket?ticket=... is called by the webport server, not
+   the browser. A ticket is consumed on first use whether or not it had expired. */
+function serveRobloxRedeemTicket(req, res, url) {
+  if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
+  const secret = String(process.env.WEBPORT_INTERNAL_SECRET || '').trim();
+  if (secret) {
+    const given = String(req.headers[ROBLOX_TICKET_HEADER] || url.searchParams.get('secret') || '').trim();
+    const a = Buffer.from(given);
+    const b = Buffer.from(secret);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return json(res, 403, { error: 'Invalid webport secret.' });
+    }
+  }
+  const ticket = String(url.searchParams.get('ticket') || '').trim();
+  const entry = ticket ? robloxTickets.get(ticket) : null;
+  if (ticket) robloxTickets.delete(ticket);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    return json(res, 403, { error: 'This launch ticket is invalid or has expired.' });
+  }
+  return json(res, 200, { cookie: entry.cookie });
+}
+
+/* The portal's Roblox section: this account's public experiences plus a link
+   to each official page. Roblox experiences cannot be embedded, so nothing is
+   proxied and no Roblox credentials are involved. */
+async function serveRobloxCatalog(req, res) {
+  if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
+  try {
+    return json(res, 200, { ...(await listOwnerExperiences()), webport: robloxWebport(req) });
+  } catch (error) {
+    return json(res, error.status === 404 ? 404 : 502, {
+      error: String(error.message || 'Could not reach Roblox.'),
+    });
+  }
+}
+
+/* Finds Roblox experiences by name so they can be launched from the portal.
+   Results are links only: nothing is embedded and no Roblox session is used. */
+async function serveRobloxSearch(req, res, url) {
+  if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
+  try {
+    return json(res, 200, {
+      ...(await searchExperiences(url.searchParams.get('q') || '')),
+      webport: robloxWebport(req),
+    });
+  } catch (error) {
+    return json(res, error.status === 400 ? 400 : 502, {
+      error: String(error.message || 'Could not search Roblox.'),
+    });
+  }
 }
 
 async function serveGameProxy(req, res, url) {
@@ -1000,6 +1205,11 @@ export function createSlipstreamServer() {
           });
         }
       }
+      if (url.pathname === '/api/roblox/games') return await serveRobloxCatalog(req, res);
+      if (url.pathname === '/api/roblox/search') return await serveRobloxSearch(req, res, url);
+      if (url.pathname === '/api/roblox/session') return await serveRobloxSession(req, res);
+      if (url.pathname === '/api/roblox/launch') return serveRobloxLaunch(req, res, url);
+      if (url.pathname === '/api/roblox/redeem-ticket') return serveRobloxRedeemTicket(req, res, url);
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
       if (url.pathname.startsWith('/game-assets/')) return await serveGameAssets(req, res, url);
       const rubiksMatch = /^\/api\/(gamesapi|moviesapi|musicapi)(?=\/|$)/.exec(url.pathname);
@@ -1025,7 +1235,7 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           pathname === "/uv/uv.config.js" ||
-          /^(index\.html|sw\.js|vm-desktop\.html)$/.test(relative) ||
+          /^(index\.html|sw\.js|vm-desktop\.html|ads\.txt)$/.test(relative) ||
           /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal|vm)\//.test(relative)
         )
       )
@@ -1066,6 +1276,14 @@ export function createSlipstreamServer() {
         mime[extname(file)] || "application/octet-stream",
       );
       res.setHeader("Accept-Ranges", "bytes");
+      // WebContainers (ide.html) need SharedArrayBuffer, which only exists on a
+      // cross-origin isolated document. Only that page gets the headers so the
+      // rest of the site can keep loading third-party embeds and fonts.
+      if (relative === "ide.html") {
+        res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+        res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+      }
       // The emulator payload under /vm/ is large (the disk image alone is
       // ~51 MB) and effectively immutable, so browsers may keep it instead of
       // re-downloading it on every visit. Other files stay uncached.

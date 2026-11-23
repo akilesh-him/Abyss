@@ -7,6 +7,12 @@ const apiFetch = (path, opts) => {
 };
 const detector = $("ai-mode-detector"), chat = $("ai-mode-chat"), code = $("ai-mode-code");
 const workspace = document.querySelector(".ai-workspace"), panel = $("ai-detector-panel");
+// The AI Detector is behind a feature flag; hide it entirely when disabled so
+// users never reach a non-working detector screen.
+if (window.AbyssFeatures && window.AbyssFeatures.aiDetector === false) {
+  if (detector) detector.hidden = true;
+  if (panel) panel.hidden = true;
+}
 if (detector && workspace && panel) {
   const textTab=$("ai-detector-text-tab"), urlTab=$("ai-detector-url-tab");
   const textWrap=$("ai-detector-text-input"), urlWrap=$("ai-detector-url-input");

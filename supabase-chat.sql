@@ -1,6 +1,9 @@
 -- ==============================================================================
 -- TARDIGRADE DISCORD-INSPIRED GLASSMORPHIC CHAT SYSTEM - SUPABASE SCHEMA
 -- ==============================================================================
+-- Scope: chat rooms are addressed by p_room. public.chat_channel_id() maps each
+-- seeded channel to its fixed uuid, so # general, # introductions, # gaming and
+-- # movies each keep their own feed; unknown rooms fall back to # general.
 
 -- Enable UUID extension
 create extension if not exists "uuid-ossp";
@@ -88,9 +91,7 @@ create trigger on_auth_user_created
 -- Profiles RLS Policies
 drop policy if exists "Profiles are viewable by authenticated users" on public.profiles;
 create policy "Profiles are viewable by authenticated users" on public.profiles for select
-  to authenticated using (
-    exists (select 1 from public.messages m where m.id = message_id)
-  );
+  to authenticated using (auth.uid() is not null);
 
 drop policy if exists "Users can update their own profile" on public.profiles;
 create policy "Users can update their own profile" on public.profiles for update
@@ -112,7 +113,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $$
 declare
   v_name text;
 begin
@@ -136,7 +137,7 @@ begin
   on conflict (user_id) do nothing;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists capture_chat_registered_name on auth.users;
 create trigger capture_chat_registered_name
@@ -175,17 +176,32 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.server_members sm
     where sm.server_id = p_server_id and sm.user_id = p_user_id
   );
-$;
+$$;
 revoke all on function public.is_server_member(uuid, uuid) from public;
 grant execute on function public.is_server_member(uuid, uuid) to authenticated;
 
+-- Server owner membership trigger.
+-- The public server seeded below has no owner until a real account claims it, so
+-- this must not try to insert a membership row with a null user_id.
+create or replace function public.add_server_owner()
+returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.owner_id is not null then
+    insert into public.server_members (server_id, user_id, role)
+    values (new.id, new.owner_id, 'owner')
+    on conflict do nothing;
+  end if;
+  return new;
+end $$;
+
 -- Default Public Server ID
-do $chat$$
+do $$
 declare
   default_server_id uuid := '00000000-0000-0000-0000-000000000001';
 begin
@@ -253,7 +269,8 @@ values
   ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000001', 'general', 'text', 'TEXT CHANNELS'),
   ('22222222-2222-2222-2222-222222222222', '00000000-0000-0000-0000-000000000001', 'introductions', 'text', 'TEXT CHANNELS'),
   ('33333333-3333-3333-3333-333333333333', '00000000-0000-0000-0000-000000000001', 'gaming', 'text', 'TEXT CHANNELS'),
-  ('44444444-4444-4444-4444-444444444444', '00000000-0000-0000-0000-000000000001', 'Lounge', 'voice', 'VOICE CHANNELS')
+  ('44444444-4444-4444-4444-444444444444', '00000000-0000-0000-0000-000000000001', 'Lounge', 'voice', 'VOICE CHANNELS'),
+  ('55555555-5555-5555-5555-555555555555', '00000000-0000-0000-0000-000000000001', 'movies', 'text', 'TEXT CHANNELS')
 on conflict (id) do nothing;
 
 drop policy if exists "Channels viewable by server members" on public.channels;
@@ -409,6 +426,19 @@ create policy "Users can remove reactions" on public.message_reactions for delet
   to authenticated using (auth.uid() = user_id);
 
 -- Legacy Compatibility RPCs for public room
+create or replace function public.chat_channel_id(p_room text)
+returns uuid
+language sql immutable as $$
+  select case lower(coalesce(nullif(trim(p_room), ''), 'general'))
+    when 'general' then '11111111-1111-1111-1111-111111111111'::uuid
+    when 'introductions' then '22222222-2222-2222-2222-222222222222'::uuid
+    when 'gaming' then '33333333-3333-3333-3333-333333333333'::uuid
+    when 'lounge' then '44444444-4444-4444-4444-444444444444'::uuid
+    when 'movies' then '55555555-5555-5555-5555-555555555555'::uuid
+    else '11111111-1111-1111-1111-111111111111'::uuid
+  end;
+$$;
+
 create or replace function public.get_chat_messages(p_room text, p_limit int default 300)
 returns table (id uuid, user_id text, name text, body text, created_at timestamptz)
 language plpgsql security definer set search_path = public stable as $$
@@ -423,7 +453,7 @@ begin
     from public.messages m
     left join public.profiles p on p.id = m.sender_id
     where auth.uid() is not null
-      and m.channel_id = '11111111-1111-1111-1111-111111111111'::uuid
+      and m.channel_id = public.chat_channel_id(p_room)
     order by m.created_at asc
     limit least(greatest(coalesce(p_limit, 300), 1), 300);
 end $$;
@@ -444,11 +474,12 @@ begin
   end if;
 
   insert into public.messages (id, channel_id, sender_id, content)
-  values (coalesce(p_id, gen_random_uuid()), '11111111-1111-1111-1111-111111111111'::uuid, v_uid, trim(p_body))
+  values (coalesce(p_id, gen_random_uuid()), public.chat_channel_id(p_room), v_uid, trim(p_body))
   on conflict (id) do nothing;
 end $$;
 
-drop function if exists public.refresh_chat_presence(text, text);\ncreate or replace function public.refresh_chat_presence(p_user text, p_name text)
+drop function if exists public.refresh_chat_presence(text, text);
+create or replace function public.refresh_chat_presence(p_user text, p_name text)
 returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -482,11 +513,13 @@ end $$;
 
 revoke all on function public.post_chat_message(uuid, text, text, text, text) from public, anon;
 revoke all on function public.get_chat_messages(text, int) from public, anon;
+revoke all on function public.chat_channel_id(text) from public, anon;
 revoke all on function public.refresh_chat_presence(text, text) from public, anon;
 revoke all on function public.get_registered_chat_users() from public, anon;
 revoke all on function public.leave_chat_presence(text) from public, anon;
 grant execute on function public.post_chat_message(uuid, text, text, text, text) to authenticated;
 grant execute on function public.get_chat_messages(text, int) to authenticated;
+grant execute on function public.chat_channel_id(text) to authenticated;
 grant execute on function public.refresh_chat_presence(text, text) to authenticated;
 grant execute on function public.get_registered_chat_users() to authenticated;
 grant execute on function public.leave_chat_presence(text) to authenticated;
@@ -510,4 +543,4 @@ begin
   end if;
 end $chat$;
 
--- Only the GENERAL chat is available in the legacy public chat interface.
+-- Channel ids are derived from the room name by public.chat_channel_id().

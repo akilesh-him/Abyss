@@ -1,0 +1,66 @@
+diff --git a/index.mjs b/index.mjs
+index 300a160..f058088 100644
+--- a/index.mjs
++++ b/index.mjs
+@@ -126,7 +126,7 @@ export async function launch(opts = {}) {
+     h.sid = s.sid;
+     h.playUrl = s.playUrl;
+   } else {
+-    h.playUrl = s.url;
++    h.playUrl = h.url;
+   }
+   return h;
+ }
+diff --git a/server/routes/api.js b/server/routes/api.js
+index 5a5e3a1..3b48fbe 100644
+--- a/server/routes/api.js
++++ b/server/routes/api.js
+@@ -540,4 +540,9 @@ function handleApi(u, req, res) {
+ // mount: every /api/* request runs the domain dispatch; unhandled ones fall
+ // through to static serving
+ r.add(null, /^\/api\//, (req, res, u) => handleApi(u, req, res));
++// the engine's raw HTTP layer addresses services as <domain>.localhost/<path>
++// (no /api prefix), e.g. apis.localhost/experience-signals-ingest. Dispatch
++// those by Host too; handleApi returns false for ordinary page requests so
++// they still fall through to the static handler.
++r.add(null, /^/, (req, res, u) => handleApi(u, req, res));
+ }
+diff --git a/server/routes/pages.js b/server/routes/pages.js
+index 8bb4a81..2791501 100644
+--- a/server/routes/pages.js
++++ b/server/routes/pages.js
+@@ -35,6 +35,34 @@ r.get('/pg', (req, res) => {
+     : { defaultToken: !!ctx.TOKEN }));
+ });
+ 
++// Portal launch handoff: /play?id=<placeId>&ticket=<ticket>. The ticket is
++// redeemed here, server-side, for that visitor's .ROBLOSECURITY; the token is
++// kept in the minted session's memory and never reaches the page.
++const PORTAL_URL = (process.env.PORTAL_URL || '').replace(/\/+$/, '')
++const PORTAL_SECRET = process.env.WEBPORT_INTERNAL_SECRET || ''
++r.get('/play', async (req, res, u) => {
++  const ticket = u.searchParams.get('ticket')
++  if (!ticket) return ctx.serveStatic(u, res, req)   // normal /play, unchanged
++  if (!PORTAL_URL) { res.statusCode = 503; return res.end('PORTAL_URL is not set') }
++  const placeId = (u.searchParams.get('id') || '').replace(/[^0-9]/g, '')
++  try {
++    const rq = await fetch(`${PORTAL_URL}/api/roblox/redeem-ticket?ticket=${encodeURIComponent(ticket)}`,
++      { headers: PORTAL_SECRET ? { 'x-webport-secret': PORTAL_SECRET } : {}, redirect: 'error' })
++    if (!rq.ok) { res.statusCode = 403; return res.end('launch ticket rejected') }
++    const { cookie } = await rq.json()
++    if (!cookie) { res.statusCode = 403; return res.end('launch ticket rejected') }
++    const sess = ctx.mintSession({ token: String(cookie), placeId: placeId || null })
++    res.writeHead(302, {
++      location: `/pg/${sess.sid}/${placeId ? `?gid=${placeId}` : ''}`,
++      'cache-control': 'no-store',
++    })
++    res.end()
++  } catch {
++    res.statusCode = 502
++    res.end('portal unreachable')
++  }
++})
++
+ // /pg/<sid>/ — the session page itself. Sets the rh_sid cookie and hands
+ // off to the static layer for the engine page.
+ r.get(PG, (req, res, u) => {

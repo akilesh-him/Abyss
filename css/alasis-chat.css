@@ -1059,7 +1059,7 @@
 #v-chat .bot-badge {
   color: #fff !important;
   letter-spacing: .03em !important;
-  background: #5865f2 !important;
+  background: #0a84ff !important;
   border-radius: 4px !important;
   flex-shrink: 0 !important;
   align-items: center !important;
@@ -1402,12 +1402,12 @@
 }
 
 #v-chat .room-field:focus-within {
-  border-color: #8b7bff !important;
+  border-color: #4c8dff !important;
 }
 
 #v-chat .room-field:after {
   content: "" !important;
-  background: #8b7bff !important;
+  background: #4c8dff !important;
   height: 2px !important;
   transition: transform .25s !important;
   position: absolute !important;
@@ -1492,7 +1492,7 @@
   height: var(--room-h) !important;
   color: #0a0a0a !important;
   cursor: pointer !important;
-  background: #8b7bff !important;
+  background: #4c8dff !important;
   border: 0 !important;
   border-radius: 12px !important;
   flex-shrink: 0 !important;
@@ -7743,11 +7743,11 @@ html {
 }
 
 #v-chat .room-field:focus-within {
-  border-color: #8b7bff !important;
+  border-color: #4c8dff !important;
 }
 
 #v-chat .room-field:after {
-  background: #8b7bff !important;
+  background: #4c8dff !important;
 }
 
 @media (max-width: 900px) {
@@ -8616,7 +8616,7 @@ html {
 #v-chat .body blockquote {
   margin: 5px 0 !important;
   padding: 2px 0 2px 10px !important;
-  border-left: 3px solid #8b7bff !important;
+  border-left: 3px solid #4c8dff !important;
   color: #ffffffa6 !important;
 }
 
@@ -8676,7 +8676,7 @@ html {
 #v-chat .msg-translation {
   margin-top: 6px !important;
   padding: 8px 10px !important;
-  border-left: 2px solid var(--accent, #8b7bff) !important;
+  border-left: 2px solid var(--accent, #4c8dff) !important;
   border-radius: 0 7px 7px 0 !important;
   background: #ffffff0a !important;
   color: #ffffffd1 !important;
@@ -8796,10 +8796,6 @@ html {
 
 }
 
-#v-chat /* Keep the platform cursor inside the standalone chat page. */
-* {
-  cursor: url("../cursors/normal.cur") 0 0, auto !important;
-}
 
 #v-chat /* Alasis-native moderation panel */
 .chat-moderation-panel {
@@ -10405,7 +10401,7 @@ html {
 
 #v-chat .chat-channel-create-modal > input:focus,
 #v-chat .chat-channel-create-modal select:focus {
-  border-color: #8b7bff !important;
+  border-color: #4c8dff !important;
 }
 
 #v-chat .chat-channel-staff-toggle {
@@ -10418,7 +10414,7 @@ html {
 }
 
 #v-chat .chat-channel-staff-toggle input {
-  accent-color: #8b7bff !important;
+  accent-color: #4c8dff !important;
 }
 
 #v-chat .chat-channel-icon-selected {
@@ -10501,8 +10497,8 @@ html {
 
 #v-chat .chat-channel-create-actions button[type="submit"] {
   color: #0a0a0a !important;
-  background: #8b7bff !important;
-  border-color: #8b7bff !important;
+  background: #4c8dff !important;
+  border-color: #4c8dff !important;
   font-weight: 600 !important;
 }
 

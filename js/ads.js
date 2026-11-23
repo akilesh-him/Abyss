@@ -1,42 +1,30 @@
-(() => {
-  // Smartlink ad logic: one ad per minute of use.
-  //
-  // The old counter needed 40 clicks in a single session (it reset on every
-  // reload), so most visits never reached it. A minute is time-based, and the
-  // ad itself is opened from the next real click: browsers block window.open()
-  // from a timer, so firing it from the timer alone would never show anything.
-
-  const AD_URL = "https://araplhn.org/4/4efcbf1fe8f5022bbde698258ef3a8aa";
-  const INTERVAL_MS = 60 * 1000;
-
-  let due = false;
-
-  function isPlaying() {
-    const player = document.getElementById("v-player");
-    return !!player && !player.hidden;
+/* Abyss AdManager: checks abyss_no_ads preference and removes ad slots when active. */
+(function () {
+  'use strict';
+  var E = window.AbyssEnv;
+  function getNoAds() {
+    try {
+      return E && E.storage && E.storage.local ? E.storage.local.getItem('abyss_no_ads') : localStorage.getItem('abyss_no_ads');
+    } catch (_) { return null; }
   }
-
-  function openSmartlink() {
-    const smartlink = new URL(AD_URL);
-    smartlink.searchParams.set("placement_sub_id", window.location.hostname);
-    window.open(smartlink.href, "_blank", "noopener,noreferrer");
+  function setNoAds(value) {
+    try {
+      if (E && E.storage && E.storage.local) E.storage.local.setItem('abyss_no_ads', value);
+      else localStorage.setItem('abyss_no_ads', value);
+    } catch (_) {}
   }
-
-  setInterval(() => {
-    // Don't queue an ad that would interrupt a running game; it will be armed
-    // again a minute later.
-    if (isPlaying()) return;
-    due = true;
-  }, INTERVAL_MS);
-
-  window.addEventListener(
-    "click",
-    (event) => {
-      if (!event.isTrusted || !due) return;
-      if (isPlaying()) return;
-      due = false;
-      openSmartlink();
-    },
-    true,
-  );
+  function checkAds() {
+    var noAds = getNoAds() === 'true';
+    document.querySelectorAll('.ad-banner, .ad-slot, iframe[src*="adserver"], iframe[src*="adsterra"], script[src*="adsterra"]').forEach(function (el) { el.remove(); });
+    if (noAds) {
+      document.documentElement.classList.add('abyss-no-ads');
+      document.querySelectorAll('.ad-banner, .ad-slot, iframe[src*="adserver"], iframe[src*="adsterra"], script[src*="adsterra"]').forEach(function (el) { el.remove(); });
+      document.querySelectorAll('.ad-banner, .ad-slot').forEach(function (el) { el.style.display = 'none'; el.removeAttribute('width'); el.removeAttribute('height'); });
+    } else {
+      document.documentElement.classList.remove('abyss-no-ads');
+    }
+  }
+  document.addEventListener('DOMContentLoaded', checkAds);
+  window.addEventListener('storage', checkAds);
+  window.AbyssAds = { check: checkAds, set: setNoAds, isEnabled: function () { return getNoAds() === 'true'; } };
 })();

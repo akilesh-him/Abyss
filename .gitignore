@@ -60,6 +60,8 @@ temp-oc.json
 vm-assignments.json
 # Per-user VM state and isolated workspaces
 data/vm-fs/
+# Python virtualenvs for the webport / tooling
+.venv/
 # Scratch scripts kept at the repo root. tools/build.mjs syntax-checks every
 # root-level *.mjs, so a stray file here breaks the whole build.
 _fix_*.mjs

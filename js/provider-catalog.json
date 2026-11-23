@@ -52086,14 +52086,6 @@
       "direct": "https://raw.githack.com/T4ctica1YT/SMGwebport/main/index.html"
     },
     {
-      "id": "mollomm1:chapter1",
-      "provider": "mollomm1-test",
-      "name": "Chapter 1",
-      "file": "https://raw.githubusercontent.com/Mollomm1/test/main/chapter1.unx.part001",
-      "cover": null,
-      "norm": "chapter1"
-    },
-    {
       "id": "smg:index",
       "provider": "smg-webport",
       "name": "Super Mario Galaxy",
@@ -52164,14 +52156,6 @@
       "file": "https://cdn.jsdelivr.net/gh/thirstygithub/s3wp@main/index.html",
       "cover": "https://cdn.jsdelivr.net/gh/thirstygithub/s3wp@main/packs/skate3-game-data.zip",
       "norm": "s3wp-skate3"
-    },
-    {
-      "id": "mollomm1:chapter2",
-      "provider": "mollomm1-test",
-      "name": "Chapter 2",
-      "file": "https://raw.githubusercontent.com/Mollomm1/test/main/chapter2.unx.part001",
-      "cover": null,
-      "norm": "mollomm1-chapter2"
     },
     {
       "id": "nawsif:amongus",
@@ -58364,6 +58348,702 @@
       "file": "https://github.com/9933fa/Zuma-Deluxe-TAS",
       "cover": null,
       "norm": "zumadeluxezumatas"
+    },
+    {
+      "id": "gamearter:royal-3-card-casino-3d",
+      "provider": "gamearter",
+      "name": "Royal 3-Card Casino",
+      "file": "https://gamearter.com/game/royal-3-card-casino-3d/",
+      "cover": "https://www.gamearter.com/game/royal-3-card-casino-3d/thumbnails/image460x344.jpg.webp",
+      "norm": "royal3cardcasino",
+      "direct": "https://gamearter.com/game/royal-3-card-casino-3d/"
+    },
+    {
+      "id": "gamearter:office-madness",
+      "provider": "gamearter",
+      "name": "Office Madness",
+      "file": "https://gamearter.com/game/office-madness/",
+      "cover": "https://www.gamearter.com/game/office-madness/thumbnails/image460x344.jpg.webp",
+      "norm": "officemadness",
+      "direct": "https://gamearter.com/game/office-madness/"
+    },
+    {
+      "id": "gamearter:rap-god-simulator",
+      "provider": "gamearter",
+      "name": "Rap God Simulator",
+      "file": "https://gamearter.com/game/rap-god-simulator/",
+      "cover": "https://www.gamearter.com/game/rap-god-simulator/thumbnails/image460x344.jpg.webp",
+      "norm": "rapgodsimulator",
+      "direct": "https://gamearter.com/game/rap-god-simulator/"
+    },
+    {
+      "id": "gamearter:udti-gaadi",
+      "provider": "gamearter",
+      "name": "Udti Gaadi",
+      "file": "https://gamearter.com/game/udti-gaadi/",
+      "cover": "https://www.gamearter.com/game/udti-gaadi/thumbnails/image460x344.jpg.webp",
+      "norm": "udtigaadi",
+      "direct": "https://gamearter.com/game/udti-gaadi/"
+    },
+    {
+      "id": "gamearter:glowhop-endless-worlds",
+      "provider": "gamearter",
+      "name": "Glowhop: Endless Worlds",
+      "file": "https://gamearter.com/game/glowhop-endless-worlds/",
+      "cover": "https://www.gamearter.com/game/glowhop-endless-worlds/thumbnails/image460x344.jpg.webp",
+      "norm": "glowhopendlessworlds",
+      "direct": "https://gamearter.com/game/glowhop-endless-worlds/"
+    },
+    {
+      "id": "gamearter:fossil-fever",
+      "provider": "gamearter",
+      "name": "Fossil Fever",
+      "file": "https://gamearter.com/game/fossil-fever/",
+      "cover": "https://www.gamearter.com/game/fossil-fever/thumbnails/image460x344.jpg.webp",
+      "norm": "fossilfever",
+      "direct": "https://gamearter.com/game/fossil-fever/"
+    },
+    {
+      "id": "gamearter:wordtide",
+      "provider": "gamearter",
+      "name": "Wordtide",
+      "file": "https://gamearter.com/game/wordtide/",
+      "cover": "https://www.gamearter.com/game/wordtide/thumbnails/image460x344.jpg.webp",
+      "norm": "wordtide",
+      "direct": "https://gamearter.com/game/wordtide/"
+    },
+    {
+      "id": "gamearter:dust-circuit",
+      "provider": "gamearter",
+      "name": "Dust Circuit",
+      "file": "https://gamearter.com/game/dust-circuit/",
+      "cover": "https://www.gamearter.com/game/dust-circuit/thumbnails/image460x344.jpg.webp",
+      "norm": "dustcircuit",
+      "direct": "https://gamearter.com/game/dust-circuit/"
+    },
+    {
+      "id": "gamearter:dungeon-loot-3d",
+      "provider": "gamearter",
+      "name": "Dungeon Loot 3D",
+      "file": "https://gamearter.com/game/dungeon-loot-3d/",
+      "cover": "https://www.gamearter.com/game/dungeon-loot-3d/thumbnails/image460x344.jpg.webp",
+      "norm": "dungeonloot3d",
+      "direct": "https://gamearter.com/game/dungeon-loot-3d/"
+    },
+    {
+      "id": "gamearter:hampermoon",
+      "provider": "gamearter",
+      "name": "Hampermoon",
+      "file": "https://gamearter.com/game/hampermoon/",
+      "cover": "https://www.gamearter.com/game/hampermoon/thumbnails/image460x344.jpg.webp",
+      "norm": "hampermoon",
+      "direct": "https://gamearter.com/game/hampermoon/"
+    },
+    {
+      "id": "gamearter:twintides",
+      "provider": "gamearter",
+      "name": "Twin Tides Patience",
+      "file": "https://gamearter.com/game/twintides/",
+      "cover": "https://www.gamearter.com/game/twintides/thumbnails/image460x344.jpg.webp",
+      "norm": "twintidespatience",
+      "direct": "https://gamearter.com/game/twintides/"
+    },
+    {
+      "id": "gamearter:lanternwick",
+      "provider": "gamearter",
+      "name": "Lanternwick",
+      "file": "https://gamearter.com/game/lanternwick/",
+      "cover": "https://www.gamearter.com/game/lanternwick/thumbnails/image460x344.jpg.webp",
+      "norm": "lanternwick",
+      "direct": "https://gamearter.com/game/lanternwick/"
+    },
+    {
+      "id": "gamearter:delvebright",
+      "provider": "gamearter",
+      "name": "Delvebright",
+      "file": "https://gamearter.com/game/delvebright/",
+      "cover": "https://www.gamearter.com/game/delvebright/thumbnails/image460x344.jpg.webp",
+      "norm": "delvebright",
+      "direct": "https://gamearter.com/game/delvebright/"
+    },
+    {
+      "id": "gamearter:bloomwire",
+      "provider": "gamearter",
+      "name": "Bloomwire",
+      "file": "https://gamearter.com/game/bloomwire/",
+      "cover": "https://www.gamearter.com/game/bloomwire/thumbnails/image460x344.jpg.webp",
+      "norm": "bloomwire",
+      "direct": "https://gamearter.com/game/bloomwire/"
+    },
+    {
+      "id": "gamearter:glowmoth",
+      "provider": "gamearter",
+      "name": "Glowmoth",
+      "file": "https://gamearter.com/game/glowmoth/",
+      "cover": "https://www.gamearter.com/game/glowmoth/thumbnails/image460x344.jpg.webp",
+      "norm": "glowmoth",
+      "direct": "https://gamearter.com/game/glowmoth/"
+    },
+    {
+      "id": "gamearter:pirate-fleet",
+      "provider": "gamearter",
+      "name": "Pirate Fleet",
+      "file": "https://gamearter.com/game/pirate-fleet/",
+      "cover": "https://www.gamearter.com/game/pirate-fleet/thumbnails/image460x344.jpg.webp",
+      "norm": "piratefleet",
+      "direct": "https://gamearter.com/game/pirate-fleet/"
+    },
+    {
+      "id": "gamearter:word-garden",
+      "provider": "gamearter",
+      "name": "Word Garden",
+      "file": "https://gamearter.com/game/word-garden/",
+      "cover": "https://www.gamearter.com/game/word-garden/thumbnails/image460x344.jpg.webp",
+      "norm": "wordgarden",
+      "direct": "https://gamearter.com/game/word-garden/"
+    },
+    {
+      "id": "gamearter:endless-raid",
+      "provider": "gamearter",
+      "name": "Endless Raid",
+      "file": "https://gamearter.com/game/endless-raid/",
+      "cover": "https://www.gamearter.com/game/endless-raid/thumbnails/image460x344.jpg.webp",
+      "norm": "endlessraid",
+      "direct": "https://gamearter.com/game/endless-raid/"
+    },
+    {
+      "id": "gamearter:trick-or-take",
+      "provider": "gamearter",
+      "name": "Trick or Take",
+      "file": "https://gamearter.com/game/trick-or-take/",
+      "cover": "https://www.gamearter.com/game/trick-or-take/thumbnails/image460x344.jpg.webp",
+      "norm": "trickortake",
+      "direct": "https://gamearter.com/game/trick-or-take/"
+    },
+    {
+      "id": "gamearter:hollow-witness",
+      "provider": "gamearter",
+      "name": "Hollow Witness: The Ashmere Murders",
+      "file": "https://gamearter.com/game/hollow-witness/",
+      "cover": "https://www.gamearter.com/game/hollow-witness/thumbnails/image460x344.jpg.webp",
+      "norm": "hollowwitnesstheashmeremurders",
+      "direct": "https://gamearter.com/game/hollow-witness/"
+    },
+    {
+      "id": "gamearter:sheepdog-roundup",
+      "provider": "gamearter",
+      "name": "Sheepdog Roundup",
+      "file": "https://gamearter.com/game/sheepdog-roundup/",
+      "cover": "https://www.gamearter.com/game/sheepdog-roundup/thumbnails/image460x344.jpg.webp",
+      "norm": "sheepdogroundup",
+      "direct": "https://gamearter.com/game/sheepdog-roundup/"
+    },
+    {
+      "id": "gamearter:obby-rush",
+      "provider": "gamearter",
+      "name": "Obby Rush",
+      "file": "https://gamearter.com/game/obby-rush/",
+      "cover": "https://www.gamearter.com/game/obby-rush/thumbnails/image460x344.jpg.webp",
+      "norm": "obbyrush",
+      "direct": "https://gamearter.com/game/obby-rush/"
+    },
+    {
+      "id": "gamearter:internet-cafe-idle-tycoon",
+      "provider": "gamearter",
+      "name": "Internet Cafe Idle Tycoon",
+      "file": "https://gamearter.com/game/internet-cafe-idle-tycoon/",
+      "cover": "https://www.gamearter.com/game/internet-cafe-idle-tycoon/thumbnails/image460x344.jpg.webp",
+      "norm": "internetcafeidletycoon",
+      "direct": "https://gamearter.com/game/internet-cafe-idle-tycoon/"
+    },
+    {
+      "id": "gamearter:it-ate-my-dollar",
+      "provider": "gamearter",
+      "name": "It Ate My Dollar",
+      "file": "https://gamearter.com/game/it-ate-my-dollar/",
+      "cover": "https://www.gamearter.com/game/it-ate-my-dollar/thumbnails/image460x344.jpg.webp",
+      "norm": "itatemydollar",
+      "direct": "https://gamearter.com/game/it-ate-my-dollar/"
+    },
+    {
+      "id": "gamearter:wheel-to-wealth",
+      "provider": "gamearter",
+      "name": "Wheel to Wealth",
+      "file": "https://gamearter.com/game/wheel-to-wealth/",
+      "cover": "https://www.gamearter.com/game/wheel-to-wealth/thumbnails/image460x344.jpg.webp",
+      "norm": "wheeltowealth",
+      "direct": "https://gamearter.com/game/wheel-to-wealth/"
+    },
+    {
+      "id": "gamearter:shape-shift",
+      "provider": "gamearter",
+      "name": "Shape Shift",
+      "file": "https://gamearter.com/game/shape-shift/",
+      "cover": "https://www.gamearter.com/game/shape-shift/thumbnails/image460x344.jpg.webp",
+      "norm": "shapeshift",
+      "direct": "https://gamearter.com/game/shape-shift/"
+    },
+    {
+      "id": "gamearter:skyway-moto",
+      "provider": "gamearter",
+      "name": "Skyway Moto",
+      "file": "https://gamearter.com/game/skyway-moto/",
+      "cover": "https://www.gamearter.com/game/skyway-moto/thumbnails/image460x344.jpg.webp",
+      "norm": "skywaymoto",
+      "direct": "https://gamearter.com/game/skyway-moto/"
+    },
+    {
+      "id": "gamearter:defuse-point",
+      "provider": "gamearter",
+      "name": "Defuse Point",
+      "file": "https://gamearter.com/game/defuse-point/",
+      "cover": "https://www.gamearter.com/game/defuse-point/thumbnails/image460x344.jpg.webp",
+      "norm": "defusepoint",
+      "direct": "https://gamearter.com/game/defuse-point/"
+    },
+    {
+      "id": "gamearter:firefly-swing",
+      "provider": "gamearter",
+      "name": "Firefly Swing",
+      "file": "https://gamearter.com/game/firefly-swing/",
+      "cover": "https://www.gamearter.com/game/firefly-swing/thumbnails/image460x344.jpg.webp",
+      "norm": "fireflyswing",
+      "direct": "https://gamearter.com/game/firefly-swing/"
+    },
+    {
+      "id": "gamearter:hyperleaque",
+      "provider": "gamearter",
+      "name": "Hyperleague",
+      "file": "https://gamearter.com/game/hyperleaque/",
+      "cover": "https://www.gamearter.com/game/hyperleaque/thumbnails/image460x344.jpg.webp",
+      "norm": "hyperleague",
+      "direct": "https://gamearter.com/game/hyperleaque/"
+    },
+    {
+      "id": "gamearter:bubble-odyssey",
+      "provider": "gamearter",
+      "name": "Bubble Odyssey",
+      "file": "https://gamearter.com/game/bubble-odyssey/",
+      "cover": "https://www.gamearter.com/game/bubble-odyssey/thumbnails/image460x344.jpg.webp",
+      "norm": "bubbleodyssey",
+      "direct": "https://gamearter.com/game/bubble-odyssey/"
+    },
+    {
+      "id": "gamearter:mahjong-meadow",
+      "provider": "gamearter",
+      "name": "Mahjong Meadow",
+      "file": "https://gamearter.com/game/mahjong-meadow/",
+      "cover": "https://www.gamearter.com/game/mahjong-meadow/thumbnails/image460x344.jpg.webp",
+      "norm": "mahjongmeadow",
+      "direct": "https://gamearter.com/game/mahjong-meadow/"
+    },
+    {
+      "id": "gamearter:idle-coffee-empire",
+      "provider": "gamearter",
+      "name": "Idle Coffee Empire",
+      "file": "https://gamearter.com/game/idle-coffee-empire/",
+      "cover": "https://www.gamearter.com/game/idle-coffee-empire/thumbnails/image460x344.jpg.webp",
+      "norm": "idlecoffeeempire",
+      "direct": "https://gamearter.com/game/idle-coffee-empire/"
+    },
+    {
+      "id": "gamearter:parking-practice-simulator",
+      "provider": "gamearter",
+      "name": "Parking Practice Simulator",
+      "file": "https://gamearter.com/game/parking-practice-simulator/",
+      "cover": "https://www.gamearter.com/game/parking-practice-simulator/thumbnails/image460x344.jpg.webp",
+      "norm": "parkingpracticesimulator",
+      "direct": "https://gamearter.com/game/parking-practice-simulator/"
+    },
+    {
+      "id": "gamearter:pong",
+      "provider": "gamearter",
+      "name": "Pong",
+      "file": "https://gamearter.com/game/pong/",
+      "cover": "https://www.gamearter.com/game/pong/thumbnails/image460x344.jpg.webp",
+      "norm": "pong",
+      "direct": "https://gamearter.com/game/pong/"
+    },
+    {
+      "id": "gamearter:arkanoid",
+      "provider": "gamearter",
+      "name": "Arkanoid",
+      "file": "https://gamearter.com/game/arkanoid/",
+      "cover": "https://www.gamearter.com/game/arkanoid/thumbnails/image460x344.jpg.webp",
+      "norm": "arkanoid",
+      "direct": "https://gamearter.com/game/arkanoid/"
+    },
+    {
+      "id": "gamearter:tetris",
+      "provider": "gamearter",
+      "name": "Tetris",
+      "file": "https://gamearter.com/game/tetris/",
+      "cover": "https://www.gamearter.com/game/tetris/thumbnails/image460x344.jpg.webp",
+      "norm": "tetris",
+      "direct": "https://gamearter.com/game/tetris/"
+    },
+    {
+      "id": "gamearter:snake",
+      "provider": "gamearter",
+      "name": "Snake",
+      "file": "https://gamearter.com/game/snake/",
+      "cover": "https://www.gamearter.com/game/snake/thumbnails/image460x344.jpg.webp",
+      "norm": "snake",
+      "direct": "https://gamearter.com/game/snake/"
+    },
+    {
+      "id": "gamearter:block-fit",
+      "provider": "gamearter",
+      "name": "Block Fit",
+      "file": "https://gamearter.com/game/block-fit/",
+      "cover": "https://www.gamearter.com/game/block-fit/thumbnails/image460x344.jpg.webp",
+      "norm": "blockfit",
+      "direct": "https://gamearter.com/game/block-fit/"
+    },
+    {
+      "id": "gamearter:merge-garden",
+      "provider": "gamearter",
+      "name": "Merge Garden",
+      "file": "https://gamearter.com/game/merge-garden/",
+      "cover": "https://www.gamearter.com/game/merge-garden/thumbnails/image460x344.jpg.webp",
+      "norm": "mergegarden",
+      "direct": "https://gamearter.com/game/merge-garden/"
+    },
+    {
+      "id": "gamearter:twin-tiles",
+      "provider": "gamearter",
+      "name": "Twin Tiles",
+      "file": "https://gamearter.com/game/twin-tiles/",
+      "cover": "https://www.gamearter.com/game/twin-tiles/thumbnails/image460x344.jpg.webp",
+      "norm": "twintiles",
+      "direct": "https://gamearter.com/game/twin-tiles/"
+    },
+    {
+      "id": "gamearter:labubu-shooter",
+      "provider": "gamearter",
+      "name": "Labubu Shooter",
+      "file": "https://gamearter.com/game/labubu-shooter/",
+      "cover": "https://www.gamearter.com/game/labubu-shooter/thumbnails/image460x344.jpg.webp",
+      "norm": "labubushooter",
+      "direct": "https://gamearter.com/game/labubu-shooter/"
+    },
+    {
+      "id": "gamearter:brainrot-click-to-hatch",
+      "provider": "gamearter",
+      "name": "Brainrot Click to Hatch",
+      "file": "https://gamearter.com/game/brainrot-click-to-hatch/",
+      "cover": "https://www.gamearter.com/game/brainrot-click-to-hatch/thumbnails/image460x344.jpg.webp",
+      "norm": "brainrotclicktohatch",
+      "direct": "https://gamearter.com/game/brainrot-click-to-hatch/"
+    },
+    {
+      "id": "gamearter:dualight-a-reflected-game",
+      "provider": "gamearter",
+      "name": "Dualight - A Reflected Game",
+      "file": "https://gamearter.com/game/dualight-a-reflected-game/",
+      "cover": "https://www.gamearter.com/game/dualight-a-reflected-game/thumbnails/image460x344.jpg.webp",
+      "norm": "dualightareflectedgame",
+      "direct": "https://gamearter.com/game/dualight-a-reflected-game/"
+    },
+    {
+      "id": "idev-games:gravity-guy",
+      "provider": "idev-games",
+      "name": "Gravity Guy",
+      "file": "https://idev.games/embed/gravity-guy",
+      "norm": "gravityguy",
+      "direct": "https://idev.games/embed/gravity-guy"
+    },
+    {
+      "id": "idev-games:pirate-invaders",
+      "provider": "idev-games",
+      "name": "Pirate Invaders",
+      "file": "https://idev.games/embed/pirate-invaders",
+      "norm": "pirateinvaders",
+      "direct": "https://idev.games/embed/pirate-invaders"
+    },
+    {
+      "id": "idev-games:dream-caf-",
+      "provider": "idev-games",
+      "name": "Dream Café",
+      "file": "https://idev.games/embed/dream-caf-",
+      "norm": "dreamcaf",
+      "direct": "https://idev.games/embed/dream-caf-"
+    },
+    {
+      "id": "idev-games:fission-ball",
+      "provider": "idev-games",
+      "name": "Fission Ball",
+      "file": "https://idev.games/embed/fission-ball",
+      "norm": "fissionball",
+      "direct": "https://idev.games/embed/fission-ball"
+    },
+    {
+      "id": "idev-games:the-cultzone-pureland-rpg-beta-early-access",
+      "provider": "idev-games",
+      "name": "The CULTZONE Pureland RPG",
+      "file": "https://idev.games/embed/the-cultzone-pureland-rpg-beta-early-access",
+      "norm": "thecultzonepurelandrpg",
+      "direct": "https://idev.games/embed/the-cultzone-pureland-rpg-beta-early-access"
+    },
+    {
+      "id": "idev-games:crea-tu-granizado",
+      "provider": "idev-games",
+      "name": "Crea tu Granizado",
+      "file": "https://idev.games/embed/crea-tu-granizado",
+      "norm": "creatugranizado",
+      "direct": "https://idev.games/embed/crea-tu-granizado"
+    },
+    {
+      "id": "madkidgames:fashion-dress-up-game",
+      "provider": "madkidgames",
+      "name": "Fashion Dress Up Game",
+      "file": "https://www.madkidgames.com/full/fashion-dress-up-game",
+      "cover": "https://www.madkidgames.com/games/fashion-dress-up-game/thumb_1.jpg",
+      "norm": "fashiondressupgame",
+      "direct": "https://www.madkidgames.com/full/fashion-dress-up-game"
+    },
+    {
+      "id": "madkidgames:assassins-creed-barbarian-open-world-rpg",
+      "provider": "madkidgames",
+      "name": "Assassins Creed Barbarian Open World RPG",
+      "file": "https://www.madkidgames.com/full/assassins-creed-barbarian-open-world-rpg",
+      "cover": "https://www.madkidgames.com/games/assassins-creed-barbarian-open-world-rpg/thumb_1.jpg",
+      "norm": "assassinscreedbarbarianopenworldrpg",
+      "direct": "https://www.madkidgames.com/full/assassins-creed-barbarian-open-world-rpg"
+    },
+    {
+      "id": "madkidgames:snake-kingdom-simulator",
+      "provider": "madkidgames",
+      "name": "Snake Kingdom Simulator",
+      "file": "https://www.madkidgames.com/full/snake-kingdom-simulator",
+      "cover": "https://www.madkidgames.com/games/snake-kingdom-simulator/thumb_1.jpg",
+      "norm": "snakekingdomsimulator",
+      "direct": "https://www.madkidgames.com/full/snake-kingdom-simulator"
+    },
+    {
+      "id": "madkidgames:mortician-tycoon-idle-empire",
+      "provider": "madkidgames",
+      "name": "Mortician Tycoon - Idle Empire",
+      "file": "https://www.madkidgames.com/full/mortician-tycoon-idle-empire",
+      "cover": "https://www.madkidgames.com/games/mortician-tycoon-idle-empire/thumb_1.jpg",
+      "norm": "morticiantycoonidleempire",
+      "direct": "https://www.madkidgames.com/full/mortician-tycoon-idle-empire"
+    },
+    {
+      "id": "madkidgames:sky-td-hardcore-tower-defense",
+      "provider": "madkidgames",
+      "name": "Sky TD Hardcore Tower Defense",
+      "file": "https://www.madkidgames.com/full/sky-td-hardcore-tower-defense",
+      "cover": "https://www.madkidgames.com/games/sky-td-hardcore-tower-defense/thumb_1.jpg",
+      "norm": "skytdhardcoretowerdefense",
+      "direct": "https://www.madkidgames.com/full/sky-td-hardcore-tower-defense"
+    },
+    {
+      "id": "madkidgames:tiger-survival-simulator",
+      "provider": "madkidgames",
+      "name": "Tiger Survival Simulator",
+      "file": "https://www.madkidgames.com/full/tiger-survival-simulator",
+      "cover": "https://www.madkidgames.com/games/tiger-survival-simulator/thumb_1.jpg",
+      "norm": "tigersurvivalsimulator",
+      "direct": "https://www.madkidgames.com/full/tiger-survival-simulator"
+    },
+    {
+      "id": "madkidgames:idle-worker-tycoon-game",
+      "provider": "madkidgames",
+      "name": "Idle Worker Tycoon",
+      "file": "https://www.madkidgames.com/full/idle-worker-tycoon-game",
+      "cover": "https://www.madkidgames.com/games/idle-worker-tycoon-game/thumb_1.jpg",
+      "norm": "idleworkertycoon",
+      "direct": "https://www.madkidgames.com/full/idle-worker-tycoon-game"
+    },
+    {
+      "id": "madkidgames:cover-orange-save-the-fruit",
+      "provider": "madkidgames",
+      "name": "Cover Orange Save The Fruit",
+      "file": "https://www.madkidgames.com/full/cover-orange-save-the-fruit",
+      "cover": "https://www.madkidgames.com/games/cover-orange-save-the-fruit/thumb_1.jpg",
+      "norm": "coverorangesavethefruit",
+      "direct": "https://www.madkidgames.com/full/cover-orange-save-the-fruit"
+    },
+    {
+      "id": "madkidgames:ramboat",
+      "provider": "madkidgames",
+      "name": "Ramboat",
+      "file": "https://www.madkidgames.com/full/ramboat",
+      "cover": "https://www.madkidgames.com/games/ramboat/thumb_1.jpg",
+      "norm": "ramboat",
+      "direct": "https://www.madkidgames.com/full/ramboat"
+    },
+    {
+      "id": "madkidgames:skeleton-army-warrior-simulator",
+      "provider": "madkidgames",
+      "name": "Skeleton Army Warrior Simulator",
+      "file": "https://www.madkidgames.com/full/skeleton-army-warrior-simulator",
+      "cover": "https://www.madkidgames.com/games/skeleton-army-warrior-simulator/thumb_1.jpg",
+      "norm": "skeletonarmywarriorsimulator",
+      "direct": "https://www.madkidgames.com/full/skeleton-army-warrior-simulator"
+    },
+    {
+      "id": "madkidgames:mad-day-2-shoot-the-aliens",
+      "provider": "madkidgames",
+      "name": "Mad Day 2 Shoot the Aliens",
+      "file": "https://www.madkidgames.com/full/mad-day-2-shoot-the-aliens",
+      "cover": "https://www.madkidgames.com/games/mad-day-2-shoot-the-aliens/thumb_1.jpg",
+      "norm": "madday2shootthealiens",
+      "direct": "https://www.madkidgames.com/full/mad-day-2-shoot-the-aliens"
+    },
+    {
+      "id": "madkidgames:unchained-you-can-never-escape",
+      "provider": "madkidgames",
+      "name": "Unchained You Can Never Escape",
+      "file": "https://www.madkidgames.com/full/unchained-you-can-never-escape",
+      "cover": "https://www.madkidgames.com/games/unchained-you-can-never-escape/thumb_1.jpg",
+      "norm": "unchainedyoucanneverescape",
+      "direct": "https://www.madkidgames.com/full/unchained-you-can-never-escape"
+    },
+    {
+      "id": "madkidgames:unicorn-dress-up-girls-games",
+      "provider": "madkidgames",
+      "name": "Unicorn Dress Up - Girls Games",
+      "file": "https://www.madkidgames.com/full/unicorn-dress-up-girls-games",
+      "cover": "https://www.madkidgames.com/games/unicorn-dress-up-girls-games/thumb_1.jpg",
+      "norm": "unicorndressupgirlsgames",
+      "direct": "https://www.madkidgames.com/full/unicorn-dress-up-girls-games"
+    },
+    {
+      "id": "madkidgames:seven-seas-jewels-2",
+      "provider": "madkidgames",
+      "name": "Seven Seas Jewels 2",
+      "file": "https://www.madkidgames.com/full/seven-seas-jewels-2",
+      "cover": "https://www.madkidgames.com/games/seven-seas-jewels-2/thumb_1.jpg",
+      "norm": "sevenseasjewels2",
+      "direct": "https://www.madkidgames.com/full/seven-seas-jewels-2"
+    },
+    {
+      "id": "madkidgames:bus-stop-jam",
+      "provider": "madkidgames",
+      "name": "Bus Stop Jam",
+      "file": "https://www.madkidgames.com/full/bus-stop-jam",
+      "cover": "https://www.madkidgames.com/games/bus-stop-jam/thumb_1.jpg",
+      "norm": "busstopjam",
+      "direct": "https://www.madkidgames.com/full/bus-stop-jam"
+    },
+    {
+      "id": "madkidgames:1010-block-puzzle-game",
+      "provider": "madkidgames",
+      "name": "1010 Block Puzzle Game",
+      "file": "https://www.madkidgames.com/full/1010-block-puzzle-game",
+      "cover": "https://www.madkidgames.com/games/1010-block-puzzle-game/thumb_1.jpg",
+      "norm": "1010blockpuzzlegame",
+      "direct": "https://www.madkidgames.com/full/1010-block-puzzle-game"
+    },
+    {
+      "id": "madkidgames:art-by-numbers-11",
+      "provider": "madkidgames",
+      "name": "Art By Numbers 11",
+      "file": "https://www.madkidgames.com/full/art-by-numbers-11",
+      "cover": "https://www.madkidgames.com/games/art-by-numbers-11/thumb_1.jpg",
+      "norm": "artbynumbers11",
+      "direct": "https://www.madkidgames.com/full/art-by-numbers-11"
+    },
+    {
+      "id": "madkidgames:farm-peace-farming-game",
+      "provider": "madkidgames",
+      "name": "Farm Peace – Farming Game",
+      "file": "https://www.madkidgames.com/full/farm-peace-farming-game",
+      "cover": "https://www.madkidgames.com/games/farm-peace-farming-game/thumb_1.jpg",
+      "norm": "farmpeacefarminggame",
+      "direct": "https://www.madkidgames.com/full/farm-peace-farming-game"
+    },
+    {
+      "id": "madkidgames:jungle-hill-climb-racing",
+      "provider": "madkidgames",
+      "name": "Jungle Hill Climb Racing",
+      "file": "https://www.madkidgames.com/full/jungle-hill-climb-racing",
+      "cover": "https://www.madkidgames.com/games/jungle-hill-climb-racing/thumb_1.jpg",
+      "norm": "junglehillclimbracing",
+      "direct": "https://www.madkidgames.com/full/jungle-hill-climb-racing"
+    },
+    {
+      "id": "madkidgames:wuggy-kissy-tower-escape-puzzle",
+      "provider": "madkidgames",
+      "name": "Wuggy Kissy Tower Escape Puzzle",
+      "file": "https://www.madkidgames.com/full/wuggy-kissy-tower-escape-puzzle",
+      "cover": "https://www.madkidgames.com/games/wuggy-kissy-tower-escape-puzzle/thumb_1.jpg",
+      "norm": "wuggykissytowerescapepuzzle",
+      "direct": "https://www.madkidgames.com/full/wuggy-kissy-tower-escape-puzzle"
+    },
+    {
+      "id": "madkidgames:nymph-fairy-simulator",
+      "provider": "madkidgames",
+      "name": "Nymph Fairy Simulator",
+      "file": "https://www.madkidgames.com/full/nymph-fairy-simulator",
+      "cover": "https://www.madkidgames.com/games/nymph-fairy-simulator/thumb_1.jpg",
+      "norm": "nymphfairysimulator",
+      "direct": "https://www.madkidgames.com/full/nymph-fairy-simulator"
+    },
+    {
+      "id": "madkidgames:legendary-manticore-simulator",
+      "provider": "madkidgames",
+      "name": "Legendary Manticore Simulator",
+      "file": "https://www.madkidgames.com/full/legendary-manticore-simulator",
+      "cover": "https://www.madkidgames.com/games/legendary-manticore-simulator/thumb_1.jpg",
+      "norm": "legendarymanticoresimulator",
+      "direct": "https://www.madkidgames.com/full/legendary-manticore-simulator"
+    },
+    {
+      "id": "madkidgames:heroes-of-chess",
+      "provider": "madkidgames",
+      "name": "Heroes of Chess",
+      "file": "https://www.madkidgames.com/full/heroes-of-chess",
+      "cover": "https://www.madkidgames.com/games/heroes-of-chess/thumb_1.jpg",
+      "norm": "heroesofchess",
+      "direct": "https://www.madkidgames.com/full/heroes-of-chess"
+    },
+    {
+      "id": "madkidgames:dreamland-solitaire-fantasy-card-game",
+      "provider": "madkidgames",
+      "name": "Dreamland Solitaire - Fantasy Card Game",
+      "file": "https://www.madkidgames.com/full/dreamland-solitaire-fantasy-card-game",
+      "cover": "https://www.madkidgames.com/games/dreamland-solitaire-fantasy-card-game/thumb_1.jpg",
+      "norm": "dreamlandsolitairefantasycardgame",
+      "direct": "https://www.madkidgames.com/full/dreamland-solitaire-fantasy-card-game"
+    },
+    {
+      "id": "madkidgames:car-shooting-game-rivals-rage",
+      "provider": "madkidgames",
+      "name": "Car Shooting Game Rivals Rage",
+      "file": "https://www.madkidgames.com/full/car-shooting-game-rivals-rage",
+      "cover": "https://www.madkidgames.com/games/car-shooting-game-rivals-rage/thumb_1.jpg",
+      "norm": "carshootinggamerivalsrage",
+      "direct": "https://www.madkidgames.com/full/car-shooting-game-rivals-rage"
+    },
+    {
+      "id": "madkidgames:disaster-will-strike-2",
+      "provider": "madkidgames",
+      "name": "Disaster Will Strike 2",
+      "file": "https://www.madkidgames.com/full/disaster-will-strike-2",
+      "cover": "https://www.madkidgames.com/games/disaster-will-strike-2/thumb_1.jpg",
+      "norm": "disasterwillstrike2",
+      "direct": "https://www.madkidgames.com/full/disaster-will-strike-2"
+    },
+    {
+      "id": "madkidgames:bunny-rat-simulator",
+      "provider": "madkidgames",
+      "name": "Bunny Rat Simulator",
+      "file": "https://www.madkidgames.com/full/bunny-rat-simulator",
+      "cover": "https://www.madkidgames.com/games/bunny-rat-simulator/thumb_1.jpg",
+      "norm": "bunnyratsimulator",
+      "direct": "https://www.madkidgames.com/full/bunny-rat-simulator"
+    },
+    {
+      "id": "madkidgames:orc-slinger-simulator",
+      "provider": "madkidgames",
+      "name": "Orc Slinger Simulator",
+      "file": "https://www.madkidgames.com/full/orc-slinger-simulator",
+      "cover": "https://www.madkidgames.com/games/orc-slinger-simulator/thumb_1.jpg",
+      "norm": "orcslingersimulator",
+      "direct": "https://www.madkidgames.com/full/orc-slinger-simulator"
     }
   ],
   "counts": {
@@ -58381,13 +59061,15 @@
     "mollomm1": 1,
     "nawsif": 1,
     "t4ctica1yt": 1,
-    "mollomm1-test": 2,
     "smg-webport": 1,
     "genizy-web-port": 3,
     "bandit-undertale": 2,
     "nawsif-html": 3,
     "s3wp": 1,
-    "ultimate-catalog": 773
+    "ultimate-catalog": 773,
+    "gamearter": 44,
+    "idev-games": 6,
+    "madkidgames": 28
   },
   "unavailable": {
     "duckmath": "source unavailable or incomplete",
@@ -58409,6 +59091,9 @@
     "mollomm1": "https://github.com/Mollomm1/test",
     "nawsif": "https://github.com/Nawsif/html",
     "t4ctica1yt": "https://github.com/T4ctica1YT/SMGwebport",
-    "ultimate-catalog": "https://github.com/Carter54git/Ultimate-Catalog-Of-Web-Game-Ports"
+    "ultimate-catalog": "https://github.com/Carter54git/Ultimate-Catalog-Of-Web-Game-Ports",
+    "gamearter": "https://gamearter.com/game/<slug>/ (bundled; no public JSON catalog)",
+    "idev-games": "https://idev.games/embed/<slug> (bundled 16:9 embed catalog)",
+    "madkidgames": "https://www.madkidgames.com/full/<slug> (bundled; frame-ancestors *)"
   }
 }

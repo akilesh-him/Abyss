@@ -20,7 +20,7 @@
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
     : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(preferredEngine)) preferredEngine = "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox"].includes(preferredEngine)) preferredEngine = "fusion";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -677,8 +677,8 @@
       return activeEngine || preferredEngine;
     },
     setEngine: function (engine) {
-      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion"].includes(engine))
-        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, or Fusion.");
+      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox"].includes(engine))
+        throw new Error("Choose Scramjet v1, Scramjet v2, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, Fusion, or Firefox.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("abyss_proxy_engine", engine);

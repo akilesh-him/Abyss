@@ -14,7 +14,7 @@ function notifyListeners(data) {
 function initLocalBridge() {
   if (localWs) return localWs;
   try {
-    const ws = new WebSocket('ws://localhost:3000');
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + ':3000');
     ws.onopen = () => {
       localConnected = true;
       status = 'Connected to local shell';

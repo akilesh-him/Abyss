@@ -1,0 +1,949 @@
+/* Zen Browser chrome for the Abyss Community chat.
+ *
+ * Every rule here is scoped to `#v-chat[data-chat-layout="zen-browser"]`, so
+ * switching the view to `classic` falls straight back to alasis-chat.css.
+ * The markup is restructured in index.html but keeps every id that chat.js
+ * binds to; see js/chat.js `bindZenShell`.
+ */
+
+/* Values from zen-browser/desktop src/zen/common/styles/zen-tokens.css
+ * (dark side of each light-dark() pair). */
+:root {
+  --zen-frame-bg: #101010;
+  --zen-sidebar-glass: rgb(16 16 16 / 80%);
+  --zen-pill-recessed: rgba(255, 255, 255, 0.07);
+  --zen-tile-glass: rgba(255, 255, 255, 0.08);
+  --zen-tab-active: rgba(255, 255, 255, 0.14);
+  --zen-viewport-bg: #202020;
+  --zen-surface-alt: #2b2b2b;
+  --zen-border-hairline: rgba(255, 255, 255, 0.1);
+  --zen-text-primary: #e2e2e2;
+  --zen-text-muted: rgba(226, 226, 226, 0.62);
+  --zen-accent: #0a84ff;
+  --zen-highlight: rgba(10, 132, 255, 0.22);
+}
+
+/* ============================================================ window frame */
+
+#v-chat[data-chat-layout="zen-browser"] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"].community-chat-page {
+  height: calc(100dvh - var(--top) - 106px) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+  background: var(--zen-frame-bg) !important;
+  transition: background 220ms ease;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-layout {
+  display: flex !important;
+  gap: 8px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: hidden !important;
+}
+
+/* ================================================================ sidebar */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-sidebar {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 0 0 228px !important;
+  width: 228px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 8px !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--zen-sidebar-glass) !important;
+  -webkit-backdrop-filter: blur(32px) !important;
+  backdrop-filter: blur(32px) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03) !important;
+  overflow: hidden !important;
+  transition: flex-basis 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms ease, margin-right 220ms ease !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"].zen-sidebar-collapsed .zen-sidebar {
+  flex-basis: 0 !important;
+  width: 0 !important;
+  opacity: 0 !important;
+  margin-right: -8px !important;
+  pointer-events: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"].zen-focus .zen-sidebar {
+  display: none !important;
+}
+
+/* browser chrome row */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-chrome {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  height: 28px !important;
+  padding: 0 4px !important;
+  flex: 0 0 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots {
+  display: flex !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots i {
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: #5e5352 !important;
+  transition: background 140ms ease;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots:hover i:nth-child(1) { background: #ff5f56 !important; }
+#v-chat[data-chat-layout="zen-browser"] .zen-dots:hover i:nth-child(2) { background: #febc2e !important; }
+#v-chat[data-chat-layout="zen-browser"] .zen-dots:hover i:nth-child(3) { background: #28c840 !important; }
+
+#v-chat[data-chat-layout="zen-browser"] .zen-chrome-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-icon-btn {
+  width: 24px !important;
+  height: 24px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+/* URL / quick-find pill */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-pill {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 32px !important;
+  flex: 0 0 auto !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 9px !important;
+  background: var(--zen-pill-recessed) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-lock {
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-text {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  color: rgba(255, 255, 255, 0.82) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-edit {
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+  padding: 2px 4px !important;
+  border-radius: 5px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-edit:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-find {
+  flex: 0 0 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-find[hidden] {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-url-find input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 8px !important;
+  background: var(--zen-pill-recessed) !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  font-size: 12px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* essentials 3x2 */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-essentials {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-tile-host {
+  display: contents !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-tile {
+  height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  border-radius: 10px !important;
+  background: var(--zen-tile-glass) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: transform 120ms ease, background 150ms ease;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-tile:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  transform: translateY(-1px);
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-tile.active {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* workspace header */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-workspace {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: 26px !important;
+  padding: 0 6px !important;
+  flex: 0 0 auto !important;
+  border-radius: 6px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #facc15 !important;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.5) !important;
+  flex-shrink: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-menu {
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+  font-size: 12px !important;
+  padding: 0 4px !important;
+  cursor: pointer !important;
+}
+
+/* channel tabs */
+
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-nav {
+  display: flex !important;
+  gap: 4px !important;
+  flex: 0 0 auto !important;
+  padding: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #chat-section-channels {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-channel-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link,
+#v-chat[data-chat-layout="zen-browser"] .chat-dm-item,
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-item {
+  height: 32px !important;
+  min-height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.74) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: background 120ms ease;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link:hover,
+#v-chat[data-chat-layout="zen-browser"] .chat-dm-item:hover,
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-item:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link.active,
+#v-chat[data-chat-layout="zen-browser"] .chat-room-current,
+#v-chat[data-chat-layout="zen-browser"] .chat-dm-item.active,
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-item.active {
+  background: var(--zen-tab-active) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-active-channel-dot {
+  margin-left: auto !important;
+  font-size: 8px !important;
+  color: #facc15 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-section-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin: 4px 4px 6px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: rgba(255, 255, 255, 0.38) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-section-heading button {
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+  cursor: pointer !important;
+  font-size: 13px !important;
+  padding: 0 2px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-hairline {
+  height: 1px !important;
+  margin: 6px 4px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-new-channel {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 30px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.48) !important;
+  font-size: 12.5px !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-new-channel:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #chat-section-dms {
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  max-height: 26% !important;
+  overflow-y: auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-dm-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+
+/* footer utility strip */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  padding: 6px 4px 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: transparent !important;
+  display: block !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-current-user {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-user-details {
+  min-width: 0 !important;
+  flex: 0 1 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-user-details b,
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-user-details small {
+  display: block !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 11.5px !important;
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots-pager {
+  display: flex !important;
+  gap: 3px !important;
+  margin: 0 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots-pager i {
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.25) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots-pager i.on {
+  background: #facc15 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-user-controls {
+  display: flex !important;
+  gap: 2px !important;
+  flex-shrink: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn {
+  width: 24px !important;
+  height: 24px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+  font-size: 11px !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #fff !important;
+}
+
+/* ====================================================== floating viewport */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-main {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: var(--zen-viewport-bg) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
+  transition: background 200ms ease;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-edge-controls {
+  position: absolute !important;
+  top: 12px !important;
+  left: 12px !important;
+  z-index: 30 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-edge-controls button {
+  width: 28px !important;
+  height: 28px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 50% !important;
+  background: rgb(16 16 16 / 86%) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+  color: #f1f3f9 !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+}
+
+
+
+/* editorial header */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-header {
+  height: 54px !important;
+  flex: 0 0 auto !important;
+  padding: 0 20px 0 54px !important;
+  border-bottom: 1px solid var(--zen-border-hairline) !important;
+  background: transparent !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-title {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--zen-text-primary) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-status {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 2px 0 0 !important;
+  padding: 2px 8px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 999px !important;
+  background: var(--zen-surface-alt) !important;
+  color: var(--zen-text-muted) !important;
+  font-size: 11px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-status::before {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+  animation: zen-pulse 2s ease-in-out infinite;
+}
+
+@keyframes zen-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions button,
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions a {
+  height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--zen-surface-alt) !important;
+  color: var(--zen-text-primary) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-search {
+  height: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--zen-surface-alt) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-search input {
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  color: var(--zen-text-primary) !important;
+  box-shadow: none !important;
+}
+
+/* message feed */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-messages {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  padding: 24px 32px !important;
+  gap: 14px !important;
+  background: transparent !important;
+  overflow-y: auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-welcome h2,
+#v-chat[data-chat-layout="zen-browser"] #chat-welcome-title {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--zen-text-primary) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-welcome p,
+#v-chat[data-chat-layout="zen-browser"] #chat-welcome-desc {
+  font-size: 13px !important;
+  color: var(--zen-text-muted) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message .chat-message-avatar {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 14px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message .meta {
+  color: var(--zen-text-primary) !important;
+  font-size: 12.5px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message .body {
+  color: var(--zen-text-primary) !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message:hover {
+  background: var(--zen-surface-alt) !important;
+  border-radius: 10px !important;
+}
+
+/* pinned composer */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-room-ui {
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-compose {
+  flex: 0 0 auto !important;
+  margin: 10px 24px 20px !important;
+  padding: 10px 14px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--zen-surface-alt) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 10px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--zen-text-primary) !important;
+  font-size: 13.5px !important;
+  box-shadow: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-input::placeholder {
+  color: var(--zen-text-muted) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-send {
+  border-radius: 8px !important;
+  background: var(--zen-accent) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  padding: 6px 14px !important;
+  height: auto !important;
+  width: auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-add,
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-tool {
+  background: transparent !important;
+  color: var(--zen-text-muted) !important;
+}
+
+/* members drawer */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-members {
+  flex: 0 0 auto !important;
+  width: 210px !important;
+  height: 100% !important;
+  padding: 16px 12px !important;
+  overflow-y: auto !important;
+  border: 0 !important;
+  border-left: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 0 14px 14px 0 !important;
+  background: var(--zen-surface-alt) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-members-heading,
+#v-chat[data-chat-layout="zen-browser"] .chat-member-group-title {
+  color: var(--zen-text-muted) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-member-name {
+  color: var(--zen-text-primary) !important;
+}
+
+/* ============================================================ watch party */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch {
+  flex: 0 0 auto !important;
+  margin: 14px 24px 0 !important;
+  padding: 12px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--zen-surface-alt) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch[hidden] {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-head b {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--zen-text-primary) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-form {
+  display: flex !important;
+  gap: 6px !important;
+  flex: 1 1 auto !important;
+  max-width: 420px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-form input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--zen-viewport-bg) !important;
+  color: var(--zen-text-primary) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-form button {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--zen-accent) !important;
+  color: #fff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-stage {
+  aspect-ratio: 16 / 9 !important;
+  width: 100% !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-stage video,
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-stage iframe {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  border: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-stage:empty::after {
+  content: "Paste a link or pick a clip below" !important;
+  display: grid !important;
+  place-items: center !important;
+  height: 100% !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+  font-size: 12px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-presets {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-top: 10px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-preset {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--zen-border-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--zen-viewport-bg) !important;
+  color: var(--zen-text-primary) !important;
+  font-size: 11.5px !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-error {
+  margin: 8px 0 0 !important;
+  color: #fca5a5 !important;
+  font-size: 11.5px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-watch-error[hidden] {
+  display: none !important;
+}
+
+/* focus ring */
+
+#v-chat[data-chat-layout="zen-browser"] :focus-visible {
+  outline: 2px solid var(--zen-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* ============================================================ responsive */
+
+@media (max-width: 1100px) {
+  #v-chat[data-chat-layout="zen-browser"] .community-chat-members {
+    display: none !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"].zen-members-open .community-chat-members {
+    display: block !important;
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    bottom: 10px !important;
+    width: 210px !important;
+    z-index: 40 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--zen-border-hairline) !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.32) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  #v-chat[data-chat-layout="zen-browser"].community-chat-page {
+    height: calc(100dvh - var(--top) - 72px) !important;
+    padding: 6px !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .community-chat-layout {
+    gap: 6px !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .zen-sidebar {
+    position: absolute !important;
+    top: 6px !important;
+    left: 6px !important;
+    bottom: 6px !important;
+    z-index: 60 !important;
+    width: 228px !important;
+    flex-basis: 228px !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"].zen-sidebar-collapsed .zen-sidebar {
+    transform: translateX(-120%) !important;
+    opacity: 0 !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .community-chat-messages {
+    padding: 16px 14px !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .zen-watch {
+    margin: 10px 12px 0 !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .zen-watch-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .zen-watch-form {
+    max-width: none !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .community-chat-compose {
+    margin: 8px 12px 12px !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .community-chat-header {
+    padding: 0 12px !important;
+  }
+
+  #v-chat[data-chat-layout="zen-browser"] .chat-header-search {
+    display: none !important;
+  }
+}

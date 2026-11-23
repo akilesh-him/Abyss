@@ -32,14 +32,13 @@
   }
   @media (max-width: 768px) { html { touch-action: none; } }
 </style>
-<!-- noVNC client: local copy preferred, CDN fallback. -->
-<script src="js/novnc/vnc.js" onerror="this.src='https://cdn.jsdelivr.net/npm/noVNC@1.4.0/vnc.js'"></script>
-<link rel="stylesheet" href="css/novnc.css" onerror="this.href='https://cdn.jsdelivr.net/npm/noVNC@1.4.0/css/vnc.css'"/>
+<!-- noVNC client: no local copy is vendored, so load the ESM build from jsDelivr. -->
+<link rel="stylesheet" href="css/cursor.css?v=4"/>
 </head>
 <body>
 <div id="novnc-wrap"></div>
-<script>
-(function(){
+<script type="module">
+(async function(){
   // WebSocket URL for the VNC proxy — same origin so it flows through Nginx/HTTPS.
   var wsScheme = (location.protocol === 'https:' ? 'wss:' : 'ws:');
   var wsUrl = wsScheme + '//' + location.host + '/desktop/websockets';
@@ -47,12 +46,16 @@
   var wrap = document.getElementById('novnc-wrap');
   var rfb = null;
 
-  function connect() {
-    if (typeof RFB === 'undefined') {
-      wrap.innerHTML = '<div style="padding:2rem;text-align:center;color:#ff6b6b;">noVNC client failed to load.</div>';
-      return;
-    }
+  var RFB;
+  try {
+    RFB = (await import('https://cdn.jsdelivr.net/npm/@novnc/novnc@1.4.0/core/rfb.js')).default;
+  } catch (err) {
+    console.error('noVNC client failed to load:', err);
+    wrap.innerHTML = '<div style="padding:2rem;text-align:center;color:#ff6b6b;">noVNC client failed to load.</div>';
+    return;
+  }
 
+  function connect() {
     rfb = new RFB(wrap, wsUrl, {
       // Match the visitor's exact browser resolution (resize=remote).
       width: window.innerWidth,

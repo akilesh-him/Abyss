@@ -17,7 +17,12 @@
     config: { presence: { key: presenceKey } },
   });
 
+  // A socket that never subscribes would otherwise leave the placeholder on
+  // screen forever, so give up after a few seconds and say so.
+  let watchdog;
+
   const renderCount = () => {
+    clearTimeout(watchdog);
     const presence = channel.presenceState();
     const total = Object.values(presence).reduce(
       (sum, entries) => sum + (Array.isArray(entries) ? entries.length : 0),
@@ -28,6 +33,12 @@
   };
 
   channel.on('presence', { event: 'sync' }, renderCount);
+  watchdog = setTimeout(() => {
+    if (count.textContent.indexOf('Connecting') === 0) {
+      count.textContent = 'Live count unavailable';
+      indicator.classList.add('unavailable');
+    }
+  }, 5000);
   channel.subscribe(async (status) => {
     if (status === 'SUBSCRIBED') {
       try {

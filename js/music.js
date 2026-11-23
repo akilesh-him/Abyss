@@ -16,9 +16,11 @@
     function searchMusic(q) {
       setLoading(true);
       var searchTerm = q || 'trending hits';
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 5000);
       // Fetch from public audio/music API endpoints or iTunes / Jamendo API as MusicAPI backend source
-      fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30')
-        .then(function (r) { return r.json(); })
+      fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30', { signal: controller.signal })
+        .then(function (r) { clearTimeout(timer); return r.json(); })
         .then(function (data) {
           var items = (data.results || []).map(function (item) {
             return {

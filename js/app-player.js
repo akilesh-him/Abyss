@@ -57,6 +57,17 @@
     element.onload = function () {
       if (current === generation) loader.style.display = "none";
     };
+    /* Apps marked external_url cannot work through the tunnel (WebRTC/UDP media
+       is not carried by Epoxy), so they open as a real top-level tab instead of
+       a proxied frame. The player stays up with an explanation. */
+    if (app.external_url) {
+      loader.querySelector(".spin").hidden = true;
+      var opened = window.open(app.external_url, "_blank", "noopener,noreferrer");
+      tip.textContent = opened
+        ? (app.name || "This app") + " opened in a new tab. It streams over WebRTC, which the proxy cannot carry, so it only runs in a real browser tab."
+        : "Your browser blocked the new tab. Allow pop-ups for this site and reopen " + (app.name || "the app") + ".";
+      return;
+    }
     try {
       if (app.proxy_url) {
         var client = await window.SlipstreamProxy.createFrame(element, app.proxy_url);

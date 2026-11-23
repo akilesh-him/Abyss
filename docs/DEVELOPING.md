@@ -57,6 +57,10 @@ The Profile **Account** tab uses Supabase email/password authentication, not Goo
 
 After sign-in, the app loads the account's private JSON data and merges local favorites, collections, friends, history, activity and achievements. Cloud profile fields take precedence; XP, coins and cosmetic ownership keep the higher/combined values. Changes sync after a short debounce. Signed-out users continue using local browser storage. The existing publishable Supabase key is intended for browser use; row-level security restricts account rows to their owner.
 
+Confirmation emails must point at the deployed site, not `localhost`. Supabase only honours `emailRedirectTo` when it matches the project's allowed redirect list, and otherwise falls back to **Authentication → URL Configuration → Site URL**, which defaults to `http://localhost:3000`. Set Site URL to the production origin (for example `https://abyss-cc.pages.dev`) and add the deployed origins plus `http://localhost:<dev port>` to **Redirect URLs**. A signup that lands back on `localhost` means that dashboard setting is still the default.
+
+Both Cloudflare Pages (`wrangler.jsonc`) and Firebase Hosting (`firebase.json`) serve `dist/`, so `npm run build` must run before deploying. Publishing the repository root instead of `dist/` keeps serving an old copy of `js/` and brings back bugs that are already fixed in source.
+
 ## Loading and integration
 
 The original application uses classic scripts and global compatibility APIs. Their explicit order is in `index.html`. `proxy-runtime.js` and `frame-history.js` load before either frame interface. `web-apps.js` loads before `app.js`. `taskbar.js` imports the Home motion module and shared UI preferences. AI uses a module script and imports its policy, attachments and scroll helpers.

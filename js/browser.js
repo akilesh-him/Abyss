@@ -41,6 +41,9 @@
   }
 
   function proxyEngineLabel(engine) {
+    if (engine === "firefox") return "Firefox WASM";
+    if (engine === "sherpa") return "Sherpa";
+    if (engine === "ultraviolet") return "Ultraviolet";
     return "Fusion Hybrid";
   }
 
@@ -175,11 +178,13 @@
             <input id="browser-address" aria-label="Search Google or enter a URL" placeholder="Search Google or enter a URL" autocomplete="off"/>
             <button type="submit" aria-label="Go">↗</button>
           </form>
-          <div class="browser-engine-badge" title="Fusion Hybrid Proxy Engine (Auto-Optimized)" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(255,255,255,0.06);border:1px solid var(--edge);border-radius:10px;font-size:12px;font-weight:500;color:var(--text);">
+          <div class="browser-engine-badge" title="Proxy Engine Selector" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(255,255,255,0.06);border:1px solid var(--edge);border-radius:10px;font-size:12px;font-weight:500;color:var(--text);">
             <span style="color:var(--accent);">⚡</span>
-            <span>Fusion</span>
-            <select id="browser-engine-select" style="display:none;" aria-label="Browser proxy engine">
-              <option value="fusion" selected>Fusion</option>
+            <select id="browser-engine-select" style="background:transparent;color:inherit;border:none;outline:none;cursor:pointer;font-weight:600;" aria-label="Browser proxy engine">
+              <option value="fusion">Fusion Hybrid</option>
+              <option value="ultraviolet">Ultraviolet</option>
+              <option value="sherpa">Sherpa</option>
+              <option value="firefox">Firefox WASM</option>
             </select>
           </div>
         </div>
