@@ -1,1 +1,0 @@
-✔ FigJam flowchart mode switches panels and renders flowchart canvas nodes (6.7892ms)

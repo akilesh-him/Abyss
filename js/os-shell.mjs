@@ -30,6 +30,11 @@
   var battery = null;
   var currentTab = "overview";
   var tickTimer = null;
+  var quickButton = null;
+  var quickPanel = null;
+  var brightnessInput = null;
+  var volumeInput = null;
+  var quick = { brightness: 100, volume: 100 };
 
   function $(id) { return document.getElementById(id); }
 
@@ -67,6 +72,15 @@
 
   var CAL_ICON =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>';
+  /* Quick-settings glyphs: a sun for the screen dimmer, a speaker for the
+     page's media volume and sliders for the bar button. */
+  var SUN_ICON =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"/></svg>';
+  var VOLUME_ICON =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3l5-4v13l-5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>';
+  var SLIDERS_ICON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>';
+
   var DASH_ICON =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/></svg>';
   var GEAR_ICON =
@@ -259,6 +273,7 @@
       "</div>" +
       '<div class="cs-group cs-group-right">' +
         '<span class="cs-status" id="cs-status" role="status" aria-live="off"></span>' +
+        '<button class="cs-icon-btn" id="cs-quick-btn" type="button" aria-label="Brightness and volume" title="Brightness and volume" aria-expanded="false" aria-controls="cs-quick">' + SLIDERS_ICON + "</button>" +
         '<button class="cs-icon-btn" id="cs-dashboard-btn" type="button" aria-label="Open dashboard" aria-expanded="false">' + DASH_ICON + "</button>" +
         '<a class="cs-tray" href="#settings" aria-label="Settings" title="Settings">' + GEAR_ICON + "</a>" +
       "</div>";
@@ -332,6 +347,12 @@
     $("cs-clock").addEventListener("click", toggleDashboard);
     $("cs-dashboard-btn").addEventListener("click", toggleDashboard);
 
+    quickButton = $("cs-quick-btn");
+    quickButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      toggleQuick();
+    });
+
     mediaEl.addEventListener("click", function (event) {
       var toggle = event.target.closest("#cs-media-toggle");
       if (!toggle || !window.AbyssMusicPlayer) return;
@@ -365,6 +386,8 @@
       syncDock();
     });
     window.addEventListener("ubglayout", function () {
+      closeQuick();
+      applyBrightness();
       renderAll();
       syncDock();
       syncMediaWidget(true);
@@ -700,8 +723,184 @@
     }, { passive: true });
   }
 
+  /* ---------- quick settings: brightness + volume ---------- */
+
+  function storedNumber(key, fallback) {
+    try {
+      var value = parseInt(window.localStorage.getItem(key), 10);
+      if (Number.isFinite(value)) return Math.min(100, Math.max(0, value));
+    } catch (error) {
+      /* storage can be blocked (private mode); the slider still works */
+    }
+    return fallback;
+  }
+
+  function storeNumber(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch (error) {
+      /* nothing to do: the setting just will not survive a reload */
+    }
+  }
+
+  /* Brightness is a black veil over the desktop rather than a CSS filter, so the
+     fixed bar, windows and dashboard keep their own stacking and blur. */
+  function applyBrightness() {
+    var dimmer = $("cs-dimmer");
+    if (!dimmer) return;
+    var dim = isOS() ? ((100 - quick.brightness) / 100) * 0.72 : 0;
+    dimmer.style.opacity = dim ? dim.toFixed(3) : "0";
+  }
+
+  function applyVolumeTo(media) {
+    if (!media || typeof media.volume !== "number") return;
+    try {
+      media.volume = quick.volume / 100;
+    } catch (error) {
+      /* media that refuses a volume change simply stays as it is */
+    }
+  }
+
+  function applyVolume(force) {
+    // At 100% leave the players alone: music and movies set their own level.
+    if (!force && quick.volume >= 100) return;
+    Array.prototype.forEach.call(document.querySelectorAll("audio, video"), applyVolumeTo);
+  }
+
+  function syncQuick() {
+    if (brightnessInput) brightnessInput.value = String(quick.brightness);
+    if (volumeInput) volumeInput.value = String(quick.volume);
+    var brightnessValue = $("cs-brightness-val");
+    var volumeValue = $("cs-volume-val");
+    if (brightnessValue) brightnessValue.textContent = quick.brightness + "%";
+    if (volumeValue) volumeValue.textContent = quick.volume + "%";
+  }
+
+  function setBrightness(value) {
+    quick.brightness = Math.min(100, Math.max(30, Math.round(Number(value) || 0)));
+    storeNumber("abyss_desktop_brightness", quick.brightness);
+    applyBrightness();
+    syncQuick();
+  }
+
+  function setVolume(value) {
+    quick.volume = Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
+    storeNumber("abyss_desktop_volume", quick.volume);
+    applyVolume(true);
+    syncQuick();
+  }
+
+  function isQuickOpen() {
+    return !!quickPanel && quickPanel.getAttribute("data-cs-open") === "true";
+  }
+
+  function positionQuick() {
+    if (!quickPanel || !quickButton) return;
+    var rect = quickButton.getBoundingClientRect();
+    quickPanel.style.top = Math.round(rect.bottom + 10) + "px";
+    quickPanel.style.right = Math.max(12, Math.round(window.innerWidth - rect.right)) + "px";
+  }
+
+  function openQuick() {
+    if (!quickPanel) return;
+    if (isDashboardOpen()) closeDashboard();
+    positionQuick();
+    syncQuick();
+    quickPanel.setAttribute("data-cs-open", "true");
+    if (quickButton) quickButton.setAttribute("aria-expanded", "true");
+  }
+
+  function closeQuick() {
+    if (!isQuickOpen()) return;
+    quickPanel.setAttribute("data-cs-open", "false");
+    if (quickButton) quickButton.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleQuick() {
+    if (isQuickOpen()) closeQuick();
+    else openQuick();
+  }
+
+  function buildQuick() {
+    if (quickPanel) return;
+
+    var dimmer = document.createElement("div");
+    dimmer.id = "cs-dimmer";
+    dimmer.className = "cs-dimmer";
+    dimmer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(dimmer);
+
+    quickPanel = document.createElement("section");
+    quickPanel.className = "cs-quick";
+    quickPanel.id = "cs-quick";
+    quickPanel.setAttribute("data-cs-open", "false");
+    quickPanel.setAttribute("aria-label", "Brightness and volume");
+    quickPanel.innerHTML =
+      '<div class="cs-quick-head"><b>Brightness &amp; volume</b>' +
+        '<button class="cs-quick-reset" id="cs-quick-reset" type="button">Reset</button>' +
+      "</div>" +
+      '<label class="cs-quick-row">' +
+        '<span class="cs-quick-ico" aria-hidden="true">' + SUN_ICON + "</span>" +
+        '<input id="cs-brightness" type="range" min="30" max="100" step="1" value="100" aria-label="Screen brightness"/>' +
+        '<output class="cs-quick-val" id="cs-brightness-val" for="cs-brightness">100%</output>' +
+      "</label>" +
+      '<label class="cs-quick-row">' +
+        '<span class="cs-quick-ico" aria-hidden="true">' + VOLUME_ICON + "</span>" +
+        '<input id="cs-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Media volume"/>' +
+        '<output class="cs-quick-val" id="cs-volume-val" for="cs-volume">100%</output>' +
+      "</label>" +
+      '<p class="cs-quick-note">Dims this desktop and sets the volume of every audio and video on the page.</p>';
+    document.body.appendChild(quickPanel);
+
+    brightnessInput = $("cs-brightness");
+    volumeInput = $("cs-volume");
+
+    brightnessInput.addEventListener("input", function (event) {
+      setBrightness(event.target.value);
+    });
+    volumeInput.addEventListener("input", function (event) {
+      setVolume(event.target.value);
+    });
+    $("cs-quick-reset").addEventListener("click", function () {
+      setBrightness(100);
+      setVolume(100);
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!isQuickOpen()) return;
+      if (event.target.closest("#cs-quick, #cs-quick-btn")) return;
+      closeQuick();
+    });
+    // Capture phase: the desktop shortcuts stop Escape before it bubbles.
+    document.addEventListener(
+      "keydown",
+      function (event) {
+        if (event.key !== "Escape" || !isQuickOpen()) return;
+        closeQuick();
+      },
+      true
+    );
+    window.addEventListener("resize", function () {
+      if (isQuickOpen()) positionQuick();
+    });
+    // Media that starts after the slider moved still obeys the desktop level.
+    document.addEventListener(
+      "play",
+      function (event) {
+        applyVolumeTo(event.target);
+      },
+      true
+    );
+  }
+
   function start() {
     build();
+    buildQuick();
+    quick.brightness = storedNumber("abyss_desktop_brightness", 100);
+    quick.volume = storedNumber("abyss_desktop_volume", 100);
+    syncQuick();
+    applyBrightness();
+    applyVolume(quick.volume < 100);
     watchPointer();
     if (tickTimer) clearInterval(tickTimer);
     tickTimer = setInterval(function () {

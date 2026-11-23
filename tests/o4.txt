@@ -1,3 +1,0 @@
-✔ account data merge preserves local progress and combines device collections (3.4848ms)
-✔ first account sync saves local data; existing account merges before syncing (31.1683ms)
-✔ account changes sync after authentication and stop syncing on sign-out (52.1377ms)

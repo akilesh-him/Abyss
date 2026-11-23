@@ -3,15 +3,111 @@
   'use strict';
   var React = window.React, ReactDOM = window.ReactDOM;
   if (!React || !ReactDOM) return;
-  var h = React.createElement, root = null;
+  var h = React.createElement, root = null, rootNode = null;
+
+  /* One audio element for the whole page, owned by this module rather than by
+     the React tree. Closing the music window (or switching views) tears the
+     tree down, so an <audio> rendered inside it would stop with the page; this
+     one keeps playing until the track ends or the listener pauses it. */
+  var audio = document.createElement("audio");
+  audio.id = "abyss-music-audio";
+  audio.hidden = true;
+  audio.preload = "auto";
+  // Parked on <body>, outside the music view, so closing the page cannot take
+  // it down — and the desktop volume control can still find it.
+  if (document.body) document.body.appendChild(audio);
+  else document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(audio); });
+  var nowPlaying = null;
+  var stateListeners = [];
+
+  function emitState() {
+    for (var i = 0; i < stateListeners.length; i += 1) {
+      try { stateListeners[i](); } catch (error) { /* one bad listener cannot mute the rest */ }
+    }
+  }
+
+  audio.addEventListener("play", emitState);
+  audio.addEventListener("pause", emitState);
+  audio.addEventListener("ended", function () {
+    publishMediaSession(nowPlaying, false);
+    emitState();
+  });
+
+  /* Publishing the current track through the Media Session API is what lets
+     the desktop bar/dashboard (and the OS media keys) show "now playing". The
+     artwork is re-declared at a few sizes so the picker has a real image. */
+  function publishMediaSession(track, playing) {
+    var session = navigator.mediaSession;
+    if (!session || !track) return;
+    try {
+      if (typeof window.MediaMetadata === "function") {
+        session.metadata = new window.MediaMetadata({
+          title: track.title || "Unknown track",
+          artist: track.artist || "",
+          album: track.album || "",
+          artwork: track.artwork ? [
+            { src: track.artwork, sizes: "400x400", type: "image/jpeg" }
+          ] : []
+        });
+      }
+      session.playbackState = playing ? "playing" : "paused";
+    } catch (error) {
+      /* Older browsers expose a partial Media Session; ignore it. */
+    }
+  }
+
+  function startTrack(track) {
+    if (!track || !track.previewUrl) return;
+    nowPlaying = track;
+    audio.src = track.previewUrl;
+    var started = audio.play();
+    if (started && started.catch) started.catch(function () { emitState(); });
+    publishMediaSession(track, true);
+  }
+
+  function togglePlayback() {
+    if (!nowPlaying) return;
+    if (audio.paused) {
+      if (!audio.src) audio.src = nowPlaying.previewUrl;
+      var started = audio.play();
+      if (started && started.catch) started.catch(function () {});
+    } else {
+      audio.pause();
+    }
+  }
+
+  /* Control surface for the desktop dashboard, which lives outside this tree.
+     It is created once, so it keeps working after the music view unmounts. */
+  window.AbyssMusicPlayer = {
+    toggle: togglePlayback,
+    current: function () { return nowPlaying; },
+    playing: function () { return !audio.paused; },
+    play: function (track) { if (track) startTrack(track); else togglePlayback(); },
+    stop: function () {
+      audio.pause();
+      audio.removeAttribute("src");
+      nowPlaying = null;
+      publishMediaSession(null, false);
+      emitState();
+    }
+  };
+
+  if (navigator.mediaSession && navigator.mediaSession.setActionHandler) {
+    try {
+      navigator.mediaSession.setActionHandler("play", function () {
+        var started = audio.play();
+        if (started && started.catch) started.catch(function () {});
+      });
+      navigator.mediaSession.setActionHandler("pause", function () { audio.pause(); });
+    } catch (error) { /* Unsupported action names are fine. */ }
+  }
 
   function MusicApp() {
     var _a = React.useState([]), tracks = _a[0], setTracks = _a[1];
     var _b = React.useState(''), query = _b[0], setQuery = _b[1];
-    var _c = React.useState(null), currentTrack = _c[0], setCurrentTrack = _c[1];
-    var _d = React.useState(false), isPlaying = _d[0], setIsPlaying = _d[1];
+    var _c = React.useState(nowPlaying), currentTrack = _c[0], setCurrentTrack = _c[1];
+    var _d = React.useState(!audio.paused && !audio.ended), isPlaying = _d[0], setIsPlaying = _d[1];
     var _e = React.useState(false), loading = _e[0], setLoading = _e[1];
-    var audioRef = React.useRef(null);
 
     function searchMusic(q) {
       setLoading(true);
@@ -40,29 +136,18 @@
 
     React.useEffect(function () { searchMusic(''); }, []);
 
-    /* A tiny control surface for the desktop dashboard, which lives outside
-       this React tree. It stays in sync because the effect re-runs whenever
-       the track or the play state changes. */
+    /* Mirror the module-level audio element into React state, so a page that is
+       reopened shows the track that kept playing while it was closed. */
     React.useEffect(function () {
-      window.AbyssMusicPlayer = {
-        toggle: togglePlay,
-        current: function () { return currentTrack; },
-        playing: function () { return isPlaying; },
-        play: function (track) { if (track) playTrack(track); else togglePlay(); },
-        stop: function () {
-          if (audioRef.current) audioRef.current.pause();
-          setIsPlaying(false);
-        }
+      function sync() {
+        setCurrentTrack(nowPlaying);
+        setIsPlaying(!audio.paused && !audio.ended);
+      }
+      stateListeners.push(sync);
+      sync();
+      return function () {
+        stateListeners = stateListeners.filter(function (fn) { return fn !== sync; });
       };
-    }, [currentTrack, isPlaying]);
-
-    React.useEffect(function () {
-      var session = navigator.mediaSession;
-      if (!session || !session.setActionHandler) return;
-      try {
-        session.setActionHandler('play', function () { setIsPlaying(true); if (audioRef.current) audioRef.current.play().catch(function () {}); });
-        session.setActionHandler('pause', function () { if (audioRef.current) audioRef.current.pause(); setIsPlaying(false); });
-      } catch (error) { /* Unsupported action names are fine. */ }
     }, []);
 
     function handleSearch(e) {
@@ -70,49 +155,16 @@
       searchMusic(query.trim());
     }
 
-    /* Publishing the current track through the Media Session API is what lets
-       the desktop bar/dashboard show "now playing" and control playback. The
-       artwork is re-declared at a few sizes so the OS picker has a sensible
-       image instead of one tiny thumbnail. */
-    function publishMediaSession(track, playing) {
-      var session = navigator.mediaSession;
-      if (!session) return;
-      try {
-        if (typeof window.MediaMetadata === 'function') {
-          session.metadata = new window.MediaMetadata({
-            title: track.title || 'Unknown track',
-            artist: track.artist || '',
-            album: track.album || '',
-            artwork: track.artwork ? [
-              { src: track.artwork, sizes: '400x400', type: 'image/jpeg' }
-            ] : []
-          });
-        }
-        session.playbackState = playing ? 'playing' : 'paused';
-      } catch (error) {
-        /* Older browsers expose a partial Media Session; ignore it. */
-      }
-    }
-
     function playTrack(track) {
       setCurrentTrack(track);
       setIsPlaying(true);
-      if (audioRef.current) {
-        audioRef.current.src = track.previewUrl;
-        audioRef.current.play().catch(function () { setIsPlaying(false); });
-      }
-      publishMediaSession(track, true);
+      startTrack(track);
     }
 
     function togglePlay() {
-      if (!audioRef.current || !currentTrack) return;
-      if (isPlaying) {
-        audioRef.current.pause();
-        setIsPlaying(false);
-      } else {
-        audioRef.current.play().catch(function () {});
-        setIsPlaying(true);
-      }
+      if (!currentTrack) return;
+      setIsPlaying(!isPlaying);
+      togglePlayback();
     }
 
     return h('div', { className: 'music-shell', style: { padding: '24px', maxWidth: '1200px', margin: '0 auto', fontFamily: 'var(--font)' } },
@@ -163,13 +215,7 @@
           )
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '16px' } },
-          h('button', { type: 'button', onClick: togglePlay, style: { background: 'var(--accent)', color: '#fff', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: '16px', cursor: 'pointer' } }, isPlaying ? '⏸' : '▶'),
-          h('audio', {
-            ref: audioRef,
-            onEnded: function () { setIsPlaying(false); publishMediaSession(currentTrack, false); },
-            onPlay: function () { setIsPlaying(true); publishMediaSession(currentTrack, true); },
-            onPause: function () { setIsPlaying(false); publishMediaSession(currentTrack, false); }
-          })
+          h('button', { type: 'button', onClick: togglePlay, style: { background: 'var(--accent)', color: '#fff', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: '16px', cursor: 'pointer' } }, isPlaying ? '⏸' : '▶')
         )
       ) : null
     );
@@ -178,8 +224,23 @@
   window.AbyssMusic = {
     mount: function () {
       var node = document.getElementById('music-root');
-      if (!node) return;
-      if (!root) root = ReactDOM.createRoot(node);
+      if (!node) {
+        var view = document.getElementById('v-music');
+        if (!view) return;
+        node = document.createElement('div');
+        node.id = 'music-root';
+        view.appendChild(node);
+      }
+      // A closed desktop window takes the old container with it; a root bound
+      // to a detached node would render into nothing, so start a fresh one.
+      if (root && rootNode !== node) {
+        try { root.unmount(); } catch (error) { /* already gone */ }
+        root = null;
+      }
+      if (!root) {
+        root = ReactDOM.createRoot(node);
+        rootNode = node;
+      }
       root.render(h(MusicApp));
     }
   };
