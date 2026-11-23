@@ -240,19 +240,6 @@ body.effects-reduced .collage .tile {
 .block {
   margin-top: 32px;
 }
-.adsterra-banner {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  max-width: 100%;
-  margin: 8px auto 0;
-  overflow-x: auto;
-  color: var(--muted);
-  font-size: 11px;
-}
-.adsterra-banner a {
-  color: inherit;
-}
 .block-head {
   margin-bottom: 18px;
 }
@@ -5301,12 +5288,6 @@ body:not(.landing):has(#v-home:not([hidden])) {
   color: var(--text);
   background: transparent;
   box-shadow: none;
-}
-
-#v-home .adsterra-banner {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 468px);
 }
 
 #v-home .hero::before {

@@ -329,6 +329,8 @@
     $('#layout-select').innerHTML = Object.keys(window.UBG.layouts).map(function (k) { return '<option value="' + k + '"' + (S.layout === k ? ' selected' : '') + '>' + window.UBG.layouts[k].name + '</option>'; }).join('');
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
     $('#toggle-ram-opt').setAttribute('aria-checked', String(S.ramOpt)); $('#toggle-ult-opt').setAttribute('aria-checked', String(S.ultOpt)); $('#toggle-effects').setAttribute('aria-checked', String(!!S.effects));
+    var noAds = window.AbyssAds ? window.AbyssAds.isEnabled() : S.noAds;
+    if ($('#toggle-no-ads')) { $('#toggle-no-ads').checked = !!noAds; $('#toggle-no-ads').setAttribute('aria-checked', String(!!noAds)); }
     document.documentElement.classList.toggle('reduce-motion', !!S.effects);
     window.UBG.paintPlaytime();
     if (window.UBGProfile) window.UBGProfile.renderSettings();
@@ -425,6 +427,13 @@
     on($('#toggle-ram-opt'), 'change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
     on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
     on($('#toggle-effects'), 'change', function (e) { window.UBG.settings.effects = e.target.checked; U.lsSet('stash_effects', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); document.documentElement.classList.toggle('reduce-motion', e.target.checked); });
+    on($('#toggle-no-ads'), 'change', function (e) {
+      var blocked = e.target.checked;
+      window.UBG.settings.noAds = blocked;
+      if (window.AbyssAds) window.AbyssAds.set(blocked ? 'true' : 'false');
+      e.target.setAttribute('aria-checked', String(blocked));
+      U.toast(blocked ? 'Ads and pop-ups blocked' : 'Ads enabled');
+    });
     on($('#layout-select'), 'change', function () { window.UBG.setLayout(this.value); });
 
     if ($('#custom-wallpaper-url-btn')) {

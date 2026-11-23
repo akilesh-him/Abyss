@@ -13,7 +13,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
 <link href="css/app.css?v=3" rel="stylesheet"/>
-<link href="css/slipstream.css?v=3" rel="stylesheet"/>  <link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
+<link href="css/slipstream.css?v=4" rel="stylesheet"/>  <link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
   <link href="css/zen-chat.css?v=2" rel="stylesheet"/>
   <link href="css/zen-layout.css?v=2" rel="stylesheet"/>
 <link href="css/billing.css?v=3" rel="stylesheet"/>
@@ -261,6 +261,10 @@
           <label class="toggle"><input id="toggle-ram-opt" type="checkbox" role="switch" aria-checked="true"/><span class="tg"></span><span><b>Free memory when closing apps</b><small>Unloads an app as soon as you leave its player.</small></span></label>
           <label class="toggle"><input id="toggle-ult-opt" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Hide loading text</b><small>Keep app loading screens minimal.</small></span></label>
           <label class="toggle"><input id="toggle-effects" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Reduce effects</b><small>Pause animated tiles and simplify glass.</small></span></label>
+        </section>
+        <section class="card">
+          <h2>Ads</h2>
+          <label class="toggle"><input id="toggle-no-ads" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>No Ads</b><small>Blocks the pop-up ad on this device.</small></span></label>
         </section>
         <section class="card">
           <h2>Time on site</h2>
@@ -1012,7 +1016,7 @@
 <script src="js/storage.js"></script>
 <script src="js/core.js"></script>
 <script src="js/config/features.js"></script>
-<script src="js/ads.js"></script>
+<script src="js/ad-popup.mjs?v=2"></script>
 <script src="js/links-data.js"></script>
 <script src="js/proxy-config.js"></script>
 <script src="js/proxy-runtime.js"></script>
@@ -1038,7 +1042,7 @@
 <script src="js/exe-runner.mjs"></script>
 <script src="js/firefox-wasm.mjs"></script>
 <script src="js/roblox.js"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/app.js?v=5"></script>
 <script type="module" src="js/billing.mjs"></script>
 <script type="module" src="js/taskbar.js"></script>
 <script type="module" src="js/os-windows.mjs"></script>

@@ -40,17 +40,20 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("no ad network or popunder script ships with the portal", async () => {
+test("the settings-gated popup is the portal's only ad surface", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
   assert.ok(home);
   assert.doesNotMatch(home, /adsterra-banner/);
   assert.ok(!html.includes("toggle-no-nsfw"), "the No Ads toggle must be gone");
-  assert.ok(!/adsterra|popunder|smartlink|araplhn/i.test(html), "no ad network may be referenced");
-  // Any shipped ad helper must be inert: no remote hosts, no redirects.
-  const ads = await readFile(new URL("../js/ads.js", import.meta.url), "utf8").catch(() => "");
-  assert.ok(!/https?:\/\//.test(ads), "the ad helper must not load anything remotely");
-  assert.ok(!/window\.open|location\.(href|replace)/.test(ads), "the ad helper must not redirect");
+  assert.ok(!/adsterra|smartlink|araplhn/i.test(html), "no ad network may be referenced");
+  assert.ok(!html.includes("js/ads.js"), "the old ad manager must not be loaded");
+  // The deliberate popup module is the only ad surface and must stay behind abyss_no_ads.
+  const popup = await readFile(new URL("../js/ad-popup.mjs", import.meta.url), "utf8");
+  assert.match(html, /js\/ad-popup\.mjs/);
+  assert.match(popup, /abyss_no_ads/);
+  assert.match(popup, /AbyssAds/);
+  assert.ok(!/adsterra|smartlink/i.test(popup));
 });
 
 test("abysss swim continuously behind the existing wallpaper", async () => {
