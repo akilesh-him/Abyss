@@ -1,7 +1,7 @@
 (() => {
   const ROOM = 'GENERAL';
   const ROOM_STORAGE = 'ubg_chat_room';
-  const LAYOUT_STORAGE = 'abyss_chat_layout_v2';
+  const LAYOUT_STORAGE = 'abyss_chat_layout_v3';
   let activeRoom = 'general';
   let roomHistory = [];
   let roomHistoryIndex = -1;
@@ -1222,6 +1222,9 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindComposer();
     bindZenShell();
+    applyChatLayout(store().getItem(LAYOUT_STORAGE) || 'classic');
+    const chatView = document.getElementById('v-chat');
+    if (chatView) chatView.classList.remove('zen-focus', 'zen-members-open', 'zen-sidebar-collapsed');
     bindAuthLifecycle();
     getUserId();
     const saved = store().getItem(STORAGE_NAME);
