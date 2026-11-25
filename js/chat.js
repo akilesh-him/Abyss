@@ -1206,7 +1206,7 @@
     let savedRoom = null;
     try { savedLayout = store().getItem(LAYOUT_STORAGE); } catch (e) {}
     try { savedRoom = store().getItem(ROOM_STORAGE); } catch (e) {}
-    applyChatLayout(savedLayout || 'classic');
+    applyChatLayout(savedLayout || 'zen-browser');
     applyRoom(savedRoom || 'general');
   };
 
