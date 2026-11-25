@@ -1,7 +1,7 @@
 (() => {
   const ROOM = 'GENERAL';
   const ROOM_STORAGE = 'ubg_chat_room';
-  const LAYOUT_STORAGE = 'abyss_chat_layout';
+  const LAYOUT_STORAGE = 'abyss_chat_layout_v2';
   let activeRoom = 'general';
   let roomHistory = [];
   let roomHistoryIndex = -1;
@@ -1206,7 +1206,7 @@
     let savedRoom = null;
     try { savedLayout = store().getItem(LAYOUT_STORAGE); } catch (e) {}
     try { savedRoom = store().getItem(ROOM_STORAGE); } catch (e) {}
-    applyChatLayout(savedLayout);
+    applyChatLayout(savedLayout || 'classic');
     applyRoom(savedRoom || 'general');
   };
 
