@@ -9,12 +9,6 @@
       message: "Successfully integrated Rubiks-Head's MusicAPI, MoviesAPI, and GamesAPI into Abyss to expand our media and games catalog.",
     },
     {
-      id: "dual-view-stealth-cloak",
-      date: "2026-11-21",
-      title: "Dual-View Stealth Cloak & Panic Switch",
-      message: "Play games on your screen while GoGuardian sees 100% genuine Khan Academy coursework in the background. Trigger with Ctrl + Shift + K (Cloak) or Ctrl + Shift + G (Floating Game Console).",
-    },
-    {
       id: "proxy-packet-masquerade",
       date: "2026-11-21",
       title: "Proxy Packet Cloak & DPI Evasion",

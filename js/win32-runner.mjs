@@ -1,36 +1,19 @@
-/* Windows (.exe) runner.
+/* Windows (.exe) runner entry page.
  *
- * Windows binaries need an x86/Wine emulator compiled to WebAssembly. This page
- * hosts none of that itself: drop a BoxedWine web build into /win32/ and it is
- * embedded below. The build is GPLv2, ~60 MB with a Wine root, and only supports
- * 16/32-bit programs without 3D acceleration.
- *
- * Expected layout:
- *   win32/index.html          BoxedWine shell page (entry point)
- *   win32/boxedwine.js        engine glue
- *   win32/boxedwine.wasm      engine
- *   win32/browserfs*.js, jszip.min.js
- *   win32/*.zip               Wine root / overlay / app zips
- *
- * The page passes ?file= and ?name= through to the shell so a launcher can
- * hand over the executable the user picked in the desktop's Windows apps app.
+ * The runtime itself is a BoxedWine build vendored under win32/ (engine plus a
+ * Wine 1.7.55 filesystem in boxedwine/fs). This page checks that the runtime is
+ * present and hands the browser over to it, keeping the query string so
+ * ?file= / ?handoff= survive. If the runtime is missing (a partial deploy, or a
+ * checkout without the vendored build) it explains how to add it instead of
+ * showing a broken iframe.
  */
 const state = document.getElementById("state");
 const main = document.getElementById("main");
-const params = new URLSearchParams(location.search);
-const file = params.get("file") || "";
-const name = params.get("name") || (file ? file.split("/").pop() : "");
+const RUNTIME = "win32/index.html";
 
-function ready() {
+function openRuntime() {
   state.textContent = "runtime ready";
-  const frame = document.createElement("iframe");
-  const query = new URLSearchParams();
-  if (file) query.set("file", file);
-  if (name) query.set("name", name);
-  frame.src = "win32/index.html" + (query.toString() ? "?" + query : "");
-  frame.title = "BoxedWine";
-  frame.allow = "cross-origin-isolated; fullscreen; gamepad";
-  main.append(frame);
+  location.replace(RUNTIME + location.search);
 }
 
 function explain() {
@@ -40,12 +23,12 @@ function explain() {
   main.innerHTML = `
     <section class="setup">
       <h1>This page needs the BoxedWine web build</h1>
-      <p>A browser cannot execute a Windows <code>.exe</code> directly. BoxedWine emulates a 32-bit x86 PC and Wine in WebAssembly; it is GPLv2 and roughly 60&nbsp;MB with the Wine filesystem, so it is not bundled here.</p>
+      <p>A browser cannot execute a Windows <code>.exe</code> directly. BoxedWine emulates a 32-bit x86 PC and Wine in WebAssembly; this repository normally ships it under <code>win32/</code>, but it is missing here.</p>
       <h2>Add the runtime</h2>
       <ol>
-        <li>Get the web build from <a href="https://github.com/danoon2/Boxedwine" target="_blank" rel="noopener">github.com/danoon2/Boxedwine</a> (Emscripten target, <code>project/emscripten/Build/Release</code>) and a Wine root zip from the <a href="https://www.boxedwine.org/" target="_blank" rel="noopener">BoxedWine filesystem downloads</a>.</li>
-        <li>Copy the files into a <code>win32/</code> folder next to this page, with the shell page named <code>win32/index.html</code>.</li>
-        <li>Keep every file under 25&nbsp;MiB if you deploy to Cloudflare Pages — split the Wine root zip with <code>tools/build.mjs</code>'s <code>splitForPages</code> or host it on a range-capable server.</li>
+        <li>Get the web build from <a href="https://github.com/danoon2/Boxedwine" target="_blank" rel="noopener">github.com/danoon2/Boxedwine</a> (<code>project/emscripten</code>) and a Wine root zip from the <a href="https://www.boxedwine.org/" target="_blank" rel="noopener">BoxedWine filesystem downloads</a>.</li>
+        <li>Put <code>boxedwine.js</code>, <code>boxedwine.wasm</code>, <code>boxedwine-shell.js</code>, <code>browserfs.boxedwine.js</code>, <code>jszip.min.js</code> and <code>boxedwine.css</code> in <code>win32/</code>.</li>
+        <li>Put the Wine root zip at <code>boxedwine/fs/fullWine1.7.55-v8.zip</code> (the on-demand reader in this build asks for that exact path) and the Wine overlay at <code>win32/apps/wine1.7.55-v8-min-online.zip</code>.</li>
         <li>Reload this page.</li>
       </ol>
       <h2>What will work</h2>
@@ -61,9 +44,9 @@ function explain() {
     </section>`;
 }
 
-fetch("win32/index.html", { method: "HEAD" })
+fetch(RUNTIME, { method: "HEAD" })
   .then((response) => {
-    if (response.ok) ready();
+    if (response.ok) openRuntime();
     else explain();
   })
   .catch(explain);

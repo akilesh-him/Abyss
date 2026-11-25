@@ -1454,12 +1454,15 @@ body {
   cursor: pointer;
 }
 
+/* The updates feed is launched by the bell itself, so the toggle is a round
+   icon button and the unread count rides its corner. */
 .whats-new-toggle {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
   min-height: 46px;
-  padding: 0 16px;
+  padding: 0;
   border-radius: 999px;
   font: 600 13px/1 var(--font);
 }
@@ -1477,16 +1480,20 @@ body {
 
 .whats-new-icon {
   color: var(--accent);
-  font-size: 18px;
+  font-size: 21px;
 }
 
 .whats-new-unread {
+  position: absolute;
+  top: -3px;
+  right: -3px;
   min-width: 18px;
   padding: 4px 5px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--bg);
   font-size: 10px;
+  line-height: 1;
   text-align: center;
 }
 
@@ -4774,41 +4781,9 @@ body::after {
   opacity: var(--wallpaper-stars, 0);
 }
 
-body[data-wallpaper="grid"]::after {
-  background-image:
-    linear-gradient(#ffffff0a 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff0a 1px, transparent 1px);
-  background-size: 32px 32px;
-  opacity: 0.45;
-  mask-image: radial-gradient(ellipse at 50% 45%, #000 0, transparent 78%);
-}
-
 body[data-layout="os"]::before,
 body[data-layout="os"]::after {
   display: none;
-}
-
-.app-bg-video {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
-  pointer-events: none;
-  opacity: 0.65;
-  filter: saturate(1.3) contrast(1.15);
-}
-
-body[data-wallpaper="plain"] .app-bg-video,
-body[data-wallpaper="grid"] .app-bg-video {
-  opacity: 0.2;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-bg-video {
-    display: none;
-  }
 }
 
 @keyframes wallpaper-drift {

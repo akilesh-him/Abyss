@@ -7,6 +7,7 @@
     "dev": "node --env-file-if-exists=.env server.mjs",
     "terminal": "node local-terminal-server.mjs",
     "build": "node tools/build.mjs",
+    "check:vm": "node tools/check-vm-assets.mjs",
     "test": "node --test tests/*.test.mjs",
     "ai:example": "node --env-file=.env index.ts",
     "config:azion": "node tools/configure-azion.mjs",

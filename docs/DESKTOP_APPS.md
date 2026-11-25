@@ -74,18 +74,46 @@ The workspace mounts a dependency-free Node server (`server.js` + `index.html`),
 runs `npm install` and `npm start`, and shows the dev server in the preview pane
 on port 3000. Its filesystem is in memory and resets on reload.
 
-## Windows apps (`win32.html`, `js/win32-runner.mjs`)
+## Windows apps (`win32.html`, `js/win32-runner.mjs`, `win32/`)
 
-A browser cannot execute a Windows `.exe`. The page embeds
-[BoxedWine](https://github.com/danoon2/Boxedwine) (GPLv2), which emulates a
-32-bit x86 PC and Wine in WebAssembly. No runtime is bundled here, because the
-engine plus a Wine root is roughly 60 MB.
+A browser cannot execute a Windows `.exe`, so the desktop ships
+[BoxedWine](https://github.com/danoon2/Boxedwine) (GPLv2, license text in
+`win32/LICENSE-boxedwine.txt`), which emulates a 32-bit x86 PC and Wine in
+WebAssembly.
 
-To enable it, place a BoxedWine web build in `win32/` with `win32/index.html` as
-the entry point, keeping every file under 25 MiB if you deploy to Cloudflare
-Pages. `win32.html` then embeds it and passes `?file=` / `?name=` through, so the
-desktop's **Windows apps** app can hand over a dropped executable.
+Layout of the vendored build:
 
-Limits: 16/32-bit programs only, no 64-bit binaries, no Direct3D, and much
-slower than native. Until the runtime is present the page shows these setup
-steps instead of a broken iframe.
+- `win32/index.html` — the runtime page. It loads the engine, waits for the
+  Wine filesystem, takes a dropped/picked `.exe` (or a `.zip` holding one) and
+  launches it.
+- `win32/boxedwine.{js,wasm}`, `boxedwine-shell.js`, `browserfs.boxedwine.js`,
+  `jszip.min.js`, `boxedwine.css` — the BoxedWine web build (~2.6 MB).
+- `boxedwine/fs/fullWine1.7.55-v8.zip` — the Wine 1.7.55 filesystem (~48 MB).
+  It is read with HTTP range requests, so a session only downloads the parts it
+  touches; the on-demand reader in this build asks for exactly
+  `/boxedwine/fs/<name>.zip`, which is why the zip lives there and not under
+  `win32/`.
+- `win32/apps/wine1.7.55-v8-min-online.zip` — the pre-built `~/.wine` overlay
+  (~9 MB), which saves Wine from bootstrapping its prefix.
+
+Both hosts that serve this app must answer `Range` requests (the Node server in
+`server.mjs` does; Firebase Hosting does too). `win32.html` is only a doorway:
+it checks that the runtime exists and forwards `?file=` / `?handoff=` to
+`win32/index.html`.
+
+One host quirk is handled in `win32/index.html`: Firebase Hosting gzips the Wine
+zip, so its `HEAD` advertises the compressed size while ranges still slice the
+raw file. The page measures the real size from a range response's
+`Content-Range` and answers the engine's `HEAD` with it, which keeps streaming
+working; `?stream=0` forces the plain 48 MB download instead.
+
+The desktop's **Windows apps** app hands a picked file over through IndexedDB
+(`abyss-win32` / `handoff`) because a `File` cannot travel in a URL, then opens
+the runtime, which launches the first executable it finds — including inside a
+zip.
+
+Limits: 16/32-bit programs only, no 64-bit binaries, no Direct3D, and far
+slower than native.
+
+To refresh the vendored build, copy a new BoxedWine `emscripten` output into
+`win32/` and keep the Wine zips at the paths above.

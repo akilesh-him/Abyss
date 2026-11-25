@@ -42,12 +42,14 @@
     var key = NAV[id] || '';
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === key); });
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-    if (id === 'v-movies' && window.AbyssMovies) window.AbyssMovies.mount();
-    if (id === 'v-music' && window.AbyssMusic) window.AbyssMusic.mount();
+    if (id === 'v-movies' && window.AbyssMovies) window.AbyssMovies.mount();    if (id === 'v-music' && window.AbyssMusic) window.AbyssMusic.mount();
     if (id === 'v-roblox' && window.AbyssRoblox) window.AbyssRoblox.mount();
     if (id === 'v-runner' && window.AbyssExeRunner) window.AbyssExeRunner.mount();
     if (id === 'v-firefox' && window.AbyssFirefoxWasm) window.AbyssFirefoxWasm.mount();
     if (id === 'v-browser' && window.UBGBrowserInit) window.UBGBrowserInit();
+    // Settings renders its theme, wallpaper and layout pickers on demand, so it
+    // needs the same mount when a desktop window opens it directly.
+    if (id === 'v-settings') renderSettings();
   }
   window.showView = showView;
 
@@ -69,7 +71,7 @@
     if (a === 'games') { showView('v-games'); if (G()) G().openWith(rest || ''); return; }
     if (a === 'ai') return showView('v-ai');
     if (a === 'apps') return showApps('all');
-    if (a === 'settings') { renderSettings(); return showView('v-settings'); }
+    if (a === 'settings') return showView('v-settings');
     if (a === 'billing') return showView('v-billing');
     if (a === 'browser') { if (!featureEnabled('browser')) return showView('v-home'); return showView('v-browser'); }
     if (a === 'arcade') {
@@ -167,7 +169,7 @@
   /* ---------- tiles ---------- */
   function appIcon(a, cls) {
     var fb = window.UBG && window.UBG.iconFallback ? window.UBG.iconFallback() : '';
-    return a.img ? '<img class="' + cls + '" src="' + esc(a.img) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + fb + '\'">' : '<div class="' + cls + '"></div>';
+    return a.img ? '<img class="' + cls + '" src="' + esc(a.img) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(fb) + '\'">' : '<div class="' + cls + '"></div>';
   }
   function appTile(a) {
     return '<a class="app-tile" href="#app/' + esc(a.id) + '">' + appIcon(a, 'app-ico') + '<div><b>' + esc(a.name) + '</b><small>' + esc(a.category || 'App') + '</small><p>' + esc(plain(a.description)) + '</p></div></a>';
@@ -435,29 +437,6 @@
       U.toast(blocked ? 'Ads and pop-ups blocked' : 'Ads enabled');
     });
     on($('#layout-select'), 'change', function () { window.UBG.setLayout(this.value); });
-
-    if ($('#custom-wallpaper-url-btn')) {
-      on($('#custom-wallpaper-url-btn'), 'click', function () {
-        var url = ($('#custom-wallpaper-url-input').value || '').trim();
-        if (!url) return U.toast('Enter an image URL first');
-        window.UBG.setWallpaper('custom', true, url);
-        U.toast('Custom wallpaper URL applied');
-      });
-    }
-
-    if ($('#custom-wallpaper-file-input')) {
-      on($('#custom-wallpaper-file-input'), 'change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (file.size > 8 * 1024 * 1024) return U.toast('File is too large (max 8 MB)');
-        var reader = new FileReader();
-        reader.onload = function (evt) {
-          window.UBG.setWallpaper('custom', true, evt.target.result);
-          U.toast('Custom wallpaper file applied');
-        };
-        reader.readAsDataURL(file);
-      });
-    }
 
     // theme popover + mobile sheet
     function positionThemePopover() {

@@ -567,7 +567,7 @@ export function applyAccent(color) {
 function buildSettings(body, api) {
   body.classList.add("os-app", "os-app-settings");
   const wallpapers = (window.UBG && window.UBG.wallpapers) || {};
-  const current = (window.UBG && window.UBG.settings && window.UBG.settings.wallpaper) || "thundercloud";
+  const current = (window.UBG && window.UBG.settings && window.UBG.settings.wallpaper) || "alpine";
 
   const wallGrid = h("div", { class: "os-wallpaper-grid" });
   for (const [key, meta] of Object.entries(wallpapers)) {
@@ -877,29 +877,53 @@ function buildStudio(body, api, options) {
 
 function buildWin32(body, api, options) {
   body.classList.add("os-app", "os-app-win32");
-  const status = h("p", { class: "os-empty" }, "Choose a Windows .exe or .zip to run it in the BoxedWine sandbox.");
+  const status = h("p", { class: "os-empty" }, "Choose a Windows .exe (or a .zip holding one) and it opens in the BoxedWine runtime.");
   const input = h("input", { type: "file", accept: ".exe,.zip,.com", hidden: true });
   const list = h("div", { class: "os-win32-list" });
   const open = h("button", { type: "button", class: "os-btn", onclick: () => input.click() }, "Choose executable");
   const runtime = h("a", { class: "os-btn", href: "win32.html", target: "_blank", rel: "noopener" }, "Open runtime");
 
+  /* The runtime is a separate document, so the picked file is handed over
+     through IndexedDB: a File cannot travel in a URL, and Wine needs the bytes
+     in its own filesystem before it can launch the program. */
+  function stash(file) {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("abyss-win32", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("handoff");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const tx = request.result.transaction("handoff", "readwrite");
+        tx.objectStore("handoff").put({ name: file.name, blob: file }, "pending");
+        tx.oncomplete = () => {
+          request.result.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  }
+
   input.addEventListener("change", async () => {
     const file = input.files && input.files[0];
     if (!file) return;
-    const node = await fs.writeFile("/Downloads/" + file.name, file);
-    const row = h("div", { class: "os-win32-item" },
+    try {
+      await stash(file);
+    } catch (error) {
+      status.textContent = "Could not hand " + file.name + " to the runtime: " + error.message;
+      return;
+    }
+    list.append(h("div", { class: "os-win32-item" },
       h("b", null, file.name),
       h("span", null, formatSize(file.size)),
-      h("button", { type: "button", onclick: () => launch(node.path, file.name) }, "Run"),
-    );
-    list.append(row);
-    status.textContent = "Saved to " + node.path + ". The Windows runtime reads it from the Downloads folder.";
+      h("a", { class: "os-btn", href: "win32.html", target: "_blank", rel: "noopener" }, "Run again")));
+    status.textContent = "Opening the Windows runtime for " + file.name + " — Wine takes a few seconds to start, then the program launches by itself.";
+    window.open("win32.html", "_blank", "noopener");
   });
 
   function launch(path, name) {
     const url = "win32.html?file=" + encodeURIComponent(path) + "&name=" + encodeURIComponent(name);
     window.open(url, "_blank", "noopener");
-    status.textContent = "Opened the Windows runtime for " + name + ". First launch downloads the Wine filesystem.";
+    status.textContent = "Opened the Windows runtime for " + name + ".";
   }
 
   body.append(
@@ -907,8 +931,8 @@ function buildWin32(body, api, options) {
     status,
     list,
     h("p", { class: "os-settings-note" },
-      "BoxedWine is a GPLv2 x86/Wine emulator. It runs 16/32-bit Windows programs; 64-bit and Direct3D games are not supported. ",
-      "The runtime lives at win32.html and is loaded on demand — see docs/DESKTOP_APPS.md for hosting the Wine filesystem."),
+      "BoxedWine is a GPLv2 x86/Wine emulator and runs 16/32-bit Windows programs; 64-bit and Direct3D games are not supported. ",
+      "The runtime lives at win32.html — see docs/DESKTOP_APPS.md."),
   );
 
   if (options.path) {

@@ -544,3 +544,150 @@ begin
 end $chat$;
 
 -- Channel ids are derived from the room name by public.chat_channel_id().
+-- Brand the default community as Abyss.
+update public.servers
+set name = 'Abyss'
+where id = '00000000-0000-0000-0000-000000000001'::uuid;
+
+-- Fix channel visibility: members can see channels in servers they belong to;
+-- the default public server remains visible to all signed-in users.
+drop policy if exists "Channels viewable by server members" on public.channels;
+create policy "Channels viewable by server members"
+on public.channels for select
+to authenticated
+using (
+  server_id = '00000000-0000-0000-0000-000000000001'::uuid
+  or public.is_server_member(server_id, auth.uid())
+);
+
+-- Attach the owner-membership trigger function that the original script defined
+-- but never connected to the servers table.
+drop trigger if exists add_server_owner_membership on public.servers;
+create trigger add_server_owner_membership
+after insert or update of owner_id on public.servers
+for each row
+when (new.owner_id is not null)
+execute function public.add_server_owner();
+
+-- Prevent self-friend requests.
+alter table public.friendships
+  drop constraint if exists friendships_no_self_request;
+alter table public.friendships
+  add constraint friendships_no_self_request
+  check (requester_id <> addressee_id);
+
+-- A friendship's participants cannot be changed after creation.
+-- Only the addressee may accept or block a pending request.
+create or replace function public.guard_friendship_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $$
+begin
+  if new.requester_id <> old.requester_id
+     or new.addressee_id <> old.addressee_id then
+    raise exception 'Friendship participants cannot be changed'
+      using errcode = '42501';
+  end if;
+
+  if auth.uid() is distinct from old.addressee_id then
+    raise exception 'Only the recipient can respond to a friend request'
+      using errcode = '42501';
+  end if;
+
+  if old.status <> 'pending'
+     or new.status not in ('accepted', 'blocked') then
+    raise exception 'Only pending requests can be accepted or blocked'
+      using errcode = '22023';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_friendship_update on public.friendships;
+create trigger guard_friendship_update
+before update on public.friendships
+for each row execute function public.guard_friendship_update();
+
+drop policy if exists "Users can respond to friend requests" on public.friendships;
+create policy "Users can respond to friend requests"
+on public.friendships for update
+to authenticated
+using (auth.uid() = addressee_id and status = 'pending')
+with check (auth.uid() = addressee_id);
+
+-- Limit reaction reads to people who can read the associated message.
+drop policy if exists "Reactions viewable by message audience"
+on public.message_reactions;
+create policy "Reactions viewable by message audience"
+on public.message_reactions for select
+to authenticated
+using (
+  exists (
+    select 1
+    from public.messages m
+    where m.id = message_id
+      and (
+        (
+          m.channel_id is not null
+          and exists (
+            select 1
+            from public.channels c
+            where c.id = m.channel_id
+              and (
+                c.server_id = '00000000-0000-0000-0000-000000000001'::uuid
+                or public.is_server_member(c.server_id, auth.uid())
+              )
+          )
+        )
+        or (
+          m.dm_id is not null
+          and exists (
+            select 1
+            from public.direct_messages dm
+            where dm.id = m.dm_id
+              and auth.uid() in (dm.user1_id, dm.user2_id)
+          )
+        )
+      )
+  )
+);
+
+-- Prevent users from changing the sender of their messages when editing.
+-- Also ensure an edited message remains in a channel/DM they can access.
+drop policy if exists "Users can edit or delete their own messages"
+on public.messages;
+create policy "Users can edit or delete their own messages"
+on public.messages for update
+to authenticated
+using (auth.uid() = sender_id)
+with check (
+  auth.uid() = sender_id
+  and (
+    (
+      channel_id is not null
+      and dm_id is null
+      and exists (
+        select 1
+        from public.channels c
+        where c.id = channel_id
+          and (
+            c.server_id = '00000000-0000-0000-0000-000000000001'::uuid
+            or public.is_server_member(c.server_id, auth.uid())
+          )
+      )
+    )
+    or (
+      dm_id is not null
+      and channel_id is null
+      and exists (
+        select 1
+        from public.direct_messages dm
+        where dm.id = dm_id
+          and auth.uid() in (dm.user1_id, dm.user2_id)
+      )
+    )
+  )
+);

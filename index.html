@@ -2,6 +2,7 @@
 <html lang="en" id="ubg-root">
 <head>
 <meta charset="UTF-8" />
+<meta name="google-site-verification" content="nqbsIsVGCnKrvMrYTJ0hRRMxsQPtlFVc49Hm21ruHls" />
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#101010" name="theme-color"/>
 <title id="site-tab-title">Abyss</title>
@@ -10,22 +11,23 @@
 <link href="img/logo.png" id="site-favicon" rel="icon" type="image/png"/>
 <link rel="preload" href="img/logo.png" as="image"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
-<link href="css/app.css?v=3" rel="stylesheet"/>
-<link href="css/slipstream.css?v=4" rel="stylesheet"/>  <link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
-  <link href="css/zen-chat.css?v=2" rel="stylesheet"/>
-  <link href="css/zen-layout.css?v=2" rel="stylesheet"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet"/>
+<link href="css/app.css?v=6" rel="stylesheet"/>
+<link href="css/slipstream.css?v=6" rel="stylesheet"/>  <link href="css/alasis-chat.css?v=1" rel="stylesheet"/>
+  <link href="css/zen-chat.css?v=5" rel="stylesheet"/>
+  <link href="css/zen-layout.css?v=3" rel="stylesheet"/>
 <link href="css/billing.css?v=3" rel="stylesheet"/>
 <link href="css/ai-detector.css?v=2" rel="stylesheet"/>
 <link href="css/vm-desktop.css?v=1" rel="stylesheet"/>
-<link href="css/os-desktop.css?v=7" rel="stylesheet"/>
-<link href="css/os-apps.css?v=1" rel="stylesheet"/>
+<link href="css/vm-hub.css?v=3" rel="stylesheet"/>
+<link href="css/os-desktop.css?v=22" rel="stylesheet"/>
+<link href="css/os-apps.css?v=2" rel="stylesheet"/>
   <link href="css/movies.css" rel="stylesheet"/>
   <link href="css/roblox.css" rel="stylesheet"/>
   <link href="css/multiplayer.css" rel="stylesheet"/>
   <link href="css/cursor.css?v=4" rel="stylesheet"/>
-  <link href="css/zen-skin.css?v=1" rel="stylesheet"/>
+  <link href="css/zen-skin.css?v=2" rel="stylesheet"/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="js/multiplayer-client.mjs" type="module"></script>
@@ -37,8 +39,7 @@
 <body>
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 
-<video class="app-bg-video" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
-<script type="module" src="js/purple-thundercloud.mjs?v=3"></script>
+<div class="app-bg-motion" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
 
 
 
@@ -55,6 +56,7 @@
       <a data-nav="runner" href="#runner" data-feature="runner">Runner</a>
       <a data-nav="firefox" href="#firefox">Firefox WASM</a>
       <a data-nav="browser" href="#browser" data-feature="browser">Browser</a>
+      <a data-nav="vms" href="#vms" data-feature="cloudVms">VMs</a>
       <a data-nav="vm" href="#vm" data-feature="cloudVms">Desktop</a>
       <a data-nav="ai" href="#ai" class="ai-nav">AI Assistant <span class="nav-new">↗</span></a>
     </nav>
@@ -233,14 +235,6 @@
           <h3 class="settings-subhead">Background</h3>
           <p class="muted">Choose a subtle backdrop for the app. Your selection is saved on this device.</p>
           <div class="wallpaper-grid" id="wallpaper-grid" aria-label="Background choices"></div>
-          <div class="field-row" style="margin-top:14px;">
-            <input class="input" id="custom-wallpaper-url-input" placeholder="Custom image URL (e.g. https://...)" aria-label="Custom image URL"/>
-            <button class="btn accent" id="custom-wallpaper-url-btn" type="button">Set Image URL</button>
-            <label class="btn outline" style="cursor:pointer;display:inline-flex;align-items:center;">
-              Upload File
-              <input type="file" id="custom-wallpaper-file-input" accept="image/*" hidden/>
-            </label>
-          </div>
         </section>
         <section class="card">
           <h2>Layout</h2>
@@ -563,42 +557,42 @@
           <div class="zen-chrome">
             <div class="zen-dots" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="zen-chrome-actions">
-              <button type="button" id="zen-sidebar-toggle" class="zen-icon-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">◫</button>
-              <button type="button" id="zen-back" class="zen-icon-btn" title="Back" aria-label="Back">←</button>
-              <button type="button" id="zen-forward" class="zen-icon-btn" title="Forward" aria-label="Forward">→</button>
-              <button type="button" id="zen-refresh" class="zen-icon-btn" title="Refresh chat" aria-label="Refresh chat">↻</button>
+              <button type="button" id="zen-sidebar-toggle" class="zen-icon-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true"><span class="material-symbols-rounded" aria-hidden="true">dock_to_right</span></button>
+              <button type="button" id="zen-back" class="zen-icon-btn" title="Back" aria-label="Back"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button>
+              <button type="button" id="zen-forward" class="zen-icon-btn" title="Forward" aria-label="Forward"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+              <button type="button" id="zen-refresh" class="zen-icon-btn" title="Refresh chat" aria-label="Refresh chat"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
             </div>
           </div>
 
           <div class="zen-url-pill" id="zen-url-pill">
-            <span class="zen-url-lock" aria-hidden="true">⌂</span>
+            <span class="zen-url-lock material-symbols-rounded" aria-hidden="true">lock</span>
             <span class="zen-url-text" id="zen-url-text">abyss.chat/general</span>
-            <button type="button" id="zen-url-edit" class="zen-url-edit" aria-label="Find or start a conversation">⌕</button>
+            <button type="button" id="zen-url-edit" class="zen-url-edit" aria-label="Find or start a conversation"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>
           </div>
           <div class="zen-url-find" id="zen-url-find" hidden>
             <input type="search" id="chat-sidebar-search-input" placeholder="Find or start a conversation" aria-label="Find or start a conversation">
           </div>
 
           <div class="zen-essentials" role="group" aria-label="Essentials">
-            <button class="chat-rail-icon active zen-tile" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm" aria-label="Direct messages">✉</button>
+            <button class="chat-rail-icon active zen-tile" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm" aria-label="Direct messages"><span class="material-symbols-rounded" aria-hidden="true">forum</span></button>
             <div class="chat-rail-server-list zen-tile-host" id="chat-rail-server-list">
-              <button class="chat-rail-icon zen-tile" type="button" title="Abyss Community" data-server-id="00000000-0000-0000-0000-000000000001" aria-label="Abyss Community">TC</button>
+              <button class="chat-rail-icon zen-tile zen-tile-server" type="button" title="Abyss Community" data-server-id="00000000-0000-0000-0000-000000000001" aria-label="Abyss Community">AC</button>
             </div>
-            <button class="zen-tile" type="button" data-zen-channel="movies" title="Movies watch party" aria-label="Movies watch party">🎬</button>
-            <button class="zen-tile" type="button" data-zen-voice="Lounge" title="Voice Lounge" aria-label="Voice Lounge">🔊</button>
-            <button class="zen-tile" type="button" data-zen-dm="messages" title="Direct Messages" aria-label="Direct messages">♙</button>
-            <button class="chat-rail-add zen-tile" id="chat-rail-add-server" type="button" title="Add a Server" aria-label="Add a server">＋</button>
+            <button class="zen-tile" type="button" data-zen-channel="movies" title="Movies watch party" aria-label="Movies watch party"><span class="material-symbols-rounded" aria-hidden="true">movie</span></button>
+            <button class="zen-tile" type="button" data-zen-voice="Lounge" title="Voice Lounge" aria-label="Voice Lounge"><span class="material-symbols-rounded" aria-hidden="true">volume_up</span></button>
+            <button class="zen-tile" type="button" data-zen-dm="messages" title="Direct Messages" aria-label="Direct messages"><span class="material-symbols-rounded" aria-hidden="true">mail</span></button>
+            <button class="chat-rail-add zen-tile" id="chat-rail-add-server" type="button" title="Add a Server" aria-label="Add a server"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
           </div>
 
           <div class="zen-workspace" id="chat-sidebar-header">
             <span class="zen-ws-dot" aria-hidden="true"></span>
             <h2 class="chat-sidebar-title zen-ws-name" id="chat-sidebar-title">Abyss Community</h2>
-            <button class="chat-sidebar-menu-btn zen-ws-menu" id="chat-server-menu-btn" type="button" title="Server options" aria-label="Server options">⌄</button>
+            <button class="chat-sidebar-menu-btn zen-ws-menu" id="chat-server-menu-btn" type="button" title="Server options" aria-label="Server options"><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></button>
           </div>
 
           <div class="chat-primary-nav" id="chat-primary-nav">
-            <button class="chat-primary-item active" type="button" id="chat-nav-friends" data-chat-view="friends"><span>♙</span> Friends</button>
-            <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span>✉</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
+            <button class="chat-primary-item active" type="button" id="chat-nav-friends" data-chat-view="friends"><span class="material-symbols-rounded" aria-hidden="true">group</span> Friends</button>
+            <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span class="material-symbols-rounded" aria-hidden="true">mail</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
           </div>
 
           <div class="chat-server-section" id="chat-section-channels">
@@ -615,7 +609,7 @@
             <button type="button" id="btn-create-channel-trigger" class="zen-new-channel">＋ New Channel</button>
             <div class="chat-section-heading chat-voice-heading"><span>Voice</span></div>
             <div id="chat-voice-channels-list">
-              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge"><span>🔊</span> Lounge</button>
+              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge"><span class="material-symbols-rounded" aria-hidden="true">volume_up</span> Lounge</button>
             </div>
           </div>
 
@@ -645,9 +639,9 @@
               </div>
               <div class="zen-dots-pager" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
               <div class="chat-user-controls">
-                <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone">🎤</button>
-                <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio">🎧</button>
-                <button type="button" class="chat-ctrl-btn" id="chat-btn-settings" title="User Settings">⚙</button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone"><span class="material-symbols-rounded" aria-hidden="true">mic</span></button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio"><span class="material-symbols-rounded" aria-hidden="true">headphones</span></button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-settings" title="User Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
               </div>
             </div>
             <div class="chat-display-name-field" style="display:none;">
@@ -658,10 +652,6 @@
         </aside>
         <!-- 3. MAIN STAGE (Center) -->
         <main class="community-chat-main">
-          <div class="zen-edge-controls">
-            <button type="button" id="zen-edge-focus" title="Focus the message view" aria-label="Focus the message view">⤢</button>
-            <button type="button" id="zen-edge-members" title="Toggle the members drawer" aria-label="Toggle the members drawer">👥</button>
-          </div>
           <!-- Top Header Bar -->
           <header class="community-chat-header">
             <div class="chat-heading-main">
@@ -673,11 +663,11 @@
               </div>
             </div>
             <div class="chat-header-actions">
-              <button type="button" id="chat-header-btn-call" title="Start Voice Call" style="display:none;">📞</button>
-              <button type="button" id="chat-header-btn-pins" title="Pinned Messages">📌</button>
-              <button type="button" id="chat-header-btn-members" title="Toggle Member Panel">👥</button>
+              <button type="button" id="chat-header-btn-call" class="chat-header-icon-btn" title="Start Voice Call" aria-label="Start voice call" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">call</span></button>
+              <button type="button" id="zen-edge-focus" class="chat-header-icon-btn" title="Focus the message view" aria-label="Focus the message view" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">fullscreen</span></button>
+              <button type="button" id="chat-header-btn-members" class="chat-header-icon-btn" title="Toggle Member Panel" aria-label="Toggle member panel" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">group</span></button>
               <label class="chat-header-search">
-                <span>⌕</span>
+                <span class="material-symbols-rounded" aria-hidden="true">search</span>
                 <input type="search" id="chat-message-search-input" placeholder="Search messages" aria-label="Search messages">
               </label>
               <button type="button" id="zen-layout-toggle" title="Switch between the Zen and classic chat layouts" aria-label="Switch chat layout" aria-pressed="true">Zen</button>
@@ -748,11 +738,11 @@
 
             <!-- Floating Glassmorphic Message Composer -->
             <form class="community-chat-compose" id="community-chat-compose">
-              <button class="chat-compose-add" id="chat-compose-attach-btn" type="button" aria-label="Add attachment" title="Add Attachment">＋</button>
+              <button class="chat-compose-add" id="chat-compose-attach-btn" type="button" aria-label="Add attachment" title="Add Attachment"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
               <input type="file" id="chat-file-input" style="display:none;" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
               <input id="community-chat-input" maxlength="1000" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
-              <button class="chat-compose-tool" id="chat-emoji-btn" type="button" title="Emoji">☺</button>
-              <button class="chat-compose-send" id="community-chat-send" type="button" aria-label="Send message" title="Send">➤</button>
+              <button class="chat-compose-tool" id="chat-emoji-btn" type="button" title="Emoji" aria-label="Emoji picker"><span class="material-symbols-rounded" aria-hidden="true">mood</span></button>
+              <button class="chat-compose-send" id="community-chat-send" type="button" aria-label="Send message" title="Send"><span class="material-symbols-rounded" aria-hidden="true">send</span></button>
             </form>
 
             <!-- Emoji Picker Popover -->
@@ -898,25 +888,84 @@
     </section>
 </main>
 
-  <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop taskbar">
-    <button class="os-start-button" id="os-start-button" type="button" aria-label="Open Start menu" aria-expanded="false" aria-controls="os-start-menu">
-      <span class="os-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    </button>
-    <a class="os-taskbar-app" href="#home" aria-label="Home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H15v-7H9v7H3z"/></svg></a>
-    <a class="os-taskbar-app" href="#games" aria-label="Games"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"/></svg></a>
-    <a class="os-taskbar-app" href="#apps" aria-label="Apps"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
-    <a class="os-taskbar-app" href="#browser" aria-label="Browser"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg></a>
-    <a class="os-taskbar-app" href="#movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg></a>
-    <a class="os-taskbar-app" href="#chat" aria-label="Community"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></a>
-    <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l-.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a>
-    <time class="os-clock" id="os-clock" aria-label="Current time"></time>
+  <!-- Desktop chrome: Caelestia-style bar (rail), desktop clock, OSD and lock. -->
+  <div class="os-launcher-scrim" id="os-launcher-scrim" hidden></div>
+  <div class="os-desktop-brand" aria-hidden="true">Desktop</div>
+
+  <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop bar">
+    <div class="os-rail-group os-rail-top">
+      <button class="os-start-button" id="os-start-button" type="button" aria-label="Open applications" aria-expanded="false" aria-controls="os-start-menu">
+        <span class="msr" aria-hidden="true">apps</span>
+      </button>
+      <button class="os-rail-app" type="button" data-rail-open="files" aria-label="Files" title="Files"><span class="msr" aria-hidden="true">folder</span></button>
+      <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser"><span class="msr" aria-hidden="true">public</span></a>
+      <a class="os-taskbar-app" href="#music" aria-label="Music" title="Music"><span class="msr" aria-hidden="true">library_music</span></a>
+      <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games"><span class="msr" aria-hidden="true">sports_esports</span></a>
+    </div>
+
+    <div class="os-rail-workspaces" id="os-rail-workspaces" role="group" aria-label="Open windows"></div>
+
+    <div class="os-rail-active" id="os-rail-active">
+      <span class="msr os-rail-active-icon" id="os-rail-active-icon" aria-hidden="true">desktop_windows</span>
+      <span class="os-rail-active-title" id="os-rail-active-title">Desktop</span>
+    </div>
+
+    <div class="os-rail-group os-rail-bottom">
+      <button class="os-rail-app os-rail-av" type="button" data-rail-popout="av" aria-label="Audio, network and calendar" title="Audio, network and calendar"><span class="msr" id="os-rail-volume-icon" aria-hidden="true">volume_up</span><span class="msr os-rail-av-net" id="os-rail-network-icon" aria-hidden="true">wifi</span></button>
+      <button class="os-rail-app" type="button" data-rail-popout="battery" aria-label="Battery" title="Battery"><span class="msr" id="os-rail-battery-icon" aria-hidden="true">battery_full</span></button>
+      <a class="os-taskbar-app" href="#chat" aria-label="Community" title="Community"><span class="msr" aria-hidden="true">forum</span></a>
+      <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings"><span class="msr" aria-hidden="true">tune</span></a>
+      <button class="os-rail-app os-rail-power" type="button" data-rail-command="power" aria-label="Session" title="Session"><span class="msr" aria-hidden="true">power_settings_new</span></button>
+    </div>
   </nav>
+
+  <!-- The rail's backdrop-filter would become the containing block for these,
+       so the clock and the open-window chips live beside it, not inside it. -->
+  <div class="os-dock-extras" id="os-dock-extras">
+    <time class="os-clock" id="os-clock" aria-label="Current time">
+      <span class="os-clock-time"><b id="os-clock-hour">16</b><span class="os-clock-colon">:</span><b id="os-clock-minute">36</b></span>
+      <span class="os-clock-meta">
+        <span class="os-clock-month" id="os-clock-month">NOVEMBER</span>
+        <span class="os-clock-day" id="os-clock-day">23</span>
+        <span class="os-clock-weekday" id="os-clock-weekday">Monday</span>
+      </span>
+    </time>
+  </div>
+
+  <button class="os-hint" id="os-hint" type="button">Press <kbd>Ctrl</kbd> <kbd>K</kbd> to open Applications</button>
+
+  <!-- bar popout: audio / battery / notifications -->
+  <section class="os-popout" id="os-popout" aria-label="Desktop popout" hidden>
+    <header class="os-popout-head"><b id="os-popout-title"></b><button type="button" id="os-popout-close" aria-label="Close popout">close</button></header>
+    <div class="os-popout-body" id="os-popout-body"></div>
+  </section>
+
+  <!-- on-screen display for volume / brightness changes -->
+  <div class="os-osd" id="os-osd" role="status" aria-live="polite" hidden>
+    <span class="msr os-osd-icon" id="os-osd-icon" aria-hidden="true">volume_up</span>
+    <div class="os-osd-track"><i id="os-osd-fill"></i></div>
+    <b class="os-osd-value" id="os-osd-value">60</b>
+  </div>
+
+  <!-- lock surface -->
+  <section class="os-lock" id="os-lock" aria-label="Locked" hidden>
+    <div class="os-lock-clock">
+      <strong id="os-lock-time">16:36</strong>
+      <span id="os-lock-date">Monday, November 23</span>
+    </div>
+    <p class="os-lock-hint"><span class="msr" aria-hidden="true">lock</span> Press any key or click to unlock</p>
+  </section>
+
   <section class="os-start-menu" id="os-start-menu" aria-label="Start menu" hidden>
-    <form class="os-start-search" id="os-start-search" role="search">
-      <label class="sr-only" for="os-start-search-input">Search games and apps</label>
-      <input id="os-start-search-input" type="search" placeholder="Search games and apps">
-      <button type="submit" aria-label="Search">⌕</button>
-    </form>
+    <div class="os-launcher-body">
+    <nav class="os-start-tabs" role="tablist" aria-label="Launcher sections">
+      <button class="os-start-tab" type="button" role="tab" data-launcher-tab="apps" aria-selected="true">Apps</button>
+      <button class="os-start-tab" type="button" role="tab" data-launcher-tab="wallpapers" aria-selected="false">Wallpapers</button>
+    </nav>
+    <section class="os-launcher-panel" data-launcher-panel="wallpapers" hidden>
+      <div class="os-launcher-heading"><b>Wallpaper</b></div>
+      <div class="os-launcher-grid" id="os-wallpaper-list"></div>
+    </section>
     <div class="os-start-heading"><b>Pinned</b><a href="#apps">All apps <span aria-hidden="true">›</span></a></div>
     <div class="os-pinned">
       <a href="#home"><img src="img/logo.png" alt=""><span>Abyss</span></a>
@@ -925,6 +974,9 @@
       <a href="#apps"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Apps</span></a>
       <a href="#movies"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg></span><span>Movies</span></a>
       <a href="#chat"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span><span>Community</span></a>
+      <a href="#ai"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></span><span>AI studio</span></a>
+      <a href="#apk" id="os-pin-apk"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 8 7.5 5M15 8l1.5-3M3 12v4m18-4v4M10 13h.01M14 13h.01"/></svg></span><span>Android APK</span></a>
+      <a href="#vms" data-feature="cloudVms"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M11 16v4M8 20h6"/><path d="m7 8 2 2-2 2M11.5 12H14"/></svg></span><span>Virtual machines</span></a>
     </div>
     <section class="os-workspace-actions" aria-label="Workspace">
       <div><b>Workspace</b><small id="os-workspace-status">Save what you’re doing and pick it up later on this device.</small></div>
@@ -934,11 +986,17 @@
       </div>
     </section>
     <footer class="os-start-footer"><a href="#settings">Settings</a></footer>
+    </div>
+    <form class="os-start-search" id="os-start-search" role="search">
+      <label class="sr-only" for="os-start-search-input">Search games and apps</label>
+      <input id="os-start-search-input" type="search" placeholder="Search games and apps">
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
   </section>
 
   <aside class="whats-new" aria-label="Site updates">
-    <button class="whats-new-toggle" id="whats-new-toggle" type="button" aria-expanded="false" aria-controls="whats-new-panel">
-      <span>What’s new</span>
+    <button class="whats-new-toggle" id="whats-new-toggle" type="button" aria-label="What’s new" aria-expanded="false" aria-controls="whats-new-panel">
+      <span class="msr whats-new-icon" aria-hidden="true">notifications</span>
       <span class="whats-new-unread" id="whats-new-unread" aria-label="Unread updates" hidden></span>
     </button>
     <section class="whats-new-panel" id="whats-new-panel" aria-labelledby="whats-new-title" hidden>
@@ -1042,13 +1100,14 @@
 <script src="js/exe-runner.mjs"></script>
 <script src="js/firefox-wasm.mjs"></script>
 <script src="js/roblox.js"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/app.js?v=7"></script>
 <script type="module" src="js/billing.mjs"></script>
 <script type="module" src="js/taskbar.js"></script>
 <script type="module" src="js/os-windows.mjs"></script>
 <script type="module" src="js/os-shell.mjs"></script>
 <script type="module" src="js/os-apps.mjs"></script>
 <script type="module" src="js/os-desktop.mjs"></script>
+<script type="module" src="js/os-caelestia.mjs"></script>
 <script type="module" src="js/zen-layout.mjs"></script>
 <script type="module" src="js/runtimes/apk/index.mjs"></script>
 <script src="js/whats-new.js"></script>
@@ -1056,13 +1115,14 @@
 <script type="module" src="js/ai-detector.mjs"></script>
 <script src="js/home-presence.js"></script>
 <script src="js/overlay-controls.js"></script>
-<script type="module" src="js/tab-cloak.mjs"></script>
 <script type="module">
   import { mountVMDashboard } from './js/vm-dashboard.mjs';
+  import { mountBrowserVMs } from './js/vm-hub.mjs';
   let vmDashboardMounted = false;
   window.addEventListener('slipstreamnavigate', (event) => {
     if (event.detail?.view === 'v-vms' && !vmDashboardMounted) {
       mountVMDashboard(document);
+      mountBrowserVMs(document.getElementById('v-vms'));
       vmDashboardMounted = true;
     }
   });

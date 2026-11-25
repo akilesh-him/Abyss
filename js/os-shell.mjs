@@ -377,7 +377,10 @@
         closeDashboard();
         return;
       }
-      if (event.target.closest("#cs-dashboard, #cs-topbar")) return;
+      // The rail's calendar button and the corner clock both toggle the
+      // dashboard; without them a click there would open it and instantly
+      // close it again through this outside-click handler.
+      if (event.target.closest("#cs-dashboard, #cs-topbar, [data-rail-command='dashboard'], .os-clock")) return;
       closeDashboard();
     });
 
@@ -699,9 +702,12 @@
 
   var tickCount = 0;
 
-  /* A soft accent light follows the pointer across the desktop surface. It
-     only writes two custom properties, batched to one frame. */
+  /* A soft accent light follows the pointer across the desktop surface. It is
+     one composited layer moved with an inline transform, batched to one frame:
+     writing the position as a :root custom property instead re-evaluated the
+     styles of the whole document on every mouse move. */
   var pointerBound = false;
+  var pointerLight = null;
 
   function watchPointer() {
     if (pointerBound) return;
@@ -716,9 +722,14 @@
       pending = true;
       requestAnimationFrame(function () {
         pending = false;
-        var root = document.documentElement.style;
-        root.setProperty("--cs-px", lastX + "px");
-        root.setProperty("--cs-py", lastY + "px");
+        if (!pointerLight || !pointerLight.isConnected) {
+          pointerLight = document.createElement("div");
+          pointerLight.className = "cs-pointer-light";
+          pointerLight.setAttribute("aria-hidden", "true");
+          var home = $("v-home");
+          (home || document.body).appendChild(pointerLight);
+        }
+        pointerLight.style.transform = "translate3d(" + lastX + "px," + lastY + "px,0)";
       });
     }, { passive: true });
   }

@@ -133,7 +133,20 @@ function mountStartApps() {
     grid.append(button);
   }
   const footer = menu.querySelector(".os-start-footer");
-  menu.insertBefore(section, footer);
+  footer.parentNode.insertBefore(section, footer);
+
+  // The APK runtime registers its own desktop shortcut inside the icon grid,
+  // which the rail layout hides; the pinned tile forwards to that shortcut.
+  const apkPin = document.getElementById("os-pin-apk");
+  if (apkPin && !apkPin.dataset.wired) {
+    apkPin.dataset.wired = "1";
+    apkPin.addEventListener("click", (event) => {
+      event.preventDefault();
+      const tile = document.getElementById("os-icon-apk");
+      if (tile) tile.click();
+      menu.hidden = true;
+    });
+  }
 
   const search = document.getElementById("os-start-search-input");
   if (search) {
@@ -202,20 +215,62 @@ function mountDropZone() {
   });
 }
 
+/* ---------- left rail ---------- */
+
+function toggleStart() {
+  const start = document.getElementById("os-start-button");
+  if (start) start.click();
+}
+
+function mountRail() {
+  document.querySelectorAll("[data-rail-open]").forEach((button) => {
+    button.addEventListener("click", () => open(button.dataset.railOpen));
+  });
+  document.querySelectorAll('[data-rail-command="dashboard"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      const clock = document.getElementById("cs-clock");
+      if (clock) clock.click();
+    });
+  });
+  document.querySelectorAll('[data-rail-command="power"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      const rect = button.getBoundingClientRect();
+      showMenu(rect.right + 12, rect.top, [
+        { label: "Lock", run: () => window.OSCaelestia && window.OSCaelestia.lock() },
+        { label: "Open settings", run: () => { location.hash = "#settings"; } },
+        "-",
+        { label: "Close all windows", run: showDesktop },
+        { label: "Restart shell", run: () => location.reload() },
+      ]);
+    });
+  });
+  const hint = document.getElementById("os-hint");
+  if (hint) hint.addEventListener("click", toggleStart);
+}
+
 /* ---------- shortcuts ---------- */
 
 function mountShortcuts() {
+  // Escape closes the launcher sheet before anything else sees the key (the
+  // site binds Escape to the stealth overlay while the sheet is open).
+  document.addEventListener("keydown", (event) => {
+    if (!isOS() || event.key !== "Escape") return;
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
+    const menu = document.getElementById("os-start-menu");
+    if (!menu || menu.hidden) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    toggleStart();
+  }, true);
   document.addEventListener("keydown", (event) => {
     if (!isOS()) return;
     const key = event.key;
-    if (event.shiftKey && key === "Escape") {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key.toLowerCase() === "k") {
       event.preventDefault();
-      const menu = document.getElementById("os-start-menu");
-      const button = document.getElementById("os-start-button");
-      if (menu) {
-        menu.hidden = !menu.hidden;
-        if (button) button.setAttribute("aria-expanded", String(!menu.hidden));
-      }
+      toggleStart();
+    } else if (event.shiftKey && key === "Escape") {
+      event.preventDefault();
+      toggleStart();
     } else if (event.ctrlKey && event.shiftKey && key.toLowerCase() === "e") {
       event.preventDefault();
       window.OSApps.open("files");
@@ -241,6 +296,7 @@ function mountShortcuts() {
 function start() {
   mountIcons();
   mountStartApps();
+  mountRail();
   mountDesktopMenu();
   mountDropZone();
   mountShortcuts();

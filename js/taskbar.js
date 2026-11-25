@@ -94,10 +94,31 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
     setItem: function (key, value) { var E = window.AbyssEnv; if (E) return E.storage.setItem(key, value); return window.localStorage.setItem(key, value); },
   });
 
+  var startMenuCloseTimer = null;
+
+  function finishStartMenuClose() {
+    if (!startMenu.classList.contains("is-closing")) return;
+    startMenu.classList.remove("is-closing");
+    startMenu.hidden = true;
+  }
+
+  startMenu.addEventListener("animationend", finishStartMenuClose);
+
   function setStartMenu(open) {
-    startMenu.hidden = !open;
-    startButton.setAttribute("aria-expanded", String(open));
-    if (open) document.getElementById("os-start-search-input").focus();
+    clearTimeout(startMenuCloseTimer);
+    startMenu.classList.remove("is-closing");
+    if (open) {
+      startMenu.hidden = false;
+      startButton.setAttribute("aria-expanded", "true");
+      document.getElementById("os-start-search-input").focus();
+      return;
+    }
+    startButton.setAttribute("aria-expanded", "false");
+    if (startMenu.hidden) return;
+    // launcher/Wrapper.qml animates offsetScale back to 1 (Anim {}, 500ms)
+    // before the sheet stops being visible.
+    startMenu.classList.add("is-closing");
+    startMenuCloseTimer = setTimeout(finishStartMenuClose, 540);
   }
 
   function updateWorkspaceStatus() {
@@ -115,6 +136,9 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
   }
 
   startButton.addEventListener("click", function () {
+    // While the sheet is sliding out it is still visible, so a second press
+    // should not re-open it from halfway.
+    if (startMenu.classList.contains("is-closing")) return;
     setStartMenu(startMenu.hidden);
   });
   document.addEventListener("click", function (event) {
@@ -182,10 +206,20 @@ import { createWorkspaceStore } from "./workspace-state.mjs";
   function updateClock() {
     var now = new Date();
     var clockEl = document.getElementById("os-clock");
-    if (clockEl) {
-      clockEl.textContent =
-        now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "\n" +
-        now.toLocaleDateString([], { month: "numeric", day: "numeric", year: "numeric" });
+    if (!clockEl) return;
+    // The desktop clock is painted by os-caelestia.mjs (hour, colon, minute and
+    // the month/day column are separate nodes), so this only fills the old
+    // single-line clock on the other layouts.
+    if (document.getElementById("os-clock-hour")) return;
+    var time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    var date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    var timeEl = clockEl.querySelector(".os-clock-time");
+    var dateEl = clockEl.querySelector(".os-clock-date");
+    if (timeEl && dateEl) {
+      timeEl.textContent = time;
+      dateEl.textContent = date;
+    } else {
+      clockEl.textContent = time + "\n" + date;
     }
   }
   updateClock();

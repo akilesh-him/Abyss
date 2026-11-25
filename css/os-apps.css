@@ -499,14 +499,15 @@ body[data-layout="os"] .os-running-task[aria-pressed="true"] {
   background: linear-gradient(150deg, #37507a, #0d1320);
 }
 
-.os-wallpaper-preview[data-bgs="thundercloud"] { background: radial-gradient(circle at 30% 30%, #6a4bff55, transparent 60%), linear-gradient(150deg, #2b2040, #0a0d18); }
-.os-wallpaper-preview[data-bgs="plain"] { background: #10131a; }
-.os-wallpaper-preview[data-bgs="aurora"] { background: linear-gradient(140deg, #0f2f3d, #1f7a6a 55%, #9fe6c6); }
-.os-wallpaper-preview[data-bgs="sunset"] { background: linear-gradient(150deg, #2b1a3d, #a8515f 60%, #f2a65a); }
-.os-wallpaper-preview[data-bgs="ocean"] { background: linear-gradient(150deg, #062c4a, #1d6f9e 60%, #7fd0e8); }
-.os-wallpaper-preview[data-bgs="starlight"] { background: radial-gradient(circle at 70% 25%, #ffffff 0 1px, transparent 2px), linear-gradient(150deg, #0a0d1c, #1a2340); }
-.os-wallpaper-preview[data-bgs="grid"] { background: repeating-linear-gradient(0deg, #1c2333 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, #1c2333 0 1px, transparent 1px 12px), #0d1220; }
-.os-wallpaper-preview[data-bgs="custom"] { background: repeating-conic-gradient(#2a3142 0 25%, #1a2030 0 50%) 0 / 16px 16px; }
+.os-wallpaper-preview[data-bgs="motion-naruto"] { background: radial-gradient(circle at 74% 18%, #ff8a1f7a, transparent 55%), conic-gradient(from 20deg at 74% 18%, #2a0d03, #ff7a1833 25%, #120603 60%, #ffb34722 85%, #2a0d03); }
+.os-wallpaper-preview[data-bgs="motion-gojo"] { background: repeating-radial-gradient(circle at 26% 24%, #7fc4ff33 0 1px, transparent 1px 9px), radial-gradient(circle at 26% 24%, #8f6bff88, transparent 58%), linear-gradient(150deg, #0d2247, #03040a); }
+.os-wallpaper-preview[data-bgs="motion-jarona"] { background: radial-gradient(circle at 68% 30%, #ff9ad07a, transparent 55%), conic-gradient(from 90deg at 68% 30%, #04140e, #5ee6a333 30%, #06131a 65%, #ff8fc433 90%, #04140e); }
+.os-wallpaper-preview[data-bgs="alpine"] { background: url("../img/wallpapers/alpine.jpg") center / cover; }
+.os-wallpaper-preview[data-bgs="anime-gojo"] { background: url("../img/wallpapers/anime-gojo.jpg") center / cover; }
+.os-wallpaper-preview[data-bgs="anime-naruto"] { background: url("../img/wallpapers/anime-naruto.jpg") center / cover; }
+.os-wallpaper-preview[data-bgs="anime-tanjiro"] { background: url("../img/wallpapers/anime-tanjiro.jpg") center / cover; }
+.os-wallpaper-preview[data-bgs="anime-levi"] { background: url("../img/wallpapers/anime-levi.jpg") center / cover; }
+.os-wallpaper-preview[data-bgs="anime-jiraiya"] { background: url("../img/wallpapers/anime-jiraiya.jpg") center / cover; }
 
 .os-accent-row {
   display: flex;

@@ -76,15 +76,20 @@
     rose: { name: 'Zen Smoke', bg: '#111112', bg2: '#18181a', panel: '#202022', panel2: '#2a2a2d', text: '#e3e3e5', muted: '#a0a0a4', accent: '#0a84ff', accent2: '#c9c9cd' },
     mono: { name: 'Zen Mono', bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#0a84ff', accent2: '#d4d4d8' }
   };
+  /* One photo, the anime stills and three moving scenes. Entries with an `image`
+     load that file through --custom-bg-image; see img/wallpapers/SOURCES.md for
+     the artwork credits. `motion-*` entries have no file at all: css/app.css
+     draws and animates them with gradients. */
   var WALLPAPERS = {
-    thundercloud: { name: 'Thundercloud' },
-    plain: { name: 'Plain' },
-    aurora: { name: 'Aurora' },
-    sunset: { name: 'Zen Ash', bg: '#121212', bg2: '#191919', panel: '#212121', panel2: '#2c2c2c', text: '#e5e5e5', muted: '#a2a2a2', accent: '#0a84ff', accent2: '#cccccc' },
-    ocean: { name: 'Zen Slate', bg: '#0d1013', bg2: '#15191d', panel: '#1c2126', panel2: '#262c32', text: '#e2e5e8', muted: '#9aa1a8', accent: '#0a84ff', accent2: '#c8ced4' },
-    starlight: { name: 'Starlight' },
-    grid: { name: 'Grid' },
-    custom: { name: 'Custom' }
+    alpine: { name: 'Alpine valley' },
+    'anime-gojo': { name: 'Gojo Satoru', image: 'img/wallpapers/anime-gojo.jpg' },
+    'anime-naruto': { name: 'Hidden Leaf', image: 'img/wallpapers/anime-naruto.jpg' },
+    'anime-tanjiro': { name: 'Demon Slayer', image: 'img/wallpapers/anime-tanjiro.jpg' },
+    'anime-levi': { name: 'Survey Corps', image: 'img/wallpapers/anime-levi.jpg' },
+    'anime-jiraiya': { name: 'Jiraiya', image: 'img/wallpapers/anime-jiraiya.jpg' },
+    'motion-naruto': { name: 'Naruto (moving)' },
+    'motion-gojo': { name: 'Gojo (moving)' },
+    'motion-jarona': { name: 'Jarona (moving)' }
   };
   var LAYOUTS = {
     os: { name: 'Windows desktop' },
@@ -106,8 +111,7 @@
     ramOpt: ls('stash_ram_opt', 'true') !== 'false',
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
-    wallpaper: ls('stash_wallpaper', 'thundercloud'),
-    customWallpaper: ls('stash_custom_wallpaper', ''),
+    wallpaper: ls('stash_wallpaper', 'alpine'),
     layout: ls('stash_layout', 'os'),
     tabName: ls('stash_tab_name', 'Abyss'),
     tabIcon: ls('stash_tab_icon', 'img/logo.png'),
@@ -145,20 +149,21 @@
     window.dispatchEvent(new CustomEvent('ubgtheme', { detail: key }));
   }
 
-  function setWallpaper(key, save, customUrl) {
-    if (!WALLPAPERS[key]) key = 'plain';
+  function setWallpaper(key, save) {
+    if (!WALLPAPERS[key]) key = 'alpine';
     settings.wallpaper = key;
     if (save !== false) lsSet('stash_wallpaper', key);
-    if (key === 'custom') {
-      var src = customUrl || settings.customWallpaper || ls('stash_custom_wallpaper', '');
-      if (src) {
-        settings.customWallpaper = src;
-        if (save !== false) lsSet('stash_custom_wallpaper', src);
-        document.body.style.setProperty('--custom-bg-image', 'url("' + src.replace(/"/g, '\\"') + '")');
-      }
+    var src = WALLPAPERS[key].image;
+    if (src) {
+      /* The variable is consumed by css/app.css, so a relative url() in it would
+         resolve against /css/ rather than the page. Absolutise it first. */
+      var abs = src;
+      try { abs = new URL(src, document.baseURI).href; } catch (e) {}
+      document.body.style.setProperty('--custom-bg-image', 'url("' + abs.replace(/"/g, '\\"') + '")');
     } else {
       document.body.style.removeProperty('--custom-bg-image');
     }
+    document.body.classList.toggle('wallpaper-photo', !!src);
     document.body.setAttribute('data-wallpaper', key);
     $$('[data-wallpaper-key]').forEach(function (el) {
       var selected = el.getAttribute('data-wallpaper-key') === key;

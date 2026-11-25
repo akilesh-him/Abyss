@@ -64,6 +64,16 @@ window.SlipstreamApps = [
     app_url: "/apps/editor.html",
   },
   {
+    id: "slipstream-vms",
+    name: "Virtual machines",
+    category: "System",
+    developer: "Abyss",
+    img: "img/apps/vms.svg",
+    description:
+      "Boot Linux inside this tab: a local v86 machine, JSLinux, and WebVM. Nothing to install, nothing leaves the browser.",
+    view: "vms",
+  },
+  {
     id: "slipstream-wikipedia",
     name: "Wikipedia",
     category: "Reference",

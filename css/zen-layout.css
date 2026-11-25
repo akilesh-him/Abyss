@@ -18,13 +18,9 @@ html:has(body[data-layout="zen"]) {
 }
 
 /* Zen draws its own canvas: drop the site wallpaper layers entirely instead of
-   letting the animated glow, stars and background video run underneath. */
+   letting the animated glow, stars and wallpaper motion run underneath. */
 body[data-layout="zen"]::before,
 body[data-layout="zen"]::after {
-  display: none !important;
-}
-
-body[data-layout="zen"] .app-bg-video {
   display: none !important;
 }
 

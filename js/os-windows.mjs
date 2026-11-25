@@ -46,14 +46,22 @@
 
   function ensureTaskList() {
     if (taskList && document.body.contains(taskList)) return taskList;
+    // The rail is a filtered surface, which would trap position:fixed children,
+    // so the desktop layout keeps a plain holder beside it for window chips.
+    var extras = document.getElementById("os-dock-extras");
     var bar = document.getElementById("os-taskbar");
-    if (!bar) return null;
+    var host = extras || bar;
+    if (!host) return null;
     taskList = document.createElement("div");
     taskList.className = "os-running";
     taskList.id = "os-running-tasks";
     taskList.setAttribute("aria-label", "Open windows");
-    var clock = bar.querySelector(".os-clock");
-    bar.insertBefore(taskList, clock || null);
+    if (extras) {
+      extras.append(taskList);
+    } else {
+      var clock = bar.querySelector(".os-clock");
+      bar.insertBefore(taskList, clock || null);
+    }
     return taskList;
   }
 
@@ -117,6 +125,19 @@
     if (typeof saved.height === "number") el.style.height = saved.height + "px";
   }
 
+  /* A maximised window now covers the whole viewport, so the desktop's corner
+     widgets (clock, brand, shortcut hint, updates bell) would sit on top of it.
+     Flag the body while any window is maximised and let css/os-desktop.css hide
+     them; the rail is chrome, stays, and is glass so the window can sit under
+     it. */
+  function syncImmersive() {
+    var immersive = Object.keys(windows).some(function (key) {
+      var win = windows[key];
+      return !!win && !!win.element && !win.minimized && win.element.classList.contains("maximized");
+    });
+    document.body.classList.toggle("os-immersive", immersive);
+  }
+
   function maximize(id) {
     var win = windows[id];
     if (!win) return;
@@ -124,11 +145,12 @@
     if (el.classList.contains("maximized")) return;
     win.restore = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
     el.classList.add("maximized");
-    el.style.top = "12px";
-    el.style.left = "12px";
-    el.style.width = "calc(100vw - 24px)";
-    el.style.height = "calc(100vh - 96px)";
+    el.style.top = "0";
+    el.style.left = "0";
+    el.style.width = "100%";
+    el.style.height = "100%";
     saveGeometry(id);
+    syncImmersive();
   }
 
   function unmaximize(id) {
@@ -143,6 +165,7 @@
     el.style.width = restore.width ? restore.width + "px" : "min(1000px, calc(100vw - 160px))";
     el.style.height = restore.height ? restore.height + "px" : "min(680px, calc(100vh - 200px))";
     saveGeometry(id);
+    syncImmersive();
   }
 
   function minimizeWindow(id) {
@@ -152,6 +175,7 @@
     win.element.hidden = true;
     if (activeId === id) activeId = null;
     announce();
+    syncImmersive();
   }
 
   function focusWindow(id) {
@@ -162,6 +186,7 @@
     windows[id].minimized = false;
     activeId = id;
     announce();
+    syncImmersive();
   }
 
   function buildFrame(id, title, app) {
@@ -301,8 +326,8 @@
     el.classList.toggle("snap-right", side === "right");
     el.style.top = "58px";
     el.style.height = "calc(100vh - 150px)";
-    el.style.left = side === "left" ? "8px" : "calc(50% + 4px)";
-    el.style.width = "calc(50% - 12px)";
+    el.style.left = side === "left" ? "74px" : "calc(50% + 4px)";
+    el.style.width = side === "left" ? "calc(50% - 78px)" : "calc(50% - 12px)";
     saveGeometry(id);
   }
 
@@ -321,6 +346,7 @@
     win.element.remove();
     if (activeId === id) activeId = null;
     announce();
+    syncImmersive();
   }
 
   function createWindow(id, title, viewId) {
@@ -393,30 +419,65 @@
     }
   });
 
+  /* Every route the site links to that also has a view: on the desktop layout
+     these open as windows, so the top nav, the taskbar, the desktop shortcuts
+     and the Start menu all behave the same way instead of half of them
+     swapping the whole page out from under the wallpaper. */
+  var VIEW_WINDOWS = {
+    "#games": { id: "games", title: "Games Arcade", viewId: "v-games" },
+    "#apps": { id: "apps", title: "Web Apps", viewId: "v-apps" },
+    "#browser": { id: "browser", title: "Abyss Browser", viewId: "v-browser" },
+    "#movies": { id: "movies", title: "Movies & Media", viewId: "v-movies" },
+    "#music": { id: "music", title: "Music", viewId: "v-music" },
+    "#runner": { id: "runner", title: "Runner", viewId: "v-runner" },
+    "#firefox": { id: "firefox", title: "Firefox WASM", viewId: "v-firefox" },
+    "#chat": { id: "chat", title: "Community Chat", viewId: "v-chat" },
+    "#ai": { id: "ai", title: "AI Studio", viewId: "v-ai" },
+    "#settings": { id: "settings", title: "Settings", viewId: "v-settings" },
+    "#vms": { id: "vms", title: "Cloud desktops", viewId: "v-vms" },
+    "#vm": { id: "vm", title: "Desktop", viewId: "v-vm" },
+  };
+
+  /* The link surfaces that are part of the desktop chrome: site top nav, the
+     taskbar and its tray, the shell bar's gear, desktop shortcuts, Start menu. */
+  var DESKTOP_LINKS =
+    ".os-taskbar-app, .os-taskbar-tray, .os-pinned a, .os-start-menu a, .os-icon, .cs-tray, " +
+    "#topnav a[href^='#'], #tabbar a[href^='#'], #cs-dashboard a[href^='#']";
+
+  function showDesktop() {
+    list().forEach(function (entry) { minimizeWindow(entry.id); });
+  }
+
+  /* App cards inside a window navigate to the app's page, which lives on the
+     wallpaper behind the windows. Minimise the window that hosted the card so
+     that page is in view: otherwise the card looks like a dead click. */
   document.addEventListener("click", function (e) {
     if (!isOS()) return;
-    var link = e.target.closest(".os-taskbar-app, .os-pinned a, .os-start-menu a, .os-icon");
+    var card = e.target.closest(".os-window-body a[href^='#app/']");
+    if (!card) return;
+    var host = card.closest(".os-window");
+    if (host && host.dataset.windowId) minimizeWindow(host.dataset.windowId);
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!isOS()) return;
+    var link = e.target.closest(DESKTOP_LINKS);
     if (!link) return;
     var href = link.getAttribute("href") || "";
-    if (href.startsWith("#")) {
-      e.preventDefault();
-      var viewMap = {
-        "#games": { id: "games", title: "Games Arcade", viewId: "v-games" },
-        "#apps": { id: "apps", title: "Web Apps", viewId: "v-apps" },
-        "#browser": { id: "browser", title: "Abyss Browser", viewId: "v-browser" },
-        "#movies": { id: "movies", title: "Movies & Media", viewId: "v-movies" },
-        "#chat": { id: "chat", title: "Community Chat", viewId: "v-chat" },
-        "#ai": { id: "ai", title: "AI Studio", viewId: "v-ai" },
-        "#settings": { id: "settings", title: "Settings", viewId: "v-settings" }
-      };
-      var target = viewMap[href];
-      if (target) {
-        createWindow(target.id, target.title, target.viewId);
-        var startMenu = document.getElementById("os-start-menu");
-        if (startMenu) startMenu.hidden = true;
-      } else {
-        location.hash = href.slice(1);
-      }
+    if (!href.startsWith("#")) return;
+    e.preventDefault();
+    var startMenu = document.getElementById("os-start-menu");
+    if (startMenu) startMenu.hidden = true;
+    // Home is the wallpaper itself, so it clears the screen like "Show desktop".
+    if (href === "#home") {
+      showDesktop();
+      return;
     }
+    var target = VIEW_WINDOWS[href];
+    if (target && document.getElementById(target.viewId)) {
+      createWindow(target.id, target.title, target.viewId);
+      return;
+    }
+    location.hash = href.slice(1);
   });
 })();

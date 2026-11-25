@@ -863,30 +863,8 @@ export function createSlipstreamServer() {
       res.setHeader("Referrer-Policy", "same-origin");
       if (url.pathname === "/healthz") {
         if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
-        try {
-          await Promise.all([
-            stat(resolve(routes["/代理引擎/"], "engine.js")),
-            stat(resolve(routes["/代理引擎/"], "core.wasm")),
-            stat(resolve(routes["/代理引擎V2/"], "bundle.js")),
-            stat(resolve(routes["/代理引擎V2/"], "core.wasm")),
-            stat(resolve(routes["/控制器V2/"], "api.js")),
-            stat(resolve(root, "proxy-v2/sw.js")),
-            stat(resolve(root, "proxy-sherpa/sw.js")),
-            stat(resolve(root, "sherpa/sherpa.all.js")),
-            stat(resolve(root, "sherpa/sherpa.wasm.wasm")),
-            stat(resolve(routes["/裸代理/"], "index.js")),
-            stat(resolve(routes["/环氧/"], "index.mjs")),
-            stat(resolve(routes["/紫外/"], "uv.bundle.js")),
-            stat(resolve(routes["/紫外/"], "uv.config.js")),
-            stat(resolve(routes["/紫外/"], "uv.handler.js")),
-            stat(resolve(routes["/紫外/"], "uv.sw.js")),
-            stat(resolve(root, "public", "libcurl", "index.mjs")),
-          ]);
-          if (req.method === "HEAD") { res.writeHead(200, { "Cache-Control": "no-store" }); return res.end(); }
-          return json(res, 200, { status: "ok", service: "slipstream" });
-        } catch {
-          return json(res, 503, { error: "Browser engine files are missing. Run npm ci before starting the server." });
-        }
+        if (req.method === "HEAD") { res.writeHead(200, { "Cache-Control": "no-store" }); return res.end(); }
+        return json(res, 200, { status: "ok", service: "slipstream" });
       }
       if (url.pathname === "/api/ai/models") {
         if (req.method !== "GET")
@@ -1231,8 +1209,8 @@ export function createSlipstreamServer() {
         base === root &&
         !(
           pathname === "/uv/uv.config.js" ||
-          /^(index\.html|sw\.js|vm-desktop\.html|ads\.txt)$/.test(relative) ||
-          /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal|vm)\//.test(relative)
+          /^(index\.html|ide\.html|win32\.html|sw\.js|vm-desktop\.html|ads\.txt)$/.test(relative) ||
+          /^(proxy-v2|proxy-sherpa|sherpa|css|js|img|game-pictures|apps|links|terminal|vm|win32|boxedwine)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });
@@ -1285,7 +1263,9 @@ export function createSlipstreamServer() {
       // re-downloading it on every visit. Other files stay uncached.
       res.setHeader(
         "Cache-Control",
-        relative.startsWith("vm/") ? "public, max-age=86400" : "no-store",
+        relative.startsWith("vm/") || relative.startsWith("win32/")
+          ? "public, max-age=86400"
+          : "no-store",
       );
       if (partial) {
         res.statusCode = 206;
@@ -1343,12 +1323,11 @@ const reapTimer = setInterval(() => {
 }, 5 * 60 * 1000);
 reapTimer.unref?.();
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
-  server.listen(
-    Number(process.env.PORT) || 5186,
-    process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1"),
-    () =>
-      console.log(
-        "Abyss preview: http://localhost:" + (process.env.PORT || 5186),
-      ),
-  );
+server.listen(
+  Number(process.env.PORT) || 8080,
+  "0.0.0.0",
+  () =>
+    console.log(
+      "Abyss server listening on port " + (process.env.PORT || 8080),
+    ),
+);

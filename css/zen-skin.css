@@ -1,8 +1,8 @@
 /* ==========================================================================
    Zen ink skin
    Carries the Zen layout's canvas onto the other layouts: a near-black page,
-   a white-ink wash instead of the blue thundercloud glow, and the painted
-   mark (渊 seal + Abyss wordmark) in place of the round logo.
+   a white-ink wash over it, and the painted mark (渊 seal + Abyss wordmark)
+   in place of the round logo.
 
    Layout structure is deliberately untouched — each layout keeps its own
    chrome, grid and spacing, and body[data-layout="zen"] needs none of this.
@@ -21,13 +21,7 @@ body {
   background-color: var(--zen-ink) !important;
 }
 
-/* The thundercloud wallpaper keeps looping, but as ink rather than purple. */
-body .app-bg-video {
-  filter: grayscale(1) brightness(0.34) contrast(1.18) !important;
-  opacity: 0.6 !important;
-}
-
-/* White ink wash where the blue thundercloud glow used to be. */
+/* White ink wash across the page. */
 body::before {
   background:
     radial-gradient(

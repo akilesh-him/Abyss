@@ -1170,7 +1170,7 @@
       };
     };
     bindToggle('zen-edge-focus', 'zen-focus');
-    bindToggle('zen-edge-members', 'zen-members-open');
+    bindToggle('chat-header-btn-members', 'zen-members-open');
 
     const back = $('zen-back');
     if (back) back.onclick = () => stepRoomHistory(-1);

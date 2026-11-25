@@ -11,7 +11,7 @@ The task brief assumed a working `.exe` launcher, a virtual file system and an
 | Assumed | Reality |
 | --- | --- |
 | `.exe` registration/launch | No PE loader, no Wine/box86, no executable handler. Every `.exe` hit in the repo is a game title (`Sonic.EXE`), a thumbnail URL, `process.execPath` inside a bundled dependency, or `powershell.exe` in `local-terminal-server.mjs`. |
-| Virtual file system | No file explorer and no VFS. `js/app-env.js` wraps `localStorage`/`indexedDB` as a fallback-safe key/value store; uploads only exist for wallpapers (`#custom-wallpaper-file-input`), AI attachments, chat media and the terminal. |
+| Virtual file system | No file explorer and no VFS. `js/app-env.js` wraps `localStorage`/`indexedDB` as a fallback-safe key/value store; uploads only exist for AI attachments, chat media and the terminal. |
 | ALASIS window manager | The window manager is `js/os-windows.mjs` — `window.OSWindows.open(id, title, viewId)` moves an existing `<section class="view">` into `.os-window-body`. Views are declared in `index.html`; there is no app registry. |
 | A Dalvik/JVM option already present | Nothing. No `jszip`, no CheerpJ, no Dalvik interpreter, no Android framework. Only `@mercuryworkshop/*` proxy packages. `js/inbrowser-vm.mjs` boots an **x86 Linux** image with v86 (`/vm/libv86.js`); it is not an Android runtime. |
 

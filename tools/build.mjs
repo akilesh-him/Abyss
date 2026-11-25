@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile, cp, mkdir, rm, access, stat } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { resolve, dirname, join } from "node:path";
+import { resolve, dirname, join, sep } from "node:path";
 for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "proxy-v2", "proxy-sherpa", "."]) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !/\.(m?js|cjs)$/.test(entry.name)) continue;
@@ -32,6 +32,7 @@ for (const entry of [
   "index.html",
   "ide.html",
   "win32.html",
+  "google27e80a49e4e7d982.html",
   "_headers",
   "sw.js",
   "proxy-v2",
@@ -45,7 +46,10 @@ for (const entry of [
   "terminal",
   "game-pictures",
   "vm",
+
   "vm-desktop.html",
+  "win32",
+  "boxedwine",
   "vm-agent",
   "vm-sandbox.mjs",
   "music",
@@ -55,10 +59,9 @@ for (const entry of [
 await mkdir("dist/games", { recursive: true });
 await cp("games/catalog.json", "dist/games/catalog.json");
 /* Cloudflare Pages rejects any asset over 25 MiB in the build output; the
-   Damn Small Linux image is ~51 MiB and the homepage hero video ~40 MiB
-   (both live in the repo, which the Docker/Render path serves whole), so
-   the Pages build ships them as numbered parts that js/inbrowser-vm.mjs and
-   js/purple-thundercloud.mjs fetch and concatenate at runtime. */
+   Damn Small Linux image is ~51 MiB (it lives in the repo, which the
+   Docker/Render path serves whole), so the Pages build ships it as numbered
+   parts that js/inbrowser-vm.mjs fetches and concatenates at runtime. */
 async function splitForPages(path) {
   const asset = await readFile(path).catch(() => null);
   if (!asset) {
@@ -72,13 +75,15 @@ async function splitForPages(path) {
     throw new Error(
       `${path} is a Git LFS pointer, not the file itself. Run \`git lfs pull\` before building.`,
     );
-  await rm(path);
   const maxPart = 15 * 1024 * 1024;
+  // Small enough to be a single asset on every host: ship it whole, so the
+  // runtime loaders fetch one file instead of probing for absent parts.
+  if (asset.length <= maxPart) return;
+  await rm(path);
   for (let part = 1, offset = 0; offset < asset.length; part++, offset += maxPart)
     await writeFile(path + ".part" + part, asset.subarray(offset, offset + maxPart));
 }
 await splitForPages("dist/vm/dsl.iso");
-await splitForPages("dist/img/purple-thundercloud.mp4");
 const wispUrls = [];
 if (process.env.WISP_URL) {
   const wispURL = new URL(process.env.WISP_URL);
@@ -182,11 +187,18 @@ await cp("uv.config.js", "dist/uv/uv.config.js");
    rather than letting the deploy reject it. */
 const MAX_ASSET = 25 * 1024 * 1024;
 const oversized = [];
+/* The Wine filesystem for the .exe runtime is a single 48 MiB zip on purpose:
+   the BoxedWine build streams it with HTTP range requests and asks for that
+   exact file, so it cannot be shipped as numbered parts the way the Linux ISO
+   is. Firebase Hosting and the Node server both serve it whole; a Cloudflare
+   Pages deploy that needs to stay under 25 MiB per asset has to leave it out
+   (Windows apps then falls back to its setup page). */
 async function checkAssetSizes(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const full = join(directory, entry.name);
     if (entry.isDirectory()) await checkAssetSizes(full);
     else {
+      if (full.split(sep).join("/").includes("boxedwine/fs/")) continue;
       const { size } = await stat(full);
       if (size >= MAX_ASSET)
         oversized.push(`${full} (${(size / 1048576).toFixed(1)} MiB)`);

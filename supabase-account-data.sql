@@ -13,9 +13,9 @@ create table if not exists public.slipstream_account_data (
 alter table public.slipstream_account_data enable row level security;
 revoke all on public.slipstream_account_data from anon, authenticated;
 
-drop policy if exists "Users manage their own Tardigrade account data"
+drop policy if exists "Users manage their own Abyss account data"
   on public.slipstream_account_data;
-create policy "Users manage their own Tardigrade account data"
+create policy "Users manage their own Abyss account data"
   on public.slipstream_account_data
   for all
   to authenticated

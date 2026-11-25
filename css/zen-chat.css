@@ -508,34 +508,6 @@
   transition: background 200ms ease;
 }
 
-#v-chat[data-chat-layout="zen-browser"] .zen-edge-controls {
-  position: absolute !important;
-  top: 12px !important;
-  left: 12px !important;
-  z-index: 30 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
-}
-
-#v-chat[data-chat-layout="zen-browser"] .zen-edge-controls button {
-  width: 28px !important;
-  height: 28px !important;
-  display: grid !important;
-  place-items: center !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 50% !important;
-  background: rgb(16 16 16 / 86%) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  backdrop-filter: blur(12px) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
-  color: #f1f3f9 !important;
-  font-size: 12px !important;
-  cursor: pointer !important;
-}
-
-
-
 /* editorial header */
 
 #v-chat[data-chat-layout="zen-browser"] .community-chat-header {
@@ -869,6 +841,471 @@
 #v-chat[data-chat-layout="zen-browser"] :focus-visible {
   outline: 2px solid var(--zen-accent) !important;
   outline-offset: 2px !important;
+}
+
+/* ============================================================ polished app surface
+ * One icon language (Material Symbols, already loaded by index.html), an empty
+ * state that owns the message area instead of leaving a void under a banner,
+ * and a header/composer/footer row that line up on the same 8px rhythm.
+ */
+
+#v-chat[data-chat-layout="zen-browser"] .material-symbols-rounded {
+  font-family: "Material Symbols Rounded" !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  font-weight: normal !important;
+  font-style: normal !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  font-variation-settings: "FILL" 0, "wght" 450, "GRAD" 0, "opsz" 24 !important;
+  color: inherit !important;
+}
+
+/* --- sidebar: essentials grid ------------------------------------------------ */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-essentials {
+  grid-auto-rows: 42px !important;
+  gap: 6px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-essentials .zen-tile {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  font-size: 15px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-essentials .material-symbols-rounded {
+  font-size: 20px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-tile-server {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: rgba(255, 255, 255, 0.9) !important;
+  background: linear-gradient(160deg, rgba(10, 132, 255, 0.28), rgba(255, 255, 255, 0.06)) !important;
+  border-color: rgba(10, 132, 255, 0.22) !important;
+}
+
+/* --- sidebar: workspace + nav ----------------------------------------------- */
+
+#v-chat[data-chat-layout="zen-browser"] .zen-workspace {
+  height: 32px !important;
+  margin-top: 2px !important;
+  gap: 8px !important;
+  padding: 0 8px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-name {
+  display: flex !important;
+  align-items: center !important;
+  height: 18px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.2 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-menu {
+  display: grid !important;
+  place-items: center !important;
+  width: 20px !important;
+  height: 18px !important;
+  padding: 0 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-ws-menu .material-symbols-rounded {
+  font-size: 16px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-nav {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 4px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-nav .chat-primary-item {
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 0 6px !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-primary-item .material-symbols-rounded {
+  font-size: 16px !important;
+  flex: 0 0 auto !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-nav-count {
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 10px !important;
+  line-height: 16px !important;
+  text-align: center !important;
+}
+
+/* --- sidebar: sections, channels, footer ------------------------------------ */
+
+#v-chat[data-chat-layout="zen-browser"] .chat-section-heading {
+  height: 24px !important;
+  padding: 0 8px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: rgba(255, 255, 255, 0.42) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-channel-list,
+#v-chat[data-chat-layout="zen-browser"] #chat-voice-channels-list {
+  gap: 2px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link {
+  height: 34px !important;
+  min-height: 34px !important;
+  gap: 8px !important;
+  padding: 0 10px !important;
+  font-size: 13px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link > span:first-child {
+  width: 16px !important;
+  text-align: center !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+  font-size: 14px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link .material-symbols-rounded {
+  font-size: 17px !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link.active > span:first-child,
+#v-chat[data-chat-layout="zen-browser"] .chat-room-link.active .material-symbols-rounded {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-new-channel {
+  height: 30px !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer {
+  padding: 8px 4px 4px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-current-user {
+  gap: 8px !important;
+  padding: 0 4px !important;
+  border-radius: 10px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-user-avatar {
+  display: grid !important;
+  place-items: center !important;
+  background: linear-gradient(160deg, #3a465e, #222a3b) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #eef1f8 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-dots-pager {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-user-controls {
+  margin-left: auto !important;
+  gap: 2px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn {
+  width: 26px !important;
+  height: 26px !important;
+  display: grid !important;
+  place-items: center !important;
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn .material-symbols-rounded {
+  font-size: 17px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn:hover {
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .zen-footer .chat-ctrl-btn.is-active {
+  color: #f87171 !important;
+  background: rgba(248, 113, 113, 0.12) !important;
+}
+
+/* --- header ----------------------------------------------------------------- */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-header {
+  height: 56px !important;
+  padding: 0 16px 0 18px !important;
+  gap: 12px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #chat-header-btn-call {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-signin-action {
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(10, 132, 255, 0.35) !important;
+  border-radius: 8px !important;
+  background: rgba(10, 132, 255, 0.14) !important;
+  color: #cfe6ff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-signin-action:hover {
+  background: rgba(10, 132, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions button.chat-header-icon-btn {
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: rgba(226, 226, 226, 0.7) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions button.chat-header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-actions button.chat-header-icon-btn[aria-pressed="true"] {
+  background: rgba(10, 132, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-search {
+  min-width: 150px !important;
+  gap: 8px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-header-search .material-symbols-rounded {
+  font-size: 17px !important;
+  color: rgba(226, 226, 226, 0.5) !important;
+}
+
+/* --- empty state ------------------------------------------------------------ */
+
+#v-chat[data-chat-layout="zen-browser"] .chat-welcome {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 32px 24px !important;
+  border: 0 !important;
+  background: transparent !important;
+  text-align: center !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-welcome[hidden] {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-welcome-icon {
+  width: 58px !important;
+  height: 58px !important;
+  display: grid !important;
+  place-items: center !important;
+  margin: 0 0 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-messages:empty {
+  flex: 0 0 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* --- composer --------------------------------------------------------------- */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-compose {
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 8px 20px 16px !important;
+  padding: 5px 6px 5px 8px !important;
+  border-radius: 14px !important;
+  background: var(--zen-surface-alt) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] #community-chat-input {
+  height: 34px !important;
+  padding: 0 4px !important;
+  font-size: 13.5px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-add,
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-tool {
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 auto !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+  font-size: 14px !important;
+  cursor: pointer !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-add:hover,
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-tool:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-add .material-symbols-rounded,
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-tool .material-symbols-rounded {
+  font-size: 19px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-send {
+  width: 36px !important;
+  height: 32px !important;
+  flex: 0 0 auto !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: var(--zen-accent) !important;
+  color: #ffffff !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-send .material-symbols-rounded {
+  font-size: 18px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-compose-send:disabled {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .chat-typing-indicator {
+  min-height: 18px !important;
+  padding: 0 24px !important;
+  font-size: 11px !important;
+  color: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* --- message rows -----------------------------------------------------------
+ * chat.js appends exactly avatar + meta + body to each row; lay them out as a
+ * two-column grid so the name/body stack beside the avatar instead of running
+ * inline (the classic bubble styles in app.css size rows against 82% width).
+ */
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message {
+  display: grid !important;
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  column-gap: 10px !important;
+  row-gap: 2px !important;
+  align-items: start !important;
+  max-width: none !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message + .community-chat-message:not(.grouped) {
+  margin-top: 8px !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message > .chat-message-avatar {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #0a84ff !important;
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message.mine > .chat-message-avatar {
+  background: #248b82 !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message.grouped > .chat-message-avatar {
+  visibility: hidden !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message > .meta {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"] .community-chat-message > .body {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+}
+
+/* members panel is driven by the header toggle */
+
+#v-chat[data-chat-layout="zen-browser"]:not(.zen-members-open) .community-chat-members {
+  display: none !important;
+}
+
+#v-chat[data-chat-layout="zen-browser"].zen-members-open .community-chat-members {
+  display: block !important;
 }
 
 /* ============================================================ responsive */

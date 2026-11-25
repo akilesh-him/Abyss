@@ -2,12 +2,12 @@
 (function () {
   'use strict';
   window.AbyssFeatures = {
-    cloudVms: false,
+    cloudVms: true,
     communityVoice: false,
     billing: false,
     aiDetector: false,
     movies: true,
-    runner: false,
+    runner: true,
     music: true,
     roblox: true,
     browser: false,

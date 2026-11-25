@@ -972,26 +972,7 @@ function bind() {
 }
 
 /* -------------------------------------------------------------------- mount */
-/** The site's thundercloud wallpaper is a looping <video>; stop decoding it. */
-function stopWallpaper() {
-  const video = document.querySelector('video.app-bg-video')
-  if (!video || video.paused) return
-  video.dataset.zenPaused = '1'
-  video.pause()
-}
-
-function resumeWallpaper() {
-  const video = document.querySelector('video.app-bg-video')
-  if (!video) return
-  delete video.dataset.zenPaused
-  // Zen hid the video before it could autoplay, so restart it either way.
-  if (!video.paused) return
-  const played = video.play()
-  if (played && typeof played.catch === 'function') played.catch(() => {})
-}
-
 function mount() {
-  stopWallpaper()
   const host = document.getElementById(ROOT_ID)
   if (!host) return
   if (host.getAttribute('data-mounted') === '1') {
@@ -1047,11 +1028,7 @@ window.AbyssZen = {
 }
 
 window.addEventListener('ubglayout', (event) => {
-  if (event.detail !== 'zen') {
-    resumeWallpaper()
-    return
-  }
-  stopWallpaper()
+  if (event.detail !== 'zen') return
   const view = document.getElementById('v-zen')
   if (view) view.hidden = false
   mount()
