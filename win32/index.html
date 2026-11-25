@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows apps — Wine in the browser</title>
+<link rel="stylesheet" href="boxedwine.css">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #07080c; color: #e7ecf5;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #shell { display: flex; flex-direction: column; min-height: 100%; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 10px 14px; border-bottom: 1px solid #1d2230; background: #0b0e15; }
+  header b { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #8ea2c6; }
+  header .grow { flex: 1 1 auto; }
+  button, .btn {
+    appearance: none; border: 1px solid #2b3448; background: #151b28; color: #e7ecf5;
+    border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:hover, .btn:hover { background: #1d2534; }
+  button:disabled { opacity: .45; cursor: default; }
+  #naming { color: #8ea2c6; font-size: 12px; }
+  #stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+    padding: 12px; position: relative; }
+  #dropzone { width: 100%; max-width: 980px; }
+  .emscripten_border { border: 1px solid #1d2230; border-radius: 10px; overflow: hidden;
+    background: #000; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  #dropzone .emscripten_border { position: relative; }
+  canvas#canvas { display: block; width: 100%; height: auto; max-height: 72vh; }
+  /* The engine paints into whichever context it could create, so both canvases
+     sit in the same box instead of one being hidden. */
+  #boxedwine-webgl-canvas-0 {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #loading { padding: 18px; }
+  #status { margin: 6px 0; color: #9fb2d4; font-size: 13px; }
+  progress { width: 100%; height: 8px; }
+  .spinner { width: 22px; height: 22px; border: 3px solid #2b3448; border-top-color: #6d8cff;
+    border-radius: 50%; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #console { padding: 0 14px 10px; }
+  #output { width: 100%; box-sizing: border-box; background: #05070c; color: #9fb2d4;
+    border: 1px solid #1d2230; border-radius: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, monospace; }
+  #app { display: flex; flex-direction: column; flex: 1 1 auto; }
+  #controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 8px 14px 0; color: #8ea2c6; font-size: 12px; }
+  #controls label { display: inline-flex; gap: 5px; align-items: center; }
+  .modalDialog { display: none; }
+  .modalDialog:target { display: block; position: fixed; inset: 0; z-index: 20;
+    background: rgba(4,6,10,.82); padding: 6vh 4vw; overflow: auto; }
+  .modalDialog > div { max-width: 720px; margin: 0 auto; background: #0d121c;
+    border: 1px solid #263048; border-radius: 12px; padding: 18px; }
+  .modalDialog .close { float: right; color: #9fb2d4; text-decoration: none; font-weight: 700; }
+  #items ul, #tree ul { list-style: none; padding-left: 12px; margin: 4px 0; }
+  #items li { cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+  #items li:hover { background: #1b2334; }
+  #selectedItem { width: 70%; background: #05070c; color: #e7ecf5; border: 1px solid #263048;
+    border-radius: 6px; padding: 5px 8px; }
+  .hint { padding: 8px 14px 16px; color: #6d7d99; font-size: 12px; }
+  code { background: #141a26; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="shell">
+  <header>
+    <b>Windows apps</b>
+    <span id="naming">Wine 1.7.55 · 16/32-bit x86 emulated in WebAssembly</span>
+    <span class="grow"></span>
+    <button id="pickbtn" type="button">Choose .exe</button>
+    <button id="bootbtn" type="button" title="Boot Wine without a program">Wine desktop</button>
+    <input id="upload" type="file" accept=".exe,.bat,.zip,.com" multiple hidden>
+  </header>
+
+  <div id="app">
+    <div id="run-inline" style="display:none"><button id="inline-runbtn" type="button">Run</button></div>
+    <div id="loading" style="display:none">
+      <figure id="spinner" style="overflow:visible;margin:0 0 8px">
+        <div class="spinner"></div>
+      </figure>
+      <div class="emscripten" id="status">Starting…</div>
+      <div class="emscripten"><progress value="0" max="100" id="progress" hidden></progress></div>
+    </div>
+
+    <div id="inline">
+      <div id="controls" class="emscripten">
+        <button id="startbtn" style="display:none" type="button">Start</button>
+        <button id="uploadbtn" style="display:none" type="button">Add file(s)</button>
+        <button id="downloadbtn" style="display:none" type="button">Get file(s)</button>
+        <a id="modalLink" href="#openModal" style="display:none">Open</a>
+        <a id="modalLinkExe" href="#openModalExe" style="display:none">Open</a>
+        <span id="sound-checkbox" style="display:none">
+          <input type="checkbox" id="soundToggle" onclick="toggleSound();">Enable sound
+        </span>
+        <label><input type="checkbox" id="pointerLock">Lock pointer</label>
+        <label><input type="checkbox" id="showConsole" checked onclick="toggleConsole();">Console</label>
+      </div>
+
+      <div id="stage">
+        <div id="dropzone">
+          <div class="emscripten_border">
+            <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+            <canvas class="emscripten boxedwine-webgl-canvas" id="boxedwine-webgl-canvas-0" oncontextmenu="event.preventDefault()"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div id="console">
+        <textarea class="emscripten" id="output" rows="6" style="display:none"></textarea>
+      </div>
+
+      <p class="hint">Drop an <code>.exe</code> (or a <code>.zip</code> of one) anywhere on the window, or use
+        <b>Choose .exe</b>. Windows 95/98-era 32-bit programs work best; 64-bit binaries and Direct3D games do not.</p>
+
+      <div id="openModal" class="modalDialog">
+        <div>
+          <a href="#close" title="Close" class="close" onclick="done();">X</a>
+          <h3>Get file(s)</h3>
+          <div><input id="selectedItem" type="text" size="50" readonly> <button onclick="extract();">Get</button></div>
+          <div id="tree"></div>
+          <div id="overlayRow"></div>
+          <h3 id="loadStatus">Loading…</h3>
+        </div>
+      </div>
+
+      <div id="openModalExe" class="modalDialog">
+        <div>
+          <a id="openModalExeClick" href="#close" title="Close" class="close">X</a>
+          <h3>Execute</h3>
+          <div id="message"></div>
+          <div id="items"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="browserfs.boxedwine.js"></script>
+<script src="jszip.min.js"></script>
+<script src="boxedwine-shell.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Everything the engine loads (wasm, root zip, Wine overlay, app zips) is
+  // served from this directory, so the runtime has no third-party dependency.
+  var params = new URLSearchParams(location.search);
+  Module.locateFile = function (url) { return url; };
+  Config.locateRootBaseUrl = "/boxedwine/fs/";
+  Config.locateAppBaseUrl = "apps/";
+  Config.locateOverlayBaseUrl = "apps/";
+  Config.isRunningInline = false;
+
+  // ondemand=root streams the Wine filesystem from the zip with range requests
+  // instead of downloading all 50 MB; auto=false keeps the emulator idle until
+  // a program is chosen, so installing a file does not boot Wine needlessly.
+  //
+  // The reader asks for the file size with HEAD, then slices the zip with
+  // ranges. Hosts that compress the zip (Firebase Hosting gzips it) advertise
+  // the compressed size on HEAD while serving ranges from the raw file, which
+  // makes every offset wrong and surfaces as "not a zip file?". A range
+  // response always reports the real size in Content-Range, so take the size
+  // from there and answer the reader's HEAD through a small shim. `?stream=0`
+  // forces the plain download for hosts without range support.
+  var zipUrl = Config.locateRootBaseUrl + "fullWine1.7.55-v8.zip";
+  var zipSize = 0;
+
+  function measureRoot() {
+    if (params.get("stream") === "0") return Promise.resolve(0);
+    return fetch(zipUrl, { headers: { Range: "bytes=0-3" } }).then(function (response) {
+      if (response.status !== 206) return 0;
+      return response.arrayBuffer().then(function (bytes) {
+        var head = new Uint8Array(bytes);
+        // Raw zip bytes, not a compressed stream: PK\x03\x04.
+        if (head.length !== 4 || head[0] !== 0x50 || head[1] !== 0x4b) return 0;
+        return Number((/\/(\d+)$/.exec(response.headers.get("Content-Range") || "") || [])[1]) || 0;
+      });
+    }).catch(function () { return 0; });
+  }
+
+  // Replace only the one dishonest answer: a HEAD for the Wine zip.
+  (function shimSize() {
+    var open = XMLHttpRequest.prototype.open;
+    var header = XMLHttpRequest.prototype.getResponseHeader;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      this.abyssZipHead = zipSize > 0 && /^HEAD$/i.test(method || "") && String(url).split("?")[0].slice(-zipUrl.length) === zipUrl;
+      return open.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.getResponseHeader = function (name) {
+      if (this.abyssZipHead && /^content-length$/i.test(name)) return String(zipSize);
+      return header.apply(this, arguments);
+    };
+  })();
+
+  function bootEngine() {
+    var script = document.createElement("script");
+    script.src = "boxedwine.js";
+    document.body.appendChild(script);
+  }
+
+  var ready = false;
+  var queue = [];
+
+  function isExe(name) {
+    return /\.(exe|bat|com)$/i.test(name || "");
+  }
+
+  function programInZip(file) {
+    if (!/^zip$/i.test(file.name.split(".").pop())) return Promise.resolve("");
+    var base = file.name.replace(/\.[^.]+$/, "");
+    // The vendored jszip is the 2.x build, which parses synchronously.
+    return file.arrayBuffer().then(function (buffer) {
+      var zip = new JSZip(buffer);
+      var inner = Object.keys(zip.files).find(function (path) {
+        return !zip.files[path].dir && isExe(path) && !/^__MACOSX\//.test(path);
+      });
+      // The shell unzips into /root/files/<zip name without extension>/<entry>.
+      return inner ? "/" + base + "/" + inner : "";
+    }).catch(function () { return ""; });
+  }
+
+  function flush() {
+    if (!ready || !queue.length) return;
+    var files = queue;
+    queue = [];
+    var direct = Array.prototype.find.call(files, function (file) { return isExe(file.name); });
+    var zipFile = Array.prototype.find.call(files, function (file) { return /\.zip$/i.test(file.name); });
+    startWithFiles(files);
+    var pick = direct
+      ? Promise.resolve("/" + (direct.webkitRelativePath || direct.name))
+      : zipFile ? programInZip(zipFile) : Promise.resolve("");
+    pick.then(function (program) {
+      if (!program) return;
+      // The shell copies files asynchronously; launch once they are in place.
+      var delay = 1200 + files.length * 80 + (zipFile ? 2500 : 0);
+      setTimeout(function () { execute(program); }, delay);
+    });
+  }
+
+  function accept(fileList) {
+    var files = Array.prototype.slice.call(fileList || []).filter(Boolean);
+    if (!files.length) return;
+    queue = queue.concat(files);
+    var status = document.getElementById("status");
+    if (status) status.textContent = "Preparing " + files[0].name + "…";
+    flush();
+  }
+
+  document.getElementById("upload").addEventListener("change", function (event) {
+    accept(event.target.files);
+    event.target.value = "";
+  });
+  document.getElementById("pickbtn").addEventListener("click", function () {
+    document.getElementById("upload").click();
+  });
+  document.getElementById("bootbtn").addEventListener("click", function () {
+    start();
+  });
+
+  // Drop anywhere on the page, not just the canvas.
+  ["dragenter", "dragover"].forEach(function (type) {
+    document.addEventListener(type, function (event) {
+      event.preventDefault();
+      document.getElementById("dropzone").classList.add("dragging");
+    });
+  });
+  document.addEventListener("drop", function (event) {
+    if (event.target.closest && event.target.closest("#dropzone")) return;
+    event.preventDefault();
+    accept(event.dataTransfer && event.dataTransfer.files);
+  });
+
+  // postBuildFileSystem hides the spinner once the Wine filesystem is mounted;
+  // that is the first moment files can be written into it.
+  var poll = setInterval(function () {
+    var spinner = document.getElementById("spinner");
+    if (!spinner || spinner.style.display === "none") {
+      ready = true;
+      clearInterval(poll);
+      document.getElementById("loading").style.display = "none";
+      document.getElementById("pickbtn").disabled = false;
+      flush();
+    }
+  }, 250);
+  document.getElementById("pickbtn").disabled = true;
+
+  // The desktop's "Windows apps" app parks the picked file here because a File
+  // cannot be passed through a URL.
+  function takeHandoff() {
+    if (typeof indexedDB === "undefined") return;
+    var request = indexedDB.open("abyss-win32", 1);
+    request.onupgradeneeded = function () { request.result.createObjectStore("handoff"); };
+    request.onerror = function () { /* nothing handed over */ };
+    request.onsuccess = function () {
+      var db = request.result;
+      if (!db.objectStoreNames.contains("handoff")) { db.close(); return; }
+      var tx = db.transaction("handoff", "readwrite");
+      var store = tx.objectStore("handoff");
+      var get = store.get("pending");
+      get.onsuccess = function () {
+        var entry = get.result;
+        if (!entry || !entry.blob) { db.close(); return; }
+        store.delete("pending");
+        document.getElementById("naming").textContent = "Loading " + entry.name + " …";
+        accept([new File([entry.blob], entry.name)]);
+      };
+      tx.oncomplete = function () { db.close(); };
+    };
+  }
+
+  takeHandoff();
+
+  if (params.get("file")) {
+    var name = params.get("name") || params.get("file").split("/").pop();
+    document.getElementById("naming").textContent = "Loading " + name + " …";
+    fetch(params.get("file")).then(function (response) {
+      if (!response.ok) throw new Error(response.status + " " + response.statusText);
+      return response.blob();
+    }).then(function (blob) {
+      accept([new File([blob], name)]);
+    }).catch(function (error) {
+      document.getElementById("naming").textContent = "Could not load " + name + ": " + error.message;
+    });
+  }
+
+  measureRoot().then(function (size) {
+    zipSize = size;
+    Config.urlParams =
+      "root=fullWine1.7.55-v8" +
+      "&overlay=wine1.7.55-v8-min-online" +
+      (zipSize ? "&ondemand=root" : "") +
+      "&auto=false&sound=true";
+    bootEngine();
+  });
+})();
+</script>
+</body>
+</html>
