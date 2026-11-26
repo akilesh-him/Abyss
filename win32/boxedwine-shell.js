@@ -397,6 +397,22 @@
                         buildRemoteZipFile(Config.rootZipFile, function callback(zipfs) {
                             buildBrowserFileSystem(writableStorage, isDropBox, homeAdapter, extraFSs, zipfs);
                         });
+                    } else if(Config.rootZipData) {
+                        // The host publishes the root zip as numbered parts too
+                        // large for range reads, so index.html fetched and
+                        // glued them together before starting the engine.
+                        var rootZipData = Config.rootZipData;
+                        Config.rootZipData = null;
+                        // No "name": that option marks the buffer as a bare
+                        // central directory for on-demand range reads. This is
+                        // the whole archive, the same shape the XmlHttpRequest
+                        // fallback below hands to ZipFS.
+                        BrowserFS.FileSystem.ZipFS.Create({"zipData": new Buffer(rootZipData)}, function(e3, zipfs){
+                            if(e3){
+                                console.log(e3);
+                            }
+                            buildBrowserFileSystem(writableStorage, isDropBox, homeAdapter, extraFSs, zipfs);
+                        });
                     } else {
                         var rootListingObject = {};
                         rootListingObject[Config.rootZipFile] =  null;

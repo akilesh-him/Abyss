@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile, cp, mkdir, rm, access, stat } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { resolve, dirname, join, sep } from "node:path";
+import { resolve, dirname, join, basename } from "node:path";
 for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "proxy-v2", "proxy-sherpa", "."]) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !/\.(m?js|cjs)$/.test(entry.name)) continue;
@@ -58,32 +58,45 @@ for (const entry of [
   await cp(entry, "dist/" + entry, { recursive: true });
 await mkdir("dist/games", { recursive: true });
 await cp("games/catalog.json", "dist/games/catalog.json");
-/* Cloudflare Pages rejects any asset over 25 MiB in the build output; the
-   Damn Small Linux image is ~51 MiB (it lives in the repo, which the
-   Docker/Render path serves whole), so the Pages build ships it as numbered
-   parts that js/inbrowser-vm.mjs fetches and concatenates at runtime. */
-async function splitForPages(path) {
+/* Cloudflare Pages rejects any asset over 25 MiB in the build output. The
+   Damn Small Linux image is ~51 MiB and the Wine root filesystem is ~48 MiB
+   (both live in the repo, which the Docker/Render path serves whole), so the
+   Pages build ships them as numbered parts that the runtime loaders fetch and
+   concatenate. Returns null when the asset is small enough to ship whole. */
+async function splitForPages(path, maxPart = 15 * 1024 * 1024) {
   const asset = await readFile(path).catch(() => null);
   if (!asset) {
     // The Pages build clones the repository, so a missing asset here means
     // the file never made it into git (or into the clone). Say so instead
     // of shipping a build where the hero video or the VM disk is absent.
     console.warn(`build: ${path} is missing; it will not be available in dist/.`);
-    return;
+    return null;
   }
   if (asset.subarray(0, 64).toString("utf8").includes("git-lfs.github.com"))
     throw new Error(
       `${path} is a Git LFS pointer, not the file itself. Run \`git lfs pull\` before building.`,
     );
-  const maxPart = 15 * 1024 * 1024;
   // Small enough to be a single asset on every host: ship it whole, so the
   // runtime loaders fetch one file instead of probing for absent parts.
-  if (asset.length <= maxPart) return;
+  if (asset.length <= maxPart) return null;
   await rm(path);
-  for (let part = 1, offset = 0; offset < asset.length; part++, offset += maxPart)
+  const parts = [];
+  for (let part = 1, offset = 0; offset < asset.length; part++, offset += maxPart) {
     await writeFile(path + ".part" + part, asset.subarray(offset, offset + maxPart));
+    parts.push(basename(path) + ".part" + part);
+  }
+  return { parts, size: asset.length };
 }
 await splitForPages("dist/vm/dsl.iso");
+/* win32/index.html reads this manifest and rebuilds the zip in memory before
+   starting BoxedWine, because its on-demand reader needs the whole file. */
+const wineZip = "dist/boxedwine/fs/fullWine1.7.55-v8.zip";
+const wineParts = await splitForPages(wineZip);
+if (wineParts)
+  await writeFile(
+    wineZip + ".parts.json",
+    JSON.stringify({ parts: wineParts.parts, size: wineParts.size }),
+  );
 const wispUrls = [];
 if (process.env.WISP_URL) {
   const wispURL = new URL(process.env.WISP_URL);
@@ -187,18 +200,11 @@ await cp("uv.config.js", "dist/uv/uv.config.js");
    rather than letting the deploy reject it. */
 const MAX_ASSET = 25 * 1024 * 1024;
 const oversized = [];
-/* The Wine filesystem for the .exe runtime is a single 48 MiB zip on purpose:
-   the BoxedWine build streams it with HTTP range requests and asks for that
-   exact file, so it cannot be shipped as numbered parts the way the Linux ISO
-   is. Firebase Hosting and the Node server both serve it whole; a Cloudflare
-   Pages deploy that needs to stay under 25 MiB per asset has to leave it out
-   (Windows apps then falls back to its setup page). */
 async function checkAssetSizes(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const full = join(directory, entry.name);
     if (entry.isDirectory()) await checkAssetSizes(full);
     else {
-      if (full.split(sep).join("/").includes("boxedwine/fs/")) continue;
       const { size } = await stat(full);
       if (size >= MAX_ASSET)
         oversized.push(`${full} (${(size / 1048576).toFixed(1)} MiB)`);

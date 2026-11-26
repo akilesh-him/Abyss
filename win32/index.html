@@ -322,8 +322,53 @@
     });
   }
 
+  // Cloudflare Pages refuses assets over 25 MiB, so tools/build.mjs publishes
+  // the Wine zip as numbered parts plus a manifest. The on-demand reader wants
+  // the whole file, so when there is no single file to range-read we fetch the
+  // parts, join them and hand the bytes to the shell as Config.rootZipData.
+  function loadParts() {
+    return fetch(zipUrl + ".parts.json").then(function (response) {
+      if (!response.ok) return null;
+      // Some hosts answer missing paths with the app's HTML; that is not a manifest.
+      if (!/json/i.test(response.headers.get("content-type") || "")) return null;
+      return response.json().then(function (spec) {
+        var parts = spec && Array.isArray(spec.parts) ? spec.parts : [];
+        if (!parts.length) return null;
+        var total = 0;
+        var chunks = [];
+        function next(index) {
+          if (index >= parts.length) return Promise.resolve();
+          return fetch(Config.locateRootBaseUrl + parts[index]).then(function (part) {
+            if (!part.ok) throw new Error(part.status + " " + parts[index]);
+            return part.arrayBuffer();
+          }).then(function (buffer) {
+            chunks.push(new Uint8Array(buffer));
+            total += buffer.byteLength;
+            document.getElementById("naming").textContent =
+              "Loading Wine " + Math.floor(total / 1048576) + " / " +
+              Math.ceil((spec.size || total) / 1048576) + " MiB";
+            return next(index + 1);
+          });
+        }
+        return next(0).then(function () {
+          var bytes = new Uint8Array(total);
+          for (var i = 0, at = 0; i < chunks.length; i++) {
+            bytes.set(chunks[i], at);
+            at += chunks[i].byteLength;
+          }
+          return bytes;
+        });
+      });
+    }).catch(function () { return null; });
+  }
+
   measureRoot().then(function (size) {
     zipSize = size;
+    return zipSize ? null : loadParts();
+  }).then(function (bytes) {
+    if (bytes) Config.rootZipData = bytes;
+    else if (!zipSize)
+      document.getElementById("naming").textContent = "Wine filesystem not found";
     Config.urlParams =
       "root=fullWine1.7.55-v8" +
       "&overlay=wine1.7.55-v8-min-online" +
