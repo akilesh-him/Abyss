@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "updated": "2026-11-27",
+  "apps": [
+    {
+      "id": "dev.abyss.wikipedia",
+      "name": "Wikipedia Reader",
+      "version": "1.0.0",
+      "summary": "The free encyclopedia, packaged as a focused reading app.",
+      "description": "Browse Wikipedia through the App Store proxy so it opens inside an Abyss window even when the site normally blocks framing. Includes a direct-iframe fallback and a companion-window escape hatch.",
+      "author": "Abyss Labs",
+      "homepage": "https://en.m.wikipedia.org/",
+      "tags": [
+        "reading",
+        "reference",
+        "knowledge"
+      ],
+      "category": "Apps",
+      "icon": "🌐",
+      "type": "app",
+      "entry": "https://en.m.wikipedia.org/wiki/Main_Page",
+      "launchMode": "proxy-iframe",
+      "proxyOptions": {
+        "rewriteLinks": true,
+        "injectSdk": true
+      },
+      "window": {
+        "width": 1020,
+        "height": 700,
+        "background": "#f8f8f8"
+      },
+      "permissions": [
+        "notifications",
+        "storage"
+      ]
+    },
+    {
+      "id": "dev.abyss.excalidraw",
+      "name": "Excalidraw",
+      "version": "1.1.0",
+      "summary": "A virtual whiteboard for sketching and diagrams.",
+      "description": "A collaborative-style drawing surface that runs in a sandboxed window. The app can request notifications and scoped storage through the OS SDK.",
+      "author": "Abyss Labs",
+      "homepage": "https://excalidraw.com/",
+      "tags": [
+        "drawing",
+        "whiteboard",
+        "diagrams"
+      ],
+      "category": "Utilities",
+      "icon": "✏️",
+      "type": "app",
+      "entry": "https://excalidraw.com/",
+      "launchMode": "proxy-iframe",
+      "proxyOptions": {
+        "rewriteLinks": true,
+        "injectSdk": true
+      },
+      "window": {
+        "width": 1100,
+        "height": 720
+      },
+      "permissions": [
+        "storage",
+        "clipboard"
+      ]
+    },
+    {
+      "id": "dev.abyss.radio-garden",
+      "name": "Radio Garden",
+      "version": "1.0.0",
+      "summary": "Spin the globe and listen to live radio.",
+      "description": "A media app that opens a proxied web experience in its own window. Audio playback needs a user gesture inside the app.",
+      "author": "Abyss Labs",
+      "homepage": "https://radio.garden/",
+      "tags": [
+        "radio",
+        "music",
+        "world"
+      ],
+      "category": "Media",
+      "icon": "📻",
+      "type": "app",
+      "entry": "https://radio.garden/",
+      "launchMode": "proxy-iframe",
+      "window": {
+        "width": 980,
+        "height": 680
+      },
+      "permissions": [
+        "media"
+      ]
+    },
+    {
+      "id": "dev.abyss.lichess",
+      "name": "Lichess",
+      "version": "1.0.0",
+      "summary": "Play chess against the world for free.",
+      "description": "A game shortcut that demonstrates proxy-first loading for a full interactive site. If the site refuses the proxy, the window offers a direct-iframe retry.",
+      "author": "Abyss Labs",
+      "homepage": "https://lichess.org/",
+      "tags": [
+        "chess",
+        "games",
+        "multiplayer"
+      ],
+      "category": "Games",
+      "icon": "♟️",
+      "type": "app",
+      "entry": "https://lichess.org/",
+      "launchMode": "proxy-iframe",
+      "window": {
+        "width": 1000,
+        "height": 720
+      },
+      "permissions": [
+        "notifications"
+      ]
+    },
+    {
+      "id": "dev.abyss.hacker-news",
+      "name": "Hacker News",
+      "version": "1.0.0",
+      "summary": "A clean shortcut to the front page of the internet.",
+      "description": "A curated external shortcut. Install it once, then open it from the desktop, Start menu, or Store without pasting the URL again.",
+      "author": "Curated",
+      "homepage": "https://news.ycombinator.com/",
+      "tags": [
+        "news",
+        "technology",
+        "shortcut"
+      ],
+      "category": "Apps",
+      "icon": "🧭",
+      "type": "shortcut",
+      "entry": "https://news.ycombinator.com/",
+      "launchMode": "proxy-iframe",
+      "window": {
+        "width": 860,
+        "height": 680
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.abyss.vm-desktop",
+      "name": "VM Desktop",
+      "version": "1.0.0",
+      "summary": "A full desktop environment running in the browser.",
+      "description": "A VM category package that opens the existing browser desktop locally. It is a direct-iframe app because it is part of this origin, and it can request clipboard and fullscreen through the SDK.",
+      "author": "Abyss Labs",
+      "homepage": "",
+      "tags": [
+        "vm",
+        "desktop",
+        "linux"
+      ],
+      "category": "VMs",
+      "icon": "🖥️",
+      "type": "app",
+      "entry": "vm-desktop.html",
+      "launchMode": "direct-iframe",
+      "window": {
+        "width": 1120,
+        "height": 740
+      },
+      "permissions": [
+        "clipboard",
+        "fullscreen"
+      ]
+    },
+    {
+      "id": "dev.abyss.world-clock",
+      "name": "World Clock",
+      "version": "1.0.0",
+      "summary": "A tiny always-visible clock for the desktop.",
+      "description": "A local widget built with the Abyss SDK. Drag it anywhere, lock its position, and unpin it from the header without uninstalling it.",
+      "author": "Abyss Labs",
+      "homepage": "",
+      "tags": [
+        "clock",
+        "time",
+        "widget"
+      ],
+      "category": "Widgets",
+      "icon": "🕰️",
+      "type": "widget",
+      "entry": "store/widgets/clock.html",
+      "launchMode": "direct-iframe",
+      "widget": {
+        "defaultX": 84,
+        "defaultY": 118,
+        "width": 280,
+        "height": 210
+      },
+      "permissions": [
+        "storage"
+      ]
+    },
+    {
+      "id": "dev.abyss.quick-notes",
+      "name": "Quick Notes",
+      "version": "1.0.0",
+      "summary": "A scratchpad that stays on your desktop.",
+      "description": "A widget that demonstrates scoped SDK storage and notifications. Its notes are stored under this app's id only, never in another app's namespace.",
+      "author": "Abyss Labs",
+      "homepage": "",
+      "tags": [
+        "notes",
+        "scratchpad",
+        "widget"
+      ],
+      "category": "Widgets",
+      "icon": "📝",
+      "type": "widget",
+      "entry": "store/widgets/quick-notes.html",
+      "launchMode": "direct-iframe",
+      "widget": {
+        "defaultX": 342,
+        "defaultY": 118,
+        "width": 320,
+        "height": 250
+      },
+      "permissions": [
+        "storage",
+        "notifications"
+      ]
+    },
+    {
+      "id": "dev.abyss.aurora-theme",
+      "name": "Aurora Glass",
+      "version": "1.0.0",
+      "summary": "Cool green glass with a bright aurora accent.",
+      "description": "A safe theme package: only validated custom properties are applied. Install it, then choose it in Personalization or the Store.",
+      "author": "Abyss Labs",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "green",
+        "glass"
+      ],
+      "category": "Themes",
+      "icon": "🌌",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#34d399",
+          "--accent2": "#a7f3d0",
+          "--os-glass": "rgba(9, 35, 28, 0.72)",
+          "--os-panel": "rgba(7, 24, 20, 0.9)"
+        },
+        "wallpaper": "anime-gojo",
+        "chrome": {
+          "titlebar": "glass",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.abyss.midnight-theme",
+      "name": "Midnight Ink",
+      "version": "1.0.0",
+      "summary": "A calm blue-black theme for late sessions.",
+      "description": "A second theme package to verify switching and reset. It changes only controlled CSS variables and leaves layout untouched.",
+      "author": "Abyss Labs",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "dark",
+        "blue"
+      ],
+      "category": "Themes",
+      "icon": "🌙",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#7c9cff",
+          "--accent2": "#c7d2fe",
+          "--os-glass": "rgba(15, 20, 38, 0.76)",
+          "--os-panel": "rgba(10, 14, 28, 0.92)"
+        },
+        "chrome": {
+          "titlebar": "flat",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    }
+  ]
+}

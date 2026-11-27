@@ -1,0 +1,809 @@
+/* Desktop skins for the Abyss shell.
+ *
+ * Desktops-page writes `body[data-desktop="<id>"]` after an apply succeeds
+ * (os/os-desktop-skins.mjs). Each block re-tunes the accent, the window frame
+ * and the titlebar so the shell reads like the desktop the visitor installed.
+ *
+ * Only paint is touched. The rail, the brand, the clock, the hint pill and the
+ * wallpaper keep their positions, and windows keep their geometry.
+ */
+
+body[data-layout="os"][data-desktop] {
+  --skin-radius: 14px;
+  --skin-window-border: rgba(140, 175, 200, 0.4);
+  --skin-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --skin-title-bg: linear-gradient(180deg, #25303c, #1a232c);
+  --skin-title-color: #dbe7f0;
+  --skin-title-spacing: 0.01em;
+  --skin-font: inherit;
+  --skin-title-weight: 600;
+  --abyss-accent: var(--skin-accent, #60a5fa);
+}
+
+body[data-layout="os"][data-desktop] .os-window {
+  border-radius: var(--skin-radius);
+  border-color: var(--skin-window-border);
+  box-shadow: var(--skin-shadow);
+  font-family: var(--skin-font);
+}
+
+body[data-layout="os"][data-desktop] .os-window-titlebar {
+  background: var(--skin-title-bg);
+  color: var(--skin-title-color);
+  border-bottom: 1px solid var(--skin-window-border);
+}
+
+body[data-layout="os"][data-desktop] .os-window-title,
+body[data-layout="os"][data-desktop] .os-window-title * {
+  color: inherit;
+  letter-spacing: var(--skin-title-spacing);
+  font-weight: var(--skin-title-weight);
+}
+
+body[data-layout="os"][data-desktop] .os-window-body {
+  border-radius: 0 0 calc(var(--skin-radius) - 1px) calc(var(--skin-radius) - 1px);
+}
+
+/* ---------- KDE Plasma ---------- */
+
+body[data-layout="os"][data-desktop="kde"] {
+  --skin-accent: #3daee9;
+  --skin-radius: 8px;
+  --skin-window-border: rgba(96, 160, 200, 0.45);
+  --skin-title-bg: linear-gradient(180deg, #2b3846, #1c252e);
+  --skin-title-color: #dbe7f0;
+  --skin-font: "Noto Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+/* ---------- GNOME ---------- */
+
+body[data-layout="os"][data-desktop="gnome"] {
+  --skin-accent: #3584e4;
+  --skin-radius: 14px;
+  --skin-window-border: rgba(255, 255, 255, 0.14);
+  --skin-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  --skin-title-bg: #2c2f33;
+  --skin-title-color: #ffffff;
+  --skin-title-spacing: 0.02em;
+  --skin-title-weight: 700;
+  --skin-font: "Cantarell", "Noto Sans", system-ui, sans-serif;
+}
+
+/* ---------- COSMIC ---------- */
+
+body[data-layout="os"][data-desktop="cosmic"] {
+  --skin-accent: #4a86e8;
+  --skin-radius: 12px;
+  --skin-window-border: rgba(120, 150, 220, 0.4);
+  --skin-title-bg: #1f232b;
+  --skin-title-color: #e9edf5;
+}
+
+/* ---------- Xfce ---------- */
+
+body[data-layout="os"][data-desktop="xfce"] {
+  --skin-accent: #2c7fb8;
+  --skin-radius: 3px;
+  --skin-window-border: rgba(150, 165, 175, 0.45);
+  --skin-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  --skin-title-bg: linear-gradient(180deg, #56626c, #3a444c);
+  --skin-title-color: #eef3f6;
+  --skin-font: "DejaVu Sans", "Noto Sans", system-ui, sans-serif;
+}
+
+/* ---------- Cinnamon ---------- */
+
+body[data-layout="os"][data-desktop="cinnamon"] {
+  --skin-accent: #86c73f;
+  --skin-radius: 6px;
+  --skin-window-border: rgba(150, 200, 100, 0.35);
+  --skin-title-bg: #2f3438;
+  --skin-title-color: #e8f2e2;
+}
+
+/* ---------- Budgie ---------- */
+
+body[data-layout="os"][data-desktop="budgie"] {
+  --skin-accent: #5294e2;
+  --skin-radius: 8px;
+  --skin-window-border: rgba(130, 170, 220, 0.4);
+  --skin-title-bg: linear-gradient(180deg, #33383d, #24282c);
+  --skin-title-color: #eef2f6;
+}
+
+/* ---------- MATE ---------- */
+
+body[data-layout="os"][data-desktop="mate"] {
+  --skin-accent: #6f9d4b;
+  --skin-radius: 4px;
+  --skin-window-border: rgba(140, 170, 120, 0.4);
+  --skin-title-bg: linear-gradient(180deg, #3c4137, #2a2e27);
+  --skin-title-color: #e9eee2;
+}
+
+/* ---------- LXQt / LXDE ---------- */
+
+body[data-layout="os"][data-desktop="lxqt"] {
+  --skin-accent: #2b7fc4;
+  --skin-radius: 3px;
+  --skin-title-bg: #2b3138;
+  --skin-title-color: #e6edf3;
+}
+
+body[data-layout="os"][data-desktop="lxde"] {
+  --skin-accent: #5f8db5;
+  --skin-radius: 2px;
+  --skin-title-bg: linear-gradient(180deg, #4a555e, #333b42);
+  --skin-title-color: #edf2f5;
+}
+
+/* ---------- Deepin ---------- */
+
+body[data-layout="os"][data-desktop="deepin"] {
+  --skin-accent: #2c74d9;
+  --skin-radius: 12px;
+  --skin-window-border: rgba(110, 150, 230, 0.4);
+  --skin-shadow: 0 26px 70px rgba(0, 20, 60, 0.55);
+  --skin-title-bg: #1c1f26;
+  --skin-title-color: #f0f4fa;
+}
+
+/* ---------- Enlightenment ---------- */
+
+body[data-layout="os"][data-desktop="enlightenment"] {
+  --skin-accent: #7fbf3f;
+  --skin-radius: 2px;
+  --skin-title-bg: linear-gradient(180deg, #26301f, #161c13);
+  --skin-title-color: #e8f3da;
+}
+
+/* ---------- Hyprland ---------- */
+
+body[data-layout="os"][data-desktop="hyprland"] {
+  --skin-accent: #cba6f7;
+  --skin-radius: 12px;
+  --skin-window-border: rgba(203, 166, 247, 0.45);
+  --skin-shadow: 0 26px 70px rgba(30, 12, 50, 0.6), 0 0 0 1px rgba(203, 166, 247, 0.18);
+  --skin-title-bg: linear-gradient(180deg, rgba(30, 30, 46, 0.96), rgba(24, 24, 37, 0.96));
+  --skin-title-color: #e7dcff;
+  --skin-title-spacing: 0.04em;
+  --skin-font: "JetBrainsMono Nerd Font", "Noto Sans", system-ui, sans-serif;
+}
+
+/* ---------- Tiling window managers ---------- */
+
+body[data-layout="os"][data-desktop="niri"],
+body[data-layout="os"][data-desktop="sway"],
+body[data-layout="os"][data-desktop="labwc"],
+body[data-layout="os"][data-desktop="i3"],
+body[data-layout="os"][data-desktop="bspwm"],
+body[data-layout="os"][data-desktop="awesome"],
+body[data-layout="os"][data-desktop="qtile"],
+body[data-layout="os"][data-desktop="xmonad"] {
+  --skin-accent: #9aa7b4;
+  --skin-radius: 2px;
+  --skin-window-border: rgba(154, 167, 180, 0.5);
+  --skin-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  --skin-title-bg: #12161b;
+  --skin-title-color: #c8d3dc;
+  --skin-title-spacing: 0.06em;
+  --skin-font: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+}
+
+/* ---------- shell UI: one look per desktop ----------
+ * Body carries data-desktop-bar="bottom" | "top" | "pill" (chosen in
+ * os/os-desktop-skins.mjs) and data-desktop="<id>"; the bar keeps every
+ * button, while each desktop sets its own edge, height, surface, radius and
+ * icon density so the shell reads as that desktop rather than a recolour.
+ */
+
+body[data-layout="os"][data-desktop-bar] #app {
+  padding-left: clamp(24px, 4vw, 46px);
+}
+
+body[data-layout="os"][data-desktop-bar] .os-taskbar {
+  inset: var(--bar-inset, auto 0 0 0);
+  width: auto;
+  max-width: none;
+  height: var(--bar-height, 44px);
+  min-height: 0;
+  margin: 0;
+  padding: var(--bar-pad, 4px 12px);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--bar-gap, 6px);
+  border: var(--bar-border, 1px solid rgba(255, 255, 255, 0.06));
+  border-radius: var(--bar-radius, 0);
+  background: var(--bar-bg, rgba(9, 11, 15, 0.78));
+  box-shadow: var(--bar-shadow, 0 18px 44px rgba(0, 0, 0, 0.38));
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  transform: var(--bar-transform, none);
+  font-family: var(--skin-font, inherit);
+  animation: none;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-taskbar::after {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-start-button,
+body[data-layout="os"][data-desktop-bar] .os-taskbar-app,
+body[data-layout="os"][data-desktop-bar] .os-taskbar-tray,
+body[data-layout="os"][data-desktop-bar] .os-rail-app {
+  width: var(--bar-icon, 32px);
+  height: var(--bar-icon, 32px);
+  border-radius: var(--bar-icon-radius, 9px);
+  flex: 0 0 auto;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-rail-group {
+  flex-direction: row;
+  width: auto;
+  gap: var(--bar-gap, 6px);
+}
+
+body[data-layout="os"][data-desktop-bar] .os-rail-bottom {
+  margin-left: auto;
+  padding-top: 0;
+  padding-left: 12px;
+  border-top: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body[data-layout="os"][data-desktop-bar] .os-rail-workspaces {
+  flex-direction: row;
+  padding: 0 8px;
+  gap: 6px;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-rail-ws[aria-current="true"] {
+  width: 18px;
+  height: 6px;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-rail-active {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-desktop-brand {
+  display: none;
+}
+
+/* The Ctrl+K hint belongs to the default rail; other desktops launch from
+   their bar and the pill would sit on the bar's tooltips. */
+body[data-layout="os"][data-desktop-bar] .os-hint {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-bar] .os-clock {
+  bottom: calc(var(--bar-height, 44px) + 22px);
+}
+
+body[data-layout="os"][data-desktop-bar="top"] .os-clock {
+  bottom: 40px;
+}
+
+/* A top edge and a floating pill sit away from the bottom, so the island
+   becomes the top bar's centre widget; a pill already owns that spot. */
+
+body[data-layout="os"][data-desktop-bar="top"],
+body[data-layout="os"][data-desktop-bar="pill"] {
+  --bar-inset: 0 0 auto 0;
+}
+
+body[data-layout="os"][data-desktop-bar="pill"] {
+  --bar-inset: 12px auto auto 50%;
+  --bar-transform: translateX(-50%);
+  --bar-radius: 999px;
+}
+
+body[data-layout="os"][data-desktop-bar="top"] .abyss-island {
+  top: 4px;
+  z-index: 313;
+}
+
+body[data-layout="os"][data-desktop-bar="pill"] .abyss-island {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-bar="top"] .whats-new {
+  top: 54px;
+}
+
+body[data-layout="os"][data-desktop-bar="pill"] .whats-new {
+  top: 68px;
+}
+
+/* Tooltips hang off the rail to the right; in a horizontal bar they point
+   away from the edge the bar sits on. */
+
+body[data-layout="os"][data-desktop-bar] .os-taskbar-app::before,
+body[data-layout="os"][data-desktop-bar] .os-taskbar-tray::before,
+body[data-layout="os"][data-desktop-bar] .os-rail-app::before {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 4px);
+  transform-origin: center bottom;
+}
+
+body[data-layout="os"][data-desktop-bar="top"] .os-taskbar-app::before,
+body[data-layout="os"][data-desktop-bar="top"] .os-taskbar-tray::before,
+body[data-layout="os"][data-desktop-bar="top"] .os-rail-app::before,
+body[data-layout="os"][data-desktop-bar="pill"] .os-taskbar-app::before,
+body[data-layout="os"][data-desktop-bar="pill"] .os-taskbar-tray::before,
+body[data-layout="os"][data-desktop-bar="pill"] .os-rail-app::before {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+/* ---------- KDE Plasma: full bottom panel, blue top hairline ---------- */
+
+body[data-layout="os"][data-desktop="kde"] {
+  --bar-height: 46px;
+  --bar-pad: 4px 14px;
+  --bar-bg: linear-gradient(180deg, #25282e, #141619);
+  --bar-border: 1px solid rgba(61, 174, 233, 0.22);
+  --bar-shadow: inset 0 1px 0 rgba(61, 174, 233, 0.5), 0 -10px 30px rgba(0, 0, 0, 0.45);
+  --bar-icon: 30px;
+}
+
+/* ---------- GNOME: flat black top bar, tight icons ---------- */
+
+body[data-layout="os"][data-desktop="gnome"] {
+  --bar-height: 40px;
+  --bar-pad: 0 12px;
+  --bar-gap: 2px;
+  --bar-bg: #1b1b1b;
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 26px;
+  --bar-icon-radius: 8px;
+}
+
+/* ---------- COSMIC: slim top bar with a lower edge line ---------- */
+
+body[data-layout="os"][data-desktop="cosmic"] {
+  --bar-height: 42px;
+  --bar-pad: 2px 14px;
+  --bar-bg: rgba(20, 20, 24, 0.94);
+  --bar-border: 0;
+  --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --bar-icon: 28px;
+}
+
+/* ---------- Xfce: thin grey top panel ---------- */
+
+body[data-layout="os"][data-desktop="xfce"] {
+  --bar-height: 30px;
+  --bar-pad: 0 10px;
+  --bar-gap: 2px;
+  --bar-bg: #2d3035;
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --bar-icon: 24px;
+  --bar-icon-radius: 4px;
+}
+
+/* ---------- Cinnamon: solid bottom panel ---------- */
+
+body[data-layout="os"][data-desktop="cinnamon"] {
+  --bar-height: 42px;
+  --bar-pad: 4px 14px;
+  --bar-bg: #2a2a2e;
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --bar-icon: 30px;
+}
+
+/* ---------- Budgie: translucent dark top bar ---------- */
+
+body[data-layout="os"][data-desktop="budgie"] {
+  --bar-height: 38px;
+  --bar-pad: 2px 12px;
+  --bar-bg: rgba(30, 32, 38, 0.95);
+  --bar-border: 0;
+  --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  --bar-icon: 28px;
+}
+
+/* ---------- MATE: very thin classic top panel ---------- */
+
+body[data-layout="os"][data-desktop="mate"] {
+  --bar-height: 26px;
+  --bar-pad: 0 8px;
+  --bar-gap: 2px;
+  --bar-bg: #262626;
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 22px;
+  --bar-icon-radius: 3px;
+}
+
+/* ---------- LXQt: compact bottom panel ---------- */
+
+body[data-layout="os"][data-desktop="lxqt"] {
+  --bar-height: 36px;
+  --bar-pad: 2px 10px;
+  --bar-bg: #2f3237;
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --bar-icon: 26px;
+}
+
+/* ---------- Deepin: floating centred dock ---------- */
+
+body[data-layout="os"][data-desktop="deepin"] {
+  --bar-inset: auto auto 14px 50%;
+  --bar-transform: translateX(-50%);
+  --bar-height: 58px;
+  --bar-pad: 6px 14px;
+  --bar-gap: 8px;
+  --bar-radius: 24px;
+  --bar-bg: rgba(23, 25, 32, 0.86);
+  --bar-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --bar-icon: 38px;
+  --bar-icon-radius: 14px;
+}
+
+body[data-layout="os"][data-desktop="deepin"] .os-rail-bottom {
+  border-left: 0;
+  padding-left: 4px;
+}
+
+/* ---------- Enlightenment: tall bottom shelf ---------- */
+
+body[data-layout="os"][data-desktop="enlightenment"] {
+  --bar-height: 50px;
+  --bar-pad: 4px 12px;
+  --bar-radius: 4px;
+  --bar-bg: linear-gradient(180deg, #2a2d31, #181a1d);
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --bar-icon: 30px;
+}
+
+/* ---------- LXDE: small grey bottom bar ---------- */
+
+body[data-layout="os"][data-desktop="lxde"] {
+  --bar-height: 30px;
+  --bar-pad: 0 8px;
+  --bar-gap: 2px;
+  --bar-bg: #3a3d40;
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --bar-icon: 24px;
+  --bar-icon-radius: 3px;
+}
+/* ---------- Hyprland: floating lavender-edged pill ---------- */
+
+body[data-layout="os"][data-desktop="hyprland"] {
+  --bar-height: 42px;
+  --bar-pad: 4px 14px;
+  --bar-bg: rgba(30, 30, 46, 0.86);
+  --bar-border: 1px solid rgba(203, 166, 247, 0.4);
+  --bar-shadow: 0 12px 34px rgba(30, 12, 50, 0.6);
+  --bar-icon: 28px;
+}
+
+/* ---------- niri: small rounded pill ---------- */
+
+body[data-layout="os"][data-desktop="niri"] {
+  --bar-height: 36px;
+  --bar-pad: 2px 12px;
+  --bar-radius: 12px;
+  --bar-bg: rgba(14, 16, 22, 0.9);
+  --bar-border: 1px solid rgba(255, 255, 255, 0.1);
+  --bar-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  --bar-icon: 26px;
+}
+
+/* ---------- Sway: bare top strip ---------- */
+
+body[data-layout="os"][data-desktop="sway"] {
+  --bar-height: 26px;
+  --bar-pad: 0 8px;
+  --bar-gap: 2px;
+  --bar-bg: #1c1c1c;
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 22px;
+  --bar-icon-radius: 3px;
+}
+
+/* ---------- labwc: thin dark top bar ---------- */
+
+body[data-layout="os"][data-desktop="labwc"] {
+  --bar-height: 30px;
+  --bar-pad: 2px 10px;
+  --bar-bg: #23252a;
+  --bar-border: 0;
+  --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
+  --bar-icon: 24px;
+}
+
+/* ---------- i3: i3bar along the bottom ---------- */
+
+body[data-layout="os"][data-desktop="i3"] {
+  --bar-height: 26px;
+  --bar-pad: 0 8px;
+  --bar-gap: 2px;
+  --bar-bg: #151515;
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 22px;
+  --bar-icon-radius: 2px;
+}
+
+/* ---------- bspwm: hairline top strip ---------- */
+
+body[data-layout="os"][data-desktop="bspwm"] {
+  --bar-height: 22px;
+  --bar-pad: 0 6px;
+  --bar-gap: 2px;
+  --bar-bg: rgba(8, 8, 8, 0.94);
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 20px;
+  --bar-icon-radius: 2px;
+}
+
+/* ---------- awesome: gradient top bar ---------- */
+
+body[data-layout="os"][data-desktop="awesome"] {
+  --bar-height: 32px;
+  --bar-pad: 2px 10px;
+  --bar-bg: linear-gradient(90deg, #1b2430, #10151c);
+  --bar-border: 0;
+  --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --bar-icon: 26px;
+}
+
+/* ---------- Qtile: low bottom bar ---------- */
+
+body[data-layout="os"][data-desktop="qtile"] {
+  --bar-height: 30px;
+  --bar-pad: 2px 10px;
+  --bar-bg: #191c22;
+  --bar-border: 0;
+  --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --bar-icon: 24px;
+}
+
+/* ---------- xmonad: minimal top bar ---------- */
+
+body[data-layout="os"][data-desktop="xmonad"] {
+  --bar-height: 24px;
+  --bar-pad: 0 8px;
+  --bar-gap: 2px;
+  --bar-bg: #101010;
+  --bar-border: 0;
+  --bar-shadow: none;
+  --bar-icon: 20px;
+  --bar-icon-radius: 2px;
+}
+
+/* ---------- narrow screens: the bar scrolls instead of overflowing ---------- */
+
+@media (max-width: 900px) {
+  body[data-layout="os"][data-desktop-bar] .os-taskbar {
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    padding-inline: 8px;
+    scrollbar-width: none;
+  }
+
+  /* Floating docks and pills shrink to the viewport instead of hanging off
+     both edges; their contents scroll. */
+  body[data-layout="os"][data-desktop-bar="pill"] .os-taskbar,
+  body[data-layout="os"][data-desktop="deepin"] .os-taskbar {
+    max-width: calc(100vw - 12px);
+  }
+
+  body[data-layout="os"][data-desktop-bar] .os-taskbar::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+
+  body[data-layout="os"][data-desktop-bar] .os-taskbar-app::before,
+  body[data-layout="os"][data-desktop-bar] .os-taskbar-tray::before,
+  body[data-layout="os"][data-desktop-bar] .os-rail-app::before {
+    display: none;
+  }
+
+  body[data-layout="os"][data-desktop-bar] .os-rail-bottom {
+    border-left: 0;
+    padding-left: 4px;
+  }
+}
+
+/* Thin top bars are shorter than the island, so the island steps aside. */
+
+body[data-layout="os"][data-desktop="mate"] .abyss-island,
+body[data-layout="os"][data-desktop="bspwm"] .abyss-island,
+body[data-layout="os"][data-desktop="xmonad"] .abyss-island,
+body[data-layout="os"][data-desktop="sway"] .abyss-island,
+body[data-layout="os"][data-desktop="xfce"] .abyss-island,
+body[data-layout="os"][data-desktop="labwc"] .abyss-island,
+body[data-layout="os"][data-desktop="awesome"] .abyss-island {
+  display: none;
+}
+/* ---------- shell archetypes: not just a moved bar ----------
+ * Caelestia (no data-desktop-shell) keeps its floating clock and island.
+ * Every other shell moves the clock into its bar, drops the island, and
+ * changes what the bar contains, so Niri does not read as Caelestia.
+ */
+
+body[data-layout="os"][data-desktop-shell] .os-dock-extras {
+  position: static;
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 4px;
+}
+
+body[data-layout="os"][data-desktop-shell="bar"] .os-dock-extras {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+body[data-layout="os"][data-desktop-shell] .os-rail-bottom {
+  margin-left: 0;
+}
+
+body[data-layout="os"][data-desktop-shell] .os-clock {
+  position: static;
+  inset: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-shadow: none;
+}
+
+body[data-layout="os"][data-desktop-shell] .os-clock-time {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: inherit;
+  text-shadow: none;
+}
+
+body[data-layout="os"][data-desktop-shell] .os-clock-meta {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-shell] .abyss-island {
+  display: none;
+}
+
+/* ---- status bar shells (GNOME, COSMIC, Budgie): status only, no pins ---- */
+
+body[data-layout="os"][data-desktop-shell="bar"] .os-rail-top .os-taskbar-app,
+body[data-layout="os"][data-desktop-shell="bar"] .os-rail-top .os-rail-app {
+  display: none;
+}
+
+/* ---- panel shells (KDE, Xfce, Cinnamon, MATE, LXQt, LXDE, Enlightenment):
+ * a taskbar with the launcher, pins and tray along the bottom ---- */
+
+/* ---- dock shell (Deepin): nothing but the floating dock ---- */
+
+/* ---- tiling shells (Hyprland, niri, Sway, labwc, i3, bspwm, awesome,
+ * Qtile, xmonad): monospace strip, numbered workspaces, tiled windows ---- */
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-taskbar {
+  font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  letter-spacing: 0.01em;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-top .os-taskbar-app,
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-top .os-rail-app {
+  display: none;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-workspaces {
+  counter-reset: ws;
+  padding: 0 4px;
+  gap: 2px;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws {
+  counter-increment: ws;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.42);
+  font: 600 11px/1 "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws::before {
+  content: counter(ws);
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws[aria-current="true"] {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws[data-minimized="true"] {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+/* tiled windows: thin bordered frames, monospace title strips, flat buttons */
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window-titlebar {
+  height: 30px;
+  padding: 0 8px;
+  background: rgba(16, 18, 24, 0.97);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font: 600 11px/1 "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window-controls {
+  order: 3;
+  margin-left: 10px;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window-title {
+  order: 1;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window-app {
+  order: 2;
+  margin-left: auto;
+  margin-right: 4px;
+  opacity: 0.55;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-win-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-win-btn::before,
+body[data-layout="os"][data-desktop-shell="tiling"] .os-win-btn.close::before,
+body[data-layout="os"][data-desktop-shell="tiling"] .os-win-btn.minimize::before,
+body[data-layout="os"][data-desktop-shell="tiling"] .os-win-btn.maximize::before {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-window-body {
+  border-radius: 0 0 8px 8px;
+}
+
+body[data-layout="os"][data-desktop-shell="tiling"] .os-clock-time {
+  font: 600 11px/1 "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+}
+
+/* Window chips read as task buttons: panels keep them, but a status bar, a
+   dock and a tiling strip do not carry a task list. */
+
+body[data-layout="os"][data-desktop-shell="bar"] .os-running,
+body[data-layout="os"][data-desktop-shell="tiling"] .os-running,
+body[data-layout="os"][data-desktop-shell="dock"] .os-running {
+  display: none;
+}

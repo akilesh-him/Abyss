@@ -14,6 +14,10 @@
       "destination": "/api/game-proxy"
     },
     {
+      "source": "/api/app-proxy/:path*",
+      "destination": "/api/app-proxy"
+    },
+    {
       "source": "/wisp/:path*",
       "destination": "/api/wisp"
     }

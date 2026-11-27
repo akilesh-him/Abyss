@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Notes</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #101914;
+      color: #eafff3;
+      font: 13px/1.45 ui-sans-serif, system-ui, sans-serif;
+    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px 8px; }
+    header b { font-size: 12px; }
+    header span { color: #86a998; font-size: 10px; }
+    textarea {
+      flex: 1;
+      width: 100%;
+      resize: none;
+      border: 0;
+      outline: 0;
+      padding: 8px 12px;
+      background: transparent;
+      color: #eafff3;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    textarea::placeholder { color: #5d7d6c; }
+    footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 10px; border-top: 1px solid #213a2d; }
+    button { border: 1px solid #2d5b46; border-radius: 8px; padding: 5px 8px; background: #183426; color: #b9f3d2; font: inherit; font-size: 10px; cursor: pointer; }
+    #status { color: #789886; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <header><b>Quick Notes</b><span>scoped to this app</span></header>
+  <textarea id="note" placeholder="Type a note…" aria-label="Quick note"></textarea>
+  <footer><span id="status">Ready</span><button id="save" type="button">Notify me</button></footer>
+  <script src="/os/os-sdk.js"></script>
+  <script>
+    const note = document.getElementById("note");
+    const status = document.getElementById("status");
+    const save = document.getElementById("save");
+    let ready = false;
+    let timer = 0;
+    async function load() {
+      if (!window.OSSDK) return;
+      try {
+        const value = await window.OSSDK.storage.get("note");
+        if (typeof value === "string") note.value = value;
+        ready = true;
+        status.textContent = "Saved on this device";
+      } catch {
+        status.textContent = "Storage unavailable";
+      }
+    }
+    note.addEventListener("input", () => {
+      if (!ready) return;
+      clearTimeout(timer);
+      status.textContent = "Saving…";
+      timer = setTimeout(async () => {
+        try {
+          await window.OSSDK.storage.set("note", note.value);
+          status.textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        } catch {
+          status.textContent = "Could not save";
+        }
+      }, 350);
+    });
+    save.addEventListener("click", async () => {
+      try {
+        await window.OSSDK.notify({ title: "Quick Notes", body: note.value.slice(0, 120) || "Your note is ready." });
+      } catch {
+        status.textContent = "Notifications not permitted";
+      }
+    });
+    if (window.OSSDK) window.OSSDK.ready().then(load).catch(() => { status.textContent = "SDK unavailable"; });
+  </script>
+</body>
+</html>

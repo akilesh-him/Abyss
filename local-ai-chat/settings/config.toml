@@ -1,0 +1,18 @@
+[general]
+host = "::"
+port = 8080
+root = "/public"
+log-level = "error"
+cache-control-headers = true
+compression = false
+directory-listing = false
+redirect-trailing-slash = true
+compression-static = false
+threads-multiplier = 1
+grace-period = 0
+
+# Chromium can keep a WASI connection open while waiting for the next
+# stylesheet; closing each response keeps static asset delivery predictable.
+[[advanced.headers]]
+source = "**/*"
+headers = { Connection = "close" }

@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en" id="ubg-root">
+<head>
+<meta charset="UTF-8" />
+<meta name="google-site-verification" content="nqbsIsVGCnKrvMrYTJ0hRRMxsQPtlFVc49Hm21ruHls" />
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#101010" name="theme-color"/>
+<title id="site-tab-title">Abyss</title>
+<meta name="abyss-backend" content="https://wisp.mercurywork.shop"/>
+<script src="shared/app-env.js"></script>
+<link href="img/logo.png" id="site-favicon" rel="icon" type="image/png"/>
+<link rel="preload" href="img/logo.png" as="image"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet"/>
+<link href="shared/app.css?v=7" rel="stylesheet"/>
+<link href="shared/slipstream.css?v=6" rel="stylesheet"/>  <link href="browser/browser-chrome.css?v=3" rel="stylesheet"/>  <link href="chat/alasis-chat.css?v=1" rel="stylesheet"/>
+  <link href="chat/zen-chat.css?v=6" rel="stylesheet"/>
+  <link href="account/billing.css?v=4" rel="stylesheet"/>
+<link href="ai/ai-detector.css?v=2" rel="stylesheet"/>
+  <link href="ai/ai.css?v=2" rel="stylesheet"/>
+<link href="vm/vm-desktop.css?v=1" rel="stylesheet"/>
+<link href="vm/vm-hub.css?v=3" rel="stylesheet"/>
+<link href="os/os-desktop.css?v=27" rel="stylesheet"/>
+<link href="os/os-ui.css?v=3" rel="stylesheet"/>
+  <link href="os/os-apps.css?v=5" rel="stylesheet"/>
+  <link href="os/os-store.css?v=1" rel="stylesheet"/>
+<link href="os/os-desktop-skins.css?v=1" rel="stylesheet"/>
+  <link href="media/movies.css" rel="stylesheet"/>
+  <link href="games/roblox.css" rel="stylesheet"/>
+  <link href="chat/multiplayer.css" rel="stylesheet"/>
+  <link href="os/cursor.css?v=4" rel="stylesheet"/>
+  <link href="browser/zen-skin.css?v=2" rel="stylesheet"/>
+  <link href="chat/chat-workspace.css?v=7" rel="stylesheet"/>
+  <link href="desktops-page/desktops-page.css?v=2" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="chat/multiplayer-client.mjs" type="module"></script>
+  <script src="vm/vm-multiplayer-overlay.mjs" type="module"></script>
+  <script src="chat/multiplayer-chat.mjs" type="module"></script>
+  <script src="games/arcade-engine.mjs" type="module"></script>
+  <script src="games/arcade-ui.mjs" type="module"></script>
+</head>
+<body data-layout="os">
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+
+<div class="app-bg-motion" aria-hidden="true"><video class="app-bg-video" muted loop playsinline preload="none" disablepictureinpicture tabindex="-1"></video><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+
+
+<!-- ============ App shell ============ -->
+<div id="shell">
+  <header class="topbar" id="topbar" aria-label="Taskbar">
+    <a class="brand" href="#home" aria-label="Abyss home"><img alt="" src="img/logo.png"/><span>Abyss</span></a>
+    <nav class="topnav" id="topnav" aria-label="Main navigation">
+      <a data-nav="home" href="#home">Home</a>
+      <a data-nav="games" href="#games">Games</a>
+      <a data-nav="apps" href="#apps">Apps</a>
+      <a data-nav="movies" href="#movies" data-feature="movies">Movies</a>
+      <a data-nav="music" href="#music" data-feature="music">Music</a>
+      <a data-nav="runner" href="#runner" data-feature="runner">Runner</a>
+      <a data-nav="firefox" href="#firefox">Firefox WASM</a>
+      <a data-nav="browser" href="#browser" data-feature="browser">Browser</a>
+      <a data-nav="vms" href="#vms" data-feature="cloudVms">VMs</a>
+      <a data-nav="vm" href="#vm" data-feature="cloudVms">Desktop</a>
+      <a data-nav="ai" href="#ai" class="ai-nav">AI Assistant <span class="nav-new">↗</span></a>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="dock-search" aria-label="Search games and apps" aria-expanded="false" type="button"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+      <form class="top-search" id="top-search" role="search" autocomplete="off" hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search-input" type="search" placeholder="Search games and apps" aria-label="Search games and apps" spellcheck="false"/>
+        <div class="suggest" id="suggest" hidden></div>
+      </form>
+      <time class="clock" id="clock" aria-label="Current time"></time>
+      <button class="icon-btn" id="btn-chat" type="button" aria-label="Community chat" title="Community chat">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>
+      </button>
+      <a class="icon-btn" href="#settings" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+      </a>
+    </div>
+    <button class="dock-mobile-settings" data-open="sheet" aria-label="More" type="button">•••</button>
+  </header>
+
+  <main id="app">
+
+    <!-- Home -->
+    <section class="view" id="v-home">
+      <div class="os-desktop-widgets" id="os-desktop-widgets">
+        <div class="os-widget os-clock-widget">
+          <small>Clock</small>
+          <strong id="os-desktop-time">4:32 PM</strong>
+          <span id="os-desktop-date">Sunday, November 8</span>
+        </div>
+        <div class="os-widget os-weather-widget">
+          <small>Weather</small>
+          <span id="os-weather-city-label">Set your city</span>
+          <div class="os-weather-form" id="os-weather-form">
+            <input type="text" id="os-weather-input" placeholder="City" aria-label="City" autocomplete="off"/>
+            <button type="button" id="os-weather-go">Go</button>
+          </div>
+          <button type="button" class="btn outline" id="os-weather-gps" style="width:100%;margin-top:6px;font-size:11px;padding:4px;">Use my location</button>
+          <div id="os-weather-result" style="margin-top:6px;font-size:12px;color:rgba(255,255,255,.8);" hidden></div>
+        </div>
+      </div>
+      <div class="hero" id="hero">
+        <div class="hero-copy">
+          <p class="eyebrow" id="hero-eyebrow"></p>
+          <div class="hero-identity"><h1>Abyss</h1></div>
+          <p class="hero-sub"><b id="hx-count">5,575</b> games · <b id="hx-apps">0</b> apps</p>
+          <form class="hero-search" id="hero-form" role="search" autocomplete="off">
+            <svg class="hero-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input id="hero-input" type="search" placeholder="Search the web or enter a website" aria-label="Search the web or enter a website" spellcheck="false"/>
+            <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+          </form>
+          <p class="home-online" id="home-online" aria-live="polite" aria-atomic="true">
+            <span id="home-online-count">Connecting to live count…</span>
+          </p>
+          <div class="hero-actions">
+            <button class="btn dark" id="hero-surprise" type="button">Surprise me</button>
+            <a class="btn outline-dark" href="#games">Browse all games</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="Random game picks">
+          <div class="collage" id="collage"></div>
+          <button class="shuffle" id="hero-shuffle" type="button">Shuffle picks</button>
+        </div>
+      </div>
+
+      <section class="block" id="blk-continue" hidden>
+        <div class="block-head"><h2>Recently played</h2></div>
+        <div class="row-track" id="continue-track"></div>
+      </section>
+
+      <section class="daily-portal" id="daily-portal" aria-labelledby="daily-portal-title">
+        <div class="daily-portal-copy"><p class="eyebrow">One world, one pick, every day</p><h2 id="daily-portal-title">Daily Portal</h2><p id="daily-portal-description">A fresh discovery from the Abyss game universe.</p></div>
+        <div class="daily-portal-pick"><span id="daily-portal-date"></span><strong id="daily-portal-game">Finding today's portal…</strong><button class="btn accent" id="daily-portal-play" type="button" disabled>Open today's portal</button></div>
+      </section>
+
+
+
+      <section class="block">
+        <div class="block-head"><h2>Featured games</h2><a class="more" href="#games">All games →</a></div>
+        <div class="row-track" id="home-games"></div>
+      </section>
+
+      <section class="block" id="blk-trending">
+        <div class="block-head"><h2>Your web apps</h2><a class="more" href="#apps">All apps →</a></div>
+        <ol class="ranked" id="trending"></ol>
+      </section>
+
+    </section>
+
+    <!-- Games (built by games/games.js) -->
+    <section class="view" id="v-games" hidden></section>
+
+    <!-- Apps -->
+    <section class="view" id="v-apps" hidden>
+      <div class="page-head">
+        <div><p class="eyebrow">Library</p><h1 id="apps-title">All apps</h1></div>
+        <label class="select"><span>Sort</span>
+          <select id="sort-select" aria-label="Sort apps">
+            <option value="alphabetical">A to Z</option>
+            <option value="downloads">Most downloaded</option>
+            <option value="likes">Most liked</option>
+            <option value="newest">Newest</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" id="cat-chips" role="group" aria-label="Category"></div>
+      <div class="app-grid" id="apps-grid"></div>
+      <div class="more-wrap"><button class="btn outline" id="apps-more" type="button" hidden>Show more</button></div>
+    </section>
+
+    <!-- Search -->
+    <section class="view" id="v-search" hidden>
+      <div class="page-head"><div><p class="eyebrow">Search</p><h1 id="search-title">Results</h1></div></div>
+      <div id="search-body"></div>
+    </section>
+
+    <!-- App details -->
+    <section class="view" id="v-app" hidden>
+      <button class="back" id="app-back" type="button">← Back</button>
+      <div class="app-hero">
+        <img alt="" id="detail-app-img" src="" onerror="this.onerror=null;this.src=(window.UBG&&window.UBG.iconFallback?window.UBG.iconFallback():'');"/>
+        <div class="app-hero-body">
+          <p class="eyebrow" id="detail-cat">App</p>
+          <h1 id="detail-app-title"></h1>
+          <p class="app-by" id="detail-by"></p>
+          <div class="hero-actions">
+            <button class="btn accent" id="detail-play" type="button">Play now</button>
+            <button class="btn outline" id="detail-download" type="button">Download</button>
+          </div>
+        </div>
+      </div>
+      <dl class="stats" id="detail-stats">
+        <div><dt>Downloads</dt><dd id="detail-stat-downloads">—</dd></div>
+        <div><dt>Size</dt><dd id="detail-stat-filesize">—</dd></div>
+        <div><dt>Category</dt><dd id="detail-stat-category">—</dd></div>
+        <div><dt>Developer</dt><dd id="detail-stat-developer">—</dd></div>
+        <div><dt>Submitted by</dt><dd id="detail-stat-submittedby">—</dd></div>
+      </dl>
+      <div class="two-col">
+        <div>
+          <h2 class="sub">About</h2>
+          <div class="desc clamp" id="detail-desc-wrapper"><div id="detail-desc-content"></div></div>
+          <button class="link-btn" id="detail-desc-btn" type="button" hidden>Read more</button>
+        </div>
+        <div>
+          <h2 class="sub">Version history</h2>
+          <div class="timeline" id="versions-timeline-container"></div>
+        </div>
+      </div>
+      <h2 class="sub">More like this</h2>
+      <div class="app-grid small" id="related-apps-grid"></div>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="v-settings" hidden>
+      <div class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></div>
+      <div class="settings">
+        <!-- Profile, avatar, saved data and account live in one card that
+             account/profile.js renders in place. -->
+        <section class="card" id="settings-profile" hidden></section>
+        
+        <section class="card">
+          <h2>Appearance</h2>
+          <p class="muted">Pick a color theme. It applies everywhere and is saved on this device.</p>
+          <div class="theme-grid" id="theme-grid"></div>
+          <h3 class="settings-subhead">Background</h3>
+          <p class="muted">Choose a subtle backdrop for the app. Your selection is saved on this device.</p>
+          <div class="wallpaper-grid" id="wallpaper-grid" aria-label="Background choices"></div>
+        </section>
+        <section class="card">
+          <h2>Tab disguise</h2>
+          <p class="muted">Change the name and icon shown on this browser tab.</p>
+          <div class="icon-row" id="tab-icons"></div>
+          <div class="field-row">
+            <input class="input" id="tab-name-input" maxlength="40" placeholder="Tab name" aria-label="Tab name"/>
+            <button class="btn accent" id="tab-name-save" type="button">Save name</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Performance</h2>
+          <label class="toggle"><input id="toggle-ram-opt" type="checkbox" role="switch" aria-checked="true"/><span class="tg"></span><span><b>Free memory when closing apps</b><small>Unloads an app as soon as you leave its player.</small></span></label>
+          <label class="toggle"><input id="toggle-ult-opt" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Hide loading text</b><small>Keep app loading screens minimal.</small></span></label>
+          <label class="toggle"><input id="toggle-effects" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>Reduce effects</b><small>Pause animated tiles and simplify glass.</small></span></label>
+        </section>
+        <section class="card">
+          <h2>Ads</h2>
+          <label class="toggle"><input id="toggle-no-ads" type="checkbox" role="switch" aria-checked="false"/><span class="tg"></span><span><b>No Ads</b><small>Blocks the pop-up ad on this device.</small></span></label>
+        </section>
+        <section class="card">
+          <h2>Time on site</h2>
+          <p class="big" id="total-playtime-counter">0m 0s</p>
+          <p class="muted">Total time spent on Abyss on this device.</p>
+        </section>
+        <p class="muted center">Abyss · v2.0</p>
+      </div>
+    </section>
+
+    <!-- Billing and AI usage -->
+    <section class="view" id="v-billing" hidden>
+      <div class="billing-shell">
+        <header class="billing-header">
+          <div><p class="billing-eyebrow">ABYSS MEMBERSHIP</p><h1>Billing</h1><span class="billing-current-plan" id="billing-current-plan">Free plan</span></div>
+          <div class="billing-switch" role="tablist" aria-label="Billing sections">
+            <button type="button" class="is-active" id="billing-tab-plans" role="tab" aria-selected="true">Billing</button>
+            <button type="button" id="billing-tab-usage" role="tab" aria-selected="false">AI usage</button>
+          </div>
+        </header>
+        <section id="billing-plans-panel" class="billing-panel" role="tabpanel" aria-labelledby="billing-tab-plans">
+          <div class="billing-plans">
+            <article class="billing-plan billing-plan-plus">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">MORE ROOM TO CREATE</span><h2>Plus</h2></div><span class="billing-plan-mark">✦</span></div>
+              <div class="billing-price"><strong>$1.99</strong><span>first month</span></div>
+              <p class="billing-renewal">Then $5/month</p>
+              <ul class="billing-features">
+                <li>60 AI images a month</li>
+                <li>7 more AI models, including Claude Sonnet 5.5, GPT-6.1 Terra, Gemini 3.8 Flash, Grok 4.3 and more</li>
+                <li>$0.40 AI usage every 5 hours, $1.00 a week</li>
+                <li>AI detector and rewrite</li>
+                <li>25 generated links a day, 3 at a time</li>
+                <li>Ad-free experience</li>
+                <li>Verdant crown set in Abyss Chat</li>
+                <li>10,000 chat coins daily</li>
+              </ul>
+              <a class="billing-cta" href="#account/signin"><span aria-hidden="true">↗</span> Sign in to subscribe</a>
+              <p class="billing-footnote">Secure account sign-in required. Subscription checkout will be available when billing launches.</p>
+            </article>
+            <article class="billing-plan billing-plan-pro">
+              <div class="billing-plan-top"><div><span class="billing-plan-kicker">THE FULL EXPERIENCE</span><h2>Pro</h2></div><span class="billing-coming-soon" id="billing-pro-badge">COMING SOON</span></div>
+              <div class="billing-price"><strong id="billing-pro-price">—</strong><span id="billing-pro-price-label">not available yet</span></div>
+              <p class="billing-renewal" id="billing-pro-renewal">Pro cannot be purchased yet.</p>
+              <ul class="billing-features">
+                <li><strong>10× AI prompts:</strong> 200 a day instead of 20</li>
+                <li>Everything in Plus</li>
+                <li>100 AI images a month with Nano Banana</li>
+                <li>The top models: Claude Opus 5.5, GPT-6.1 Sol, Gemini 4 Argon, Grok 4.7 and more</li>
+                <li>$0.80 AI usage every 5 hours, $2.00 a week</li>
+                <li>60 generated links a day, 5 at a time</li>
+                <li>25,000 chat coins daily</li>
+                <li>Pro badge in Abyss Chat</li>
+                <li>20 link checks a minute</li>
+              </ul>
+              <button class="billing-cta billing-cta-disabled" id="billing-pro-cta" type="button" disabled aria-disabled="true">Pro is coming soon</button>
+              <p class="billing-footnote" id="billing-pro-footnote">Pro cannot be purchased yet.</p>
+            </article>
+          </div>
+        </section>
+        <section id="billing-usage-panel" class="billing-usage-panel" role="tabpanel" aria-labelledby="billing-tab-usage" hidden>
+          <div class="billing-usage-card">
+            <span class="billing-plan-kicker">YOUR DAILY ALLOWANCE</span>
+            <h2>AI usage</h2>
+            <p class="billing-usage-copy">Free accounts get 20 prompts a day. Pro gets 200.</p>
+            <div class="billing-usage-numbers"><strong id="billing-usage-count">0 / 20</strong><span id="billing-usage-remaining">20 prompts left today</span></div>
+            <div class="billing-usage-track"><span id="billing-usage-fill"></span></div>
+            <p class="billing-usage-date" id="billing-usage-date">Usage for today</p>
+            <a class="billing-usage-link" href="#ai">Open Abyss AI <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="view movies-view" id="v-movies" hidden>
+      <div id="movies-root"></div>
+    </section>
+
+    <section class="view music-view" id="v-music" hidden>
+      <div id="music-root"></div>
+    </section>
+
+    <section class="view runner-view" id="v-runner" hidden>
+      <div id="exe-runner-root"></div>
+    </section>
+
+    <section class="view firefox-view" id="v-firefox" hidden>
+      <div id="firefox-wasm-root"></div>
+    </section>
+
+    <!-- Roblox launcher (built by games/roblox.js) -->
+    <section class="view roblox-view" id="v-roblox" hidden>
+      <div id="roblox-root"></div>
+    </section>
+
+    <!-- Browser (built by browser/browser.js) -->
+    <section class="view" id="v-browser" hidden><div id="browser-root"></div></section>
+
+    <section class="view" id="v-ai" hidden>
+      <div class="ai-page-layout">
+      <aside class="ai-chat-sidebar" aria-label="AI conversations">
+        <div class="ai-sidebar-brand">
+          <img src="img/logo.png" width="30" height="30" alt="">
+          <span>Abyss AI</span>
+          <button type="button" class="ai-sidebar-toggle" id="ai-sidebar-toggle" aria-label="Collapse AI sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
+        </div>
+        <button class="ai-sidebar-action" id="ai-clear" type="button" title="New chat"><span aria-hidden="true">＋</span><span>New chat</span></button>
+        <aside class="ai-usage-panel" aria-labelledby="ai-usage-title">
+          <div class="ai-usage-heading"><span class="ai-usage-icon" aria-hidden="true">✦</span><div><h2 id="ai-usage-title">Daily AI usage</h2><p>Prompt allowance</p></div></div>
+          <div class="ai-usage-numbers"><strong id="ai-usage-percent">0%</strong><span id="ai-usage-count">0 / 20 prompts</span></div>
+          <progress id="ai-usage-progress" max="20" value="0" aria-label="Daily AI prompts used"></progress>
+          <p id="ai-usage-status" class="ai-usage-status" role="status" aria-live="polite">20 prompts available today.</p>
+          <a class="ai-billing-link" href="#billing">View plans & billing <span aria-hidden="true">↗</span></a>
+        </aside>
+        <div class="ai-sidebar-section-title">Recent</div>
+        <button class="ai-sidebar-chat is-current" id="ai-current-chat" type="button" aria-current="page" hidden>
+          <span class="ai-sidebar-chat-icon" aria-hidden="true">◌</span>
+          <span id="ai-current-chat-title">New conversation</span>
+        </button>
+        <div class="ai-sidebar-chats" id="ai-sidebar-chats" role="list" aria-label="Recent conversations"></div>
+        <div class="ai-sidebar-spacer"></div>
+        <div class="ai-sidebar-footer"><span class="ai-sidebar-avatar" aria-hidden="true">T</span><span>Abyss AI</span></div>
+      </aside>
+      <div class="ai-main">
+      <div class="page-head ai-page-head">
+        <div class="ai-mode-switch" role="group" aria-label="AI workspace mode">
+          <button type="button" id="ai-mode-chat" aria-pressed="true">Chat</button>
+          <button type="button" id="ai-mode-code" aria-pressed="false">Code</button>
+          <button type="button" id="ai-mode-detector" aria-pressed="false">AI Detector</button>
+        </div>
+        <div class="ai-effort-control">
+          <button type="button" class="ai-effort-button" id="ai-effort-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ai-effort-popover" disabled>
+            <span class="ai-effort-spark" aria-hidden="true">✦</span>
+            <span class="ai-effort-button-copy"><small>Thinking level</small><strong id="ai-effort-label">Medium</strong></span>
+            <span class="ai-effort-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="ai-effort-popover" id="ai-effort-popover" role="dialog" aria-labelledby="ai-effort-title" hidden>
+            <div class="ai-effort-popover-heading">
+              <div><h2 id="ai-effort-title">How much thinking?</h2><p id="ai-effort-description">A balanced choice for most conversations.</p></div>
+              <button type="button" id="ai-effort-close" class="ai-effort-close" aria-label="Close response style options">×</button>
+            </div>
+            <label class="sr-only" for="ai-effort-range">Response style</label>
+            <input id="ai-effort-range" type="range" min="0" max="3" step="1" value="1" aria-valuetext="Medium" aria-describedby="ai-effort-description ai-effort-model-note" disabled>
+            <div class="ai-effort-labels" aria-hidden="true"><span>Instant</span><span>Medium</span><span>High</span><span>Ultrathink</span></div>
+            <p class="ai-effort-model-note" id="ai-effort-model-note" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <select id="ai-model" aria-label="Selected AI model" aria-describedby="ai-model-status" disabled hidden></select>
+        <p class="ai-model-status" id="ai-model-status" role="status" aria-live="polite">Getting your AI ready…</p>
+        <a class="btn outline" id="ai-signin-action" href="#account/signin" hidden>Sign in to use AI</a>
+      </div>
+      <p id="ai-screen-status" class="ai-screen-status" role="status" aria-live="polite"></p>
+      <p class="ai-screen-privacy"><span class="sr-only">Only silent still frames are sent to the selected AI provider. A numbered marker appears on this preview, not over the shared app.</span></p>
+      <div class="ai-screen-preview" id="ai-screen-preview" hidden>
+        <img id="ai-screen-preview-image" alt="Latest captured screen frame">
+        <div class="ai-screen-markers" id="ai-screen-markers" aria-label="AI suggested screen targets"></div>
+      </div>
+      <div class="ai-workspace">
+      <section class="ai-code-editor" id="ai-code-editor" aria-label="Local code workspace" hidden>
+        <aside class="ai-code-explorer" aria-label="Files">
+          <div class="ai-code-explorer-heading"><span>EXPLORER</span><span>FILES</span></div>
+          <form class="ai-code-new-file" id="ai-code-new-form">
+            <label class="sr-only" for="ai-code-new-name">New file name</label>
+            <input id="ai-code-new-name" maxlength="64" autocomplete="off" placeholder="New file name">
+            <button type="submit" aria-label="Create file" title="Create file">+</button>
+          </form>
+          <div class="ai-code-file-list" id="ai-code-file-list" role="list"></div>
+        </aside>
+        <div class="ai-code-editor-main">
+          <div class="ai-code-tab"><span id="ai-code-active-name">README.md</span><button type="button" id="ai-code-delete" aria-label="Delete active file" title="Delete active file">×</button></div>
+          <textarea id="ai-code-source" aria-label="Code editor" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+          <div class="ai-code-statusbar"><span id="ai-code-save-status" role="status" aria-live="polite">Local files are saved on this device only.</span><button type="button" id="ai-code-save">Save</button></div>
+        </div>
+      </section>
+      <div class="ai-conversation" id="ai-messages" role="log" aria-live="polite"><div class="ai-welcome"><img src="img/logo.png" width="64" height="64" alt=""/><h2>What can I help with?</h2></div></div>
+      <form class="ai-compose" id="ai-form">
+        <div class="ai-compose-heading">
+          <span class="ai-compose-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span>
+          <span class="ai-compose-title">Ask Abyss AI</span>
+          <span class="ai-compose-shortcut">ENTER TO SEND</span>
+        </div>
+        <label class="sr-only" for="ai-input">Message Abyss AI</label>
+        <textarea id="ai-input" rows="2" maxlength="12000" placeholder="Message Abyss AI…" required></textarea>
+        <div id="ai-files" aria-live="polite"></div>
+        <div class="ai-compose-actions">
+          <button type="button" id="ai-attach" class="ai-attach" aria-label="Attach files" title="Attach images or text files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Attach</span></button>
+          <div class="ai-screen-actions ai-compose-screen-actions">
+            <button type="button" class="ai-attach" id="ai-screen-start" title="Share a screen for visual AI guidance"><span aria-hidden="true">▣</span><span>Share screen</span></button>
+            <button type="button" class="ai-attach" id="ai-screen-stop" hidden><span aria-hidden="true">■</span><span>Stop sharing</span></button>
+          </div>
+          <button type="button" id="ai-voice-input" class="ai-attach ai-voice-button" aria-pressed="false" title="Dictate a message; review it before sending"><span aria-hidden="true">🎙</span><span>Speak</span></button>
+          <button type="button" id="ai-voice-output" class="ai-attach ai-voice-button" aria-pressed="false" title="Enable spoken AI replies"><span aria-hidden="true">🔈</span><span>Voice replies off</span></button>
+          <input id="ai-file-input" type="file" multiple hidden>
+          <button class="btn accent" id="ai-send" type="submit" aria-label="Send message" title="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+        </div>
+        <p id="ai-voice-status" class="ai-voice-status" role="status" aria-live="polite"><span class="sr-only">Voice is optional. Dictation uses your browser's speech service; review the transcript before sending.</span></p>
+      </form><section class="ai-terminal" id="ai-terminal" aria-label="Linux terminal" hidden><header><div><strong>Terminal</strong><span class="ai-terminal-status" role="status">Not started</span></div><div class="ai-terminal-actions"><button type="button" class="ai-terminal-start" id="ai-terminal-start">Start terminal</button><button type="button" class="ai-terminal-stop" hidden>Stop command</button></div></header><div class="ai-terminal-screen"></div><footer><label>Import file<input class="ai-terminal-upload" type="file" hidden></label><input class="ai-terminal-path" aria-label="File path to download" placeholder="File path"><button type="button" class="ai-terminal-download">Download</button></footer></section>
+      <div class="ai-suggestions" aria-label="Conversation starters">
+        <button type="button" data-ai-prompt="Help me brainstorm ideas for a project."><span aria-hidden="true">✦</span>Brainstorm ideas</button>
+        <button type="button" data-ai-prompt="Explain a topic I am curious about in simple terms."><span aria-hidden="true">◎</span>Explain a topic</button>
+        <button type="button" data-ai-prompt="Help me write or edit something."><span aria-hidden="true">✎</span>Write or edit</button>
+      </div>
+      </div>
+      <section class="ai-detector-panel" id="ai-detector-panel" aria-label="AI content detector" hidden>
+        <header class="ai-detector-heading">
+          <div class="ai-detector-title-row">
+            <span class="ai-detector-mark" aria-hidden="true">✦</span>
+            <div>
+              <p class="ai-detector-eyebrow">ABYSS INTELLIGENCE</p>
+              <h2>AI Content Detector</h2>
+              <p>See whether a piece of writing shows patterns commonly associated with AI-generated text.</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="ai-detector-results" id="ai-detector-results" hidden></div>
+
+        <section class="ai-detector-card" aria-label="Content to analyze">
+          <div class="ai-detector-card-top">
+            <div>
+              <h3>Analyze your content</h3>
+              <p>Paste a passage or scan a public webpage.</p>
+            </div>
+            <span class="ai-detector-private"><span aria-hidden="true">●</span> Private scan</span>
+          </div>
+
+          <section class="ai-detector-provider-picker" aria-labelledby="ai-detector-provider-title">
+            <div class="ai-detector-provider-heading"><div><h3 id="ai-detector-provider-title">AI analysis team</h3><p>Choose multiple connected models. They analyze the same content independently.</p></div><button type="button" id="ai-detector-select-all">Select all</button></div>
+            <div id="ai-detector-models" class="ai-detector-models" aria-live="polite"><p class="ai-detector-model-loading">Loading connected AI providers…</p></div>
+            <p id="ai-detector-provider-status" class="ai-detector-hint" role="status" aria-live="polite"></p>
+          </section>
+
+          <div class="ai-detector-tabs" role="group" aria-label="Input type">
+            <button type="button" id="ai-detector-text-tab" class="active" aria-pressed="true"> <span aria-hidden="true">¶</span> Paste text</button>
+            <button type="button" id="ai-detector-url-tab" aria-pressed="false"><span aria-hidden="true">↗</span> Website URL</button>
+          </div>
+
+          <div id="ai-detector-text-input" class="ai-detector-input-group">
+            <div class="ai-detector-label-row">
+              <label for="ai-detector-text">Your text</label>
+              <span>Up to 200,000 characters</span>
+            </div>
+            <textarea id="ai-detector-text" maxlength="200000" placeholder="Paste or type the text you want to check…"></textarea>
+            <div class="ai-detector-field-footer">
+              <p class="ai-detector-count" id="ai-detector-count">0 characters</p>
+              <span>For best results, use at least a few paragraphs.</span>
+            </div>
+          </div>
+
+          <div id="ai-detector-url-input" class="ai-detector-input-group" hidden>
+            <label for="ai-detector-url">Public webpage URL</label>
+            <input id="ai-detector-url" type="url" maxlength="2048" placeholder="https://example.com/article">
+            <p class="ai-detector-hint">The page must be publicly accessible without signing in.</p>
+          </div>
+
+          <div class="ai-detector-actions">
+            <p id="ai-detector-status" role="status" aria-live="polite"><span class="ai-detector-status-dot" aria-hidden="true"></span>Your content is ready to analyze.</p>
+            <button type="button" id="ai-detector-run"><span>Analyze content</span><span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <p class="ai-detector-disclaimer"><span aria-hidden="true">ⓘ</span> AI detection is an estimate, not proof of authorship. Results can contain false positives and false negatives.</p>
+      </section>
+      </div>
+      </div>
+    </section>
+    <!-- Proxied arcade games (iframe + controller with backup fallback) -->
+    <section class="view" id="v-arcade" hidden>
+      <div class="arcade-page">
+        <header class="arcade-header">
+          <button type="button" id="arcade-back" class="arcade-btn">&larr; Back</button>
+          <h1 id="arcade-title">Arcade Game</h1>
+          <button type="button" id="arcade-reload" class="arcade-btn">Reload</button>
+          <button type="button" id="arcade-newtab" class="arcade-btn">New tab</button>
+          <button type="button" id="arcade-full" class="arcade-btn">Fullscreen</button>
+        </header>
+        <div class="arcade-stage">
+          <div id="arcade-status" class="arcade-status">Loading the arcade engine…</div>
+          <iframe id="arcade-frame" class="arcade-frame" title="Game" sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; gamepad; clipboard-write"></iframe>
+        </div>
+        <div class="arcade-games" id="arcade-games" hidden>
+          <h2>Arcade Games</h2>
+          <div class="arcade-grid" id="arcade-grid"></div>
+        </div>
+      </div>
+    </section>
+    <!-- Desktops: Linux desktop-environment picker (built by desktops-page/desktops-page.mjs) -->
+    <section class="view" id="v-desktops" hidden>
+      <div id="desktops-root"></div>
+    </section>
+
+    <!-- Account sign-in and registration (built by account/profile.js) -->
+    <section class="view" id="v-account" hidden></section>
+
+    <!-- Community chat workspace (Discord Glassmorphism Edition) -->
+    <section class="view community-chat-page" id="v-chat" data-chat-layout="classic" hidden aria-labelledby="community-chat-title">
+      <div class="community-chat-layout">
+
+        <!-- ZEN SIDEBAR: browser chrome, quick-find pill, essentials, tabs -->
+        <aside class="community-chat-sidebar zen-sidebar" aria-label="Chat navigation">
+          <div class="zen-chrome">
+            <div class="zen-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="zen-chrome-actions">
+              <button type="button" id="zen-sidebar-toggle" class="zen-icon-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true"><span class="material-symbols-rounded" aria-hidden="true">dock_to_right</span></button>
+              <button type="button" id="zen-back" class="zen-icon-btn" title="Back" aria-label="Back"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span></button>
+              <button type="button" id="zen-forward" class="zen-icon-btn" title="Forward" aria-label="Forward"><span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+              <button type="button" id="zen-refresh" class="zen-icon-btn" title="Refresh chat" aria-label="Refresh chat"><span class="material-symbols-rounded" aria-hidden="true">refresh</span></button>
+            </div>
+          </div>
+
+          <div class="zen-url-pill" id="zen-url-pill">
+            <span class="zen-url-lock material-symbols-rounded" aria-hidden="true">lock</span>
+            <span class="zen-url-text" id="zen-url-text">abyss.chat/general</span>
+            <button type="button" id="zen-url-edit" class="zen-url-edit" aria-label="Find or start a conversation"><span class="material-symbols-rounded" aria-hidden="true">search</span></button>
+          </div>
+          <div class="zen-url-find" id="zen-url-find" hidden>
+            <input type="search" id="chat-sidebar-search-input" placeholder="Find or start a conversation" aria-label="Find or start a conversation">
+          </div>
+
+          <div class="zen-essentials" role="group" aria-label="Essentials">
+            <button class="chat-rail-icon active zen-tile" id="chat-rail-dm" type="button" title="Direct Messages & Home" data-server-id="dm" aria-label="Direct messages"><span class="material-symbols-rounded" aria-hidden="true">forum</span></button>
+            <div class="chat-rail-server-list zen-tile-host" id="chat-rail-server-list">
+              <button class="chat-rail-icon zen-tile zen-tile-server" type="button" title="Abyss Community" data-server-id="00000000-0000-0000-0000-000000000001" aria-label="Abyss Community">AC</button>
+            </div>
+            <button class="zen-tile" type="button" data-zen-voice="Lounge" title="Voice Lounge" aria-label="Voice Lounge"><span class="material-symbols-rounded" aria-hidden="true">volume_up</span></button>
+            <button class="zen-tile" type="button" data-zen-dm="messages" title="Direct Messages" aria-label="Direct messages"><span class="material-symbols-rounded" aria-hidden="true">mail</span></button>
+            <button class="chat-rail-add zen-tile" id="chat-rail-add-server" type="button" title="Add a Server" aria-label="Add a server"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+          </div>
+
+          <div class="zen-workspace" id="chat-sidebar-header">
+            <span class="zen-ws-dot" aria-hidden="true"></span>
+            <h2 class="chat-sidebar-title zen-ws-name" id="chat-sidebar-title">Abyss Community</h2>
+            <button class="chat-sidebar-menu-btn zen-ws-menu" id="chat-server-menu-btn" type="button" title="Server options" aria-label="Server options"><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></button>
+          </div>
+
+          <div class="chat-primary-nav" id="chat-primary-nav">
+            <button class="chat-primary-item" type="button" id="chat-nav-friends" data-chat-view="friends"><span class="material-symbols-rounded" aria-hidden="true">group</span> Friends</button>
+            <button class="chat-primary-item" type="button" id="chat-nav-messages" data-chat-view="messages"><span class="material-symbols-rounded" aria-hidden="true">mail</span> Messages <span class="chat-nav-count" id="chat-nav-dm-count">0</span></button>
+          </div>
+
+          <div class="chat-server-section" id="chat-section-channels">
+            <div class="chat-section-heading"><span>Channels</span></div>
+            <div id="chat-text-channels-list" class="zen-channel-list">
+              <button class="chat-room-current chat-room-link active" type="button" data-channel-id="11111111-1111-1111-1111-111111111111" data-channel-name="general">
+                <span>#</span><span>general</span><i class="chat-active-channel-dot">●</i>
+              </button>
+              <button class="chat-room-link" type="button" data-channel-id="22222222-2222-2222-2222-222222222222" data-channel-name="introductions"><span>#</span> introductions</button>
+              <button class="chat-room-link" type="button" data-channel-id="33333333-3333-3333-3333-333333333333" data-channel-name="gaming"><span>#</span> gaming</button>
+            </div>
+            <div class="zen-hairline"></div>
+            <button type="button" id="btn-create-channel-trigger" class="zen-new-channel">＋ New Channel</button>
+            <div class="chat-section-heading chat-voice-heading"><span>Voice</span></div>
+            <div id="chat-voice-channels-list">
+              <button class="chat-room-link voice-channel-btn" type="button" data-channel-id="44444444-4444-4444-4444-444444444444" data-channel-name="Lounge"><span class="material-symbols-rounded" aria-hidden="true">volume_up</span> Lounge</button>
+            </div>
+          </div>
+
+          <div class="chat-sidebar-section" id="chat-section-dms">
+            <div class="chat-section-heading">
+              <span>Direct messages</span>
+              <button type="button" id="btn-add-friend-trigger" title="Direct Message User" aria-label="Direct Message User">＋</button>
+            </div>
+            <div class="chat-dm-list" id="chat-dm-list">
+              <button class="chat-dm-item active" type="button" data-chat-dm="general">
+                <span class="chat-dm-avatar">T</span>
+                <span class="chat-dm-copy"><b>Abyss Community</b><small># general · Public room</small></span>
+                <i class="chat-online-dot online"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar zen-footer">
+            <div class="chat-current-user">
+              <div class="chat-user-avatar-wrap">
+                <span class="chat-user-avatar" id="chat-self-avatar">Y</span>
+                <span class="chat-status-badge online" id="chat-self-status-badge"></span>
+              </div>
+              <div class="chat-user-details">
+                <b id="chat-user-label">You</b>
+                <small id="chat-user-custom-status">Online</small>
+              </div>
+              <div class="zen-dots-pager" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+              <div class="chat-user-controls">
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-mute" title="Mute Microphone"><span class="material-symbols-rounded" aria-hidden="true">mic</span></button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-deafen" title="Deafen Audio"><span class="material-symbols-rounded" aria-hidden="true">headphones</span></button>
+                <button type="button" class="chat-ctrl-btn" id="chat-btn-settings" title="User Settings"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
+              </div>
+            </div>
+            <div class="chat-display-name-field" style="display:none;">
+              <label>Display name<input id="community-chat-name" maxlength="24" placeholder="Your name" autocomplete="nickname"></label>
+              <p class="community-chat-note">Your name is visible to people in public chat.</p>
+            </div>
+          </div>
+        </aside>
+        <!-- 3. MAIN STAGE (Center) -->
+        <main class="community-chat-main">
+          <!-- Top Header Bar -->
+          <header class="community-chat-header">
+            <div class="chat-heading-main">
+              <span class="chat-hash" id="chat-header-icon">#</span>
+              <div>
+                <h1 id="community-chat-title">general</h1>
+                <p id="community-chat-status">Connecting to public chat…</p>
+                <a class="btn outline chat-signin-action" id="chat-signin-action" href="#account/signin" hidden>Sign in / Create account</a>
+              </div>
+            </div>
+            <div class="chat-header-actions">
+              <button type="button" id="chat-mobile-channels" class="chat-header-icon-btn" title="Channels" aria-label="Show channels" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">dock_to_left</span></button>
+              <button type="button" id="chat-header-btn-call" class="chat-header-icon-btn" title="Start Voice Call" aria-label="Start voice call" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">call</span></button>
+              <button type="button" id="zen-edge-focus" class="chat-header-icon-btn" title="Focus the message view" aria-label="Focus the message view" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">fullscreen</span></button>
+              <button type="button" id="chat-header-btn-members" class="chat-header-icon-btn" title="Toggle Member Panel" aria-label="Toggle member panel" aria-pressed="false"><span class="material-symbols-rounded" aria-hidden="true">group</span></button>
+              <label class="chat-header-search">
+                <span class="material-symbols-rounded" aria-hidden="true">search</span>
+                <input type="search" id="chat-message-search-input" placeholder="Search messages" aria-label="Search messages">
+              </label>
+              <button type="button" id="zen-layout-toggle" title="Switch between the Zen and classic chat layouts" aria-label="Switch chat layout" aria-pressed="true">Zen</button>
+              <a href="#home" title="Back to Abyss home">⌂</a>
+            </div>
+          </header>
+
+          <!-- FRIENDS STAGE (Shown when Friends View selected) -->
+          <section id="chat-friends-stage" class="chat-friends-stage" style="display:none;">
+            <div class="friends-header-tabs">
+              <button class="friends-tab active" type="button" data-friends-tab="online">Online</button>
+              <button class="friends-tab" type="button" data-friends-tab="all">All</button>
+              <button class="friends-tab" type="button" data-friends-tab="pending">Pending</button>
+              <button class="friends-tab add-friend-btn" type="button" data-friends-tab="add">Add Friend</button>
+            </div>
+            <div class="friends-content-area" id="friends-content-area">
+              <!-- Add Friend Input Panel -->
+              <div id="friends-add-panel" class="friends-add-panel" style="display:none;">
+                <h3>ADD FRIEND</h3>
+                <p>You can add friends with their Abyss Username or User ID.</p>
+                <form id="form-add-friend" class="friends-add-form">
+                  <input type="text" id="input-add-friend-target" placeholder="You can add friends with their Username..." required>
+                  <button type="submit" class="btn primary">Send Friend Request</button>
+                </form>
+                <div id="add-friend-result" class="add-friend-result"></div>
+              </div>
+              <!-- Friends Roster List -->
+              <div id="friends-roster-list" class="friends-roster-list">
+                <p class="muted">No friends added yet. Click "Add Friend" to connect!</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- DIRECT MESSAGE STAGE (Shown when Messages View selected) -->
+          <section id="chat-dm-stage" class="chat-dm-stage" style="display:none;" aria-label="Direct messages">
+            <div class="chat-dm-empty">
+              <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+              <h2>Direct messages</h2>
+              <p>No conversations yet. Add a friend to start a private chat.</p>
+              <button type="button" class="btn primary" id="chat-dm-add-friend">Add friend</button>
+            </div>
+          </section>
+
+          <!-- CHAT ROOM MESSAGE FEED & COMPOSER -->
+          <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
+            <!-- Channel Welcome Header -->
+            <div class="chat-welcome" id="chat-welcome">
+              <div class="chat-welcome-icon">#</div>
+              <h2 id="chat-welcome-title">Welcome to #general!</h2>
+              <p id="chat-welcome-desc">This is the start of the <b>#general</b> channel.</p>
+            </div>
+
+            <!-- Scrollable Message Feed -->
+            <div id="community-chat-messages" class="community-chat-messages" aria-live="polite"></div>
+
+            <!-- Reply Banner (Shown when replying to a message) -->
+            <div id="chat-reply-banner" class="chat-reply-banner" style="display:none;">
+              <span>Replying to <b id="chat-reply-user">User</b></span>
+              <button type="button" id="chat-reply-cancel">✕</button>
+            </div>
+
+            <!-- Typing Indicator Bar -->
+            <div id="chat-typing-indicator" class="chat-typing-indicator"></div>
+
+            <!-- Floating Glassmorphic Message Composer -->
+            <form class="community-chat-compose" id="community-chat-compose">
+              <button class="chat-compose-add" id="chat-compose-attach-btn" type="button" aria-label="Add attachment" title="Add Attachment"><span class="material-symbols-rounded" aria-hidden="true">add</span></button>
+              <input type="file" id="chat-file-input" style="display:none;" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt">
+              <input id="community-chat-input" maxlength="1000" placeholder="Message #general" autocomplete="off" aria-label="Message #general">
+              <button class="chat-compose-tool" id="chat-emoji-btn" type="button" title="Emoji" aria-label="Emoji picker" aria-expanded="false"><span class="material-symbols-rounded" aria-hidden="true">mood</span></button>
+              <button class="chat-compose-send" id="community-chat-send" type="button" aria-label="Send message" title="Send"><span class="material-symbols-rounded" aria-hidden="true">send</span></button>
+            </form>
+
+            <!-- Emoji Picker Popover -->
+            <div id="chat-emoji-picker" class="chat-emoji-picker" style="display:none;">
+              <span>👍</span><span>❤️</span><span>😂</span><span>🔥</span><span>🎉</span><span>😮</span><span>😢</span><span>🙌</span><span>🚀</span><span>✨</span>
+            </div>
+          </section>
+        </main>
+
+        <!-- 4. MEMBER & PROFILE PANEL (Right Sidebar) -->
+        <aside class="community-chat-members" id="community-chat-members" aria-label="People in this room">
+          <div class="chat-members-heading">MEMBERS — <span id="chat-member-total">0</span></div>
+          <div id="community-chat-members-list"><p class="chat-member-empty">Loading members…</p></div>
+        </aside>
+      </div>
+
+      <!-- FLOATING GLASSMORPHIC USER PROFILE POPOUT -->
+      <div id="chat-user-popout" class="chat-user-popout glass-card" style="display:none;">
+        <div class="popout-banner" id="popout-banner"></div>
+        <div class="popout-body">
+          <div class="popout-avatar-wrap">
+            <span class="popout-avatar" id="popout-avatar">U</span>
+            <span class="popout-status-badge online" id="popout-status-badge"></span>
+          </div>
+          <div class="popout-info">
+            <h3 id="popout-username">Username</h3>
+            <p id="popout-custom-status" class="popout-custom-status">Online</p>
+            <div class="popout-divider"></div>
+            <h4>ABOUT ME</h4>
+            <p id="popout-bio" class="popout-bio">No bio set.</p>
+            <h4>ROLES</h4>
+            <div id="popout-roles" class="popout-roles"><span class="role-badge">Member</span></div>
+          </div>
+          <form id="popout-quick-dm-form" class="popout-quick-dm">
+            <input type="text" id="popout-quick-dm-input" placeholder="Message @username..." autocomplete="off">
+            <button type="submit" class="btn primary small">Send</button>
+          </form>
+          <div class="popout-actions">
+            <button type="button" id="popout-btn-dm" class="btn outline small">Direct Message</button>
+            <button type="button" id="popout-btn-call" class="btn outline small">Call</button>
+          </div>
+        </div>
+        <button type="button" class="popout-close-btn" id="popout-close-btn">✕</button>
+      </div>
+
+      <!-- WEBRTC VOICE & VIDEO CALL FLOATING OVERLAY -->
+      <div id="chat-call-overlay" class="chat-call-overlay glass-card" style="display:none;">
+        <div class="call-header">
+          <span class="call-title" id="call-title">Voice Channel: Lounge</span>
+          <span class="call-timer" id="call-timer">00:00</span>
+        </div>
+        <div class="call-grid" id="call-grid">
+          <div class="call-participant-card speaking">
+            <span class="call-avatar">Y</span>
+            <span class="call-name">You</span>
+          </div>
+        </div>
+        <div class="call-controls">
+          <button type="button" class="call-btn" id="call-btn-mic" title="Toggle Mic">🎤</button>
+          <button type="button" class="call-btn" id="call-btn-cam" title="Toggle Camera">📹</button>
+          <button type="button" class="call-btn" id="call-btn-screen" title="Share Screen">🖥️</button>
+          <button type="button" class="call-btn danger" id="call-btn-disconnect" title="Disconnect">📞</button>
+        </div>
+      </div>
+
+      <!-- CREATE SERVER MODAL -->
+      <div id="modal-create-server" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Your Server</h3>
+          <p>Your server is where you and your friends hang out. Make yours and start talking.</p>
+          <form id="form-create-server">
+            <label>SERVER NAME
+              <input type="text" id="input-server-name" placeholder="Abyss Realm" required minlength="2" maxlength="50">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-server">Cancel</button>
+              <button type="submit" class="btn primary">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- CREATE CHANNEL MODAL -->
+      <div id="modal-create-channel" class="chat-modal-overlay" style="display:none;">
+        <div class="chat-modal-card glass-card">
+          <h3>Create Channel</h3>
+          <form id="form-create-channel">
+            <label>CHANNEL TYPE
+              <select id="select-channel-type">
+                <option value="text">Text Channel (#)</option>
+                <option value="voice">Voice Channel (🔊)</option>
+              </select>
+            </label>
+            <label>CHANNEL NAME
+              <input type="text" id="input-channel-name" placeholder="new-channel" required minlength="1" maxlength="40">
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn text" id="btn-cancel-create-channel">Cancel</button>
+              <button type="submit" class="btn primary">Create Channel</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  <section class="view" id="v-vms" hidden>
+  <div class="page-head">
+    <div>
+      <h1>Virtual Machines</h1>
+      <p>Manage your virtual machines and Linux environments.</p>
+    </div>
+  </div>
+</section>
+
+    <!-- Full-screen cloud desktop: the real xCloud machine streamed over a
+         secure WebSocket, with an in-browser Linux as the automatic fallback. -->
+    <section class="view" id="v-vm" hidden aria-label="Cloud desktop">
+      <div class="vm-stage">
+        <iframe class="vm-frame" id="vm-desktop-frame" title="Cloud desktop"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-presentation allow-downloads"
+                allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad"
+                referrerpolicy="no-referrer"></iframe>
+
+        <div class="vm-local" id="vm-desktop-local" hidden>
+          <div id="screen_container"></div>
+        </div>
+
+        <div class="vm-overlay" id="vm-desktop-overlay" data-tone="loading">
+          <div class="vm-spinner" aria-hidden="true"></div>
+          <div class="vm-overlay-title">Waking the cloud desktop</div>
+          <div class="vm-overlay-detail">Starting the remote machine if it is idle.</div>
+          <div class="vm-overlay-actions">
+            <button class="vm-btn primary" id="vm-desktop-retry" type="button">Retry</button>
+            <button class="vm-btn" id="vm-desktop-local-btn" type="button">Use in-browser Linux instead</button>
+          </div>
+        </div>
+
+        <div class="vm-bar" id="vm-desktop-bar">
+          <p class="vm-status" id="vm-status" role="status" aria-live="polite" data-state="">Starting…</p>
+          <button class="vm-btn" id="vm-desktop-local-btn-2" type="button">Local Linux</button>
+          <button class="vm-btn" id="vm-desktop-exit" type="button">Exit</button>
+        </div>
+      </div>
+    </section>
+</main>
+
+  <!-- Desktop chrome: Caelestia-style bar (rail), desktop clock, OSD and lock. -->
+  <div class="os-launcher-scrim" id="os-launcher-scrim" hidden></div>
+  <div class="os-desktop-brand" aria-hidden="true">Desktop</div>
+
+  <nav class="os-taskbar" id="os-taskbar" aria-label="Desktop bar">
+    <div class="os-rail-group os-rail-top">
+      <button class="os-start-button" id="os-start-button" type="button" aria-label="Open applications" aria-expanded="false" aria-controls="os-start-menu">
+        <span class="msr" aria-hidden="true">apps</span>
+      </button>
+      <button class="os-rail-app" type="button" data-rail-open="files" aria-label="Files" title="Files"><span class="msr" aria-hidden="true">folder</span></button>
+      <a class="os-taskbar-app" href="#browser" aria-label="Browser" title="Browser"><span class="msr" aria-hidden="true">public</span></a>
+      <a class="os-taskbar-app" href="#music" aria-label="Music" title="Music"><span class="msr" aria-hidden="true">library_music</span></a>
+      <a class="os-taskbar-app" href="#games" aria-label="Games" title="Games"><span class="msr" aria-hidden="true">sports_esports</span></a>
+    </div>
+
+    <div class="os-rail-workspaces" id="os-rail-workspaces" role="group" aria-label="Open windows"></div>
+
+    <div class="os-rail-active" id="os-rail-active">
+      <span class="msr os-rail-active-icon" id="os-rail-active-icon" aria-hidden="true">desktop_windows</span>
+      <span class="os-rail-active-title" id="os-rail-active-title">Desktop</span>
+    </div>
+
+    <div class="os-rail-group os-rail-bottom">
+      <button class="os-rail-app os-rail-av" type="button" data-rail-popout="av" aria-label="Audio, network and calendar" title="Audio, network and calendar"><span class="msr" id="os-rail-volume-icon" aria-hidden="true">volume_up</span><span class="msr os-rail-av-net" id="os-rail-network-icon" aria-hidden="true">wifi</span></button>
+      <button class="os-rail-app" type="button" data-rail-popout="battery" aria-label="Battery" title="Battery"><span class="msr" id="os-rail-battery-icon" aria-hidden="true">battery_full</span></button>
+      <a class="os-taskbar-app" href="#chat" aria-label="Community" title="Community"><span class="msr" aria-hidden="true">forum</span></a>
+      <a class="os-taskbar-tray" href="#settings" aria-label="Settings" title="Settings"><span class="msr" aria-hidden="true">tune</span></a>
+      <button class="os-rail-app os-rail-power" type="button" data-rail-command="power" aria-label="Session" title="Session"><span class="msr" aria-hidden="true">power_settings_new</span></button>
+    </div>
+  </nav>
+
+  <!-- The rail's backdrop-filter would become the containing block for these,
+       so the clock and the open-window chips live beside it, not inside it. -->
+  <div class="os-dock-extras" id="os-dock-extras">
+    <time class="os-clock" id="os-clock" aria-label="Current time">
+      <span class="os-clock-time"><b id="os-clock-hour">16</b><span class="os-clock-colon">:</span><b id="os-clock-minute">36</b></span>
+      <span class="os-clock-meta">
+        <span class="os-clock-month" id="os-clock-month">NOVEMBER</span>
+        <span class="os-clock-day" id="os-clock-day">23</span>
+        <span class="os-clock-weekday" id="os-clock-weekday">Monday</span>
+      </span>
+    </time>
+  </div>
+
+  <button class="os-hint" id="os-hint" type="button">Press <kbd>Ctrl</kbd> <kbd>K</kbd> to open Applications</button>
+
+  <!-- bar popout: audio / battery / notifications -->
+  <section class="os-popout" id="os-popout" aria-label="Desktop popout" hidden>
+    <header class="os-popout-head"><b id="os-popout-title"></b><button type="button" id="os-popout-close" aria-label="Close popout">close</button></header>
+    <div class="os-popout-body" id="os-popout-body"></div>
+  </section>
+
+  <!-- on-screen display for volume / brightness changes -->
+  <div class="os-osd" id="os-osd" role="status" aria-live="polite" hidden>
+    <span class="msr os-osd-icon" id="os-osd-icon" aria-hidden="true">volume_up</span>
+    <div class="os-osd-track"><i id="os-osd-fill"></i></div>
+    <b class="os-osd-value" id="os-osd-value">60</b>
+  </div>
+
+  <!-- lock surface -->
+  <section class="os-lock" id="os-lock" aria-label="Locked" hidden>
+    <div class="os-lock-clock">
+      <strong id="os-lock-time">16:36</strong>
+      <span id="os-lock-date">Monday, November 23</span>
+    </div>
+    <p class="os-lock-hint"><span class="msr" aria-hidden="true">lock</span> Press any key or click to unlock</p>
+  </section>
+
+  <section class="os-start-menu" id="os-start-menu" aria-label="Start menu" hidden>
+    <div class="os-launcher-body">
+    <nav class="os-start-tabs" role="tablist" aria-label="Launcher sections">
+      <button class="os-start-tab" type="button" role="tab" data-launcher-tab="apps" aria-selected="true">Apps</button>
+      <button class="os-start-tab" type="button" role="tab" data-launcher-tab="wallpapers" aria-selected="false">Wallpapers</button>
+    </nav>
+    <section class="os-launcher-panel" data-launcher-panel="wallpapers" hidden>
+      <div class="os-launcher-heading"><b>Wallpaper</b></div>
+      <div class="os-launcher-grid" id="os-wallpaper-list"></div>
+    </section>
+    <div class="os-start-heading"><b>Pinned</b><a href="#apps">All apps <span aria-hidden="true">›</span></a></div>
+    <div class="os-pinned">
+      <a href="#home"><img src="img/logo.png" alt=""><span>Abyss</span></a>
+      <a href="#games"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4m-2-2v4M15 11h.01M18 13h.01"/></svg></span><span>Games</span></a>
+      <a href="#browser"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg></span><span>Browser</span></a>
+      <a href="#apps"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Apps</span></a>
+      <a href="#movies"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/></svg></span><span>Movies</span></a>
+      <a href="#chat"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></span><span>Community</span></a>
+      <a href="#ai"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></span><span>AI studio</span></a>
+      <a href="#apk" id="os-pin-apk"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="12" rx="3"/><path d="M9 8 7.5 5M15 8l1.5-3M3 12v4m18-4v4M10 13h.01M14 13h.01"/></svg></span><span>Android APK</span></a>
+      <a href="#vms" data-os-app="terminal"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="m7 9 3 3-3 3m5 0h5"/></svg></span><span>Terminal</span></a>
+      <a href="#desktops"><span class="os-pin-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M6.5 7.5h4M6.5 10.5h2.5M13 7.5h4v3h-4z"/></svg></span><span>Desktops</span></a>
+    </div>
+    <section class="os-workspace-actions" aria-label="Workspace">
+      <div><b>Workspace</b><small id="os-workspace-status">Save what you’re doing and pick it up later on this device.</small></div>
+      <div>
+        <button id="os-save-workspace" type="button">Save workspace</button>
+        <button id="os-resume-workspace" type="button" disabled>Resume saved</button>
+      </div>
+    </section>
+    <footer class="os-start-footer"><a href="#settings">Settings</a></footer>
+    </div>
+    <form class="os-start-search" id="os-start-search" role="search">
+      <label class="sr-only" for="os-start-search-input">Search games and apps</label>
+      <input id="os-start-search-input" type="search" placeholder="Search games and apps">
+      <button type="submit" aria-label="Search">⌕</button>
+    </form>
+  </section>
+
+  <aside class="whats-new" aria-label="Site updates">
+    <button class="whats-new-toggle" id="whats-new-toggle" type="button" aria-label="What’s new" aria-expanded="false" aria-controls="whats-new-panel">
+      <span class="msr whats-new-icon" aria-hidden="true">notifications</span>
+      <span class="whats-new-unread" id="whats-new-unread" aria-label="Unread updates" hidden></span>
+    </button>
+    <section class="whats-new-panel" id="whats-new-panel" aria-labelledby="whats-new-title" hidden>
+      <header class="whats-new-header">
+        <div><p class="eyebrow">ABYSS UPDATES</p><h2 id="whats-new-title">What’s new</h2></div>
+        <button class="whats-new-close" id="whats-new-close" type="button" aria-label="Close updates">×</button>
+      </header>
+      <div class="abyss-quick" id="abyss-quick" aria-label="Quick controls">
+        <button class="abyss-quick-toggle" id="wu-tab-cloak" type="button" role="switch" aria-checked="false"><span class="abyss-quick-toggle__ico msr" aria-hidden="true">tab</span><span class="abyss-quick-toggle__copy"><b>Tab Cloak</b><small>Google Drive</small></span></button>
+        <button class="abyss-quick-toggle" id="wu-ui-sounds" type="button" role="switch" aria-checked="false"><span class="abyss-quick-toggle__ico msr" aria-hidden="true">volume_up</span><span class="abyss-quick-toggle__copy"><b>UI Sounds</b><small>Off</small></span></button>
+        <button class="abyss-quick-toggle" id="wu-perf" type="button" role="switch" aria-checked="false"><span class="abyss-quick-toggle__ico msr" aria-hidden="true">speed</span><span class="abyss-quick-toggle__copy"><b>Performance</b><small>Flat glass</small></span></button>
+        <button class="abyss-quick-toggle" id="wu-widgets" type="button" role="switch" aria-checked="false"><span class="abyss-quick-toggle__ico msr" aria-hidden="true">widgets</span><span class="abyss-quick-toggle__copy"><b>Hide widgets</b><small>Clock &amp; hint</small></span></button>
+      </div>
+      <div class="abyss-feed-head"><b>Recent</b><button class="abyss-feed-clear" id="whats-new-clear" type="button">Clear all</button></div>
+      <div class="whats-new-list" id="whats-new-list" aria-live="polite"></div>
+    </section>
+  </aside>
+
+  <!-- App player -->
+  <div class="player" id="v-player" hidden>
+    <header class="player-bar">
+      <button class="pbtn" id="player-exit" type="button" aria-label="Close app">× Close</button>
+      <h2 id="player-app-title">App</h2>
+      <button class="pbtn" id="player-back" type="button" aria-label="Back" disabled>←</button>
+      <button class="pbtn" id="player-forward" type="button" aria-label="Forward" disabled>→</button>
+
+
+
+    </header>
+    <div class="player-stage" id="player-frame-container">
+      <div class="player-loader" id="player-loader-overlay"><span class="spin"></span><p id="player-loader-tip"></p></div>
+      <iframe sandbox="allow-scripts allow-same-origin allow-popups allow-downloads" allow="fullscreen; autoplay; clipboard-write; encrypted-media; gamepad" id="player-iframe" title="App" referrerpolicy="no-referrer"></iframe>
+    </div>
+  </div>
+
+  <section class="proxy-popup" id="proxy-popup" hidden role="dialog" aria-modal="false" aria-label="App popup">
+    <header class="proxy-popup-bar" id="proxy-popup-drag">
+      <div class="proxy-popup-heading"><span class="proxy-popup-mark">↗</span><span id="proxy-popup-title">App window</span></div>
+      <div class="proxy-popup-actions">
+        <button type="button" id="proxy-popup-back" aria-label="Back" title="Back" disabled>←</button>
+        <button type="button" id="proxy-popup-forward" aria-label="Forward" title="Forward" disabled>→</button>
+        <button type="button" id="proxy-popup-reload" aria-label="Reload" title="Reload">↻</button>
+        <button type="button" id="proxy-popup-close" aria-label="Close popup" title="Close">×</button>
+      </div>
+    </header>
+    <div class="proxy-popup-stage" id="proxy-popup-stage"></div>
+  </section>
+  <!-- Mobile tab bar + sheet -->
+    <nav class="tabbar" id="tabbar" aria-label="Primary">
+      <a data-nav="home" href="#home" aria-label="Home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Home</span></a>
+      <a data-nav="games" href="#games" aria-label="Games"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="11" r=".6"/><circle cx="18" cy="13" r=".6"/><path d="M17.3 5H6.7a4 4 0 00-3.9 3.2L1.5 15a3 3 0 005.2 2.4L8 16h8l1.3 1.4A3 3 0 0022.5 15l-1.3-6.8A4 4 0 0017.3 5z"/></svg><span>Games</span></a>
+      <a data-nav="apps" href="#apps" aria-label="Apps"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></a>
+      <a data-nav="movies" href="#movies" data-feature="movies" aria-label="Movies"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4M3 9h18m-18 6h18"/></svg><span>Movies</span></a>
+      <a data-nav="runner" href="#runner" data-feature="runner" aria-label="Runner"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg><span>Runner</span></a>
+      <a data-nav="chat" href="#chat" aria-label="Community chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg><span>Chat</span></a>
+      <button data-open="sheet" type="button" aria-label="More options"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span>More</span></button>
+    </nav>
+  <div class="sheet-wrap" id="sheet" hidden>
+    <div class="sheet-back" data-close="sheet"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="More options">
+      <div class="sheet-grip"></div>
+      <a href="#ai" data-close="sheet">AI assistant</a>
+      <a href="#movies" data-close="sheet" data-feature="movies">Movies</a>
+      <a href="#browser" data-close="sheet" data-feature="browser">Browser</a>
+      <a href="#chat" data-close="sheet">Community chat</a>
+      <a href="#settings" data-close="sheet">Settings</a>
+      <a href="https://discord.gg/MTUV9d4GVS" target="_blank" rel="noopener noreferrer" data-close="sheet">Discord ↗</a>
+      <div class="sheet-themes" id="sheet-themes"></div>
+    </div>
+  </div>
+</div>
+
+<dialog id="age-dialog" aria-labelledby="age-title" data-text-cloak-control>
+  <form id="age-form">
+    <h2 id="age-title">Before entering Abyss</h2>
+    <label class="age-confirm"><input id="age-confirm" type="checkbox" required/><span>I confirm that I am 13 years old or older.</span></label>
+    <button class="btn accent" type="submit">Continue</button>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="shared/storage.js"></script>
+<script src="shared/core.js?v=2"></script>
+<script src="shared/config/features.js?v=2"></script>
+<script src="shared/ad-popup.mjs?v=2"></script>
+<script src="games/links-data.js"></script>
+<script src="browser/proxy-config.js"></script>
+<script src="browser/proxy-runtime.js"></script>
+<script src="browser/proxy-popups.js"></script>
+<script type="module" src="browser/proxy-v2-transport.mjs"></script>
+<script src="browser/frame-history.js"></script>
+<script src="games/app-player.js"></script>
+<script src="browser/browser.js?v=6"></script>
+<script type="module" src="ai/ai.js?v=2"></script>
+<script src="chat/chat.js?v=3"></script>
+<script src="games/games-providers.js"></script>
+<script src="games/games-data.js"></script>
+<script src="games/game-art.js"></script>
+<script src="games/games.js"></script>
+<script src="shared/daily-portal.js"></script>
+<script src="games/leaderboard.js"></script>
+<script src="account/profile.js"></script>
+<script src="shared/web-apps.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="media/movies.js"></script>
+<script src="media/music.js"></script>
+<script src="vm/exe-runner.mjs"></script>
+<script src="browser/firefox-wasm.mjs"></script>
+<script src="games/roblox.js"></script>
+<script src="shared/app.js?v=8"></script>
+<script type="module" src="account/billing.mjs?v=2"></script>
+<script type="module" src="os/taskbar.js"></script>
+<script type="module" src="os/os-windows.mjs"></script>
+<script type="module" src="os/os-shell.mjs"></script>
+<script type="module" src="os/os-apps.mjs"></script>
+<script type="module" src="os/os-store.mjs"></script>
+<script type="module" src="os/os-desktop-skins.mjs"></script>
+<script type="module" src="os/os-desktop.mjs"></script>
+<script type="module" src="os/os-caelestia.mjs"></script>
+<script type="module" src="os/os-ui.mjs"></script>
+<script type="module" src="os/os-downloads.mjs"></script>
+<script type="module" src="runtimes/apk/index.mjs"></script>
+<script src="shared/whats-new.js"></script>
+<script type="module" src="desktops-page/desktops-page.mjs"></script>
+<script type="module" src="ai/ai-codespace.mjs"></script>
+<script type="module" src="ai/ai-detector.mjs"></script>
+<script src="shared/home-presence.js"></script>
+<script src="os/overlay-controls.js"></script>
+<script type="module">
+  import { mountVMDashboard } from './vm/vm-dashboard.mjs';
+  import { mountBrowserVMs } from './vm/vm-hub.mjs';
+  let vmDashboardMounted = false;
+  window.addEventListener('slipstreamnavigate', (event) => {
+    if (event.detail?.view === 'v-vms' && !vmDashboardMounted) {
+      mountVMDashboard(document);
+      mountBrowserVMs(document.getElementById('v-vms'));
+      vmDashboardMounted = true;
+    }
+  });
+</script>
+<script type="module" src="vm/inbrowser-vm.mjs"></script>
+<script type="module" src="vm/vm-desktop.mjs"></script>
+</body>
+</html>

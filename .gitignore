@@ -58,6 +58,7 @@ temp-oc.json
 *.vm-fix-backup
 *~
 vm-assignments.json
+desktops-sandboxes.json
 # Per-user VM state and isolated workspaces
 data/vm-fs/
 # Python virtualenvs for the webport / tooling
@@ -74,3 +75,6 @@ cf-worker-proxy/
 
 # RAWG monthly request counter written by the /api/rawg proxy (server.mjs).
 data/rawg-usage.json
+
+# Local rollback backups
+.backups/

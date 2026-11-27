@@ -1,0 +1,7 @@
+kind: wasmer.io/App.v0
+name: local-ai-chat
+package: .
+description: A private, zero-backend AI chat powered by WebLLM and WebGPU.
+capabilities:
+  cdn_cache:
+    enabled: true

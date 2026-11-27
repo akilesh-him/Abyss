@@ -1,0 +1,23 @@
+[package]
+name = "abyss/local-ai-chat"
+version = "1.0.0"
+description = "Private browser-local AI chat with WebLLM, WebGPU and no backend."
+license = "MIT"
+
+[dependencies]
+"wasmer/static-web-server" = "^1"
+
+# The app is intentionally build-free. `public/` mirrors the three root static
+# files because Wasmer's /public volume must be a named directory; /settings
+# holds the host, root and caching configuration.
+[fs]
+"/public" = "public"
+"/settings" = "settings"
+
+[[command]]
+name = "script"
+module = "wasmer/static-web-server:webserver"
+runner = "wasi"
+
+[command.annotations.wasi]
+env = ["SERVER_CONFIG_FILE=/settings/config.toml"]
