@@ -12,7 +12,8 @@
  * Absolute https:// resources (CDN scripts, Google Fonts, Supabase, PeerJS,
  * React) are left as-is: they already load cross-origin and work from a null
  * origin. The result is written to dist/standalone.html and also emitted as a
- * dist/standalone.datauri.txt containing a data:text/html;base64,... URI.
+ * dist/standalone.datauri.txt containing a data:text/html;base64,... URI
+ * (skipped when CF_PAGES is set, because Pages rejects assets over 25 MiB).
  *
  * Usage: node tools/build-standalone.mjs  (after the main build copied dist/)
  */
@@ -753,12 +754,20 @@ async function main() {
   await writeFile(outFile, html, "utf8");
   await writeSvgEdition(html);
 
+  const kb = (n) => (n / 1024).toFixed(1);
+
   // Emit a ready-to-use data:text/html URI. Keep it in a separate file rather
   // than printing the (potentially multi-megabyte) string to the console.
-  const dataUri = "data:text/html;charset=utf-8;base64," + Buffer.from(html, "utf8").toString("base64");
-  await writeFile(join(DIST, "standalone.datauri.txt"), dataUri, "utf8");
-
-  const kb = (n) => (n / 1024).toFixed(1);
+  //
+  // Cloudflare Pages rejects any asset of 25 MiB or more, and base64 makes this
+  // file ~33% larger than the html it encodes, so it can never be published
+  // (standalone.html alone is already ~24 MiB). The URI is a local convenience
+  // for null-origin use, so it is skipped when building for Pages.
+  let dataUri = null;
+  if (!process.env.CF_PAGES) {
+    dataUri = "data:text/html;charset=utf-8;base64," + Buffer.from(html, "utf8").toString("base64");
+    await writeFile(join(DIST, "standalone.datauri.txt"), dataUri, "utf8");
+  }
   console.log(
     `standalone build: ${kb(html.length)} html, ` +
     `${scripts.count} scripts, ${graphs.files} module files inlined, ${inlineGraphImports.count} inline-module graphs rewired, ` +
@@ -767,7 +776,7 @@ async function main() {
   );
   console.log(`  -> dist/standalone.html`);
   console.log(`  -> Abyss.svg`);
-  console.log(`  -> dist/standalone.datauri.txt (${kb(dataUri.length)})`);
+  if (dataUri) console.log(`  -> dist/standalone.datauri.txt (${kb(dataUri.length)})`);
   if (allMissing.length) {
     console.warn(
       `standalone build: ${allMissing.length} referenced asset(s) were not found ` +

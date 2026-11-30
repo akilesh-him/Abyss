@@ -231,12 +231,16 @@ async function checkAssetSizes(directory) {
     }
   }
 }
-await checkAssetSizes("dist");
-if (oversized.length)
-  throw new Error(
-    "Cloudflare Pages rejects files of 25 MiB or more; split these before deploying:\n  " +
-      oversized.join("\n  "),
-  );
+async function assertAssetSizes() {
+  oversized.length = 0;
+  await checkAssetSizes("dist");
+  if (oversized.length)
+    throw new Error(
+      "Cloudflare Pages rejects files of 25 MiB or more; split these before deploying:\n  " +
+        oversized.join("\n  "),
+    );
+}
+await assertAssetSizes();
 console.log(
   "Build complete. Cloudflare Pages provides the AI API; Wisp requires a WebSocket-capable server.",
 );
@@ -244,3 +248,6 @@ console.log(
    JS/CSS/SVG/Base64 assets inlined) plus a data:text/html URI, so the same
    app runs from file://, data: and about:blank with no local server. */
 await import("./build-standalone.mjs");
+/* Re-check: standalone.html is emitted after the pass above, and it is the
+   largest asset in dist/. */
+await assertAssetSizes();
