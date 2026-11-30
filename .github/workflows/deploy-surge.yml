@@ -9,6 +9,16 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Free disk space
+        run: |
+          # This repository checks out at roughly 8 GB of working tree plus a
+          # multi-gigabyte pack, so the stock ubuntu-latest image runs out of
+          # space while the build writes dist/standalone.html. Drop the
+          # preinstalled toolchains the build never touches.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
       - name: Checkout Repository
         uses: actions/checkout@v4
 
