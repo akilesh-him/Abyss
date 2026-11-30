@@ -55,10 +55,19 @@ for (const entry of [
   "terminal",
   "vm-desktop.html",
   "music",
+  "vm",
+  "boxedwine",
 ]) {
-  try {
-    await cp("static/" + entry, "dist/" + entry, { recursive: true });
-  } catch {}
+  // The static/ layout is the current one; the root layout is kept as a
+  // fallback so a checkout from either generation still publishes the VM disk
+  // and the Wine root (split into parts below) instead of silently dropping
+  // them from dist/.
+  for (const source of ["static/" + entry, entry]) {
+    try {
+      await cp(source, "dist/" + entry, { recursive: true });
+      break;
+    } catch {}
+  }
 }
 await mkdir("dist/games", { recursive: true });
 await cp("static/games/catalog.json", "dist/games/catalog.json");
