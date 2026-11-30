@@ -1,6 +1,7 @@
-/* "Join our Discord" sign in the Community view.
+/* "Join Discord" menu in the Community chat sidebar.
  *
- * Three routes into the same server:
+ * It lives above the signed-in user's row and unfolds three routes into the
+ * same server:
  *   Open direct     -> the plain invite, opened in a new tab;
  *   Open via Proxy  -> the invite inside the built-in proxied browser, which
  *                      keeps its own session; without that browser the link
@@ -39,6 +40,42 @@ const closeButton = overlay ? overlay.querySelector(".discord-widget-close") : n
 let widgetScript = null;
 let widgetMounted = false;
 let previousFocus = null;
+
+/* ---- the Join Discord dropdown ---- */
+
+const invite = document.getElementById("chat-discord-invite");
+const inviteToggle = document.getElementById("discord-invite-toggle");
+const inviteMenu = document.getElementById("discord-invite-menu");
+
+function setInviteMenu(open, restoreFocus = false) {
+  if (!inviteToggle || !inviteMenu) return;
+  inviteMenu.hidden = !open;
+  inviteToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    const first = inviteMenu.querySelector(".chat-discord-option");
+    if (first) first.focus({ preventScroll: true });
+  } else if (restoreFocus) {
+    inviteToggle.focus({ preventScroll: true });
+  }
+}
+
+if (inviteToggle && inviteMenu) {
+  inviteToggle.addEventListener("click", () => setInviteMenu(inviteMenu.hidden));
+  /* Choosing an option (including the widget, which opens its own overlay)
+     closes the menu. */
+  inviteMenu.addEventListener("click", (event) => {
+    if (event.target.closest(".chat-discord-option")) setInviteMenu(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (inviteMenu.hidden || !invite || invite.contains(event.target)) return;
+    setInviteMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || inviteMenu.hidden) return;
+    event.preventDefault();
+    setInviteMenu(false, true);
+  });
+}
 
 const proxyLink = document.getElementById("discord-sign-proxy");
 if (proxyLink) {

@@ -74,7 +74,7 @@ await cp("static/games/catalog.json", "dist/games/catalog.json");
 /* The game library's data folders are far too large for hosting, so only the
    Games page's own code is published from games/ alongside the catalog. */
 for (const entry of await readdir("static/games", { withFileTypes: true }))
-  if (entry.isFile() && /\.(m?js|css)$/.test(entry.name))
+  if (entry.isFile() && /\.(m?js|css|json)$/.test(entry.name))
     await cp("static/games/" + entry.name, "dist/games/" + entry.name);
 /* Cloudflare Pages rejects any asset over 25 MiB in the build output. The
    Damn Small Linux image is ~51 MiB and the Wine root filesystem is ~48 MiB

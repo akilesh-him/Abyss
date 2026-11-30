@@ -20,6 +20,122 @@
   var nowPlaying = null;
   var stateListeners = [];
 
+  /* ---------- Synced lyrics ----------
+     LRCLIB (lrclib.net) is a free, key-less lyrics catalogue whose `syncedLyrics`
+     field is LRC text with a timestamp per line, which is exactly what the
+     karaoke highlight needs. Results are cached per track id so reopening a
+     track or the lyrics panel is instant. */
+  var LYRICS_API = "https://lrclib.net/api";
+  var lyricsCache = {};
+  var lyricsOffsetKey = "abyss.music.lyricsOffsets";
+
+  function parseLrc(text) {
+    var lines = [];
+    var stamp = /^\s*\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s*/;
+    String(text || "").split(/\r?\n/).forEach(function (row) {
+      var rest = row, match, times = [];
+      while ((match = stamp.exec(rest))) {
+        var fraction = match[3] || "0";
+        var millis = fraction.length === 1
+          ? Number(fraction) * 100
+          : fraction.length === 2 ? Number(fraction) * 10 : Number(fraction);
+        times.push(Number(match[1]) * 60 + Number(match[2]) + millis / 1000);
+        rest = rest.slice(match[0].length);
+      }
+      if (!times.length) return;
+      var label = rest.replace(/\s+$/, "").trim();
+      times.forEach(function (time) {
+        lines.push({ time: time, text: label, instrumental: !label || label === "♪" });
+      });
+    });
+    lines.sort(function (a, b) { return a.time - b.time; });
+    return lines;
+  }
+
+  function normalizeLyrics(payload) {
+    if (!payload) return { status: "none", synced: false, lines: [] };
+    var synced = parseLrc(payload.syncedLyrics);
+    if (synced.length) {
+      return { status: "ready", synced: true, instrumental: false, lines: synced };
+    }
+    if (payload.instrumental) {
+      return { status: "instrumental", synced: false, lines: [] };
+    }
+    var plain = String(payload.plainLyrics || "").split(/\r?\n/)
+      .map(function (line) { return line.trim(); })
+      .filter(function (line) { return line.length > 0; });
+    if (plain.length) {
+      return {
+        status: "ready", synced: false, instrumental: false,
+        lines: plain.map(function (text) { return { time: null, text: text }; })
+      };
+    }
+    return { status: "none", synced: false, lines: [] };
+  }
+
+  /* Try the exact match first (LRCLIB keys on artist/title/album/duration) and
+     fall back to a search that prefers timed lyrics closest to the track's
+     length. Both endpoints send `Access-Control-Allow-Origin: *`. */
+  function loadLyrics(track, done) {
+    var cached = lyricsCache[track.id];
+    if (cached) { done(cached); return; }
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 9000);
+    var duration = track.duration ? Math.round(track.duration) : 0;
+    var options = { signal: controller.signal, headers: { Accept: "application/json" } };
+    var exact = LYRICS_API + "/get?artist_name=" + encodeURIComponent(track.artist || "") +
+      "&track_name=" + encodeURIComponent(track.title || "");
+    if (track.album) exact += "&album_name=" + encodeURIComponent(track.album);
+    if (duration) exact += "&duration=" + duration;
+
+    function search() {
+      var query = LYRICS_API + "/search?artist_name=" + encodeURIComponent(track.artist || "") +
+        "&track_name=" + encodeURIComponent(track.title || "");
+      return fetch(query, options)
+        .then(function (res) { return res.ok ? res.json() : []; })
+        .then(function (list) {
+          if (!Array.isArray(list) || !list.length) return null;
+          var best = null, bestScore = Infinity;
+          list.forEach(function (item) {
+            if (!item || (!item.syncedLyrics && !item.plainLyrics && !item.instrumental)) return;
+            var score = Math.abs(Number(item.duration || 0) - duration);
+            if (!item.syncedLyrics) score += 250;
+            if (score < bestScore) { bestScore = score; best = item; }
+          });
+          return best;
+        });
+    }
+
+    fetch(exact, options)
+      .then(function (res) {
+        if (res.status === 404) return search();
+        if (!res.ok) throw new Error("lyrics request failed: " + res.status);
+        return res.json();
+      })
+      .then(function (payload) {
+        var value = payload ? normalizeLyrics(payload) : { status: "none", synced: false, lines: [] };
+        lyricsCache[track.id] = value;
+        done(value);
+      })
+      .catch(function () {
+        var value = { status: "error", synced: false, lines: [] };
+        lyricsCache[track.id] = value;
+        done(value);
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function readLyricOffsets() {
+    try {
+      var parsed = JSON.parse(window.localStorage.getItem(lyricsOffsetKey) || "{}");
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (error) { return {}; }
+  }
+
+  function writeLyricOffsets(map) {
+    try { window.localStorage.setItem(lyricsOffsetKey, JSON.stringify(map)); } catch (error) { /* private mode */ }
+  }
+
   function emitState() {
     for (var i = 0; i < stateListeners.length; i += 1) {
       try { stateListeners[i](); } catch (error) { /* one bad listener cannot mute the rest */ }
@@ -143,6 +259,193 @@
     } catch (error) { /* Unsupported action names are fine. */ }
   }
 
+  /* Spotify-style lyrics sheet. The active line is decided from
+     `audio.currentTime` on every animation frame, so the highlight follows
+     playback (and seeking) without the React tree re-rendering the whole
+     library — only the line index hits state. The karaoke sweep for the
+     current line is written straight to a CSS variable. */
+  function LyricsPanel(props) {
+    var track = props.track;
+    var data = props.data || { status: "idle", synced: false, lines: [] };
+    var lines = Array.isArray(data.lines) ? data.lines : [];
+    var offset = props.offset || 0;
+    var activeState = React.useState(-1), active = activeState[0], setActive = activeState[1];
+    var scrollerRef = React.useRef(null);
+    var lineRefs = React.useRef([]);
+    var pauseScrollUntil = React.useRef(0);
+
+    React.useEffect(function () {
+      lineRefs.current = [];
+      setActive(-1);
+      if (scrollerRef.current) scrollerRef.current.scrollTop = 0;
+    }, [track.id]);
+
+    React.useEffect(function () {
+      if (!lines.length || !data.synced) return undefined;
+      var frame = 0;
+      var last = -2;
+      function step() {
+        var t = audio.currentTime + offset;
+        var index = -1;
+        for (var i = 0; i < lines.length; i += 1) {
+          if (lines[i].time == null || lines[i].time > t) break;
+          index = i;
+        }
+        if (index !== last) { last = index; setActive(index); }
+        var node = lineRefs.current[index];
+        if (node && index >= 0) {
+          var start = lines[index].time;
+          var next = index + 1 < lines.length ? lines[index + 1].time : start + 6;
+          var span = Math.max(0.5, next - start);
+          var sung = Math.max(0, Math.min(1, (t - start) / span));
+          node.style.setProperty("--sung", (sung * 100).toFixed(1) + "%");
+        }
+        frame = window.requestAnimationFrame(step);
+      }
+      frame = window.requestAnimationFrame(step);
+      return function () { window.cancelAnimationFrame(frame); };
+    }, [lines, data.synced, offset]);
+
+    /* Keep the sung line vertically centred, unless the listener scrolled on
+       their own — then auto-follow resumes a few seconds later. */
+    React.useEffect(function () {
+      if (active < 0) return;
+      var scroller = scrollerRef.current, node = lineRefs.current[active];
+      if (!scroller || !node || Date.now() < pauseScrollUntil.current) return;
+      var top = node.offsetTop - scroller.clientHeight / 2 + node.offsetHeight / 2;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }, [active]);
+
+    function noteUserScroll() {
+      pauseScrollUntil.current = Date.now() + 3500;
+    }
+
+    function seekTo(line) {
+      if (!data.synced || line.time == null) return;
+      var target = line.time - offset;
+      if (isFinite(audio.duration) && audio.duration > 0 && target > audio.duration - 0.4) return;
+      try { audio.currentTime = Math.max(0, target); } catch (error) { /* metadata not ready */ }
+    }
+
+    var body;
+    if (data.status === "loading" || data.status === "idle") {
+      body = h('div', { className: 'mly-state' },
+        h('span', { className: 'mly-spinner', 'aria-hidden': 'true' }),
+        h('p', null, 'Finding lyrics…')
+      );
+    } else if (data.status === "error") {
+      body = h('div', { className: 'mly-state' },
+        h('p', null, 'Lyrics couldn’t load.'),
+        h('button', { type: 'button', className: 'mly-retry', onClick: props.onRetry }, 'Try again')
+      );
+    } else if (data.status === "instrumental") {
+      body = h('div', { className: 'mly-state' },
+        h('span', { className: 'mly-notes', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')),
+        h('p', null, 'This track is instrumental.')
+      );
+    } else if (!lines.length) {
+      body = h('div', { className: 'mly-state' }, h('p', null, 'No lyrics found for this track.'));
+    } else {
+      body = h('div', {
+        className: 'mly-lines',
+        ref: scrollerRef,
+        onWheel: noteUserScroll,
+        onTouchMove: noteUserScroll
+      },
+        data.synced ? null : h('p', { className: 'mly-plain-note' }, 'Timed lyrics aren’t available for this track — showing plain lyrics.'),
+        lines.map(function (line, index) {
+          var isEmpty = !line.text;
+          var classes = "mly-line" +
+            (data.synced && index === active ? " mly-line--active" : "") +
+            (data.synced && active >= 0 && index < active ? " mly-line--past" : "") +
+            (isEmpty ? " mly-line--empty" : "");
+          return h('button', {
+            key: index + "-" + (line.time == null ? "p" : line.time),
+            ref: function (node) { lineRefs.current[index] = node; },
+            type: 'button',
+            className: classes,
+            style: { animationDelay: Math.min(index, 18) * 0.035 + 's' },
+            onClick: function () { seekTo(line); },
+            'aria-current': data.synced && index === active ? 'true' : undefined,
+            tabIndex: data.synced ? 0 : -1
+          },
+            h('span', { className: 'mly-line__text' },
+              isEmpty
+                ? h('span', { className: 'mly-notes', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'))
+                : line.text
+            )
+          );
+        })
+      );
+    }
+
+    return h('div', {
+      className: 'mly-overlay',
+      role: 'dialog',
+      'aria-modal': 'false',
+      'aria-label': 'Lyrics for ' + (track.title || 'this track')
+    },
+      h('div', { className: 'mly-bg', style: track.artwork ? { backgroundImage: 'url("' + track.artwork + '")' } : null }),
+      h('div', { className: 'mly-scrim' }),
+      h('div', { className: 'mly-top' },
+        h('div', { className: 'mly-kicker' },
+          h('span', { className: 'mly-eq' + (props.playing ? '' : ' is-paused'), 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+          h('span', null, 'Lyrics')
+        ),
+        h('div', { className: 'mly-tools' },
+          data.synced ? h('div', {
+            className: 'mly-sync',
+            role: 'group',
+            'aria-label': 'Lyrics timing offset',
+            title: 'Preview clips can start mid-song — nudge the timing to line the lyrics up.'
+          },
+            h('button', { type: 'button', onClick: function () { props.onNudge(-0.5); }, title: 'Show lyrics 0.5s earlier', 'aria-label': 'Lyrics earlier' }, '−'),
+            h('strong', null, (offset > 0 ? '+' : '') + offset.toFixed(1) + 's'),
+            h('button', { type: 'button', onClick: function () { props.onNudge(0.5); }, title: 'Show lyrics 0.5s later', 'aria-label': 'Lyrics later' }, '+')
+          ) : null,
+          h('button', { type: 'button', className: 'mly-close', onClick: props.onClose, 'aria-label': 'Close lyrics', title: 'Close lyrics (Esc)' }, '✕')
+        )
+      ),
+      h('div', { className: 'mly-stage' },
+        h('div', { className: 'mly-meta' },
+          h('img', {
+            className: 'mly-art',
+            src: track.artwork || 'img/logo.png',
+            alt: '',
+            onError: function (event) { event.currentTarget.src = 'img/logo.png'; }
+          }),
+          h('div', { className: 'mly-copy' },
+            h('h2', { className: 'mly-title' }, track.title || 'Unknown track'),
+            h('p', { className: 'mly-artist' }, track.artist || ''),
+            track.album ? h('p', { className: 'mly-album' }, track.album) : null
+          )
+        ),
+        h('div', { className: 'mly-lyrics', 'aria-live': 'polite' }, body)
+      )
+    );
+  }
+
+  /* iTunes blocks null origins (downloaded editions), so retry over JSONP.
+     The API supports a callback parameter, which loads as a plain script. */
+  var itunesJsonpSeq = 0;
+  function itunesJsonp(term) {
+    return new Promise(function (resolve, reject) {
+      var name = '__abyssItunes' + (++itunesJsonpSeq);
+      var script = document.createElement('script');
+      var timer = setTimeout(function () { cleanup(); reject(new Error('iTunes timeout')); }, 10000);
+      function cleanup() {
+        clearTimeout(timer);
+        try { delete window[name]; } catch (_) { window[name] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      window[name] = function (data) { cleanup(); resolve(data); };
+      script.onerror = function () { cleanup(); reject(new Error('iTunes JSONP failed')); };
+      script.src = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+        '&media=music&limit=30&callback=' + name;
+      document.head.appendChild(script);
+    });
+  }
+
   function MusicApp() {
     var _a = React.useState([]), tracks = _a[0], setTracks = _a[1];
     var _b = React.useState(''), query = _b[0], setQuery = _b[1];
@@ -150,15 +453,29 @@
     var _d = React.useState(!audio.paused && !audio.ended), isPlaying = _d[0], setIsPlaying = _d[1];
     var _e = React.useState(false), loading = _e[0], setLoading = _e[1];
     var _f = React.useState(playbackError), playError = _f[0], setPlayError = _f[1];
+    var _g = React.useState(false), lyricsOpen = _g[0], setLyricsOpen = _g[1];
+    var _h = React.useState({ status: 'idle', synced: false, lines: [] });
+    var lyrics = _h[0], setLyrics = _h[1];
+    var _i = React.useState(0), lyricOffset = _i[0], setLyricOffset = _i[1];
+    var lyricOffsetsRef = React.useRef(null);
+    if (!lyricOffsetsRef.current) lyricOffsetsRef.current = readLyricOffsets();
 
     function searchMusic(q) {
       setLoading(true);
       var searchTerm = q || 'trending hits';
       var controller = new AbortController();
       var timer = setTimeout(function () { controller.abort(); }, 5000);
-      // Fetch from public audio/music API endpoints or iTunes / Jamendo API as MusicAPI backend source
-      fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30', { signal: controller.signal })
-        .then(function (r) { clearTimeout(timer); return r.json(); })
+      // iTunes rejects opaque origins (file:// / data:), so a downloaded
+      // edition goes straight to JSONP instead of logging a CORS failure first.
+      var opaqueOrigin = (function () {
+        try { return location.protocol === 'file:' || window.origin === 'null'; }
+        catch (_) { return true; }
+      })();
+      (opaqueOrigin
+        ? itunesJsonp(searchTerm)
+        : fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30', { signal: controller.signal })
+            .then(function (r) { clearTimeout(timer); return r.json(); })
+            .catch(function () { return itunesJsonp(searchTerm); }))
         .then(function (data) {
           var items = (data.results || []).map(function (item) {
             return {
@@ -167,6 +484,7 @@
               artist: item.artistName,
               album: item.collectionName,
               artwork: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '400x400') : '',
+              duration: item.trackTimeMillis ? item.trackTimeMillis / 1000 : 0,
               previewUrl: item.previewUrl
             };
           }).filter(function (t) { return t.previewUrl; });
@@ -208,6 +526,55 @@
     function togglePlay() {
       if (!currentTrack) return;
       togglePlayback();
+    }
+
+    /* Lyrics load as soon as a track becomes current, so opening the sheet is
+       instant. A stale response is ignored when the listener moves on. */
+    var currentId = currentTrack ? currentTrack.id : '';
+    React.useEffect(function () {
+      if (!currentId) {
+        setLyrics({ status: 'idle', synced: false, lines: [] });
+        return undefined;
+      }
+      // Lyrics open with the song: no button press needed. Closing the sheet
+      // keeps it closed for this track until another one starts.
+      setLyricsOpen(true);
+      setLyricOffset(lyricOffsetsRef.current[currentId] || 0);
+      var cached = lyricsCache[currentId];
+      if (cached) { setLyrics(cached); return undefined; }
+      var cancelled = false;
+      setLyrics({ status: 'loading', synced: false, lines: [] });
+      loadLyrics(currentTrack, function (value) { if (!cancelled) setLyrics(value); });
+      return function () { cancelled = true; };
+    }, [currentId]);
+
+    React.useEffect(function () {
+      if (!lyricsOpen) return undefined;
+      function onKeyDown(event) {
+        if (event.key === 'Escape') setLyricsOpen(false);
+      }
+      window.addEventListener('keydown', onKeyDown);
+      return function () { window.removeEventListener('keydown', onKeyDown); };
+    }, [lyricsOpen]);
+
+    function retryLyrics() {
+      if (!currentTrack) return;
+      delete lyricsCache[currentTrack.id];
+      setLyrics({ status: 'loading', synced: false, lines: [] });
+      var track = currentTrack;
+      loadLyrics(track, function (value) {
+        if (currentTrack && currentTrack.id === track.id) setLyrics(value);
+      });
+    }
+
+    /* Preview clips do not always begin at 0:00, so a stored per-track nudge
+       lets the highlight sit exactly on the sung line. */
+    function nudgeLyrics(delta) {
+      if (!currentTrack) return;
+      var next = Math.max(-30, Math.min(30, Math.round((lyricOffset + delta) * 10) / 10));
+      setLyricOffset(next);
+      lyricOffsetsRef.current[currentTrack.id] = next;
+      writeLyricOffsets(lyricOffsetsRef.current);
     }
 
     return h('div', { className: 'music-shell', style: { padding: '24px', maxWidth: '1200px', margin: '0 auto', fontFamily: 'var(--font)' } },
@@ -259,9 +626,28 @@
           )
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '16px' } },
+          h('button', {
+            type: 'button',
+            className: 'music-lyrics-toggle' + (lyricsOpen ? ' is-active' : ''),
+            onClick: function () { setLyricsOpen(!lyricsOpen); },
+            'aria-pressed': lyricsOpen ? 'true' : 'false',
+            title: lyricsOpen ? 'Hide lyrics' : 'Show lyrics'
+          },
+            h('span', { 'aria-hidden': 'true' }, '♬'),
+            h('span', null, 'Lyrics')
+          ),
           h('button', { type: 'button', onClick: togglePlay, style: { background: 'var(--accent)', color: '#fff', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: '16px', cursor: 'pointer' } }, isPlaying ? '⏸' : '▶')
         )
-      ) : null
+      ) : null,
+      lyricsOpen && currentTrack ? h(LyricsPanel, {
+        track: currentTrack,
+        data: lyrics,
+        offset: lyricOffset,
+        playing: isPlaying,
+        onClose: function () { setLyricsOpen(false); },
+        onRetry: retryLyrics,
+        onNudge: nudgeLyrics
+      }) : null
     );
   }
 

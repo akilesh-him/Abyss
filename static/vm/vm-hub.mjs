@@ -54,6 +54,19 @@ export const VM_CONFIG = {
 const MACHINES = ["v86", "jslinux", "ubuntu", "webvm"];
 const VIEW_ID = "v-vms";
 
+/* A downloaded edition inlines the emulator, BIOS and disc image as blob URLs
+ * under window.__ABYSS_VM_ASSETS__; the hosted site leaves the map empty so
+ * these paths stay ordinary same-origin requests. */
+function assetUrl(path) {
+  try {
+    const map = typeof window !== "undefined" ? window.__ABYSS_VM_ASSETS__ : null;
+    return (map && typeof map[path] === "string" && map[path]) || path;
+  } catch (error) {
+    return path;
+  }
+}
+
+
 /* ---------------- tiny DOM helper ---------------- */
 
 function el(tag, props, ...children) {
@@ -342,7 +355,7 @@ export function mountBrowserVMs(root) {
     if (v86.runtime) return v86.runtime;
     v86.runtime = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = VM_CONFIG.v86.script;
+      script.src = assetUrl(VM_CONFIG.v86.script);
       script.async = true;
       script.addEventListener("load", () => (window.V86 ? resolve(window.V86) : reject(new Error("libv86.js loaded without exposing V86."))));
       script.addEventListener("error", () => reject(new Error("Could not load " + VM_CONFIG.v86.script)));
@@ -413,7 +426,7 @@ export function mountBrowserVMs(root) {
   async function loadDisk(report) {
     for (const url of VM_CONFIG.v86.images) {
       try {
-        const image = await readImage(url, report);
+        const image = await readImage(assetUrl(url), report);
         if (image && image.byteLength) return image;
       } catch (error) {
         /* try the next candidate */
@@ -506,8 +519,8 @@ export function mountBrowserVMs(root) {
 
       progress("Starting the virtual machine", "Reading the BIOS and booting the guest kernel.", null);
       const [bios, vgabios] = await Promise.all([
-        fetch(config.bios, { cache: "force-cache" }).then((response) => response.arrayBuffer()),
-        fetch(config.vgabios, { cache: "force-cache" }).then((response) => response.arrayBuffer()),
+        fetch(assetUrl(config.bios), { cache: "force-cache" }).then((response) => response.arrayBuffer()),
+        fetch(assetUrl(config.vgabios), { cache: "force-cache" }).then((response) => response.arrayBuffer()),
       ]);
       if (token !== v86.token) return;
 
@@ -515,7 +528,7 @@ export function mountBrowserVMs(root) {
         '<div style="white-space: pre; font: 14px/14px ui-monospace, Menlo, Consolas, monospace; text-align: left"></div>' + "<canvas></canvas>";
       const started = performance.now();
       v86.emulator = new V86({
-        wasm_path: config.wasm,
+        wasm_path: assetUrl(config.wasm),
         memory_size: config.memoryMB * MiB,
         vga_memory_size: config.vgaMemoryMB * MiB,
         screen_container: v86.screen,

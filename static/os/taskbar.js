@@ -84,7 +84,9 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
     }
   });
   window.addEventListener("resize", moveSelection);
-  document.addEventListener("DOMContentLoaded", moveSelection);
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", moveSelection);
+  else moveSelection();
 
   var startButton = document.getElementById("os-start-button");
   var startMenu = document.getElementById("os-start-menu");

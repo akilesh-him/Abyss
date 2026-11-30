@@ -20,7 +20,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
   var effortModels = [];
   var selectedEffort = 1;
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function bootAI() {
     var form = document.getElementById("ai-form");
     var input = document.getElementById("ai-input");
     var log = document.getElementById("ai-messages");
@@ -610,9 +610,16 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         modelsAvailable = false;
         selectedModel = null;
         send.disabled = true;
-        modelStatus.textContent = error && error.name === "TimeoutError"
-          ? "The AI service did not respond. Check your connection and reload."
-          : error.message || "AI choices are unavailable right now.";
+        var offlineEdition = false;
+        try {
+          offlineEdition =
+            location.protocol === "file:" || window.origin === "null";
+        } catch (originError) {}
+        modelStatus.textContent = offlineEdition
+          ? "This edition has no AI backend: the hosted API rejects local files. Use the live site (tardigrade-fr.pages.dev) or npm run dev for chat."
+          : error && error.name === "TimeoutError"
+            ? "The AI service did not respond. Check your connection and reload."
+            : error.message || "AI choices are unavailable right now.";
       }
     }
     void loadModels();
@@ -1173,5 +1180,12 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
     document.getElementById("ai-clear").onclick = function () {
       startNewChat();
     };
-  });
+  }
+  // A downloaded edition imports this module after the document has already
+  // finished parsing, so DOMContentLoaded would never reach the listener.
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootAI);
+  } else {
+    bootAI();
+  }
 })();

@@ -2,6 +2,9 @@
   "use strict";
 
   var mounted = false;
+  /* The downloaded single-file edition runs from an opaque origin, so only the
+     direct renderer is usable; the Service Worker engines would throw. */
+  var standalone = !!(window.APP_ENV && window.APP_ENV.isStandalone);
   var tabs = [];
   var activeId = null;
   var nextTabId = 1;
@@ -205,6 +208,7 @@
   }
 
   function proxyEngineLabel(engine) {
+    if (engine === "direct") return "Direct";
     if (engine === "firefox") return "Firefox WASM";
     if (engine === "sherpa") return "Sherpa";
     if (engine === "ultraviolet") return "Ultraviolet";
@@ -430,6 +434,7 @@
               <option value="ultraviolet">Ultraviolet</option>
               <option value="sherpa">Sherpa</option>
               <option value="firefox">Firefox WASM</option>
+              <option value="direct">Direct</option>
             </select>
           </div>
         </div>
@@ -614,6 +619,19 @@
         ? window.SlipstreamProxy.getEngine()
         : "v2",
     );
+    if (standalone) {
+      var engineSelect = $("browser-engine-select");
+      if (engineSelect) {
+        engineSelect.value = "direct";
+        engineSelect.disabled = true;
+        engineSelect.title = "The downloaded edition browses directly through the Abyss proxy";
+      }
+    } else {
+      /* Direct is the null-origin fallback only; hosted editions keep the
+         Service Worker engines they already offer. */
+      var directOption = $("browser-engine-select")?.querySelector('option[value="direct"]');
+      if (directOption) directOption.remove();
+    }
     $("browser-engine-select").onchange = function () {
       return switchProxyEngine(this.value);
     };

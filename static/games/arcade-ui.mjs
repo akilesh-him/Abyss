@@ -17,6 +17,18 @@ const ArcadeGames = {
 
   async loadCatalog() {
     const all = [];
+    const collect = (data) => {
+      const entries = data && Array.isArray(data.games) ? data.games : [];
+      // The catalog lists one or more URLs per game under `engine`; entries
+      // that only carry `urls` were previously dropped, leaving the grid empty.
+      all.push(...entries.filter(g => g.engine && (g.engine.url || (g.engine.urls || []).length)));
+    };
+    if (window.__ABYSS_ARCADE_GAMES__) {
+      // The downloaded single-file edition bakes the catalog into <head>.
+      collect(window.__ABYSS_ARCADE_GAMES__);
+      this.games = all;
+      return this.games;
+    }
     try {
       // Resolve through APP_ENV so this works from a null origin too (the
       // JSON catalog is fetched from the remote backend in standalone mode).
@@ -25,11 +37,7 @@ const ArcadeGames = {
       const opts = E && E.net && E.net.fetch ? {} : { cache: 'no-cache' };
       const f = E && E.net && E.net.fetch ? E.net.fetch(url, opts) : fetch(url, { cache: 'no-cache' });
       const res = await f;
-      const data = await res.json();
-      const entries = Array.isArray(data.games) ? data.games : [];
-      // The catalog lists one or more URLs per game under `engine`; entries
-      // that only carry `urls` were previously dropped, leaving the grid empty.
-      all.push(...entries.filter(g => g.engine && (g.engine.url || (g.engine.urls || []).length)));
+      collect(await res.json());
     } catch (e) {
       console.warn('[Arcade] Could not load arcade-games.json:', e.message);
     }

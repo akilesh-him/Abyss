@@ -27,6 +27,11 @@ body[data-wallpaper="alpine"]{background-image:url("../img/wallpapers/alpine.jpg
 /* Photo wallpapers (the anime set) paint the page themselves; core.js sets
    --custom-bg-image and the wallpaper-photo class. */
 body.wallpaper-photo{background-image:var(--custom-bg-image,none)!important;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}
+/* A photo wallpaper belongs to the shell, not the page: keep it pinned and
+   cover-sized while long views (Settings, Apps) scroll over a still backdrop.
+   The layout rule below restates body's background, which resets these
+   longhands, so they have to be re-asserted with !important. */
+body.wallpaper-photo{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 body.wallpaper-photo{--wallpaper-glow-1:transparent;--wallpaper-glow-2:transparent;--wallpaper-glow-3:transparent;--wallpaper-stars:0}
 /* Moving scenes: no image file and no video either. A fixed layer holds two
    animated gradient fields (a slow turn and a pulse) plus a handful of drifting

@@ -1,0 +1,15 @@
+{
+  "name": "express-session-gate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Session-based route protection with a 404 front door for an Express app.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.4.2",
+    "express": "^4.22.3"
+  }
+}

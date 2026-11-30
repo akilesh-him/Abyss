@@ -25,6 +25,36 @@
     var f = E && E.net && E.net.fetch ? E.net.fetch(u) : fetch(u);
     return f.then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
   }
+  /* Standalone editions (file://, data:, about:blank) have no /game-proxy, so
+     games are fetched straight from their provider CDN, which is CORS-enabled
+     and mirrors the 7 GB local library. The fetched page gets a <base> tag so
+     its relative scripts and assets resolve against the game's own directory. */
+  function isStandalone() {
+    var E = window.AbyssEnv;
+    return !!(E && E.env && E.env.isStandalone);
+  }
+  function providerBase(provider) {
+    var list = window.UBG_GAME_PROVIDERS || [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === provider) return list[i].base || '';
+    }
+    return '';
+  }
+  function directGameUrl(g) {
+    if (!isStandalone()) return '';
+    var file = g.file || '';
+    if (/^https?:\/\//i.test(file)) return file;
+    var base = providerBase(g.provider || 'ugs');
+    if (!base) return '';
+    return base + String(file).replace(/^\.?\//, '');
+  }
+  function withBase(html, url) {
+    var dir = url.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+    var tag = '<base href="' + dir.replace(/"/g, '&quot;') + '">';
+    return /<head\b[^>]*>/i.test(html)
+      ? html.replace(/<head\b[^>]*>/i, function (match) { return match + tag; })
+      : tag + html;
+  }
   var PAGE = 120, FAV_KEY = 'ubg_game_favs', REC_KEY = 'ubg_game_recent';
   var CATALOG_TIMEOUT = 5000;
   var FEATURED_GAME_IDS = ['clsubwaysurf', 'cldrivemad', 'clretrobowl', 'clslope', 'cl1v1lol', 'clminecraft', 'clgeometrydash', 'clbitlife', 'clbasketballstars', 'cltunnelrush', 'clcookieclicker', 'clrun3', 'cl2048', 'cl3dash'];
@@ -309,7 +339,13 @@
     });
   }
   function refreshLive() {
-    fetchJson('/shared/provider-catalog.json').then(function (catalog) {
+    // The build bakes the provider catalogue into standalone editions; the
+    // live site still reads it from the server at runtime.
+    var baked = window.UBG_PROVIDER_CATALOG;
+    var catalogRequest = baked && Array.isArray(baked.games)
+      ? Promise.resolve(baked)
+      : fetchJson(ep('/shared/provider-catalog.json'));
+    catalogRequest.then(function (catalog) {
       bundledGames = catalog.games;
       setGames(snapshotGames().concat(bundledGames));
       if (root) applyFilter();
@@ -432,8 +468,14 @@
       return;
     }
     frame.onload = null;
-    fetchText(proxyUrl(provider, g.file)).then(function (html) {
+    var directUrl = directGameUrl(g);
+    if (isStandalone() && !directUrl) {
+      status('<b>' + esc(g.name) + '</b><span>This game needs the Abyss server. The downloaded edition can only run games hosted on their provider CDN.</span>');
+      return;
+    }
+    fetchText(directUrl || proxyUrl(provider, g.file)).then(function (html) {
       if (activeId !== id) return;
+      if (directUrl) html = withBase(html, directUrl);
       if (activeBlob) URL.revokeObjectURL(activeBlob);
       activeBlob = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       frame.srcdoc = html; frame.style.visibility = 'visible'; status('');

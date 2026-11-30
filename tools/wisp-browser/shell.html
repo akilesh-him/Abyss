@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Only this document's own inline code, Wisp (wss) and inlined data: assets
+     are reachable; proxied pages run in an opaque-origin frame. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline' data: https:; img-src data: blob: https:; font-src data: blob:; media-src https: blob: data:; connect-src wss:; frame-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<title>Wisp Browser</title>
+<!--GUARD-->
+<style>
+  :root {
+    --bg: #0f1013;
+    --panel: #171920;
+    --line: #262a34;
+    --text: #e8eaf0;
+    --muted: #8b93a7;
+    --accent: #6ea8fe;
+    --good: #5fd38d;
+    --bad: #ff7b7b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-weight: 700;
+    letter-spacing: .02em;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .brand span { color: var(--accent); }
+  button {
+    appearance: none;
+    background: #1f2330;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover { background: #262b3a; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type="url"], input[type="text"] {
+    background: #10121a;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font: inherit;
+    min-width: 0;
+  }
+  #wisp { width: 250px; }
+  #address { flex: 1 1 320px; }
+  .group { display: flex; gap: 6px; align-items: center; }
+  .group.grow { flex: 1 1 420px; }
+  #status {
+    font-size: 12.5px;
+    color: var(--muted);
+    min-width: 84px;
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 260px;
+  }
+  #status.ok { color: var(--good); }
+  #status.err { color: var(--bad); }
+  main { position: relative; flex: 1 1 auto; min-height: 0; background: #0b0c10; }
+  #frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+  }
+  #welcome {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 20%, #1b2030 0%, #0b0c10 60%);
+  }
+  #welcome h1 { margin: 0; font-size: clamp(28px, 5vw, 46px); letter-spacing: -0.02em; }
+  #welcome h1 span { color: var(--accent); }
+  #welcome p { margin: 0; color: var(--muted); max-width: 46em; }
+  #welcome form { display: flex; gap: 8px; width: min(680px, 92vw); }
+  #welcome input { flex: 1; padding: 13px 15px; font-size: 15px; border-radius: 10px; }
+  #welcome button { padding: 13px 18px; border-radius: 10px; }
+  .hint { font-size: 12.5px; color: #6e7689; }
+  #drawer {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(640px, 96vw);
+    max-height: 45%;
+    display: none;
+    flex-direction: column;
+    background: rgba(18, 20, 27, .97);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    z-index: 5;
+    font-size: 12px;
+  }
+  #drawer.open { display: flex; }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .drawer-head strong { color: var(--text); font-size: 12.5px; }
+  #stats { padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  #log {
+    overflow: auto;
+    padding: 8px 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    line-height: 1.55;
+  }
+  #log div { white-space: pre-wrap; word-break: break-word; }
+  #log .warn { color: #f0c674; }
+  #log .error { color: var(--bad); }
+  #log .ok { color: var(--good); }
+  #log time { color: #5c6478; margin-right: 6px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">Wisp <span>Browser</span></div>
+    <div class="group">
+      <input id="wisp" type="url" spellcheck="false" aria-label="Wisp server URL" title="Wisp server URL">
+      <button id="connect" type="button">Connect</button>
+    </div>
+    <div class="group grow">
+      <button id="back" type="button" title="Back" aria-label="Back" disabled>←</button>
+      <button id="forward" type="button" title="Forward" aria-label="Forward" disabled>→</button>
+      <button id="reload" type="button" title="Reload" aria-label="Reload" disabled>⟳</button>
+      <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="https://en.wikipedia.org/wiki/Web_browser" aria-label="Address">
+      <button id="go" type="button">Go</button>
+    </div>
+    <div id="status">idle</div>
+    <button id="logs" type="button" title="Diagnostics">Logs</button>
+  </header>
+
+  <main>
+    <iframe id="frame" title="Browsed page" hidden
+      sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"></iframe>
+
+    <section id="welcome">
+      <h1>Browse through <span>Wisp</span></h1>
+      <p>Everything is fetched over the Wisp WebSocket and rendered in this document. No Service Worker, no local server, no external proxy endpoint.</p>
+      <form id="welcome-form">
+        <input id="welcome-url" type="text" spellcheck="false" autocomplete="off" placeholder="https://en.wikipedia.org/wiki/Web_browser" aria-label="Address">
+        <button type="submit">Open</button>
+      </form>
+      <div class="hint">Works from <code>file://</code>. Images, stylesheets, fonts and backgrounds are tunnelled and rewritten to local blobs.</div>
+    </section>
+
+    <aside id="drawer" aria-label="Diagnostics">
+      <div class="drawer-head">
+        <strong>Diagnostics</strong>
+        <button id="logs-close" type="button">Close</button>
+      </div>
+      <div id="stats">no requests yet</div>
+      <div id="log"></div>
+    </aside>
+  </main>
+
+  <!--APP-->
+</body>
+</html>

@@ -189,7 +189,7 @@ export function mountFlowchart(document) {
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", () => {
-    mountFlowchart(document);
-  });
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", () => mountFlowchart(document));
+  else mountFlowchart(document);
 }

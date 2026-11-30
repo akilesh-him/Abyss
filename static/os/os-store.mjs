@@ -872,6 +872,19 @@ async function loadCatalog() {
   loading = true;
   catalogError = "";
   if (bodyRef) paintStore();
+  // Standalone editions bake the catalog into the page; a null-origin fetch
+  // of store/catalog.json cannot succeed without a server.
+  const baked = typeof window !== "undefined" ? window.__ABYSS_STORE_CATALOG__ : null;
+  if (baked) {
+    catalog = (Array.isArray(baked) ? baked : baked.apps || [])
+      .map((entry) => {
+        try { return normalizeManifest(entry, "catalog"); } catch { return null; }
+      })
+      .filter(Boolean);
+    loading = false;
+    if (bodyRef) paintStore();
+    return;
+  }
   let lastError = null;
   for (const url of catalogUrls()) {
     try {

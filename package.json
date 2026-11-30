@@ -16,7 +16,8 @@
     "surge:add": "node tools/add-surge-mirrors.mjs",
     "surge:deploy": "node --env-file-if-exists=.env tools/deploy-surge-mirrors.mjs",
     "deploy:firebase": "npm run build && npx firebase deploy --only hosting",
-    "deploy:all": "npm run build && npx firebase use abyss-cc && npx firebase deploy --only hosting && npx firebase use ftcrobotcontroller-4a45404b && npx firebase deploy --only hosting"
+    "deploy:all": "npm run build && npx firebase use abyss-cc && npx firebase deploy --only hosting && npx firebase use ftcrobotcontroller-4a45404b && npx firebase deploy --only hosting",
+    "build:wisp-browser": "node tools/build-wisp-browser.mjs"
   },
   "dependencies": {
     "@codesandbox/sdk": "^2.4.2",

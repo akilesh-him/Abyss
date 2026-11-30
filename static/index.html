@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Ma+Shan+Zheng&amp;family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet"/>
-<link href="shared/app.css?v=7" rel="stylesheet"/>
+<link href="shared/app.css?v=10" rel="stylesheet"/>
 <link href="shared/slipstream.css?v=6" rel="stylesheet"/>  <link href="browser/browser-chrome.css?v=3" rel="stylesheet"/>  <link href="chat/alasis-chat.css?v=1" rel="stylesheet"/>
   <link href="chat/zen-chat.css?v=6" rel="stylesheet"/>
   <link href="account/billing.css?v=4" rel="stylesheet"/>
@@ -27,12 +27,14 @@
   <link href="os/os-store.css?v=2" rel="stylesheet"/>
 <link href="os/os-desktop-skins.css?v=1" rel="stylesheet"/>
   <link href="media/movies.css" rel="stylesheet"/>
+  <link href="media/music.css" rel="stylesheet"/>
   <link href="games/roblox.css" rel="stylesheet"/>
   <link href="chat/multiplayer.css" rel="stylesheet"/>
   <link href="os/cursor.css?v=4" rel="stylesheet"/>
   <link href="browser/zen-skin.css?v=2" rel="stylesheet"/>
-  <link href="chat/chat-workspace.css?v=7" rel="stylesheet"/>
-  <link href="chat/discord-sign.css?v=1" rel="stylesheet"/>
+  <link href="chat/chat-workspace.css?v=8" rel="stylesheet"/>
+  <link href="chat/discord-sign.css?v=2" rel="stylesheet"/>
+  <link href="shared/discord-card.css?v=4" rel="stylesheet"/>
   <link href="desktops-page/desktops-page.css?v=2" rel="stylesheet"/>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -41,6 +43,7 @@
   <script src="chat/multiplayer-chat.mjs" type="module"></script>
   <script src="games/arcade-engine.mjs" type="module"></script>
   <script src="games/arcade-ui.mjs" type="module"></script>
+  <script src="shared/discord-card.mjs?v=4" type="module"></script>
 </head>
 <body data-layout="os">
 <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="dock-lens" x="-10%" y="-30%" width="120%" height="160%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="2" result="soft"/><feTurbulence type="fractalNoise" baseFrequency="0.004 0.025" numOctaves="1" seed="2" result="map"/><feDisplacementMap in="soft" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
@@ -225,6 +228,33 @@
         <!-- Profile, avatar, saved data and account live in one card that
              account/profile.js renders in place. -->
         <section class="card" id="settings-profile" hidden></section>
+
+        <!-- Live Discord presence (shared/discord-card.mjs, Lanyard API) -->
+        <section class="card discord-card" id="discord-card" data-state="loading" data-status="offline" data-activity="status" aria-busy="true" aria-labelledby="discord-card-title">
+          <div class="discord-card-head">
+            <h2 id="discord-card-title">Discord</h2>
+            <span class="discord-card-status">
+              <span class="discord-card-dot" id="discord-card-dot" data-status="offline" role="img" aria-label="Offline"></span>
+              <span id="discord-card-status-label">Offline</span>
+            </span>
+          </div>
+          <p class="muted discord-card-sub">Live presence, straight from Discord.</p>
+          <div class="discord-card-member">
+            <span class="discord-card-avatar">
+              <img class="discord-card-avatar-img" id="discord-card-avatar-img" alt="Discord avatar" width="56" height="56" decoding="async"/>
+              <img class="discord-card-decoration" id="discord-card-decoration" alt="" aria-hidden="true" decoding="async" hidden/>
+            </span>
+            <div class="discord-card-names">
+              <strong id="discord-card-name">Discord</strong>
+              <span class="discord-card-handle" id="discord-card-handle" hidden></span>
+              <span class="discord-card-activity" id="discord-card-activity" aria-live="polite">Checking presence…</span>
+            </div>
+            <div class="discord-card-actions">
+              <a class="discord-card-btn is-blurple" id="discord-card-add" href="https://discord.com/users/1386449446459412511" target="_blank" rel="noopener noreferrer">Add Friend</a>
+              <button class="discord-card-btn" id="discord-card-copy" type="button" disabled>Copy Username</button>
+            </div>
+          </div>
+        </section>
         
         <section class="card">
           <h2>Appearance</h2>
@@ -623,6 +653,30 @@
           </div>
 
           <div id="community-chat-setup" class="community-chat-setup chat-user-control-bar zen-footer">
+            <!-- Join our Discord: one button, three ways in. Appears above the
+                 signed-in user's row at the foot of the chat sidebar. -->
+            <div class="chat-discord-invite" id="chat-discord-invite">
+              <button class="chat-discord-toggle" id="discord-invite-toggle" type="button" aria-expanded="false" aria-controls="discord-invite-menu">
+                <img class="chat-discord-mark" src="img/apps/discord.svg" alt="" aria-hidden="true" loading="lazy">
+                <span>Join Discord</span>
+                <span class="material-symbols-rounded chat-discord-chevron" aria-hidden="true">expand_less</span>
+              </button>
+              <div class="chat-discord-menu" id="discord-invite-menu" role="menu" aria-labelledby="discord-invite-toggle" hidden>
+                <a class="chat-discord-option" role="menuitem" href="https://discord.gg/GQksj9GhpK" target="_blank" rel="noopener noreferrer">
+                  <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                  <span class="chat-discord-option-copy"><b>Open server</b><small>Join in a new tab</small></span>
+                </a>
+                <a class="chat-discord-option" id="discord-sign-proxy" role="menuitem" href="https://discord.gg/GQksj9GhpK" target="_blank" rel="noopener noreferrer">
+                  <span class="material-symbols-rounded" aria-hidden="true">travel_explore</span>
+                  <span class="chat-discord-option-copy"><b>Open server via proxy</b><small>Keeps you inside Abyss</small></span>
+                </a>
+                <button class="chat-discord-option" id="discord-sign-widget" role="menuitem" type="button">
+                  <span class="material-symbols-rounded" aria-hidden="true">forum</span>
+                  <span class="chat-discord-option-copy"><b>Open server here</b><small>Widget embed, no new tab</small></span>
+                </button>
+              </div>
+            </div>
+
             <div class="chat-current-user">
               <div class="chat-user-avatar-wrap">
                 <span class="chat-user-avatar" id="chat-self-avatar">Y</span>
@@ -709,20 +763,6 @@
 
           <!-- CHAT ROOM MESSAGE FEED & COMPOSER -->
           <section id="community-chat-room-ui" class="community-chat-room-ui" aria-label="Chat room">
-            <!-- Discord invite sign: three ways into the community server. -->
-            <aside class="discord-sign" id="discord-sign" aria-label="Join our Discord">
-              <img class="discord-sign-mark" src="img/apps/discord.svg" alt="" aria-hidden="true" loading="lazy">
-              <div class="discord-sign-copy">
-                <b>Join our Discord</b>
-                <small>Voice, events and the rest of the community live on our server.</small>
-              </div>
-              <div class="discord-sign-actions">
-                <a class="discord-sign-btn is-primary" href="https://discord.gg/GQksj9GhpK" target="_blank" rel="noopener noreferrer">Open direct</a>
-                <a class="discord-sign-btn" id="discord-sign-proxy" href="https://discord.gg/GQksj9GhpK" target="_blank" rel="noopener noreferrer">Open via Proxy</a>
-                <button class="discord-sign-btn" id="discord-sign-widget" type="button">Open via WidgetApp</button>
-              </div>
-            </aside>
-
             <!-- Channel Welcome Header -->
             <div class="chat-welcome" id="chat-welcome">
               <div class="chat-welcome-icon">#</div>
@@ -1112,7 +1152,7 @@
 <script src="browser/browser.js?v=6"></script>
 <script type="module" src="ai/ai.js?v=2"></script>
 <script src="chat/chat.js?v=3"></script>
-<script type="module" src="chat/discord-sign.mjs?v=1"></script>
+<script type="module" src="chat/discord-sign.mjs?v=2"></script>
 <script src="games/games-providers.js"></script>
 <script src="games/games-data.js"></script>
 <script src="games/game-art.js"></script>
@@ -1124,7 +1164,7 @@
 <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
 <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
 <script src="media/movies.js"></script>
-<script src="media/music.js?v=2"></script>
+<script src="media/music.js?v=3"></script>
 <script src="vm/exe-runner.mjs"></script>
 <script src="browser/firefox-wasm.mjs"></script>
 <script src="games/roblox.js"></script>

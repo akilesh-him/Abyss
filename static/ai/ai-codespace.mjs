@@ -243,7 +243,7 @@ export function mountCodespace(document, storage) {
 }
 
 if (typeof document !== "undefined") {
-  document.addEventListener("DOMContentLoaded", () => {
+  const startCodespace = () => {
     let storage;
     try {
       storage = window.localStorage;
@@ -254,5 +254,8 @@ if (typeof document !== "undefined") {
       };
     }
     mountCodespace(document, storage);
-  });
+  };
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", startCodespace);
+  else startCodespace();
 }

@@ -28,7 +28,11 @@
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
     : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox"].includes(preferredEngine)) preferredEngine = "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
+  /* A null-origin page (file://, data:, about:blank) cannot register the
+     service workers every other engine needs, so the downloaded edition
+     always starts on the direct renderer. */
+  if (standalone) preferredEngine = "direct";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -270,6 +274,49 @@
      otherwise be charged to the relay and reloaded on every other server. */
   function relayDropped(text) {
     return /^\s*Internal Service Worker Error:\s*Error:/i.test(text);
+  }
+
+  /* Google refuses datacenter egress IPs with a 302 to /sorry/index (which
+     itself answers 429) or the SearchGuard "Please click here if you are not
+     redirected" page. Neither can be argued with client-side, so the query is
+     handed to an engine that still answers the relay. */
+  function searchBlocked(url, html) {
+    if (!isGoogleAuthUrl(url)) return false;
+    if (/\/(sorry\/index|httpservice\/retry)/i.test(String(url))) return true;
+    return /httpservice\/retry|emsg=SG_REL|Please click here if you are not redirected/i.test(
+      String(html || "").slice(0, 40000),
+    );
+  }
+
+  function googleSearchQuery(url) {
+    var parsed;
+    try {
+      parsed = new URL(String(url || ""));
+    } catch (_) {
+      return "";
+    }
+    if (!isGoogleAuthUrl(parsed.href)) return "";
+    if (!/\/(search|sorry\/index|httpservice\/retry)/i.test(parsed.pathname)) return "";
+    var query = "";
+    var cont = parsed.searchParams.get("continue");
+    if (cont) {
+      try {
+        query = new URL(cont).searchParams.get("q") || "";
+      } catch (_) {}
+    }
+    /* /sorry/index mirrors the query in `q` only as an opaque anti-bot token. */
+    if (!query && !/\/sorry\/index/i.test(parsed.pathname))
+      query = parsed.searchParams.get("q") || "";
+    query = String(query || "").trim();
+    if (!query || query.length > 300) return "";
+    if (/^Eg[A-Za-z0-9_-]{10,}$/.test(query)) return "";
+    return query;
+  }
+
+  /* Bing renders its results server-side and still answers the relays, where
+     DuckDuckGo has started challenging the same address. */
+  function searchFallbackUrl(query) {
+    return "https://www.bing.com/search?q=" + encodeURIComponent(query);
   }
 
   var rotatingWisp = null;
@@ -614,6 +661,10 @@
   }
 
   async function initialize() {
+    if (standalone) {
+      activeEngine = "direct";
+      return null;
+    }
     var requestedEngine = activeEngine || preferredEngine;
     if (requestedEngine === "v1") {
       activeEngine = "v1";
@@ -714,6 +765,385 @@
     }
   }
 
+  /* ------------------------------------------------------------------
+     Direct browsing for null origins.
+
+     Service workers cannot register on file://, so the page itself is
+     retrieved through the site's own /api/app-proxy. That endpoint already
+     rewrites HTML, CSS, links, redirects and dynamic requests to stay on the
+     proxy host. The rewritten document is rendered in a sandboxed srcdoc
+     frame; clicks and form submissions post back to this tab so the address
+     bar and history stay authoritative. No Wisp relay, no Service Worker,
+     no local server.
+     ------------------------------------------------------------------ */
+  var DIRECT_BASES = (function () {
+    var config = window.SlipstreamProxyConfig || {};
+    var configured = config.proxyBases || config.directProxyBases || [];
+    if (typeof configured === "string") configured = [configured];
+    var list = [];
+    for (var i = 0; i < configured.length; i++) {
+      if (typeof configured[i] === "string" && /^https:\/\//i.test(configured[i]))
+        list.push(configured[i].replace(/\/+$/, ""));
+    }
+    ["https://abyss-cc.pages.dev", "https://tardigrade-fr.pages.dev"].forEach(
+      function (base) {
+        if (!list.includes(base)) list.push(base);
+      },
+    );
+    return list;
+  })();
+  var DIRECT_PREFIX = "/api/app-proxy/";
+  var directBase = DIRECT_BASES[0];
+
+  function directB64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var binary = "";
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function directB64Decode(value) {
+    var padded = String(value).replace(/-/g, "+").replace(/_/g, "/");
+    while (padded.length % 4) padded += "=";
+    var binary = atob(padded);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function directPath(url) {
+    var parsed = new URL(String(url));
+    return DIRECT_PREFIX + directB64(parsed.origin) + parsed.pathname + parsed.search;
+  }
+
+  function directUrl(url) {
+    return directBase + directPath(url);
+  }
+
+  /* Reverse a proxied path back to the site URL. Anything that is already a
+     normal http(s) URL is returned unchanged. */
+  function directTarget(value) {
+    var parsed;
+    try {
+      parsed = new URL(String(value || ""), directBase + "/");
+    } catch (_) {
+      return "";
+    }
+    if (
+      parsed.pathname.indexOf(DIRECT_PREFIX) !== 0 ||
+      parsed.origin !== new URL(directBase).origin
+    )
+      return parsed.href;
+    var rest = parsed.pathname.slice(DIRECT_PREFIX.length);
+    var slash = rest.indexOf("/");
+    if (slash < 0) return "";
+    var origin;
+    try {
+      origin = directB64Decode(rest.slice(0, slash));
+    } catch (_) {
+      return "";
+    }
+    if (!/^https?:\/\//i.test(origin)) return "";
+    return origin + rest.slice(slash) + parsed.search + parsed.hash;
+  }
+
+  /* Runs inside the rendered page. It keeps the address bar reachable from
+     sandboxed documents (clicks/forms are posted to the host) and points
+     runtime-created requests at the proxy. */
+  function directShim(pageUrl) {
+    var base = JSON.stringify(pageUrl);
+    var prefix = JSON.stringify(DIRECT_PREFIX);
+    var host = JSON.stringify(directBase);
+    return (
+      "<script>(function(){" +
+      "var BASE=" + base + ",PREFIX=" + prefix + ",HOST=" + host + ",DOC=" + JSON.stringify(directUrl(pageUrl)) + ";" +
+      "function enc(t){var b=new TextEncoder().encode(t),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);" +
+      "return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}" +
+      "function fix(u){if(typeof u!=='string'||!u||/^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(u))return u;" +
+      "try{var x=new URL(u,BASE);if(x.protocol!=='http:'&&x.protocol!=='https:')return u;" +
+      "if(x.href.indexOf(HOST+PREFIX)===0)return x.href;" +
+      "return PREFIX+enc(x.origin)+x.pathname+x.search+x.hash;}catch(e){return u;}}" +
+      "window.__abyssDirectResolve=fix;" +
+      "try{var f=window.fetch;window.fetch=function(i,o){try{if(typeof i==='string')i=fix(i);" +
+      "else if(i&&i.url){var n=fix(i.url);if(n!==i.url)i=new Request(n,i);}}catch(e){}" +
+      "return f.call(this,i,o);};}catch(e){}" +
+      "try{var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){" +
+      "var a=[].slice.call(arguments);a[1]=fix(a[1]);return xo.apply(this,a);};}catch(e){}" +
+      "function hook(p,n){try{var d=Object.getOwnPropertyDescriptor(p,n);if(!d||!d.set)return;" +
+      "Object.defineProperty(p,n,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){return d.set.call(this,fix(v));}});}catch(e){}}" +
+      "[[HTMLImageElement,'src'],[HTMLScriptElement,'src'],[HTMLLinkElement,'href'],[HTMLIFrameElement,'src'],[HTMLMediaElement,'src'],[HTMLSourceElement,'src'],[HTMLAnchorElement,'href']].forEach(function(x){hook(x[0].prototype,x[1]);});" +
+      "document.addEventListener('click',function(e){" +
+      "if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;" +
+      "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;" +
+      "var h=a.getAttribute('href')||'';if(!h||/^(#|javascript:|mailto:|tel:)/i.test(h))return;" +
+      "e.preventDefault();parent.postMessage({type:'abyss-browser',url:a.href},'*');},true);" +
+      "document.addEventListener('submit',function(e){var frm=e.target;" +
+      "if(!frm||String(frm.tagName||'').toUpperCase()!=='FORM')return;e.preventDefault();" +
+      "var action=frm.getAttribute('action')||DOC;var method=String(frm.getAttribute('method')||'get').toLowerCase();" +
+      "var url;try{url=new URL(action,document.baseURI);}catch(x){return;}" +
+      "var pairs=[];try{new FormData(frm).forEach(function(v,k){if(typeof v==='string')pairs.push(encodeURIComponent(k)+'='+encodeURIComponent(v));});}catch(x){}" +
+      "if(method==='post')parent.postMessage({type:'abyss-browser',url:url.href,method:'POST',body:pairs.join('&')},'*');" +
+      "else{url.search=pairs.join('&');parent.postMessage({type:'abyss-browser',url:url.href},'*');}},true);" +
+      "})();</script>"
+    );
+  }
+
+  function directDocument(html, pageUrl, notice) {
+    var out = String(html)
+      // Written with an escaped `<` because the standalone builder removes
+      // every literal base tag from the document, including inside scripts.
+      .replace(/\x3cbase\b[^>]*>/gi, "")
+      .replace(/<script\b[^>]*\bdata-abyss-sdk\b[^>]*>\s*<\/script>/gi, "")
+      // Drop the proxy's own injected shim; this page supplies a corrected one
+      // that understands the downloaded edition's base URL.
+      .replace(/<script>\(function\(\)\{var ORIGIN=[\s\S]*?<\/script>/i, "")
+      .replace(
+        /<meta\b[^>]*http-equiv\s*=\s*(["'])content-security-policy[^"']*\1[^>]*>/gi,
+        "",
+      );
+    var injection = '<ba' + 'se href="' + directBase + '/">' + directShim(pageUrl);
+    if (/<head\b[^>]*>/i.test(out))
+      out = out.replace(/<head\b[^>]*>/i, function (match) {
+        return match + injection;
+      });
+    else out = injection + out;
+    if (notice) {
+      var banner =
+        '<div style="position:sticky;top:0;z-index:2147483647;padding:7px 12px;' +
+        "font:13px/1.45 system-ui,sans-serif;background:#2a2318;color:#f0c98a;" +
+        'border-bottom:1px solid #4a3a22">' +
+        String(notice).replace(/[&<>"]/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+        }) +
+        "</div>";
+      if (/<body\b[^>]*>/i.test(out))
+        out = out.replace(/<body\b[^>]*>/i, function (match) {
+          return match + banner;
+        });
+      else out = banner + out;
+    }
+    return out;
+  }
+
+  function directErrorDocument(message, url) {
+    var escape = function (value) {
+      return String(value || "").replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    return (
+      '<!doctype html><meta charset="utf-8"><style>' +
+      "html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;" +
+      "font:15px/1.6 system-ui,sans-serif;background:#141414;color:#e7e7e7;padding:32px;box-sizing:border-box}" +
+      ".card{max-width:34em}.card h1{font-size:18px;margin:0 0 8px}.card p{margin:0 0 12px;color:#a9a9a9}" +
+      ".card code{color:#f0a35e;word-break:break-all}</style>" +
+      '<div class="card"><h1>This page could not be opened</h1><p>' + escape(message) + "</p>" +
+      "<p><code>" + escape(url) + "</code></p></div>"
+    );
+  }
+
+  /* 429/503 from a proxy is upstream throttling (Google answers the relay, not
+     this tab). Retrying the same relay after a short pause and then trying the
+     next one keeps a rate-limited search from looking like a dead page. */
+  var RETRY_STATUSES = { 429: 1, 503: 1 };
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function directRequest(url, method, body, noFallback) {
+    var order = [directBase];
+    for (var k = 0; k < DIRECT_BASES.length; k++)
+      if (DIRECT_BASES[k] !== directBase) order.push(DIRECT_BASES[k]);
+    var lastError = null;
+    for (var i = 0; i < order.length; i++) {
+      var base = order[i];
+      var attempt = 0;
+      var init = {
+        method: method === "POST" ? "POST" : "GET",
+        credentials: "omit",
+        redirect: "follow",
+        headers: {
+          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+      };
+      if (init.method === "POST") {
+        init.headers["content-type"] = "application/x-www-form-urlencoded";
+        init.body = typeof body === "string" ? body : "";
+      }
+      try {
+        var response = await fetch(base + directPath(url), init);
+        while (
+          !response.ok &&
+          RETRY_STATUSES[response.status] &&
+          attempt < 2 &&
+          !searchBlocked(directTarget(response.url) || url, "")
+        ) {
+          attempt++;
+          await wait(attempt === 1 ? 700 : 1800);
+          response = await fetch(base + directPath(url), init);
+        }
+        var type = String(response.headers.get("content-type") || "").toLowerCase();
+        directBase = base;
+        var landed = directTarget(response.url) || url;
+        var html = type.indexOf("text/html") !== -1 ? await response.text() : "";
+        /* Google's /sorry/index answers 429 itself, so the block must be
+           recognised before the throttling check below retries it. */
+        if (!noFallback && searchBlocked(landed, html)) {
+          var query = googleSearchQuery(url) || googleSearchQuery(landed);
+          if (query) {
+            var recovered = await directRequest(searchFallbackUrl(query), "GET", null, true);
+            recovered.url = recovered.url || searchFallbackUrl(query);
+            recovered.notice =
+              "Google blocks this network, so the search ran on Bing instead.";
+            return recovered;
+          }
+        }
+        if (!response.ok) {
+          var message = "";
+          try {
+            if (type.indexOf("json") !== -1) message = JSON.parse(html || "{}").error || "";
+          } catch (_) {}
+          throw new Error(message || "The page could not be loaded (HTTP " + response.status + ").");
+        }
+        return { url: landed, html: html };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error("The page could not be loaded.");
+  }
+
+  function createDirectFrame(element, initialUrl) {
+    var listeners = [];
+    var currentUrl = String(initialUrl || "");
+    var generation = 0;
+
+    element.setAttribute(
+      "sandbox",
+      "allow-scripts allow-forms allow-modals allow-popups allow-downloads",
+    );
+
+    function notify(url) {
+      listeners.slice().forEach(function (listener) {
+        listener({ url: url });
+      });
+    }
+
+    /* A relay that has throttled this address (Google answers a whole relay
+       with 429) does not carry this tab's traffic any more. Epoxy over Wisp
+       can, and the WASM transport is Base64-inlined in /epoxy/index.mjs, so it
+       needs no server other than the Wisp WebSocket. Loaded on first use: a
+       browser tab that never hits a throttled relay never pays for it. */
+    var wispClient = null;
+    var preferWisp = false;
+
+    function ensureWispFrame() {
+      if (wispClient) return Promise.resolve(wispClient);
+      return import(APP.resolveUrl("/browser/wisp-engine.mjs")).then(function (mod) {
+        if (!mod || typeof mod.createWispFrame !== "function")
+          throw new Error("The Wisp fallback is unavailable.");
+        var urls = wispCandidates().filter(function (url) {
+          return !failedWisps[url];
+        });
+        if (!urls.length) urls = wispCandidates();
+        wispClient = mod.createWispFrame(element, currentUrl, { wispUrls: urls });
+        wispClient.addEventListener("urlchange", function (event) {
+          if (!event || !event.url) return;
+          currentUrl = event.url;
+          notify(currentUrl);
+        });
+        return wispClient;
+      });
+    }
+
+    async function load(url, method, body) {
+      var target = String(url || "");
+      if (!/^https?:\/\//i.test(target)) return;
+      var mine = ++generation;
+      element.setAttribute(
+        "sandbox",
+        "allow-scripts allow-forms allow-modals allow-popups allow-downloads",
+      );
+      if (preferWisp) {
+        try {
+          var wisp = await ensureWispFrame();
+          if (mine !== generation) return;
+          return wisp.go(target, method, body);
+        } catch (error) {
+          /* Fall through to the relay when the Wisp path cannot start. */
+          preferWisp = false;
+        }
+      }
+      try {
+        var result = await directRequest(target, method, body);
+        if (mine !== generation) return;
+        currentUrl = result.url || target;
+        if (result.html) {
+          element.removeAttribute("src");
+          element.srcdoc = directDocument(result.html, currentUrl, result.notice);
+        } else {
+          /* Images, PDFs, plain text: let the frame render the proxied
+             response itself. */
+          element.removeAttribute("srcdoc");
+          element.removeAttribute("sandbox");
+          element.src = directUrl(currentUrl);
+        }
+        notify(currentUrl);
+      } catch (error) {
+        if (mine !== generation) return;
+        if (standalone) {
+          try {
+            var fallback = await ensureWispFrame();
+            if (mine !== generation) return;
+            preferWisp = true;
+            console.info(
+              "[Slipstream] The relay could not load " + target + "; using the Wisp transport.",
+            );
+            return fallback.go(target, method, body);
+          } catch (wispError) {
+            error = wispError || error;
+          }
+        }
+        currentUrl = target;
+        element.removeAttribute("src");
+        element.srcdoc = directErrorDocument(
+          (error && error.message) || "The page could not be loaded.",
+          target,
+        );
+      }
+    }
+
+    function onMessage(event) {
+      if (!element.isConnected) {
+        window.removeEventListener("message", onMessage);
+        return;
+      }
+      if (event.source !== element.contentWindow) return;
+      var data = event.data;
+      if (!data || data.type !== "abyss-browser" || typeof data.url !== "string") return;
+      var target = directTarget(data.url);
+      if (!/^https?:\/\//i.test(target)) return;
+      if (data.method === "POST")
+        load(target, "POST", typeof data.body === "string" ? data.body : "");
+      else load(target, "GET");
+    }
+    window.addEventListener("message", onMessage);
+
+    return {
+      go: function (url) {
+        return load(String(url), "GET");
+      },
+      reload: function () {
+        return load(currentUrl, "GET");
+      },
+      addEventListener: function (type, listener) {
+        if (type === "urlchange") listeners.push(listener);
+        else element.addEventListener(type, listener);
+      },
+    };
+  }
+
   function createV2Frame(element) {
     var listeners = [];
     var frame = null;
@@ -729,6 +1159,16 @@
       if (isGoogleAuthUrl(url) && /\/signin\/rejected/i.test(url)) {
         if (lastSafeUrl) rotateAway(function () { frame.go(lastSafeUrl); }, "google");
         return;
+      }
+      /* A relay whose egress IP Google has flagged stays flagged; switching
+         relays only moves the block. Run the query somewhere that answers. */
+      if (isGoogleAuthUrl(url) && /\/(sorry\/index|httpservice\/retry)/i.test(url)) {
+        var blockedQuery = googleSearchQuery(url);
+        if (blockedQuery) {
+          lastSafeUrl = searchFallbackUrl(blockedQuery);
+          frame.go(lastSafeUrl);
+          return;
+        }
       }
       lastSafeUrl = url;
       var expected = cachedWispURL;
@@ -906,7 +1346,11 @@
       return true;
     },
     setEngine: function (engine) {
-      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox"].includes(engine))
+      if (standalone && engine !== "direct")
+        throw new Error(
+          "The downloaded edition browses directly; the other engines need a hosted origin with Service Workers.",
+        );
+      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(engine))
         throw new Error("Choose the v1 or v2 engine, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, Fusion, or Firefox.");
       preferredEngine = engine;
       activeEngine = null;
@@ -916,6 +1360,11 @@
       await initialize();
       var client;
       var currentEng = activeEngine || preferredEngine;
+
+      if (currentEng === "direct") {
+        client = createDirectFrame(element, initialUrl);
+        return decorateFrame(client, element, initialUrl);
+      }
 
       if (currentEng === "fusion") {
         console.log("[Omni-Fusion Engine] Optimizing and routing request across available proxy transports...");

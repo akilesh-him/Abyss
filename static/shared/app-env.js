@@ -165,6 +165,13 @@
   // relative (same origin) on the web. Returns a URL string.
   function resolveUrl(path) {
     if (!path) return path;
+    // The standalone build bundles module graphs as blob URLs so they load
+    // without a CORS-enabled server. Dynamic imports go through this helper.
+    if (isStandalone && global.__ABYSS_BLOB_URLS__) {
+      var key = (path.charAt(0) === '/' ? path : '/' + path).split('?')[0];
+      var blob = global.__ABYSS_BLOB_URLS__[key];
+      if (blob) return blob;
+    }
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(path)) {
       // Already absolute (http:, https:, wss:, ws:, data:, blob:, //cdn)
       // On standalone we still rewrite ws/wss that target our own host.
