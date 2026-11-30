@@ -30,9 +30,11 @@ Thumbs.db
 *.war
 # Large media files
 *.mp4
-# The homepage hero video must reach the Cloudflare Pages build so
-# tools/build.mjs can split it into < 25 MiB parts for deployment.
-!img/purple-thundercloud.mp4
+# The Gojo motion wallpaper is referenced by shared/core.js and must reach the
+# build; without it the wallpaper silently 404s on every deployed host. The
+# pattern needs the full path because a rule containing a slash is anchored to
+# the repository root.
+!static/img/wallpapers/gojo-motion.mp4
 *.tiff
 *.avi
 *.flv
