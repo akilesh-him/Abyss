@@ -4,7 +4,7 @@
 // matching the query, and we extract image URLs from those pages via imageLinks.
 const fs = require('fs'), path = require('path');
 global.window = {};
-require('../js/games-data.js');
+require('../static/games/games-data.js');
 const ids = window.UBG_GAMES_SNAPSHOT, titles = window.UBG_GAME_TITLES || {};
 const EXA_API_KEY = process.env.EXA_API_KEY;
 if (!EXA_API_KEY) { console.error('Set EXA_API_KEY first.'); process.exit(1); }

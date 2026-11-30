@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Finds real cover art with Exa for visible games that have no cover in
- * js/provider-catalog.json and no local artwork in game-pictures/.
+ * shared/provider-catalog.json and no local artwork in game-pictures/.
  *
  * Usage: node --env-file-if-exists=.env tools/fetch-exa-covers.mjs [options]
  *   --limit=25          only look up this many games (default: all)
@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const catalogPath = resolve(root, "js/provider-catalog.json");
+const catalogPath = resolve(root, "static/shared/provider-catalog.json");
 const argv = process.argv.slice(2);
 const option = (name, fallback) => {
   const hit = argv.find((value) => value.startsWith(`--${name}=`));
@@ -42,7 +42,7 @@ const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
 
 const providersContext = { window: {} };
 vm.runInNewContext(
-  await readFile(resolve(root, "js/games-providers.js"), "utf8"),
+  await readFile(resolve(root, "static/games/games-providers.js"), "utf8"),
   providersContext,
 );
 const priority = Object.fromEntries(
@@ -52,7 +52,7 @@ const priority = Object.fromEntries(
   ]),
 );
 const artContext = { window: {} };
-vm.runInNewContext(await readFile(resolve(root, "js/game-art.js"), "utf8"), artContext);
+vm.runInNewContext(await readFile(resolve(root, "static/games/game-art.js"), "utf8"), artContext);
 const localArt = new Set(
   Object.keys(artContext.window.AbyssCCGameArt || {}).map((id) =>
     String(id).toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^cl/, ""),

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAzionConfig } from '../tools/configure-azion.mjs';
-import { allowedOrigin, parsePublicOrigins } from '../server-origins.mjs';
+import { allowedOrigin, parsePublicOrigins } from '../src/server-origins.mjs';
 
 test('Azion routes all paths to HTTPS origin without caching API responses', () => {
   const config = createAzionConfig('https://origin.example.com');

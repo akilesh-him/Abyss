@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mountFlowchart } from "../js/ai-flowchart.mjs";
+import { mountFlowchart } from "../static/ai/ai-flowchart.mjs";
 
 class MockElement {
   constructor(id) {

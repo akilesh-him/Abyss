@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SURGE_MIRROR_HOSTS } from "../js/surge-mirrors.mjs";
+import { SURGE_MIRROR_HOSTS } from "../static/shared/surge-mirrors.mjs";
 
 const adjectives = [
   "amber", "ancient", "azure", "bright", "brisk", "calm", "cobalt", "cosmic",
@@ -32,7 +32,7 @@ function pick(items) {
 }
 
 function createHost() {
-  return `abyss-${pick(adjectives)}-${pick(nouns)}-${pick(adjectives)}-${pick(nouns)}.surge.sh`;
+  return `abyss-cc-${pick(adjectives)}-${pick(nouns)}-${pick(adjectives)}-${pick(nouns)}.surge.sh`;
 }
 
 export function createRandomMirrorHosts(existingHosts, count) {
@@ -70,7 +70,7 @@ async function main() {
   }
   const updatedDocs = `${docs.slice(0, listStart)}\n${hosts.map((host) => `- https://${host}`).join("\n")}${docs.slice(configureStart)}`;
 
-  await writeFile(new URL("../js/surge-mirrors.mjs", import.meta.url), moduleSource);
+  await writeFile(new URL("../static/shared/surge-mirrors.mjs", import.meta.url), moduleSource);
   await writeFile(new URL("../docs/SURGE_MIRRORS.md", import.meta.url), updatedDocs);
   console.log(`Added ${count} mirror${count === 1 ? "" : "s"}:`);
   for (const host of hosts.slice(-count)) console.log(`https://${host}`);

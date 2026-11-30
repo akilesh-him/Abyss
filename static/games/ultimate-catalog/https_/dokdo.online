@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" itemscope itemtype="https://schema.org/WebSite">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#07131d">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DOKDO">
+    <meta itemprop="name" content="DOKDO Online">
+    <meta itemprop="url" content="https://dokdo.online/">
+    <title>Play DOKDO Online | Free Browser Sailing Game</title>
+    <meta name="description" content="Play DOKDO free in your browser. Sail, battle pirates and upgrade your ship on phone or PC. Unofficial restoration of Zzoo’s game. No account needed.">
+    <link rel="canonical" href="https://dokdo.online/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="DOKDO Online">
+    <meta property="og:title" content="Play DOKDO Online | Free Browser Sailing Game">
+    <meta property="og:description" content="Play DOKDO free in your browser. Sail, battle pirates and upgrade your ship on phone or PC. Unofficial restoration of Zzoo’s game. No account needed.">
+    <meta property="og:url" content="https://dokdo.online/">
+    <meta property="og:image" content="https://dokdo.online/dokdo-sailing-wide.jpg">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="720">
+    <meta property="og:image:alt" content="An upgraded DOKDO ship sailing across open water">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Play DOKDO Online | Free Browser Sailing Game">
+    <meta name="twitter:description" content="Play DOKDO free in your browser. Sail, battle pirates and upgrade your ship on phone or PC. Unofficial restoration of Zzoo’s game. No account needed.">
+    <meta name="twitter:image" content="https://dokdo.online/dokdo-sailing-wide.jpg">
+    <meta name="twitter:image:alt" content="An upgraded DOKDO ship sailing across open water">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <link rel="icon" sizes="32x32" href="/icons/favicon-32.png" type="image/png">
+    <link rel="icon" sizes="16x16" href="/icons/favicon-16.png" type="image/png">
+    <link rel="stylesheet" href="/release.css">
+    <script src="/release-navigation.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-name" href="/" aria-label="DOKDO Online home">
+          <span>DOKDO</span>
+          <span class="site-name-korean" lang="ko">독도</span>
+        </a>
+        <nav aria-label="Main navigation">
+          <a href="#play" aria-current="page">Play</a>
+          <a href="/guide/">Guide</a>
+          <a href="/about/">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main
+      id="main-content"
+      itemscope
+      itemtype="https://schema.org/VideoGame"
+      itemid="https://dokdo.online/#game">
+      <link itemprop="url" href="https://dokdo.online/">
+      <meta itemprop="author" content="Zzoo">
+      <section id="play" class="hero" aria-labelledby="page-title">
+        <div class="hero-intro">
+          <p class="eyebrow">Sailing action in your browser</p>
+          <h1 id="page-title" itemprop="name">Play DOKDO online</h1>
+          <p class="lead" itemprop="description">Sail between islands, battle pirates and upgrade your ship. Play DOKDO free in your phone or desktop browser. No installation or account required.</p>
+        </div>
+
+        <div class="hero-action">
+          <div class="play-panel">
+            <button type="button" data-play-button disabled aria-describedby="selector-status save-hint">Play in browser</button>
+            <p id="selector-status" role="status" aria-live="polite">Checking browser support.</p>
+            <button id="selector-retry" class="secondary-button" type="button" hidden>Check again</button>
+            <a id="selector-help" class="text-link selector-help" href="/guide/browser-help/" hidden>Read browser help</a>
+          </div>
+          <p id="save-hint" class="hero-save-hint">Your progress is saved in this browser.</p>
+          <p class="hero-controls">
+            <span class="controls-pointer">Use <strong>WASD</strong> or click and drag to steer.</span>
+            <span class="controls-touch">Touch and drag to steer.</span>
+            Release to slow down.
+          </p>
+          <div class="hero-help">
+            <a class="text-action" href="/guide/browser-help/">Browser help</a>
+          </div>
+          <noscript>
+            <p class="notice">JavaScript and WebGL 2 are required to play. <a href="/guide/browser-help/">Read browser help</a>.</p>
+          </noscript>
+        </div>
+
+        <figure
+          id="gameplay-demo"
+          class="hero-media"
+          itemscope
+          itemprop="video"
+          itemtype="https://schema.org/VideoObject"
+          itemid="https://dokdo.online/#gameplay-video">
+          <div class="media-stage">
+            <picture>
+              <source
+                media="(max-width: 48rem)"
+                srcset="/dokdo-sailing-portrait.jpg"
+                width="720"
+                height="900">
+              <img
+                itemprop="image thumbnailUrl"
+                src="/dokdo-sailing-wide.jpg"
+                width="1280"
+                height="720"
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+                alt="An upgraded DOKDO ship sailing across open water">
+            </picture>
+            <video
+              id="gameplay-video"
+              muted
+              loop
+              playsinline
+              preload="none"
+              data-wide-webm="/dokdo-gameplay-wide.webm"
+              data-wide-mp4="/dokdo-gameplay-wide.mp4"
+              data-wide-poster="/dokdo-sailing-wide.jpg"
+              data-portrait-webm="/dokdo-gameplay-portrait.webm"
+              data-portrait-mp4="/dokdo-gameplay-portrait.mp4"
+              data-portrait-poster="/dokdo-sailing-portrait.jpg"
+              data-duration-seconds="260"
+              aria-label="DOKDO gameplay video showing island exploration, ship upgrades, pirate battles, companions and the Kraken"
+              hidden></video>
+            <button
+              id="gameplay-video-toggle"
+              class="media-toggle"
+              type="button"
+              aria-controls="gameplay-video"
+              aria-label="Play demo"
+              title="Play demo"
+              data-state="paused"
+              hidden>
+              <svg class="media-toggle-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <svg class="media-toggle-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 5h4v14H6zM14 5h4v14h-4z"></path>
+              </svg>
+            </button>
+          </div>
+          <figcaption>
+            <span itemprop="name">DOKDO gameplay demo</span>:
+            <span itemprop="description">start with a small boat, explore two worlds, build a fleet, battle pirates in the arena and face the Kraken</span>
+          </figcaption>
+          <meta itemprop="duration" content="PT4M20S">
+          <meta itemprop="uploadDate" content="2026-08-28">
+          <link itemprop="contentUrl" href="https://dokdo.online/dokdo-gameplay-wide.mp4">
+        </figure>
+
+        <dl class="fact-strip" aria-label="Game facts">
+          <div>
+            <dt>Genre</dt>
+            <dd itemprop="genre">Sailing action</dd>
+          </div>
+          <div>
+            <dt>Play style</dt>
+            <dd itemprop="playMode">Solo play with online features.</dd>
+          </div>
+          <div>
+            <dt>Devices</dt>
+            <dd><span itemprop="gamePlatform">Phone</span> and <span itemprop="gamePlatform">desktop browser</span></dd>
+          </div>
+          <div itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+            <dt>Access</dt>
+            <dd><span itemprop="price" content="0">Free</span>, no account</dd>
+            <meta itemprop="priceCurrency" content="USD">
+          </div>
+        </dl>
+      </section>
+
+      <section class="content-section" aria-labelledby="gameplay-title">
+        <p class="section-kicker">Gameplay</p>
+        <h2 id="gameplay-title">Build a ship that can take the next island</h2>
+        <div class="card-grid">
+          <article>
+            <img src="/dokdo-sailing-wide.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="An upgraded ship crossing open water">
+            <div class="card-copy">
+              <h3>Sail and fight</h3>
+              <p>Choose an island, cross open water and clear its defending fleet. Keep enemies beside your cannons while you wait for each reload.</p>
+            </div>
+          </article>
+          <article>
+            <img src="/dokdo-island-menu.jpg" width="1280" height="720" loading="lazy" decoding="async" alt="The docked island market with goods, prices and buy and sell controls">
+            <div class="card-copy">
+              <h3>Fish, trade and upgrade</h3>
+              <p>Gather fish near captured islands or carry goods between markets. Spend what you earn on repairs, ship parts and assistants.</p>
+            </div>
+          </article>
+          <article>
+            <img class="exploration-image" src="/dokdo-controls.jpg" width="720" height="900" loading="lazy" decoding="async" alt="A sailing ship exploring open water">
+            <div class="card-copy">
+              <h3>Explore two oceans</h3>
+              <p>Discover islands across two oceans, take on waves of pirates in the arenas and prepare your fleet to face the Kraken.</p>
+            </div>
+          </article>
+        </div>
+        <p><a class="text-link" href="/guide/">Read the DOKDO guide</a> for your first trip and more.</p>
+      </section>
+
+      <section id="real-dokdo" class="content-section real-dokdo" aria-labelledby="real-dokdo-title">
+        <div>
+          <p class="section-kicker korea-label"><span class="korea-flag" aria-hidden="true">🇰🇷</span> Dokdo, Republic of Korea</p>
+          <h2 id="real-dokdo-title">The real island behind DOKDO</h2>
+        </div>
+        <div class="real-dokdo-copy">
+          <p>The gameplay sequence begins with a game reconstruction of Dokdo before the voyage moves into the reconstructed game world.</p>
+          <p class="disclaimer">This unofficial game reconstruction is not affiliated with or endorsed by the Ministry of Foreign Affairs or the Government of the Republic of Korea.</p>
+          <p>The <a class="text-link" href="https://dokdo.mofa.go.kr/eng/introduce/location.jsp">Dokdo facts from the Ministry of Foreign Affairs, Republic of Korea</a> describe two main islands, Dongdo and Seodo, plus 89 surrounding islets.</p>
+        </div>
+      </section>
+
+      <section class="content-section" aria-labelledby="faq-title">
+        <p class="section-kicker">FAQ</p>
+        <h2 id="faq-title">Before you play</h2>
+        <div class="faq-list">
+          <details><summary>Is DOKDO free and do I need an account?</summary><p>It is free to play with no account required. Choose a public captain name when you start.</p></details>
+          <details><summary>Can I play on my phone or computer?</summary><p>Use a current phone, tablet or desktop browser with WebGL 2 support. The page checks your browser before enabling Play. If it stays disabled, see <a href="/guide/browser-help/">Browser help</a>.</p></details>
+          <details><summary>Can I play offline?</summary><p>Yes. Install DOKDO and open the installed app online. After checking its downloaded files, the game briefly shows "Ready to play offline" at startup. You can then play solo without internet. Online features need a connection. See <a href="/guide/browser-help/#install">installation and update instructions</a>.</p></details>
+          <details><summary>What can I do with other players?</summary><p>While online, see nearby captains, chat, use ship emotes and join the shared Treasure Hunt. Combat and island captures remain independent for each captain.</p></details>
+          <details><summary>Where is my progress saved?</summary><p>Your save stays in this browser or installed app. It does not automatically sync to another browser or device. Your captain name does not restore it. Clearing site data removes that save. Private browsing or storage restrictions may prevent it from lasting after you close the game.</p></details>
+          <details><summary>How do I back up or move my save?</summary><p>In the game, open Cloud Back Up → Save and choose Download save. Keep the .dokdosave file somewhere safe. On the destination, open Cloud Back Up → Load and choose your .dokdosave file and confirm before replacing progress. See <a href="/guide/browser-help/#transfer-save">how to move an existing save</a>.</p></details>
+          <details><summary>Is this the original DOKDO?</summary><p>Zzoo released the original game in 2017. This unofficial reconstruction keeps its sailing, fishing, upgrades and island battles, with online features added for browser players. It is not endorsed by Zzoo. Read <a href="/about/">about the reconstruction</a>.</p></details>
+        </div>
+      </section>
+
+      <section class="content-section closing-cta" aria-labelledby="closing-title">
+        <p class="section-kicker">Set sail</p>
+        <h2 id="closing-title">Take your first island</h2>
+        <p>Start in the browser, follow the marker and build your ship one capture at a time.</p>
+        <button type="button" data-play-button disabled aria-describedby="selector-status">Play in browser</button>
+      </section>
+    </main>
+
+    <footer class="homepage-footer">
+      <div>
+        <p>Original game by Zzoo (2017). Unofficial browser reconstruction. Not endorsed by Zzoo.</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="/">Home</a>
+        <a href="/guide/">Guide</a>
+        <a href="/guide/browser-help/">Browser help</a>
+        <a href="/about/">About</a>
+        <button class="text-action" type="button" data-install-button hidden aria-controls="install-instructions" aria-expanded="false">Install DOKDO</button>
+        <a href="https://discord.gg/Fx9uaS5Mgd" target="_blank" rel="noopener noreferrer">Discord</a>
+      </nav>
+      <p id="install-status" role="status" hidden></p>
+      <section id="install-instructions" class="install-instructions" aria-labelledby="install-instructions-title" hidden>
+        <h2 id="install-instructions-title" tabindex="-1">Install DOKDO</h2>
+        <div id="install-instructions-text"></div>
+        <p id="install-note">Open the installed app online. A brief "Ready to play offline" notice at game startup confirms that its downloaded files are ready.</p>
+        <p><strong>Save backup:</strong> If you already play, open Cloud Back Up → Save and choose Download save before installing. Keep the .dokdosave file somewhere safe.</p>
+        <p><strong>Restore:</strong> Open the installed app once. If your save is missing, open Cloud Back Up → Load and choose your .dokdosave file and confirm before replacing progress.</p>
+        <button id="install-instructions-close" class="secondary-button" type="button">Close</button>
+      </section>
+    </footer>
+    <script src="/release-media.js"></script>
+    <script src="/dokdo-launch-mode.js"></script>
+    <script src="/dokdo-connectivity.js"></script>
+    <script src="/dokdo-offline.js"></script>
+    <script src="/dokdo-install-funnel.js"></script>
+    <script src="/release-selector.js"></script>
+  </body>
+</html>

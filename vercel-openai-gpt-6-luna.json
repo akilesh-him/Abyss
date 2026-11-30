@@ -1,9 +1,0 @@
-{
-  "id": "openai/gpt-6-luna",
-  "displayName": "GPT-6 Luna",
-  "providerName": "Vercel AI Gateway",
-  "baseUrl": "https://ai-gateway.vercel.sh/coding-agent/v1/chat/completions",
-  "apiType": "OpenAICompletion",
-  "apiKey": "${AI_GATEWAY_API_KEY}",
-  "maxContextLength": 1050000
-}

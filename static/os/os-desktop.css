@@ -2684,6 +2684,51 @@ body[data-layout="os"].os-immersive .whats-new {
   display: none;
 }
 
+/* Autohide for the wallpaper furniture. The clock, the DESKTOP corner label and
+   the Ctrl+K pill describe an empty desktop; while something is in front of it
+   (an app window, the full-screen app player, or a page view such as Apps,
+   Games or Settings) they would sit on top of its content at z-index 311. They
+   fade out instead of disappearing abruptly and return as soon as the desktop
+   is clear again. Shell skins keep their clock inside the bar, so only the
+   floating default shell is affected. */
+body[data-layout="os"]:not([data-desktop-shell]) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]) .os-desktop-brand {
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
+}
+
+body[data-layout="os"]:not([data-desktop-shell]) .os-hint {
+  transition: opacity 0.22s ease, visibility 0s linear 0s, background 0.16s ease, color 0.16s ease;
+}
+
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-desktop-brand,
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-hint,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-desktop-brand,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-hint,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-desktop-brand,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-hint {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-desktop-brand,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-desktop-brand,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-clock,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-desktop-brand {
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+}
+
+body[data-layout="os"]:not([data-desktop-shell]):has(.os-window:not([hidden])) .os-hint,
+body[data-layout="os"]:not([data-desktop-shell]):has(#v-player:not([hidden])) .os-hint,
+body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):not([hidden])) .os-hint {
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s, background 0.16s ease, color 0.16s ease;
+}
+
 /* The page-level Browser is already a full-screen view; while it is open the
    desktop gives it the whole canvas and keeps only the rail. The browser's own
    tab strip and address bar follow the same rule, but come back when the
@@ -3799,13 +3844,6 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
     max-width: none;
     max-height: none;
     border-radius: 16px;
-  }
-
-  /* The clock is desktop wallpaper, not chrome: it sat on top of page copy and
-   * of open windows (its z-index is below the rail but above the content). */
-  body[data-layout="os"]:not([data-desktop-bar]):has(#app > .view:not(#v-home):not([hidden])) .os-clock,
-  body[data-layout="os"]:not([data-desktop-bar]):has(.os-window:not([hidden])) .os-clock {
-    display: none;
   }
 }
 

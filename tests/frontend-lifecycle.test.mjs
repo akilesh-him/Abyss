@@ -5,17 +5,27 @@ import vm from "node:vm";
 import {
   createAttachmentQueue,
   messagePayload,
-} from "../js/ai-attachments.mjs";
-import { aiPolicy } from "../js/ai-policy.mjs";
-import { createBottomFollow } from "../js/ai-scroll.mjs";
-import { HomeRow } from "../js/home-motion.mjs";
+} from "../static/ai/ai-attachments.mjs";
+import { aiPolicy } from "../static/ai/ai-policy.mjs";
+import { createBottomFollow } from "../static/ai/ai-scroll.mjs";
+import { HomeRow } from "../static/shared/home-motion.mjs";
 
+const SOURCE_DIRS = {
+  "app.js": "shared",
+  "app-player.js": "games",
+  "core.js": "shared",
+  "daily-portal.js": "shared",
+  "frame-history.js": "browser",
+  "profile.js": "account",
+  "proxy-runtime.js": "browser",
+  "storage.js": "shared",
+};
 const source = (name) =>
-  readFile(new URL("../js/" + name, import.meta.url), "utf8");
+  readFile(new URL(`../static/${SOURCE_DIRS[name]}/${name}`, import.meta.url), "utf8");
 
 test("profile essentials live in Settings and legacy profile links redirect there", async () => {
   const [html, app, profile] = await Promise.all([
-    readFile(new URL("../index.html", import.meta.url), "utf8"),
+    readFile(new URL("../static/index.html", import.meta.url), "utf8"),
     source("app.js"),
     source("profile.js"),
   ]);
@@ -41,7 +51,7 @@ test("profile essentials live in Settings and legacy profile links redirect ther
 });
 
 test("the settings-gated popup is the portal's only ad surface", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
   const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
   assert.ok(home);
   assert.doesNotMatch(home, /adsterra-banner/);
@@ -49,30 +59,22 @@ test("the settings-gated popup is the portal's only ad surface", async () => {
   assert.ok(!/adsterra|smartlink|araplhn/i.test(html), "no ad network may be referenced");
   assert.ok(!html.includes("js/ads.js"), "the old ad manager must not be loaded");
   // The deliberate popup module is the only ad surface and must stay behind abyss_no_ads.
-  const popup = await readFile(new URL("../js/ad-popup.mjs", import.meta.url), "utf8");
-  assert.match(html, /js\/ad-popup\.mjs/);
+  const popup = await readFile(new URL("../static/shared/ad-popup.mjs", import.meta.url), "utf8");
+  assert.match(html, /shared\/ad-popup\.mjs/);
   assert.match(popup, /abyss_no_ads/);
   assert.match(popup, /AbyssAds/);
   assert.ok(!/adsterra|smartlink/i.test(popup));
 });
 
-test("abysss swim continuously behind the existing wallpaper", async () => {
+test("no swimming tardigrades drift behind the wallpaper", async () => {
   const [html, styles] = await Promise.all([
-    readFile(new URL("../index.html", import.meta.url), "utf8"),
-    readFile(new URL("../css/slipstream.css", import.meta.url), "utf8"),
+    readFile(new URL("../static/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../static/shared/slipstream.css", import.meta.url), "utf8"),
   ]);
-  assert.match(html, /<div class="abyss-school" aria-hidden="true">/);
-  assert.equal((html.match(/class="abyss-swimmer swimmer-/g) || []).length, 6);
-  assert.match(html, /img\/abyss-swimmer\.svg/);
-  assert.match(styles, /@keyframes abyss-swim-right/);
-  assert.match(styles, /@keyframes abyss-swim-left/);
-  assert.match(styles, /@keyframes abyss-swim-right[\s\S]*?scaleX\(-1\)/);
-  assert.doesNotMatch(styles, /rotate\((?:17[0-9]|18[0-9])deg\)/);
-  assert.match(styles, /translate3d\(50vw, -1\.5vh, 0\) rotate\(2deg\)/);
-  assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.abyss-school\s*\{\s*display: none/);
-  assert.match(styles, /body\.effects-reduced \.abyss-school/);
-  assert.match(styles, /\.abyss-school\s*\{[^}]*z-index: 0/);
-  assert.match(styles, /#shell\s*\{[^}]*z-index: 1/);
+  assert.doesNotMatch(html, /abyss-school|abyss-swimmer/);
+  assert.doesNotMatch(html, /img\/abyss-swimmer\.svg/);
+  assert.doesNotMatch(styles, /abyss-school|abyss-swimmer|\.swimmer-[a-f]\b/);
+  assert.doesNotMatch(styles, /@keyframes abyss-swim/);
   assert.match(styles, /body\.ai-active #v-ai \.ai-page-layout\s*\{[^}]*background: transparent/);
   assert.match(styles, /body\.browser-active #browser-root,[\s\S]*?background: transparent/);
   assert.match(styles, /body\.browser-active \.topbar\s*\{\s*display: none/);
@@ -91,9 +93,10 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
     document: {
       body: {
         setAttribute: (key, value) => (attributes[key] = value),
-        style: { setProperty() {}, removeProperty() {} }
+        style: { setProperty() {}, removeProperty() {} },
+        classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
       },
-      documentElement: { style: { setProperty() {} } },
+      documentElement: { style: { setProperty() {} }, classList: { toggle() {} } },
       querySelector: () => null,
       querySelectorAll: () => [],
       getElementById: () => null,
@@ -109,18 +112,19 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
     setInterval() {},
   };
   vm.runInNewContext(await source("core.js"), context);
-  context.window.UBG.setWallpaper("aurora");
-  assert.equal(attributes["data-wallpaper"], "aurora");
-  assert.equal(saved.get("stash_wallpaper"), "aurora");
+  /* motion-naruto is a gradient wallpaper with no image file, so it exercises
+     the no-custom-image branch as well as persistence. */
+  context.window.UBG.setWallpaper("motion-naruto");
+  assert.equal(attributes["data-wallpaper"], "motion-naruto");
+  assert.equal(saved.get("stash_wallpaper"), "motion-naruto");
   context.window.UBG.setWallpaper("unrecognized");
-  assert.equal(attributes["data-wallpaper"], "plain");
-  assert.equal(saved.get("stash_wallpaper"), "plain");
-  context.window.UBG.setLayout("games");
-  assert.equal(attributes["data-layout"], "games");
-  assert.equal(saved.get("stash_layout"), "games");
-  context.window.UBG.setLayout("unrecognized");
+  assert.equal(attributes["data-wallpaper"], "anime-gojo");
+  assert.equal(saved.get("stash_wallpaper"), "anime-gojo");
+  /* The desktop is the only layout: core pins data-layout and exposes no
+     layout switch at all. */
   assert.equal(attributes["data-layout"], "os");
-  assert.equal(saved.get("stash_layout"), "os");
+  assert.equal(context.window.UBG.setLayout, undefined);
+  assert.equal(context.window.UBG.layouts, undefined);
 });
 
 test("daily portal pick is stable for the UTC day and handles an empty catalog", async () => {
@@ -469,7 +473,7 @@ test("proxy can initialize Sherpa and create a compatible frame", async () => {
     },
   );
   assert.equal(initialized, 1);
-  assert.equal(transport.path, "/js/transport.mjs");
+  assert.equal(transport.path, "/browser/transport.mjs");
   assert.equal(transport.options[0].wisp, "ws://localhost/wisp");
   assert.equal(frame.go("https://example.com"), "https://example.com");
   assert.equal(frame.back(), "back");
@@ -549,7 +553,10 @@ test("proxy can initialize Ultraviolet and navigate encoded frames", async () =>
     path: "/sw.js",
     options: { scope: "/", updateViaCache: "none" },
   });
-  assert.equal(transport.path, "/epoxy/index.mjs");
+  /* bare-mux 2.x exchanges header objects, so the UV engines go through the
+     /browser/epoxy-baremux.mjs adapter; /epoxy/index.mjs speaks the bare-mux
+     3.x pair protocol the v2 engine uses. */
+  assert.equal(transport.path, "/browser/epoxy-baremux.mjs");
   assert.equal(transport.options[0].wisp, "ws://localhost/wisp");
   assert.equal(client.go("https://example.com"), "https://example.com");
   assert.equal(frame.src, "/uv/service/https%3A%2F%2Fexample.com");
@@ -563,6 +570,202 @@ test("proxy can initialize Ultraviolet and navigate encoded frames", async () =>
   assert.equal(client.reload(), "reload");
   assert.equal(typeof childListeners.popstate, "function");
   assert.equal(context.window.SlipstreamProxy.getEngine(), "ultraviolet");
+});
+
+test("profile avatar module resolves beside profile.js, not under /account/account", async () => {
+  const profile = await source("profile.js");
+  /* A dynamic import resolves against the script, so the old
+     './account/profile-picture.mjs' became /account/account/profile-picture.mjs. */
+  assert.doesNotMatch(profile, /["']\.\/account\/profile-picture\.mjs["']/);
+  assert.match(profile, /new URL\('profile-picture\.mjs', own\)/);
+});
+
+test("bare-mux headers convert to and from epoxy-transport 3.x pairs", async () => {
+  const { requestPairs, responseHeaders } = await import(
+    "../static/browser/header-shapes.mjs"
+  );
+  /* bare-mux 2.x sends an object; epoxy-transport 3.x iterates pairs. */
+  assert.deepEqual(requestPairs({ accept: "*/*", "x-count": 2 }), [
+    ["accept", "*/*"],
+    ["x-count", "2"],
+  ]);
+  assert.deepEqual(requestPairs({ cookie: ["a=1", "b=2"], empty: null, absent: undefined }), [
+    ["cookie", "a=1"],
+    ["cookie", "b=2"],
+  ]);
+  assert.deepEqual(requestPairs([["a", "1"]]), [["a", "1"]]);
+  assert.deepEqual(requestPairs(undefined), []);
+  assert.deepEqual(requestPairs(new Headers({ "Content-Type": "text/html" })), [
+    ["content-type", "text/html"],
+  ]);
+  /* ...and it answers with pairs; bare-mux then builds a Headers from the object. */
+  assert.deepEqual(
+    JSON.parse(
+      JSON.stringify(
+        responseHeaders([
+          ["Content-Type", "text/html"],
+          ["Set-Cookie", "a=1"],
+          ["set-cookie", "b=2"],
+          ["Vary", "Accept"],
+          ["vary", "Origin"],
+        ])
+      )
+    ),
+    {
+      "content-type": "text/html",
+      "set-cookie": ["a=1", "b=2"],
+      vary: "Accept, Origin",
+    }
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(responseHeaders(null))), {});
+});
+
+test("proxy routes every bare-mux engine through the epoxy header adapter", async () => {
+  /* Ultraviolet, Dynamic, Aero and HolyWisp share bare-mux 2.x; pointing them
+     at /epoxy/index.mjs directly made every request fail with
+     "headers is not iterable". */
+  for (const engine of ["ultraviolet", "dynamic", "aero", "holywisp"]) {
+    let transport;
+    let registered;
+    const context = {
+      setTimeout,
+      clearTimeout,
+      WebSocket: class {
+        constructor(url) {
+          assert.equal(url, "ws://localhost/wisp");
+          queueMicrotask(() => this.onmessage({ data: new ArrayBuffer(9) }));
+        }
+        close() {}
+      },
+      window: {
+        Ultraviolet: {},
+        "__uv$config": {
+          prefix: "/uv/service/",
+          encodeUrl: encodeURIComponent,
+          decodeUrl: decodeURIComponent,
+        },
+        BareMux: {},
+      },
+      navigator: {
+        serviceWorker: {
+          controller: { scriptURL: "http://localhost/sw.js" },
+          async register(path, options) {
+            registered = { path, options };
+            return {};
+          },
+        },
+      },
+      location: { protocol: "http:", host: "localhost" },
+      BareMux: {
+        BareMuxConnection: class {
+          async setTransport(path, options) {
+            transport = { path, options };
+          }
+        },
+      },
+    };
+    vm.runInNewContext(await source("proxy-runtime.js"), context);
+    context.window.SlipstreamProxy.setEngine(engine);
+    const client = await context.window.SlipstreamProxy.createFrame({
+      addEventListener() {},
+      contentWindow: { addEventListener() {} },
+    });
+    assert.equal(registered.path, "/sw.js", engine);
+    assert.equal(transport.path, "/browser/epoxy-baremux.mjs", engine);
+    assert.equal(transport.options[0].wisp, "ws://localhost/wisp", engine);
+    assert.equal(client.go("https://example.com"), "https://example.com", engine);
+    assert.equal(context.window.SlipstreamProxy.getEngine(), engine);
+  }
+});
+
+test("proxy seeds Sherpa's IndexedDB schema before initializing it", async () => {
+  /* A version-1 "$sherpa" database created without an upgrade callback has no
+     object stores, and Sherpa's init() then dies with NotFoundError. */
+  const stores = new Set();
+  const events = [];
+  const opened = [];
+  class SherpaController {
+    async init() {
+      assert.equal(stores.size, 5);
+      events.push("init");
+    }
+    createFrame(element) {
+      return {
+        element,
+        go: (url) => url,
+        back: () => "back",
+        forward: () => "forward",
+        reload: () => "reload",
+        addEventListener() {},
+      };
+    }
+  }
+  const context = {
+    setTimeout,
+    clearTimeout,
+    indexedDB: {
+      open(name, version) {
+        opened.push([name, version]);
+        const request = {
+          result: {
+            objectStoreNames: { contains: (store) => stores.has(store) },
+            createObjectStore(store) {
+              stores.add(store);
+              events.push("store:" + store);
+            },
+            close() {},
+          },
+        };
+        queueMicrotask(() => {
+          request.onupgradeneeded?.();
+          request.onsuccess?.();
+        });
+        return request;
+      },
+    },
+    WebSocket: class {
+      constructor() {
+        queueMicrotask(() => this.onmessage({ data: new ArrayBuffer(9) }));
+      }
+      close() {}
+    },
+    window: {
+      $sherpaLoadController: () => ({ SherpaController }),
+      BareMux: {},
+    },
+    navigator: {
+      serviceWorker: {
+        async register() {
+          return { active: { state: "activated" } };
+        },
+      },
+    },
+    location: { protocol: "http:", host: "localhost" },
+    BareMux: {
+      BareMuxConnection: class {
+        async setTransport() {}
+      },
+    },
+  };
+  vm.runInNewContext(await source("proxy-runtime.js"), context);
+  context.window.SlipstreamProxy.setEngine("sherpa");
+  await context.window.SlipstreamProxy.createFrame("browser");
+  assert.deepEqual(opened, [["$sherpa", 1]]);
+  assert.deepEqual(events, [
+    "store:config",
+    "store:cookies",
+    "store:redirectTrackers",
+    "store:referrerPolicies",
+    "store:publicSuffixList",
+    "init",
+  ]);
+  assert.deepEqual([...stores], [
+    "config",
+    "cookies",
+    "redirectTrackers",
+    "referrerPolicies",
+    "publicSuffixList",
+  ]);
 });
 
 test("proxy reports the asset URL when an engine script fails to load", async () => {
@@ -686,7 +889,7 @@ test("continuous row recycles without changing card count and restarts after res
 });
 
 test("profile uploads reject unsupported or oversized pictures before decoding", async () => {
-  const { validateProfilePicture } = await import("../js/profile-picture.mjs");
+  const { validateProfilePicture } = await import("../static/account/profile-picture.mjs");
   assert.doesNotThrow(() =>
     validateProfilePicture({ type: "image/png", size: 8 * 1024 * 1024 }),
   );
@@ -706,7 +909,7 @@ test("avatar cosmetics preserve ownership, charge coins once, and equip safely",
     createAvatarSettings,
     equipCosmetic,
     purchaseCosmetic,
-  } = await import("../js/profile-picture.mjs");
+  } = await import("../static/account/profile-picture.mjs");
   const profile = { coins: 120 };
   const settings = createAvatarSettings(profile);
   assert.deepEqual(settings.owned, [

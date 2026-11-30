@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="preload" href="/assets/nacht-versions-c5e1cdcdc6.json" as="fetch" crossorigin="anonymous">
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zombies · Browser edition</title>
+  <meta name="description" content="Play Zombies in your browser. Choose Nacht der Untoten, Verrückt (Beta) or Kino der Toten (Beta), solo or with friends." />
+  <meta name="theme-color" content="#161916" />
+  <link rel="canonical" href="https://zombies.concentric.live/" />
+  <link rel="alternate" hreflang="en" href="https://zombies.concentric.live/"><link rel="alternate" hreflang="es" href="https://zombies.concentric.live/?lang=es"><link rel="alternate" hreflang="pt-BR" href="https://zombies.concentric.live/?lang=pt"><link rel="alternate" hreflang="x-default" href="https://zombies.concentric.live/">
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Zombies" />
+  <meta property="og:title" content="Zombies — play in your browser" />
+  <meta property="og:description" content="Choose a map and survive solo or with friends. Nacht der Untoten, Verrückt (Beta) and Kino der Toten (Beta). A fan-made browser remake." />
+  <meta property="og:url" content="https://zombies.concentric.live/" />
+  <meta property="og:image" content="https://zombies.concentric.live/nacht/social-nacht-20261008.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="600" />
+  <meta property="og:image:alt" content="A zombie approaches inside the original Nacht der Untoten bunker. Zombies — play in your browser." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Zombies — play in your browser" />
+  <meta name="twitter:description" content="Choose a map and survive alone or with friends. A fan-made Zombies browser remake." />
+  <meta name="twitter:image" content="https://zombies.concentric.live/nacht/social-nacht-20261008.jpg" />
+  <meta name="twitter:image:alt" content="A zombie approaches inside the original Nacht der Untoten bunker. Zombies — play in your browser." />
+  <meta name="robots" content="max-image-preview:large, max-video-preview:-1" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Zombies (browser edition)",
+    "url": "https://zombies.concentric.live/",
+    "description": "A fan-made Zombies browser remake with Nacht der Untoten, Verrückt (Beta) and Kino der Toten (Beta). Play solo or in co-op.",
+    "image": "https://zombies.concentric.live/nacht/social-nacht-20261008.jpg",
+    "genre": ["First-person shooter", "Survival", "Zombies"],
+    "gamePlatform": "Desktop web browser (WebGL 2)",
+    "applicationCategory": "Game",
+    "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+    "playMode": ["SinglePlayer", "CoOp", "MultiPlayer"],
+    "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 1, "maxValue": 4 },
+    "isAccessibleForFree": true,
+    "inLanguage": "en",
+    "isBasedOn": { "@type": "VideoGame", "name": "Call of Duty: World at War", "author": { "@type": "Organization", "name": "Treyarch" }, "publisher": { "@type": "Organization", "name": "Activision" } },
+    "trailer": {
+      "@type": "VideoObject",
+      "name": "Nacht der Untoten in the browser: round 8 gameplay",
+      "description": "A short muted clip from the fan-made browser edition of Nacht der Untoten: holding off a round 8 horde inside the bunker.",
+      "thumbnailUrl": "https://zombies.concentric.live/nacht/trailer/gameplay-20261015.jpg",
+      "contentUrl": "https://zombies.concentric.live/nacht/trailer/gameplay-20261015.mp4",
+      "uploadDate": "2026-10-15",
+      "duration": "PT20S"
+    }
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/favicon-cielGxbl.svg" />
+  <!-- F-1365: the menu's largest paint (fog layer) is a CSS background found only after the site script mounts; fetch it first on desktop. -->
+  <link rel="preload" as="image" href="/site/menu-fog.webp" fetchpriority="high" media="(any-pointer: fine)" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    canvas { display: block; }
+    #hud { position: fixed; inset: 0; z-index: 1; pointer-events: none; color: #e8e2d0; text-shadow: 0 0 3px #000, 0 0 6px #000; }
+    #hint { position: absolute; --hud-unit: calc(100vh / 480); transform: translate(-50%, -50%); white-space: nowrap; line-height: 1; }
+    #hitmark { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; opacity: 0;
+               background: linear-gradient(45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%); }
+    #blood { position: absolute; inset: 0; opacity: 0; background: url('/nacht/hud/overlay_low_health.png') center / 100% 100%; }
+    #damage-directions { position: absolute; left: 50%; top: 50%; --hud-unit: calc(100vh / 480); }
+    .damage-arc { position: absolute; width: 0; height: 0; }
+    .damage-arc[hidden] { display: none; }
+    .damage-arc::before { content: ''; position: absolute; left: calc(-64 * var(--hud-unit)); top: calc(-192 * var(--hud-unit)); width: calc(128 * var(--hud-unit)); height: calc(64 * var(--hud-unit)); background: url('/nacht/hud/hit_direction.png') center / 100% 100%; }
+    #intermission-overlay { position: absolute; inset: 0; --hud-unit: calc(100vh / 480); color: #fff; }
+    #intermission-overlay[hidden] { display: none; }
+    #intermission-overlay h1, #intermission-caption { position: absolute; left: 50%; transform: translate(-50%, -50%); display: flex;
+      margin: 0; line-height: 1; font-weight: normal; white-space: nowrap; }
+    #hitmark.kill { filter: sepia(1) saturate(8); transform: scale(1.3); }
+    #hitmark.headshot { filter: sepia(1) saturate(12) hue-rotate(320deg); transform: scale(1.5); }
+    #banner { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font: bold 44px Georgia, serif; color: #fff; letter-spacing: 3px; opacity: 0; }
+    #banner.show { animation: bshow 2.6s ease-out; }
+    @keyframes bshow { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+    #whiteflash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 2; }
+    #recovery-fade, #exit-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+    /* Developer overlays: shown only by the ?test hook (never during a normal boot). */
+    #perf { display: none; position: absolute; left: 8px; top: 6px; font: 11px monospace; color: #8f8; text-shadow: none; }
+    #log { display: none; position: absolute; left: 8px; top: 22px; font: 11px monospace; color: #fc6; white-space: pre; text-shadow: none; }
+    #loading { position: fixed; left: 50%; top: 72%; transform: translateX(-50%); color: #999; z-index: 3; font-size: 15px; }
+    #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2;
+             background: radial-gradient(ellipse at center, rgba(40,0,0,0.75) 0%, rgba(0,0,0,0.95) 75%); color: #b00; text-align: center; }
+    #start h1 { font: bold 64px Georgia, serif; margin: 0 0 8px; letter-spacing: 6px; text-shadow: 0 0 18px #500; }
+    #start p { color: #aaa; margin: 4px; }
+    #start .sub { color: #ddd; font-size: 22px; }
+    #start .go { display: none; color: #ddd; font-size: 20px; margin-top: 20px; }
+    /* F-1362: crawlable intro, read before the site script mounts its own landing (which hides it). */
+    #site-intro { max-width: 640px; margin: 22px 0 0; padding: 14px 18px; border: 1px solid #3d3225; background: rgba(14, 11, 8, .72); text-align: left; font-size: 14px; line-height: 1.55; color: #cfc4a8; }
+    #site-intro h2 { margin: 0 0 6px; font: 400 13px Arial, sans-serif; letter-spacing: .22em; color: #8f8268; text-transform: uppercase; }
+    #site-intro p { margin: 0 0 8px; color: #cfc4a8; }
+    #site-intro ul { margin: 0; padding-left: 18px; }
+    #site-intro a { color: #e5c369; }
+    #start.lp-on #site-intro { display: none; }
+    #start.ready { cursor: pointer; }
+    #start.ready .go { display: block; animation: blink 1.4s steps(2) infinite; }
+  </style>
+  <script type="module" crossorigin src="/assets/game-D7NRhmMo.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-B5Qt9EMX.js">
+  <link rel="modulepreload" crossorigin href="/assets/index-CPVLARFE.js">
+  <link rel="modulepreload" crossorigin href="/assets/handoff-CBnhYU4p.js">
+  <link rel="modulepreload" crossorigin href="/assets/cosmetics-Bppbiq4Z.js">
+  <link rel="modulepreload" crossorigin href="/assets/egg-store-Yc7lcRJp.js">
+  <link rel="modulepreload" crossorigin href="/assets/lifetime-B4TP_2AR.js">
+  <link rel="modulepreload" crossorigin href="/assets/mall-progress-DR8buP38.js">
+  <link rel="modulepreload" crossorigin href="/assets/handoff-boot-CNrd2bNT.js">
+  <link rel="modulepreload" crossorigin href="/assets/map-identity-DwtyWGG9.js">
+  <link rel="modulepreload" crossorigin href="/assets/mobile-entry-CnejGEtd.js">
+  <link rel="stylesheet" crossorigin href="/assets/game-CqHJfzPS.css">
+</head>
+<body>
+  <div id="hud">
+    <div id="scope"></div>
+    <div id="blood"></div>
+    <div id="damage-directions" aria-hidden="true"></div>
+    <div id="whiteflash"></div>
+    <div id="recovery-fade"></div>
+    <div id="perf"></div>
+    <div id="log"></div>
+    <div id="cross"></div>
+    <div id="hitmark"></div>
+    <div id="banner"></div>
+    <div id="round"></div>
+    <div id="points"></div>
+    <div id="ammo"></div>
+    <div id="powerups"></div>
+    <div id="hint"></div>
+    <div id="teammate"></div>
+    <div id="intermission-overlay" hidden><h1>GAME OVER</h1><div id="intermission-caption"></div></div>
+    <div id="exit-fade"></div>
+  </div>
+  <div id="start">
+    <h1>ZOMBIES</h1>
+    <p>WASD move · Shift sprint · Space jump · LMB fire · RMB aim · R reload · F use · E knife · G grenade · Q / 1 / 2 swap</p>
+    <button id="solo-play" class="go" disabled>Play solo</button>
+    <div id="menu-choices">
+      <button id="host-coop" disabled>Host co-op</button>
+      <div class="join-row">
+        <input id="room-code" aria-label="Invite link or room code" placeholder="Invite link or code" autocomplete="off" maxlength="250" />
+        <button id="join-coop" disabled>Join co-op</button>
+      </div>
+    </div>
+    <div id="lobby" hidden>
+      <label for="invite-link">Invite link</label>
+      <div class="join-row"><input id="invite-link" readonly /><button id="copy-invite">Copy link</button></div>
+      <ul id="room-players" aria-label="Players in this room"></ul>
+      <button id="start-coop" disabled>Start co-op</button>
+    </div>
+    <button id="enter-game" hidden>Enter game</button>
+    <p id="room-status" role="status" aria-live="polite"></p>
+    <button id="leave-room" hidden>Return to menu</button>
+    <section id="site-intro" aria-labelledby="site-intro-title">
+      <h2 id="site-intro-title">Zombies in your browser</h2>
+      <p>A free, fan-made remake of the round-based Zombies mode from Call of Duty: World at War and Black Ops. Nothing to install and no account needed: open the page and play, alone or with up to three friends in one squad with voice chat. The Classic preset keeps the original rules, HUD and timings; Enhanced adds hitmarkers, characters, pings, perks and cosmetics. It runs on Windows, Mac, Linux and Chromebooks in Chrome, Edge or Firefox.</p>
+      <ul>
+        <li><a href="/play/nacht-der-untoten/">Nacht der Untoten</a>: the original 2008 bunker, ranked Classic and Enhanced boards.</li>
+        <li><a href="/play/verruckt/">Verrückt</a>: the asylum with Perk-a-Colas, power and traps (beta).</li>
+        <li><a href="/play/kino-der-toten/">Kino der Toten</a>: the Black Ops theater with the teleporter and Pack-a-Punch (beta).</li>
+      </ul>
+      <p>More: <a href="/guide.html">Nacht field guide</a>, <a href="/hub.html">scores and leaderboards</a>, <a href="/whats-new.html">updates</a>, <a href="/compatibility.html">browser help</a>, <a href="/creators.html">creator kit</a> (streamer mode, referral link, press images).</p>
+    </section>
+  </div>
+  <div id="loading"></div>
+</body>
+</html>

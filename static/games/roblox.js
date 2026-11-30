@@ -1,0 +1,433 @@
+/* Roblox section: finds experiences and launches them on roblox.com.
+
+   Nothing here plays Roblox inside the page. Roblox ships no embeddable player
+   and its client is a native app, so every card is a link to the official
+   experience page, where the visitor plays on their own Roblox account. */
+(function () {
+  'use strict';
+
+  var root = null;
+  var own = null;
+  var ownLoading = false;
+  var searchLoading = false;
+  var state = {
+    mode: 'own',
+    query: '',
+    results: null,
+    error: '',
+    webport: null,
+    vaultOpen: false,
+    vaultBusy: false,
+    vaultError: '',
+    vaultNotice: '',
+    vaultDraft: '',
+  };
+  var COOKIE_MARK = 'WARNING:-DO-NOT-SHARE-THIS';
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function count(value) {
+    var n = Number(value) || 0;
+    if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K';
+    return String(n);
+  }
+
+  function updatedLabel(value) {
+    var date = value ? new Date(value) : null;
+    if (!date || isNaN(date.getTime())) return '';
+    return 'Updated ' + date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  /* The webport is a separate self-hosted server; a card can only offer it for
+     an experience whose place id is known. Launching goes through the portal so
+     the cookie can be swapped for a one-time ticket. */
+  function webportPlace(game) {
+    if (!state.webport || !state.webport.url || !game || !game.placeId) return '';
+    return String(game.placeId);
+  }
+
+  function card(game) {
+    var initials = esc(String(game.name || '?').replace(/[^a-z0-9]/gi, '').slice(0, 2).toUpperCase());
+    var art = game.thumbnail
+      ? '<img class="cover-img" src="' + esc(game.thumbnail) + '" alt="" loading="lazy" decoding="async">'
+      : '';
+    var meta = [];
+    if (game.playing) meta.push(count(game.playing) + ' playing');
+    else if (game.visibility) meta.push(game.visibility === 'PUBLIC' ? 'Public' : 'Private');
+    if (game.rating != null) meta.push(game.rating + '% liked');
+    var updated = updatedLabel(game.updated);
+    var href = game.url || (game.placeId ? 'https://www.roblox.com/games/' + game.placeId : '');
+    var inBrowser = webportPlace(game);
+    return (
+      '<div class="tile roblox-tile">' +
+      '<a class="roblox-open" href="#browser" data-roblox-url="' + esc(href) + '">' +
+      '<span class="cover"><span class="mono" aria-hidden="true">' + initials + '</span>' + art + '</span>' +
+      '<span class="tile-name">' + esc(game.name) + '</span>' +
+      (meta.length ? '<span class="roblox-tile-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
+      (updated ? '<span class="roblox-tile-meta">' + esc(updated) + '</span>' : '') +
+      '</a>' +
+      (inBrowser
+        ? '<button type="button" class="roblox-webport" data-webport-place="' + esc(inBrowser) +
+          '" aria-label="Play ' + esc(game.name) + ' in the webport">Play in browser</button>'
+        : '') +
+      '</div>'
+    );
+  }
+
+  function message(title, body) {
+    return '<div class="roblox-empty"><h2>' + esc(title) + '</h2><p>' + esc(body) + '</p></div>';
+  }
+
+  function grid(games) {
+    return '<div class="roblox-grid">' + games.map(card).join('') + '</div>';
+  }
+
+  function resultsPanel() {
+    if (searchLoading) {
+      return '<div class="roblox-empty"><span class="roblox-spin" role="status" aria-label="Searching"></span><p>Searching Roblox…</p></div>';
+    }
+    if (state.error) return message('Could not search', state.error);
+    if (!state.results) return '';
+    var games = state.results.games || [];
+    if (!games.length) return message('No results', 'Nothing on Roblox matched "' + state.query + '". Try a different name.');
+    return (
+      '<p class="roblox-count">' + games.length + ' result' + (games.length === 1 ? '' : 's') + ' for "' + esc(state.query) + '"</p>' +
+      grid(games)
+    );
+  }
+
+  function ownPanel() {
+    if (ownLoading || !own) {
+      return '<div class="roblox-empty"><span class="roblox-spin" role="status" aria-label="Loading experiences"></span><p>Loading experiences…</p></div>';
+    }
+    if (own.configured === false) {
+      return message('Not connected yet', own.warning || 'Set ROBLOX_USER_ID on the server to list this account\'s experiences.');
+    }
+    var games = own.games || [];
+    if (!games.length) {
+      return message('No public experiences', 'This account has no public experiences yet. Search above to find any experience on Roblox and launch it from here.');
+    }
+    return (
+      '<p class="roblox-count">' + games.length + ' public experience' + (games.length === 1 ? '' : 's') + ' on this account</p>' +
+      grid(games)
+    );
+  }
+
+  /* Compact status strip for the per-visitor Roblox cookie. It appears only
+     when a webport is configured, because the cookie has no other use. */
+  function vaultBar() {
+    if (!state.webport || !state.webport.url) return '';
+    var connected = !!state.webport.hasSession;
+    return (
+      '<div class="roblox-vault' + (connected ? ' is-connected' : '') + '">' +
+      '<span class="roblox-vault-dot" aria-hidden="true"></span>' +
+      '<span class="roblox-vault-text">' + (connected
+        ? '<b>Cookie connected</b><span>In-browser play uses your alt account. Disconnect when you are done.</span>'
+        : '<b>In-browser play needs a cookie</b><span>Connect an alt account to play on the webport. Never use your main account.</span>') +
+      '</span>' +
+      '<button type="button" class="roblox-vault-btn" data-roblox-vault="' + (connected ? 'disconnect' : 'open') + '"' +
+      (state.vaultBusy ? ' disabled' : '') + '>' + (connected ? 'Disconnect' : 'Connect Alt Cookie') + '</button>' +
+      '</div>'
+    );
+  }
+
+  function vaultModal() {
+    if (!state.vaultOpen) return '';
+    return (
+      '<div class="roblox-modal" data-roblox-vault-modal>' +
+      '<div class="roblox-modal-card" role="dialog" aria-modal="true" aria-labelledby="roblox-vault-title">' +
+      '<h2 id="roblox-vault-title">Connect a Roblox alt account</h2>' +
+      '<p class="roblox-modal-warn"><b>Use an alt account only.</b> A .ROBLOSECURITY cookie is full control of that account, and Roblox may flag third-party clients. Never paste your main account here.</p>' +
+      (state.vaultNotice ? '<p class="roblox-modal-note" role="status">' + esc(state.vaultNotice) + '</p>' : '') +
+      '<label class="roblox-modal-label" for="roblox-vault-cookie">.ROBLOSECURITY value</label>' +
+      '<textarea id="roblox-vault-cookie" class="roblox-modal-input" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="_|WARNING:-DO-NOT-SHARE-THIS...">' + esc(state.vaultDraft) + '</textarea>' +
+      '<p class="roblox-modal-note">The portal seals it with AES-256-GCM in an HttpOnly cookie for 7 days. The webport only receives it through a single-use launch ticket, and it never appears in this page\'s source.</p>' +
+      (state.vaultError ? '<p class="roblox-modal-error" role="alert">' + esc(state.vaultError) + '</p>' : '') +
+      '<div class="roblox-modal-actions">' +
+      '<button type="button" class="roblox-vault-btn" data-roblox-vault="save"' + (state.vaultBusy ? ' disabled' : '') + '>' + (state.vaultBusy ? 'Saving…' : 'Save cookie') + '</button>' +
+      '<button type="button" class="roblox-vault-btn is-quiet" data-roblox-vault="close">Cancel</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function render() {
+    if (!root) return;
+    var warning = own && own.warning && state.mode === 'own'
+      ? '<p class="roblox-warning" role="status">' + esc(own.warning) + '</p>'
+      : '';
+    root.innerHTML =
+      '<div class="roblox-head">' +
+      '<div><h1>Roblox</h1>' +
+      '<p class="roblox-sub">Find any experience on Roblox and open it through this site\'s browser proxy. The proxy loads the experience page; the game itself still runs in Roblox\'s own client, because Roblox has no embeddable player. Sign in on Roblox to play as yourself.' +
+      (state.webport && state.webport.url
+        ? ' Cards also offer Play in browser, which runs the experience on the self-hosted webport with the Roblox cookie you connect here (alt account only).'
+        : '') +
+      '</p></div>' +
+      '</div>' +
+      vaultBar() +
+      '<form class="roblox-search" role="search" data-roblox-search>' +
+      '<label class="sr-only" for="roblox-search-input">Search Roblox experiences</label>' +
+      '<input id="roblox-search-input" name="q" type="search" autocomplete="off" placeholder="Search Roblox experiences, e.g. tower defense" value="' + esc(state.query) + '">' +
+      '<button type="submit">Search</button>' +
+      (state.mode === 'search' ? '<button type="button" class="roblox-clear" data-roblox-clear>Back to my experiences</button>' : '') +
+      '</form>' +
+      warning +
+      (state.mode === 'search' ? resultsPanel() : ownPanel()) +
+      vaultModal();
+    wire();
+  }
+
+  /* Cards open the official page through the portal's own proxy rather than a
+     new tab. The game still needs Roblox's client to actually run; the proxy
+     only serves the web page. */
+  function openInBrowser(url) {
+    if (!url) return;
+    if (window.SlipstreamBrowser && typeof window.SlipstreamBrowser.open === 'function') {
+      window.SlipstreamBrowser.open(url);
+      return;
+    }
+    location.hash = 'browser';
+  }
+
+  function openVault(notice) {
+    state.vaultOpen = true;
+    state.vaultError = '';
+    state.vaultNotice = notice || '';
+    render();
+    var input = root.querySelector('#roblox-vault-cookie');
+    if (input) input.focus();
+  }
+
+  function closeVault() {
+    state.vaultOpen = false;
+    state.vaultError = '';
+    state.vaultNotice = '';
+    state.vaultDraft = '';
+    render();
+  }
+
+  function saveCookie() {
+    var field = root.querySelector('#roblox-vault-cookie');
+    var value = String((field ? field.value : state.vaultDraft) || '').trim();
+    state.vaultDraft = value;
+    if (!value) {
+      state.vaultError = 'Paste the .ROBLOSECURITY value first.';
+      render();
+      return;
+    }
+    if (value.indexOf(COOKIE_MARK) === -1) {
+      state.vaultError = 'That does not look like a .ROBLOSECURITY cookie. Copy the whole WARNING:-DO-NOT-SHARE-THIS value.';
+      render();
+      return;
+    }
+    state.vaultBusy = true;
+    state.vaultError = '';
+    render();
+    fetch('/api/roblox/session', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ cookie: value }),
+    })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) throw new Error((body && body.error) || 'Could not save the cookie.');
+          return body;
+        });
+      })
+      .then(function () {
+        if (state.webport) state.webport.hasSession = true;
+        state.vaultBusy = false;
+        state.vaultDraft = '';
+        state.vaultOpen = false;
+        state.vaultNotice = '';
+        render();
+      })
+      .catch(function (error) {
+        state.vaultBusy = false;
+        state.vaultError = error.message || 'Could not save the cookie.';
+        render();
+      });
+  }
+
+  function disconnect() {
+    state.vaultBusy = true;
+    state.vaultError = '';
+    render();
+    fetch('/api/roblox/session', { method: 'DELETE', headers: { accept: 'application/json' } })
+      .then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) throw new Error((body && body.error) || 'Could not disconnect.');
+          return body;
+        });
+      })
+      .then(function () {
+        if (state.webport) state.webport.hasSession = false;
+        state.vaultBusy = false;
+        state.vaultDraft = '';
+        state.vaultError = '';
+        render();
+      })
+      .catch(function (error) {
+        state.vaultBusy = false;
+        state.vaultError = error.message || 'Could not disconnect.';
+        state.vaultOpen = true;
+        render();
+      });
+  }
+
+  function launchWebport(placeId) {
+    if (!placeId) return;
+    if (state.webport && state.webport.url && state.webport.hasSession) {
+      window.open('/api/roblox/launch?id=' + encodeURIComponent(placeId), '_blank', 'noopener');
+      return;
+    }
+    openVault('Connect your Roblox cookie to play this experience in the browser.');
+  }
+
+  function wire() {
+    var grid = root.querySelector('.roblox-grid');
+    if (grid) {
+      grid.addEventListener('click', function (event) {
+        var webport = event.target.closest('[data-webport-place]');
+        if (webport) {
+          event.preventDefault();
+          launchWebport(webport.getAttribute('data-webport-place'));
+          return;
+        }
+        var card = event.target.closest('[data-roblox-url]');
+        if (!card) return;
+        event.preventDefault();
+        openInBrowser(card.getAttribute('data-roblox-url'));
+      });
+    }
+    var form = root.querySelector('[data-roblox-search]');
+    if (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var input = form.querySelector('input[name="q"]');
+        runSearch(input ? input.value : '');
+      });
+    }
+    var clear = root.querySelector('[data-roblox-clear]');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        state.mode = 'own';
+        state.query = '';
+        state.results = null;
+        state.error = '';
+        render();
+        load(false);
+      });
+    }
+    Array.prototype.forEach.call(root.querySelectorAll('[data-roblox-vault]'), function (button) {
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        var action = button.getAttribute('data-roblox-vault');
+        if (action === 'open') openVault('');
+        else if (action === 'close') closeVault();
+        else if (action === 'save') saveCookie();
+        else if (action === 'disconnect') disconnect();
+      });
+    });
+    var modal = root.querySelector('[data-roblox-vault-modal]');
+    if (modal) {
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeVault();
+      });
+      modal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeVault();
+        }
+      });
+    }
+    var field = root.querySelector('#roblox-vault-cookie');
+    if (field) {
+      field.addEventListener('input', function () {
+        state.vaultDraft = field.value;
+      });
+    }
+  }
+
+  function runSearch(query) {
+    var text = String(query || '').trim();
+    state.query = text;
+    if (text.length < 2) {
+      state.mode = 'own';
+      state.results = null;
+      state.error = '';
+      render();
+      return;
+    }
+    state.mode = 'search';
+    state.error = '';
+    state.results = null;
+    searchLoading = true;
+    render();
+    fetch('/api/roblox/search?q=' + encodeURIComponent(text), { headers: { accept: 'application/json' } })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) throw new Error((body && body.error) || 'Search failed.');
+          return body;
+        });
+      })
+      .then(function (payload) {
+        state.results = payload;
+        state.webport = payload.webport || state.webport;
+      })
+      .catch(function (error) {
+        state.error = error.message || 'Try again in a moment.';
+      })
+      .finally(function () {
+        searchLoading = false;
+        render();
+      });
+  }
+
+  function load(force) {
+    if (!root) root = document.getElementById('roblox-root');
+    if (!root || ownLoading) return;
+    if (own && !force) return render();
+    ownLoading = true;
+    render();
+    fetch('/api/roblox/games', { headers: { accept: 'application/json' } })
+      .then(function (response) {
+        return response.json().then(function (body) {
+          if (!response.ok) throw new Error((body && body.error) || 'Could not load experiences.');
+          return body;
+        });
+      })
+      .then(function (payload) {
+        own = payload;
+        state.webport = payload.webport || state.webport;
+      })
+      .catch(function (error) {
+        own = { configured: false, games: [], warning: error.message || 'Try again in a moment.' };
+      })
+      .finally(function () {
+        ownLoading = false;
+        render();
+      });
+  }
+
+  window.AbyssRoblox = {
+    mount: function () {
+      root = document.getElementById('roblox-root');
+      load(false);
+    },
+    refresh: function () {
+      own = null;
+      load(true);
+    },
+  };
+})();

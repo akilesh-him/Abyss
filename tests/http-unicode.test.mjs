@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { createSlipstreamServer } from "../server.mjs";
+import { createSlipstreamServer } from "../src/server.mjs";
 
 test("AI preserves multibyte characters split across request chunks", async () => {
   const previousFetch = globalThis.fetch;

@@ -5,16 +5,14 @@ description = "Full Abyss Web Portal & Wisp Proxy Server on Wasmer Edge"
 license = "MIT"
 
 [fs]
-"server-bundle.mjs" = "server-bundle.mjs"
-"index.html" = "index.html"
-"sw.js" = "sw.js"
+"server-bundle.mjs" = "src/server-bundle.mjs"
+"index.html" = "static/index.html"
+"sw.js" = "static/sw.js"
 "dist" = "dist"
-"js" = "js"
-"css" = "css"
-"img" = "img"
-"apps" = "apps"
-"terminal" = "terminal"
-"links" = "links"
+"img" = "static/img"
+"apps" = "static/apps"
+"terminal" = "static/terminal"
+"links" = "static/links"
 
 [env]
 PORT = "8080"

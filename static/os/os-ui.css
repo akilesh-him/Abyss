@@ -19,6 +19,14 @@
   --abyss-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
   --abyss-blur: blur(20px) saturate(140%);
   --abyss-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  /* The rail needs its own fill: it is a tall narrow pane sitting on a mostly
+   * flat, dark wallpaper, so the shared 0.62 fill left nothing visible to
+   * refract and the bar read as a solid slab. A thinner fill plus a sheen and
+   * a specular ring is what makes it read as glass even over near-black. */
+  --abyss-rail-bg: rgba(255, 255, 255, 0.075);
+  --abyss-rail-sheen: linear-gradient(158deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.065) 32%, rgba(255, 255, 255, 0.015) 58%);
+  --abyss-rail-border: rgba(255, 255, 255, 0.26);
+  --abyss-rail-blur: blur(32px) saturate(200%) brightness(1.12);
   --abyss-accent: #60a5fa;
   --abyss-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
@@ -37,6 +45,12 @@
   --abyss-glass-bg: rgba(13, 16, 23, 0.92);
   --abyss-glass-bg-hover: rgba(24, 29, 40, 0.96);
   --abyss-shadow: none;
+  /* Without a blur the rail must carry its own opacity again, or icons would
+   * sit on a 28%-opaque pane over the wallpaper. */
+  --abyss-rail-bg: rgba(13, 16, 23, 0.94);
+  --abyss-rail-sheen: none;
+  --abyss-rail-border: rgba(255, 255, 255, 0.13);
+  --abyss-rail-blur: none;
 }
 
 [data-performance-mode="true"] body[data-layout="os"] .os-taskbar,
@@ -85,13 +99,22 @@ html[data-hide-widgets="true"] body[data-layout="os"] .os-hint {
  * ========================================================================== */
 
 /* The rail and the hint are part of the same glass system as the island: one
- * background, border, highlight, shadow and blur token set. */
+ * border, highlight, shadow and blur token set. The rail keeps a lighter fill
+ * of its own (see --abyss-rail-bg) so the wallpaper reads through the pane. */
 body[data-layout="os"] .os-taskbar {
-  border-color: var(--abyss-glass-border);
-  background: var(--abyss-glass-bg);
-  box-shadow: var(--abyss-shadow), var(--abyss-glass-highlight);
-  backdrop-filter: var(--abyss-blur);
-  -webkit-backdrop-filter: var(--abyss-blur);
+  border-color: var(--abyss-rail-border);
+  background-color: var(--abyss-rail-bg);
+  background-image: var(--abyss-rail-sheen);
+  /* Light falls from the top-left: a bright top edge, a fainter left edge and
+   * a dark outer drop keep the pane sitting above the desktop. */
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.42),
+    0 0 34px -8px rgba(150, 195, 255, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  backdrop-filter: var(--abyss-rail-blur);
+  -webkit-backdrop-filter: var(--abyss-rail-blur);
 }
 
 body[data-layout="os"] .os-hint {

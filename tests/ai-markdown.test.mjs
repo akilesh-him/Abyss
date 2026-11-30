@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseMarkdown, renderMarkdown } from "../js/ai-markdown.mjs";
+import { parseMarkdown, renderMarkdown } from "../static/ai/ai-markdown.mjs";
 
 class FakeNode {
   constructor(tagName, text = "") {

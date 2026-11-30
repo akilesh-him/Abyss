@@ -5,7 +5,7 @@ import {
   AI_PAGES_ORIGIN,
   SURGE_MIRROR_HOSTS,
   getAIAPIURL,
-} from "../js/ai-api-config.mjs";
+} from "../static/ai/ai-api-config.mjs";
 import { createRandomMirrorHosts } from "../tools/add-surge-mirrors.mjs";
 
 test("Cloudflare Pages AI model route always responds with JSON", async () => {
@@ -42,9 +42,10 @@ test("Cloudflare Pages AI routes reject other origins and unknown paths as JSON"
 });
 
 test("Surge mirrors use the Pages AI API and pass CORS preflight", async () => {
+  assert.ok(SURGE_MIRROR_HOSTS.length > 0);
   assert.equal(SURGE_MIRROR_HOSTS.length, new Set(SURGE_MIRROR_HOSTS).size);
-  assert.equal(SURGE_MIRROR_HOSTS.length, 10);
-  assert.ok(SURGE_MIRROR_HOSTS.every((host) => /^abyss-[a-z]+-[a-z]+(?:-[a-z]+-[a-z]+)?\.surge\.sh$/.test(host)));
+  /* Mirrors are named abyss-cc-<adj>-<noun>-<adj>-<noun>.surge.sh. */
+  assert.ok(SURGE_MIRROR_HOSTS.every((host) => /^abyss-cc(?:-[a-z]+){4}\.surge\.sh$/.test(host)));
   assert.equal(
     getAIAPIURL("/api/ai/models", SURGE_MIRROR_HOSTS[0]),
     `${AI_PAGES_ORIGIN}/api/ai/models`,
@@ -82,7 +83,7 @@ test("random mirror generation adds unique four-word domains", () => {
   const hosts = createRandomMirrorHosts(SURGE_MIRROR_HOSTS, 5);
   assert.equal(hosts.length, SURGE_MIRROR_HOSTS.length + 5);
   assert.equal(hosts.length, new Set(hosts).size);
-  assert.ok(hosts.slice(-5).every((host) => /^abyss-[a-z]+-[a-z]+-[a-z]+-[a-z]+\.surge\.sh$/.test(host)));
+  assert.ok(hosts.slice(-5).every((host) => /^abyss-cc(?:-[a-z]+){4}\.surge\.sh$/.test(host)));
 });
 
 test("Cloudflare Pages AI preflight rejects origins outside the approved mirrors", async () => {

@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
-import { createSlipstreamServer } from '../server.mjs';
-const catalog = JSON.parse(await readFile(new URL('../js/provider-catalog.json', import.meta.url)));
+import { createSlipstreamServer } from '../src/server.mjs';
+const catalog = JSON.parse(await readFile(new URL('../static/shared/provider-catalog.json', import.meta.url)));
 
 test('bundled providers contain distinct playable destinations and accurate counts', () => {
   assert.equal(new Set(catalog.games.map(game => game.id)).size, catalog.games.length);
@@ -13,8 +13,8 @@ test('bundled providers contain distinct playable destinations and accurate coun
 });
 
 test('additional games load when all external catalog requests fail', async () => {
-  const context={window:{dispatchEvent(){}},document:{addEventListener(){}},localStorage:{getItem(){return null}},fetch:async url=>{if(url==='/js/provider-catalog.json')return Response.json(catalog);throw new Error('offline')},AbortController,setTimeout,clearTimeout,CustomEvent:class{},console:{warn(){}}};
-  for(const file of ['games-providers.js','games-data.js','games.js'])vm.runInNewContext(await readFile(new URL('../js/'+file,import.meta.url),'utf8'),context);
+  const context={window:{dispatchEvent(){}},document:{addEventListener(){}},localStorage:{getItem(){return null}},fetch:async url=>{if(url==='/shared/provider-catalog.json')return Response.json(catalog);throw new Error('offline')},AbortController,setTimeout,clearTimeout,CustomEvent:class{},console:{warn(){}}};
+  for(const file of ['games-providers.js','games-data.js','games.js'])vm.runInNewContext(await readFile(new URL('../static/games/'+file,import.meta.url),'utf8'),context);
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.ok(context.window.UBGGames.total()>4000);
   assert.ok(context.window.UBGGames.search('Bowmasters',50).length);
@@ -36,8 +36,8 @@ test('game proxy rejects arbitrary URLs and preserves relative asset locations',
 test('providers are enabled when the catalog arrives before the Games view mounts', async () => {
   let mount;
   const root={innerHTML:'',querySelector(){throw new Error('markup-ready')}};
-  const context={window:{dispatchEvent(){}},document:{addEventListener(name,callback){if(name==='DOMContentLoaded')mount=callback},getElementById(){return root}},localStorage:{getItem(){return null}},fetch:async url=>{if(url==='/js/provider-catalog.json')return Response.json(catalog);throw new Error('offline')},AbortController,setTimeout,clearTimeout,CustomEvent:class{},console:{warn(){}}};
-  for(const file of ['games-providers.js','games-data.js','games.js'])vm.runInNewContext(await readFile(new URL('../js/'+file,import.meta.url),'utf8'),context);
+  const context={window:{dispatchEvent(){}},document:{addEventListener(name,callback){if(name==='DOMContentLoaded')mount=callback},getElementById(){return root}},localStorage:{getItem(){return null}},fetch:async url=>{if(url==='/shared/provider-catalog.json')return Response.json(catalog);throw new Error('offline')},AbortController,setTimeout,clearTimeout,CustomEvent:class{},console:{warn(){}}};
+  for(const file of ['games-providers.js','games-data.js','games.js'])vm.runInNewContext(await readFile(new URL('../static/games/'+file,import.meta.url),'utf8'),context);
   await new Promise(resolve=>setTimeout(resolve,20));
   assert.throws(()=>mount(),/markup-ready/);
   // The provider dropdown was replaced by one unified grid; the markup must

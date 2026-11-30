@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!--
+      BulletBallet.
+
+      The favicon is "BB" in the wordmark's two-tone — the first B in
+      the ghost-white BULLET is drawn in, the second in the phosphor
+      green BALLET is drawn in — on the void ground so it holds its
+      contrast in a dark tab and in a light one. It was the BB mark's
+      solid silhouette, which at 16px is a pair of green blobs. See
+      src/assets/brand/bb-favicon.svg.
+    -->
+    <link rel="icon" type="image/svg+xml" href="/assets/bb-favicon-DCyU1Ouo.svg" />
+    <link rel="apple-touch-icon" href="/assets/bb-favicon-DCyU1Ouo.svg" />
+
+    <meta name="theme-color" content="#010a04" />
+    <meta
+      name="description"
+      content="BulletBallet — Half-Life 1's Specialists, ported to WebAssembly and running in your browser. Tactical deathmatch on a dedicated server. No install."
+    />
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BulletBallet" />
+    <meta property="og:title" content="BulletBallet — The Specialists in your browser" />
+    <meta
+      property="og:description"
+      content="Half-Life 1's Specialists, ported to WebAssembly and running in your browser. Tactical deathmatch on a dedicated server. No install."
+    />
+    <meta property="og:url" content="https://bulletballet.dev/" />
+    <meta property="og:image" content="https://bulletballet.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!--
+      Anton for display, Space Grotesk for body, JetBrains Mono for the
+      technical readouts. This is the SHELL only — the game keeps TS's
+      own bitmap fonts, which we do not ship and do not restyle.
+
+      Barlow Condensed and Inter are the BUY PANEL's fonts: the
+      redesign's headings are Barlow Condensed (letter-spaced) and its
+      UI text is Inter. The design's own instruction is to keep the
+      layout and swap the fonts if they cannot be loaded, so the
+      panel's fallbacks are the system fonts and nothing depends on
+      these two arriving.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+
+    <!--
+      The engine overwrites this once it boots. `services/brand.ts` takes
+      it back and keeps it — see the note there.
+    -->
+    <title>BulletBallet — The Specialists in your browser</title>
+    <script type="module" crossorigin src="/assets/index-DtUUB5w0.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-H1RvvnUs.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>

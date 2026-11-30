@@ -121,7 +121,7 @@ async function withEnv(vars, fn) {
  */
 async function withDocker(vars, fn) {
   return withEnv(vars, async () => {
-    const module = await import(`../vm-docker.mjs?v=${Math.random()}`);
+    const module = await import(`../src/vm-docker.mjs?v=${Math.random()}`);
     return fn(module);
   });
 }

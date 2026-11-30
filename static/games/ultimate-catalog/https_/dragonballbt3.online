@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script id="nav-guard" data-v="1">
+(() => {
+  const nav = window.navigation;
+  if (!nav || window.top !== window) return;
+  const base = location.hostname.replace(/^www\./, '');
+  nav.addEventListener('navigate', event => {
+    if (event.userInitiated || !event.cancelable || navigator.userActivation?.isActive) return;
+    let host;
+    try { host = new URL(event.destination.url).hostname; } catch { return; }
+    if (host === base || host.endsWith(`.${base}`)) return;
+    event.preventDefault();
+    console.warn('nav-guard: blocked redirect to', host);
+  });
+})();
+</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080d0b"><title>Budokai Tenkaichi 3 Online | Juega gratis en el navegador</title><link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="64x64"><link rel="icon" href="/favicon.gif?v=3" type="image/gif"><link rel="stylesheet" href="/style.css?v=20261018-copy"><!-- seo:start -->
+<meta name="description" content="Juega a Dragon Ball Z Budokai Tenkaichi 3 online en tu navegador, solo o contra un amigo en salas privadas. Sin instalar nada, con teclado o mando.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://dragonballbt3.online/">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="Dragon Ball Z: Budokai Tenkaichi 3">
+<meta property="og:title" content="Budokai Tenkaichi 3 Online | Juega gratis en el navegador"><meta property="og:description" content="Juega a Dragon Ball Z Budokai Tenkaichi 3 online en tu navegador, solo o contra un amigo en salas privadas. Sin instalar nada, con teclado o mando."><meta property="og:url" content="https://dragonballbt3.online/">
+<meta property="og:image" content="https://dragonballbt3.online/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Dragon Ball Z: Budokai Tenkaichi 3">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Budokai Tenkaichi 3 Online | Juega gratis en el navegador"><meta name="twitter:description" content="Juega a Dragon Ball Z Budokai Tenkaichi 3 online en tu navegador, solo o contra un amigo en salas privadas. Sin instalar nada, con teclado o mando."><meta name="twitter:image" content="https://dragonballbt3.online/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://dragonballbt3.online/#website","url":"https://dragonballbt3.online/","name":"Dragon Ball Z: Budokai Tenkaichi 3","inLanguage":["es","en","pt"]},{"@type":"VideoGame","@id":"https://dragonballbt3.online/#game","name":"Dragon Ball Z: Budokai Tenkaichi 3","url":"https://dragonballbt3.online/","description":"Juega a Dragon Ball Z Budokai Tenkaichi 3 online en tu navegador, solo o contra un amigo en salas privadas. Sin instalar nada, con teclado o mando.","genre":["Fighting"],"gamePlatform":"Web browser","operatingSystem":"Any (Chrome, Edge or Safari)","applicationCategory":"Game","playMode":["SinglePlayer","MultiPlayer"],"image":"https://dragonballbt3.online/og-image.png","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}]}</script>
+<link rel="alternate" hreflang="es" href="https://dragonballbt3.online/">
+<link rel="alternate" hreflang="en" href="https://dragonballbt3.online/en.html">
+<link rel="alternate" hreflang="pt" href="https://dragonballbt3.online/pt.html">
+<link rel="alternate" hreflang="x-default" href="https://dragonballbt3.online/">
+<!-- seo:end -->
+<script id="gamepad-remap-inline">// Gamepad remapping shared by all the game sites. It wraps navigator.getGamepads() in this page and in every
+// same-origin iframe (the game runtime), so each engine (PS2/PSP recompilations, the BT3 SDL build) keeps
+// reading what looks like a standard-layout pad, but with the player's own button assignment, swapped face
+// buttons or inverted sticks. Pads with a non-standard browser mapping (many Bluetooth pads on Android, Macs and
+// some Windows drivers) can be configured button by button and then work like any standard pad.
+// Settings live in localStorage (per pad model) and the UI mounts itself into #panel-controls.
+(() => {
+  if (window.__gamepadRemap) return;
+  const STORE = 'gamepad-remap-v1';
+  const nav = navigator;
+  const rawGetGamepads = nav.getGamepads ? nav.getGamepads.bind(nav) : () => [];
+  // Standard indices: 0 ✕ 1 ○ 2 □ 3 △ 4 L1 5 R1 6 L2 7 R2 8 Select 9 Start 10 L3 11 R3 12 ↑ 13 ↓ 14 ← 15 →
+  const STEPS = [
+    ['b', 0, '✕'], ['b', 1, '○'], ['b', 2, '□'], ['b', 3, '△'], ['b', 4, 'L1'], ['b', 5, 'R1'], ['b', 6, 'L2'], ['b', 7, 'R2'],
+    ['b', 8, 'Select'], ['b', 9, 'Start'], ['b', 10, 'L3'], ['b', 11, 'R3'], ['b', 12, '↑'], ['b', 13, '↓'], ['b', 14, '←'], ['b', 15, '→'],
+    ['a', 0, 'L →'], ['a', 1, 'L ↓'], ['a', 2, 'R →'], ['a', 3, 'R ↓'],
+  ];
+  let config = load();
+  function load() {
+    try { const c = JSON.parse(localStorage.getItem(STORE) || '{}'); return {global: c.global || {}, pads: c.pads || {}}; } catch { return {global: {}, pads: {}}; }
+  }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(config)); } catch {} }
+  window.addEventListener('storage', e => { if (e.key === STORE) config = load(); });
+
+  const pressedOf = (pad, src) => {
+    if (!src) return {pressed: false, value: 0};
+    if ('b' in src) { const b = pad.buttons[src.b]; return b ? {pressed: b.pressed || b.value > 0.5, value: b.value || (b.pressed ? 1 : 0)} : {pressed: false, value: 0}; }
+    const v = pad.axes[src.a] ?? 0;
+    if (!src.hat && Math.abs(src.v) >= 0.9) { // stick or trigger moved to an end: analog value from rest to that end
+      const rest = src.rest ?? 0, span = src.v - rest, value = Math.max(0, Math.min(1, (v - rest) / span));
+      return {pressed: value > 0.5, value};
+    }
+    const hit = Math.abs(v - src.v) < 0.12; // d-pad reported as a hat axis: discrete positions
+    return {pressed: hit, value: hit ? 1 : 0};
+  };
+  const axisOf = (pad, src, fallback) => {
+    if (!src) return fallback;
+    if ('a' in src) return Math.max(-1, Math.min(1, (pad.axes[src.a] ?? 0) * (src.s || 1)));
+    return 0;
+  };
+  function transform(pad) {
+    if (!pad) return pad;
+    const g = config.global, custom = config.pads[pad.id];
+    const plain = !custom && !g.swapAB && !g.swapXY && !g.invertLX && !g.invertLY && !g.invertRX && !g.invertRY;
+    if (plain) return pad;
+    const buttons = [], axes = [];
+    for (let i = 0; i < 17; i++) {
+      const src = custom ? custom.buttons[i] : (pad.buttons[i] ? {b: i} : null);
+      const s = pressedOf(pad, src);
+      buttons.push({pressed: s.pressed, value: s.value, touched: s.pressed});
+    }
+    for (let i = 0; i < 4; i++) axes.push(custom ? axisOf(pad, custom.axes[i], 0) : (pad.axes[i] ?? 0));
+    const swap = (a, b) => { const t = buttons[a]; buttons[a] = buttons[b]; buttons[b] = t; };
+    if (g.swapAB) swap(0, 1);
+    if (g.swapXY) swap(2, 3);
+    if (g.invertLX) axes[0] = -axes[0];
+    if (g.invertLY) axes[1] = -axes[1];
+    if (g.invertRX) axes[2] = -axes[2];
+    if (g.invertRY) axes[3] = -axes[3];
+    return {id: pad.id, index: pad.index, connected: pad.connected, timestamp: pad.timestamp, mapping: 'standard', axes, buttons,
+      vibrationActuator: pad.vibrationActuator, hapticActuators: pad.hapticActuators};
+  }
+  function patch(win) {
+    try {
+      const n = win.navigator;
+      if (!n || n.getGamepads?.__remapped || typeof n.getGamepads !== 'function') return;
+      const original = n.getGamepads.bind(n);
+      const wrapped = () => Array.from(original(), transform);
+      wrapped.__remapped = true;
+      Object.defineProperty(n, 'getGamepads', {configurable: true, value: wrapped});
+    } catch { /* cross-origin frame (ads): not ours */ }
+  }
+  const patchFrames = () => { for (const f of document.querySelectorAll('iframe')) { try { if (f.contentWindow) patch(f.contentWindow); } catch {} } };
+  patch(window);
+  setInterval(patchFrames, 500);
+  document.addEventListener('DOMContentLoaded', patchFrames);
+  window.addEventListener('load', patchFrames, true);
+
+  // ---------- UI ----------
+  const T = {
+    es: {title: 'Mando: botones y ejes', intro: 'Si tu mando tiene los botones cambiados, los ejes invertidos o no responde, configúralo aquí. Se guarda en este navegador para ese modelo de mando.',
+      none: 'Conecta un mando y pulsa cualquier botón.', detected: 'Mando detectado', nonstandard: 'Este mando no usa la disposición estándar del navegador: pulsa «Configurar mando» para asignar sus botones.',
+      configured: 'Asignación personalizada activa.', setup: 'Configurar mando', reset: 'Quitar configuración del mando', swapAB: 'Intercambiar ✕ y ○', swapXY: 'Intercambiar □ y △',
+      invLX: 'Invertir stick izquierdo (horizontal)', invLY: 'Invertir stick izquierdo (vertical)', invRX: 'Invertir stick derecho (horizontal)', invRY: 'Invertir stick derecho (vertical)',
+      press: 'Pulsa en tu mando el botón para', move: 'Mueve el stick', skip: 'Saltar', cancel: 'Cancelar', done: 'Mando configurado.', cancelled: 'Configuración cancelada.', removed: 'Configuración del mando eliminada.'},
+    en: {title: 'Controller: buttons and sticks', intro: 'If your controller has swapped buttons, inverted sticks or does not respond, set it up here. It is saved in this browser for that controller model.',
+      none: 'Connect a controller and press any button.', detected: 'Controller detected', nonstandard: 'This controller does not use the browser’s standard layout: press “Set up controller” to assign its buttons.',
+      configured: 'Custom assignment active.', setup: 'Set up controller', reset: 'Remove controller setup', swapAB: 'Swap ✕ and ○', swapXY: 'Swap □ and △',
+      invLX: 'Invert left stick (horizontal)', invLY: 'Invert left stick (vertical)', invRX: 'Invert right stick (horizontal)', invRY: 'Invert right stick (vertical)',
+      press: 'Press the button on your controller for', move: 'Move the stick', skip: 'Skip', cancel: 'Cancel', done: 'Controller set up.', cancelled: 'Setup cancelled.', removed: 'Controller setup removed.'},
+    pt: {title: 'Comando: botões e eixos', intro: 'Se o seu comando tem os botões trocados, os eixos invertidos ou não responde, configure-o aqui. Fica guardado neste navegador para esse modelo de comando.',
+      none: 'Ligue um comando e prima qualquer botão.', detected: 'Comando detetado', nonstandard: 'Este comando não usa a disposição padrão do navegador: prima «Configurar comando» para atribuir os botões.',
+      configured: 'Atribuição personalizada ativa.', setup: 'Configurar comando', reset: 'Remover configuração do comando', swapAB: 'Trocar ✕ e ○', swapXY: 'Trocar □ e △',
+      invLX: 'Inverter stick esquerdo (horizontal)', invLY: 'Inverter stick esquerdo (vertical)', invRX: 'Inverter stick direito (horizontal)', invRY: 'Inverter stick direito (vertical)',
+      press: 'Prima no comando o botão para', move: 'Mova o stick', skip: 'Saltar', cancel: 'Cancelar', done: 'Comando configurado.', cancelled: 'Configuração cancelada.', removed: 'Configuração do comando removida.'},
+    fr: {title: 'Manette : boutons et sticks', intro: 'Si votre manette a des boutons inversés, des sticks inversés ou ne répond pas, configurez-la ici. Le réglage est enregistré dans ce navigateur pour ce modèle de manette.',
+      none: 'Branchez une manette et appuyez sur un bouton.', detected: 'Manette détectée', nonstandard: 'Cette manette n’utilise pas la disposition standard du navigateur : appuyez sur « Configurer la manette » pour attribuer ses boutons.',
+      configured: 'Attribution personnalisée active.', setup: 'Configurer la manette', reset: 'Supprimer la configuration de la manette', swapAB: 'Inverser ✕ et ○', swapXY: 'Inverser □ et △',
+      invLX: 'Inverser le stick gauche (horizontal)', invLY: 'Inverser le stick gauche (vertical)', invRX: 'Inverser le stick droit (horizontal)', invRY: 'Inverser le stick droit (vertical)',
+      press: 'Appuyez sur le bouton de votre manette pour', move: 'Bougez le stick', skip: 'Passer', cancel: 'Annuler', done: 'Manette configurée.', cancelled: 'Configuration annulée.', removed: 'Configuration de la manette supprimée.'},
+    de: {title: 'Controller: Tasten und Sticks', intro: 'Wenn dein Controller vertauschte Tasten oder invertierte Sticks hat oder nicht reagiert, richte ihn hier ein. Das wird in diesem Browser für dieses Controller-Modell gespeichert.',
+      none: 'Schließe einen Controller an und drücke eine Taste.', detected: 'Controller erkannt', nonstandard: 'Dieser Controller nutzt nicht die Standardbelegung des Browsers: Klicke auf „Controller einrichten“, um seine Tasten zuzuweisen.',
+      configured: 'Eigene Belegung aktiv.', setup: 'Controller einrichten', reset: 'Controller-Einrichtung entfernen', swapAB: '✕ und ○ tauschen', swapXY: '□ und △ tauschen',
+      invLX: 'Linken Stick invertieren (horizontal)', invLY: 'Linken Stick invertieren (vertikal)', invRX: 'Rechten Stick invertieren (horizontal)', invRY: 'Rechten Stick invertieren (vertikal)',
+      press: 'Drücke am Controller die Taste für', move: 'Bewege den Stick', skip: 'Überspringen', cancel: 'Abbrechen', done: 'Controller eingerichtet.', cancelled: 'Einrichtung abgebrochen.', removed: 'Controller-Einrichtung entfernt.'},
+    it: {title: 'Controller: tasti e stick', intro: 'Se il tuo controller ha i tasti scambiati, gli stick invertiti o non risponde, configuralo qui. Viene salvato in questo browser per quel modello di controller.',
+      none: 'Collega un controller e premi un tasto.', detected: 'Controller rilevato', nonstandard: 'Questo controller non usa la disposizione standard del browser: premi «Configura controller» per assegnare i tasti.',
+      configured: 'Assegnazione personalizzata attiva.', setup: 'Configura controller', reset: 'Rimuovi configurazione del controller', swapAB: 'Scambia ✕ e ○', swapXY: 'Scambia □ e △',
+      invLX: 'Inverti stick sinistro (orizzontale)', invLY: 'Inverti stick sinistro (verticale)', invRX: 'Inverti stick destro (orizzontale)', invRY: 'Inverti stick destro (verticale)',
+      press: 'Premi sul controller il tasto per', move: 'Muovi lo stick', skip: 'Salta', cancel: 'Annulla', done: 'Controller configurato.', cancelled: 'Configurazione annullata.', removed: 'Configurazione del controller rimossa.'},
+  };
+  const lang = () => { const l = (document.documentElement.lang || navigator.language || 'es').slice(0, 2).toLowerCase(); return T[l] ? l : 'en'; };
+  const t = k => T[lang()][k];
+  let ui = null, wizard = null;
+
+  function firstPad() { for (const p of rawGetGamepads()) if (p && p.connected) return p; return null; }
+  function snapshot(p) { return {b: p.buttons.map(b => b.pressed || b.value > 0.5), a: [...p.axes]}; }
+  function render() {
+    if (!ui) return;
+    const pad = firstPad();
+    ui.title.textContent = t('title'); ui.intro.textContent = t('intro');
+    ui.setup.textContent = t('setup'); ui.reset.textContent = t('reset');
+    for (const [key, input] of Object.entries(ui.toggles)) { input.label.textContent = t(key); input.box.checked = Boolean(config.global[input.prop]); }
+    ui.reset.hidden = !(pad && config.pads[pad.id]);
+    if (wizard) return;
+    if (!pad) ui.state.textContent = t('none');
+    else ui.state.textContent = `${t('detected')}: ${pad.id.slice(0, 60)}. ${config.pads[pad.id] ? t('configured') : pad.mapping !== 'standard' ? t('nonstandard') : ''}`;
+  }
+  function mount() {
+    const panel = document.getElementById('panel-controls');
+    if (!panel || panel.querySelector('#gamepad-remap')) return Boolean(panel);
+    const box = document.createElement('section'); box.id = 'gamepad-remap';
+    const title = document.createElement('h2'), intro = document.createElement('p'), state = document.createElement('p');
+    intro.className = 'hint'; state.className = 'hint'; state.setAttribute('role', 'status'); state.setAttribute('aria-live', 'polite');
+    const setup = document.createElement('button'); setup.type = 'button'; setup.className = 'wide';
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'wide';
+    const toggles = {};
+    box.append(title, intro, state, setup, reset);
+    for (const [key, prop] of [['swapAB', 'swapAB'], ['swapXY', 'swapXY'], ['invLX', 'invertLX'], ['invLY', 'invertLY'], ['invRX', 'invertRX'], ['invRY', 'invertRY']]) {
+      const label = document.createElement('label'); label.className = 'setting';
+      const text = document.createElement('span'); const input = document.createElement('input'); input.type = 'checkbox';
+      input.addEventListener('change', () => { config.global[prop] = input.checked; save(); render(); });
+      label.append(text, input); box.append(label); toggles[key] = {label: text, box: input, prop};
+    }
+    setup.addEventListener('click', () => startWizard());
+    reset.addEventListener('click', () => { const pad = firstPad(); if (pad) { delete config.pads[pad.id]; save(); } ui.state.textContent = t('removed'); setTimeout(render, 1500); });
+    // Before the keyboard list when there is one, else at the end of the panel.
+    const anchor = panel.querySelector('h2 ~ #keyboard-bindings')?.previousElementSibling?.previousElementSibling;
+    if (anchor) panel.insertBefore(box, anchor); else panel.append(box);
+    // Stop the game's keyboard handlers from reacting while the setup has focus.
+    box.addEventListener('keydown', e => e.stopPropagation());
+    ui = {title, intro, state, setup, reset, toggles};
+    render();
+    return true;
+  }
+  function startWizard() {
+    const pad = firstPad();
+    if (!pad) { ui.state.textContent = t('none'); return; }
+    const id = pad.id, result = {buttons: Array(17).fill(null), axes: Array(4).fill(null)};
+    let step = 0, base = snapshot(pad), armed = false;
+    const controls = document.createElement('div');
+    const skip = document.createElement('button'); skip.type = 'button'; skip.textContent = t('skip');
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = t('cancel');
+    controls.append(skip, cancel); controls.style.cssText = 'display:flex;gap:8px;margin:6px 0';
+    ui.state.after(controls); ui.setup.disabled = true;
+    const finish = message => { clearInterval(timer); controls.remove(); ui.setup.disabled = false; wizard = null; ui.state.textContent = message; setTimeout(render, 2500); };
+    const prompt = () => { const [kind, , label] = STEPS[step]; ui.state.textContent = `${kind === 'b' ? t('press') : t('move')} ${label} (${step + 1}/${STEPS.length})`; };
+    const next = () => { step++; armed = false; if (step >= STEPS.length) { config.pads[id] = result; save(); finish(t('done')); } else prompt(); };
+    skip.onclick = next; cancel.onclick = () => finish(t('cancelled'));
+    wizard = {id};
+    prompt();
+    const timer = setInterval(() => {
+      const p = [...rawGetGamepads()].find(x => x && x.id === id);
+      if (!p) return;
+      const now = snapshot(p);
+      const idle = now.b.every((v, i) => v === base.b[i]) && now.a.every((v, i) => Math.abs(v - (base.a[i] ?? 0)) < 0.35);
+      if (!armed) { if (idle) armed = true; return; } // wait for everything to be released between steps
+      const [kind, target] = STEPS[step];
+      const bi = now.b.findIndex((v, i) => v && !base.b[i]);
+      let ai = -1, delta = 0;
+      now.a.forEach((v, i) => { const d = v - (base.a[i] ?? 0); if (Math.abs(d) > 0.6 && Math.abs(d) > Math.abs(delta)) { ai = i; delta = d; } });
+      if (kind === 'b') {
+        if (bi >= 0) result.buttons[target] = {b: bi};
+        else if (ai >= 0) {
+          const v = now.a[ai], rest = base.a[ai] ?? 0;
+          // A d-pad «hat» rests outside [-1, 1] (about 3.29) and reports one discrete value per direction.
+          if (Math.abs(rest) > 1.05) result.buttons[target] = {a: ai, v, hat: true};
+          else result.buttons[target] = Math.abs(v) >= 0.9 ? {a: ai, v: Math.sign(v), rest: Math.abs(rest) >= 0.9 ? rest : 0} : {a: ai, v, hat: true};
+        }
+        else return;
+      } else {
+        if (ai < 0) return;
+        result.axes[target] = {a: ai, s: Math.sign(delta)};
+      }
+      base = {b: base.b, a: base.a};
+      next();
+    }, 30);
+  }
+  const obs = new MutationObserver(() => render());
+  obs.observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  const tryMount = () => { if (!mount()) setTimeout(tryMount, 500); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryMount); else tryMount();
+  window.addEventListener('gamepadconnected', render); window.addEventListener('gamepaddisconnected', render);
+  setInterval(() => { if (!wizard) render(); }, 3000);
+  window.__gamepadRemap = {transform, config: () => config, patch};
+})();
+</script><style id="sin-sugerencias">.footer-contact,#diagnostics,section[aria-label="Sugerencias y contacto"],section[aria-labelledby="bug-report-title"],#bug-report{display:none!important}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Se puede jugar a Budokai Tenkaichi 3 en el navegador?","acceptedAnswer":{"@type":"Answer","text":"Sí. Abre la web en Chrome, Edge o Safari actualizados, también en iPhone y iPad, pulsa «Jugar» y se carga sin instalar nada. Funciona con teclado o con un mando USB o Bluetooth."}},{"@type":"Question","name":"¿Es gratis?","acceptedAnswer":{"@type":"Answer","text":"Sí, jugar es gratis. La web se financia con publicidad."}},{"@type":"Question","name":"¿Cómo se juega a Budokai Tenkaichi 3 online?","acceptedAnswer":{"@type":"Answer","text":"Pulsa el botón online, crea una sala privada y envía el código a un amigo, o pulsa «Buscar rival»."}},{"@type":"Question","name":"¿Qué necesito?","acceptedAnswer":{"@type":"Answer","text":"Un PC con Chrome o Edge actualizados, un móvil Android con Chrome o un iPhone o iPad con Safari. En móvil depende de que el navegador admita hilos de WebAssembly; se recomienda un mando."}},{"@type":"Question","name":"¿Es oficial?","acceptedAnswer":{"@type":"Answer","text":"No. Es un proyecto de fans no oficial, sin relación con Bandai Namco. Todas las marcas pertenecen a sus titulares."}}]}</script>
+
+<!-- gamingretro-adsterra-desktop-popunder start -->
+<script data-cfasync="false">(function(){var ua=navigator.userAgent||"";var mobile=(navigator.userAgentData&&navigator.userAgentData.mobile===true)||/Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);var desktop=window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches;if(mobile||!desktop)return;var s=document.createElement("script");s.async=true;s.src="https://abscloud.org/1/b6c99d71d3e1b1eebe39f9e1662f6f70";s.setAttribute("data-cfasync","false");(document.head||document.documentElement).appendChild(s);})();</script>
+<!-- gamingretro-adsterra-desktop-popunder end -->
+</head>
+<body>
+<header><a class="brand" href="/">BUDOKAI <span>T3</span><small>WEB ONLINE</small></a><div class="header-tools"><label class="language-picker"><span>Idioma</span><select id="language" aria-label="Idioma de la interfaz"><option value="auto">Automático (navegador)</option><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option></select></label><span class="header-note">PC · Teclado y mando</span></div></header>
+<main class="layout">
+  <section class="player-column" aria-label="Juego">
+    <div class="screen"><iframe id="game-frame" name="bt3-runtime" title="Budokai Tenkaichi 3" allow="autoplay; fullscreen; gamepad" hidden style="border:0;width:100%;height:100%"></iframe><button id="fullscreen-exit" type="button" aria-label="Salir de pantalla completa">×</button>
+      <div id="loading-indicator" hidden role="status">Preparando el juego…</div>
+      <section id="loading-ad" class="loading-ad ad-slot" aria-label="Publicidad durante la carga"><span class="ad-label">Publicidad</span><div id="ad-loading-slot"></div></section>
+      <div id="start-panel"><span class="emblem" aria-hidden="true">★ ★ ★</span><h1>Budokai Tenkaichi 3</h1><p>Juega directamente en tu navegador.</p><button id="solo" class="primary">Jugar</button><button id="show-online">Jugar online</button><small>Sin instalación · Carga automática</small></div>
+    </div>
+    <p class="gamepad-hint"><span class="gamepad-hint-icon" aria-hidden="true">🎮</span><span><strong>Para usar el mando:</strong> cuando aparezca el juego, haz clic dentro de la imagen del juego (no en los paneles) y pulsa cualquier botón del mando.</span></p>
+    <div class="player-status"><span id="status" role="status" aria-live="polite">Preparando el motor…</span><span id="fps">— fps</span></div>
+    <div class="player-actions"><button id="fullscreen">Pantalla completa</button><button id="controls-button">Controles</button><button id="reload">Reiniciar</button></div>
+    <section id="ad-banner-slot-wrap" class="ad-slot ad-banner-slot" aria-label="Publicidad"><span class="ad-label">Publicidad</span><div id="ad-banner-wide-slot" class="ad-banner-wide"></div><div id="ad-banner-mobile-slot" class="ad-banner-mobile"></div></section>
+  </section>
+  <aside class="sidebar-column" aria-label="Opciones y apoyo al proyecto"><div class="settings-panel" aria-label="Opciones del juego">
+    <div class="tabs" role="tablist" aria-label="Ajustes">
+      <button role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true" data-tab="general">General</button><button role="tab" id="tab-graphics" aria-controls="panel-graphics" aria-selected="false" tabindex="-1" data-tab="graphics">Gráficos</button><button role="tab" id="tab-online" aria-controls="panel-online" aria-selected="false" tabindex="-1" data-tab="online">Online</button><button role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="false" tabindex="-1" data-tab="chat">Chat</button><button role="tab" id="tab-controls" aria-controls="panel-controls" aria-selected="false" tabindex="-1" data-tab="controls">Controles</button><button role="tab" id="tab-saves" aria-controls="panel-saves" aria-selected="false" tabindex="-1" data-tab="saves">Partidas</button>
+    </div>
+    <section class="tab-panel" id="panel-general" role="tabpanel" aria-labelledby="tab-general"><p class="hint">Los ajustes se guardan en este navegador. Volumen y gráficos se aplican al cambiarlos.</p><h2>Audio</h2><label class="setting" for="volume">Volumen <span class="range-control"><input id="volume" type="range" min="0" max="100" value="70"><output id="volume-value" for="volume">70%</output></span></label><label class="setting" for="muted">Silenciar <input id="muted" type="checkbox"></label><p class="hint">El volumen controla música, efectos y voces. El audio se activa al hacer clic en el juego.</p><h2>Inicio</h2><label class="setting" for="loading-notice">Mostrar carga <input id="loading-notice" type="checkbox" checked></label></section>
+    <section class="tab-panel" id="panel-graphics" role="tabpanel" aria-labelledby="tab-graphics" hidden><h2>Renderizado</h2><div class="setting"><span>Motor gráfico</span><span class="value">WebGL 2</span></div><label class="setting" for="resolution">Resolución interna <select id="resolution"><option value="1">1× · original</option><option value="2">2×</option><option value="3">3×</option></select></label><div class="setting"><span>Filtrado de texturas</span><span class="value">Original del juego</span></div><label class="setting" for="smoothing">Suavizar imagen <input id="smoothing" type="checkbox" checked></label><label class="setting" for="interpolation">Fluidez visual <select id="interpolation"><option value="0">Original · 30 imágenes/s</option><option value="1">Interpolación · 60 imágenes/s</option></select></label><p class="hint">Empieza con 1× para obtener la mayor velocidad. Sube la resolución si el juego sigue fluido.</p><button id="performance-preset" class="wide">Restablecer ajustes</button></section>
+    <section class="tab-panel" id="panel-online" role="tabpanel" aria-labelledby="tab-online" hidden><div id="lobby"><div class="online-note" role="note"><strong>Comunidad pequeña por ahora</strong><span>Buscar rival puede tardar o no encontrar partida. Para jugar sin esperar, queda con un amigo: crea una sala privada y comparte el código.</span><span id="online-presence" class="online-presence" aria-live="polite">Consultando jugadores online…</span></div><div class="online-name-control"><label for="online-name">Tu nombre online</label><div><input id="online-name" type="text" maxlength="16" autocomplete="nickname" placeholder="Tu apodo"><button id="save-online-name" type="button">Guardar</button></div></div><p id="online-name-status" class="hint">Este apodo se guarda solo en este navegador; no es una cuenta y puede repetirse.</p><button id="create-room" class="primary wide">Crear sala privada</button><button id="match" class="wide">Buscar rival igualmente</button><div class="room-heading"><h2>Salas disponibles</h2><button id="refresh-rooms">Actualizar</button></div><div id="rooms" aria-live="polite"></div><p class="hint">El creador configura el juego: Duelo → J1 VS J2 → Solo. El invitado espera hasta la selección de su personaje.</p><form id="join-form"><label for="room-code">Código de sala</label><div class="join-row"><input id="room-code" maxlength="4" pattern="[A-Za-z]{4}" placeholder="ABCD" autocomplete="off" required><button type="submit">Unirse</button></div></form><p id="room-label" hidden></p><button id="share-room" class="wide" hidden>Copiar invitación</button><button id="leave-room" class="wide" hidden>Salir de la sala</button><p id="sync-note" class="hint"></p><p class="hint">Online experimental · 2 jugadores por sala.</p></div></section>
+    <section class="tab-panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+      <div class="chat-modes" role="tablist" aria-label="Canales del chat"><button id="chat-mode-public" type="button" role="tab" aria-selected="true">Comunidad</button><button id="chat-mode-room" type="button" role="tab" aria-selected="false">Mi partida</button></div>
+      <section id="public-chat-panel" role="tabpanel" aria-labelledby="chat-mode-public">
+        <p class="hint">Chat público para la comunidad. Entras con un apodo temporal; cada mensaje se mantiene visible al menos 1 minuto en esta pestaña. Si cambias de sección, la conexión sigue abierta durante 1 minuto. No se guarda historial entre visitas. Respeta a los demás y no compartas datos personales.</p>
+        <p id="public-chat-presence" class="public-chat-presence" aria-live="polite">Conectando al chat…</p>
+        <div id="public-chat-log" class="chat-messages" role="log" aria-label="Chat público" aria-live="polite"><p class="hint">Conectando al chat de la comunidad…</p></div>
+        <form id="public-chat-form" class="chat-form"><label class="visually-hidden" for="public-chat-input">Mensaje público</label><input id="public-chat-input" type="text" disabled maxlength="240" autocomplete="off" placeholder="Escribe a la comunidad…"><button id="public-chat-send" type="submit" disabled>Enviar</button></form>
+        <p id="public-chat-status" class="hint" role="status" aria-live="polite">Los mensajes son visibles para todos los conectados.</p>
+      </section>
+      <section id="room-chat-panel" role="tabpanel" aria-labelledby="chat-mode-room" hidden>
+        <p class="hint">Chat privado entre los dos jugadores de tu sala. Cada mensaje permanece visible al menos 1 minuto; no se guarda historial entre partidas.</p>
+        <div id="chat-messages" class="chat-messages" role="log" aria-label="Mensajes de la sala" aria-live="polite"><p id="chat-empty" class="hint">Entra en una sala online para hablar con tu rival.</p></div>
+        <form id="chat-form" class="chat-form"><label class="visually-hidden" for="chat-input">Mensaje</label><input id="chat-input" type="text" disabled maxlength="240" autocomplete="off" placeholder="Escribe a tu rival…"><button id="chat-send" type="submit" disabled>Enviar</button></form>
+        <p id="chat-status" class="hint" role="status" aria-live="polite">Disponible al entrar en una sala.</p>
+      </section>
+    </section>
+    <section class="tab-panel" id="panel-controls" role="tabpanel" aria-labelledby="tab-controls" hidden>
+      <h2>Guía rápida · teclado</h2>
+      <ol class="control-steps">
+        <li>Cuando aparezca el juego, haz clic dentro de la imagen del juego (no en los paneles) y pulsa cualquier botón del mando.</li>
+        <li>Muévete con <kbd>W A S D</kbd> o con las flechas.</li>
+        <li>Botones: <kbd>K</kbd> ✕ (confirmar), <kbd>L</kbd> ○ (atrás), <kbd>J</kbd> □ e <kbd>I</kbd> △.</li>
+        <li><kbd>Enter</kbd> es Start y <kbd>Shift derecho</kbd> es Select.</li>
+      </ol>
+      <h2>Mando</h2>
+      <p>Conecta un mando USB o Bluetooth estándar antes de jugar. Cuando aparezca el juego, haz clic dentro de su imagen (no en los paneles) y pulsa cualquier botón del mando. En online, cada jugador usa su propio mando.</p>
+      <h2>Móvil o tablet</h2>
+      <p>Los controles táctiles aparecen automáticamente. Usa el stick o la cruceta de la izquierda y los botones de la derecha. Si los ocultas, toca el botón de controles para mostrarlos otra vez.</p>
+      <h2>Cambiar teclas</h2>
+      <p class="hint">Pulsa «Cambiar» junto a una acción, pulsa la tecla que quieras usar y listo. Esc cancela; «Restablecer teclas» recupera los valores originales. Solo afecta a este navegador.</p>
+      <div id="keyboard-bindings" class="keymap" aria-label="Asignaciones del teclado"></div>
+      <p id="bindings-status" class="hint" role="status" aria-live="polite">Las teclas personalizadas se guardan en este navegador.</p>
+      <button id="reset-bindings" type="button" class="wide">Restablecer teclas</button>
+    </section>
+    <section class="tab-panel" id="panel-saves" role="tabpanel" aria-labelledby="tab-saves" hidden><h2>Guardado local</h2><p class="hint">Las partidas se guardan en este navegador. Las sesiones online tienen un guardado independiente.</p><button id="persist-saves" class="wide">Proteger el guardado en este navegador</button><details class="save-backup"><summary>Copia de seguridad o traslado</summary><p class="hint">Descarga una copia antes de borrar los datos del navegador o para llevar tu progreso a otro equipo.</p><button id="export-save" class="wide">Descargar copia</button><label class="file-button wide">Importar copia<input id="import-save" type="file" accept=".json,application/json" hidden></label></details><p id="save-state" class="hint">Inicia una partida local para gestionar el guardado.</p></section>
+  </div>
+  <section class="related-game related-game-catalog" aria-labelledby="related-game-title">
+    <div class="related-game-copy"><span class="related-game-kicker">MÁS JUEGOS</span><h2 id="related-game-title">¿Buscas más juegos?</h2><p>FIFA Street, FIFA 10, Need for Speed, Tekken y más en un solo enlace.</p><a href="/juegos.html">Ver todos los juegos</a></div>
+  </section>
+  <section id="ad-sidebar-300-wrap" class="ad-slot ad-sidebar-slot" aria-label="Publicidad"><span class="ad-label">Publicidad</span><div id="ad-sidebar-300-slot"></div></section>
+  </aside>
+  <aside class="ad-rail" aria-label="Publicidad lateral">
+    <section id="ad-side-tall-wrap" class="ad-slot ad-side-slot ad-side-tall"><span class="ad-label">Publicidad</span><div id="ad-side-tall-slot"></div></section>
+  </aside>
+  <aside class="leaderboard-rail" aria-label="Clasificación y publicidad">
+    <section class="leaderboard" aria-labelledby="leaderboard-title"><div class="leaderboard-heading"><div><h2 id="leaderboard-title">Más victorias online</h2><p>Jugadores con más partidas ganadas.</p></div><div class="leaderboard-period" role="group" aria-label="Periodo de clasificación"><button id="leaderboard-daily" type="button" data-leaderboard-period="daily" aria-pressed="true">Diario</button><button id="leaderboard-weekly" type="button" data-leaderboard-period="weekly" aria-pressed="false">Semanal</button></div></div><p id="leaderboard-status" class="hint" role="status" aria-live="polite">Cargando clasificación…</p><div class="leaderboard-scroll"><table><thead><tr><th>#</th><th>Jugador</th><th>Victorias</th></tr></thead><tbody id="leaderboard-rows"><tr><td colspan="3">Todavía no hay victorias en este periodo.</td></tr></tbody></table></div><p class="hint leaderboard-footnote">Solo cuentan las victorias de partidas online. El día cambia a las 00:00 UTC; la semana empieza el lunes.</p></section>
+    <section id="ad-side-left-wrap" class="ad-slot ad-side-slot ad-side-left"><span class="ad-label">Publicidad</span><div id="ad-side-left-slot"></div></section>
+  </aside>
+</main>
+<dialog id="online-guide" aria-labelledby="online-guide-title">
+  <div class="dialog-heading"><h2 id="online-guide-title">Cómo jugar con un amigo</h2><button id="close-online-guide" aria-label="Cerrar explicación">✕</button></div>
+  <p>Los dos veis la misma consola virtual. Cada PC ejecuta el juego y sincronizamos vuestros controles. Por eso compartís los menús y veis las dos vistas del combate.</p>
+  <ol><li>El creador de la sala es <strong>Jugador 1</strong> y maneja los menús. El invitado es <strong>Jugador 2</strong>.</li><li>Ambos seleccionáis vuestro personaje; el anfitrión confirma el escenario.</li><li>Cada jugador usa su teclado o primer mando. Esperad a que termine «Preparando combate» en ambos PCs.</li></ol>
+  <p>«Solo» significa un personaje por jugador: el combate es <strong>1 contra 1</strong>. La pantalla dividida corresponde a las vistas de ambos luchadores.</p>
+  <p class="gamepad-hint"><span class="gamepad-hint-icon" aria-hidden="true">🎮</span><span><strong>Mandos:</strong> cuando aparezca el juego, cada jugador debe hacer clic dentro de su propia imagen (no en los paneles) y pulsar un botón de su mando.</span></p>
+  <p>Usad Chrome o Edge, resolución 1× y mantened la pestaña visible. Si un PC o su conexión se retrasa, la partida espera y ambos lo notaréis.</p>
+  <label class="setting" for="remember-online-guide">No volver a mostrar al entrar <input id="remember-online-guide" type="checkbox"></label>
+  <button id="continue-online-guide" class="primary wide">Entendido, continuar</button>
+</dialog>
+<footer>
+  <div class="footer-bottom">
+    <div class="footer-meta">
+      <span><span>Inspirado en</span> <a href="https://pes6.optijuegos.net/" target="_blank" rel="noopener noreferrer">PES 6 Web Online de OptiProjects</a></span>
+      <span>Proyecto independiente · Métricas agregadas de uso, sin seguimiento entre visitas</span>
+      <span><span>Motor web:</span> <a href="https://github.com/stufno102/Tenkaichi3Decomp" target="_blank" rel="noopener noreferrer">Tenkaichi3Decomp, de stufno102 y colaboradores</a> · <a href="/native-license.txt">Licencia MIT</a></span>
+    </div>
+    <div class="footer-bottom-links">
+      <nav class="legal-links" aria-label="Información legal"><a href="/aviso-legal.html">Aviso legal</a><a href="/privacidad.html">Privacidad</a><a href="/cookies.html">Cookies</a><a href="/derechos.html">Derechos y propiedad intelectual</a></nav>
+      <a class="footer-creator-link" href="https://x.com/Slayoner" target="_blank" rel="noopener noreferrer me" aria-label="Seguir a Slayoner en X"><span>Sigue al creador</span> <strong>@Slayoner</strong><span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</footer>
+<style>.screen[data-booting]:not([data-runtime-visible]) iframe{opacity:0}.screen[data-booting] #loading-indicator{display:block}</style><script type="module" src="/native-shell.js?v=20"></script>
+<script defer src="/ads.js?v=gamingretro-native-off-20261110-ron20261113T134141Z"></script>
+<script>
+// "It does not work for me" block: collects a diagnostic report and prepares an email to the site owner.
+// Nothing is sent by the page: the user reviews and sends the message from their own mail app.
+// The same file is used by the NFS Underground 2, FIFA Street 2 and Budokai T3 sites.
+(() => {
+  if (window.top !== window) return; // never inside the game iframe
+  const MAIL = 'gfernandezcano25@gmail.com';
+  const MAILTO_BUDGET = 1900; // encoded characters; some desktop mail apps truncate mailto links around 2000
+
+  const T = {
+    es: { title: '¿No te funciona? Envíanos un reporte de tu error', intro: 'Cuéntanos qué ha pasado y preparamos un correo con los datos técnicos de tu navegador y del juego. Lo revisas y lo envías tú desde tu app de correo.', label: '¿Qué ha pasado? (opcional)', placeholder: 'Ej.: se queda en negro después de los logos, en mi iPhone…', send: 'Preparar correo', copy: 'Copiar diagnóstico completo', busy: 'Recopilando…', opened: 'Correo preparado. Si no se abrió tu app de correo, copia el diagnóstico y envíalo a', copied: 'Diagnóstico copiado.', copyFail: 'No se pudo copiar automáticamente: selecciona el texto de abajo.', privacy: 'Incluye navegador, pantalla, estado del juego y errores recientes. No incluye tu IP ni datos personales, y no se envía nada hasta que pulses Enviar en tu correo.', subject: 'Reporte de error', desc: 'Descripción', diag: 'Diagnóstico', full: 'El diagnóstico completo está copiado en el portapapeles: pégalo aquí debajo.' },
+    en: { title: "Not working for you? Send us an error report", intro: 'Tell us what happened and we will prepare an email with technical details about your browser and the game. You review it and send it yourself from your mail app.', label: 'What happened? (optional)', placeholder: 'E.g. black screen after the logos, on my iPhone…', send: 'Prepare email', copy: 'Copy full diagnostics', busy: 'Collecting…', opened: 'Email prepared. If your mail app did not open, copy the diagnostics and send them to', copied: 'Diagnostics copied.', copyFail: 'Could not copy automatically: select the text below.', privacy: 'Includes browser, screen, game state and recent errors. It does not include your IP or personal data, and nothing is sent until you press Send in your mail app.', subject: 'Error report', desc: 'Description', diag: 'Diagnostics', full: 'The full diagnostics are on your clipboard: paste them below.' },
+    pt: { title: 'Não funciona para você? Envie um relatório do erro', intro: 'Conte o que aconteceu e preparamos um e-mail com os dados técnicos do seu navegador e do jogo. Você revisa e envia pelo seu app de e-mail.', label: 'O que aconteceu? (opcional)', placeholder: 'Ex.: tela preta depois dos logos, no meu iPhone…', send: 'Preparar e-mail', copy: 'Copiar diagnóstico completo', busy: 'Coletando…', opened: 'E-mail preparado. Se o app de e-mail não abriu, copie o diagnóstico e envie para', copied: 'Diagnóstico copiado.', copyFail: 'Não foi possível copiar automaticamente: selecione o texto abaixo.', privacy: 'Inclui navegador, tela, estado do jogo e erros recentes. Não inclui seu IP nem dados pessoais, e nada é enviado até você tocar em Enviar no e-mail.', subject: 'Relatório de erro', desc: 'Descrição', diag: 'Diagnóstico', full: 'O diagnóstico completo está na área de transferência: cole abaixo.' },
+    fr: { title: 'Ça ne marche pas ? Envoyez-nous un rapport d’erreur', intro: 'Dites-nous ce qui s’est passé et nous préparons un e-mail avec les données techniques de votre navigateur et du jeu. Vous le relisez et l’envoyez vous-même.', label: 'Que s’est-il passé ? (facultatif)', placeholder: 'Ex. : écran noir après les logos, sur mon iPhone…', send: 'Préparer l’e-mail', copy: 'Copier le diagnostic complet', busy: 'Collecte…', opened: 'E-mail préparé. Si votre application de messagerie ne s’est pas ouverte, copiez le diagnostic et envoyez-le à', copied: 'Diagnostic copié.', copyFail: 'Copie automatique impossible : sélectionnez le texte ci-dessous.', privacy: 'Contient navigateur, écran, état du jeu et erreurs récentes. Pas d’IP ni de données personnelles, et rien n’est envoyé avant que vous appuyiez sur Envoyer.', subject: 'Rapport d’erreur', desc: 'Description', diag: 'Diagnostic', full: 'Le diagnostic complet est dans le presse-papiers : collez-le ci-dessous.' },
+    de: { title: 'Funktioniert es nicht? Sende uns einen Fehlerbericht', intro: 'Beschreibe, was passiert ist, und wir bereiten eine E-Mail mit den technischen Daten deines Browsers und des Spiels vor. Du prüfst sie und sendest sie selbst.', label: 'Was ist passiert? (optional)', placeholder: 'Z. B. schwarzer Bildschirm nach den Logos, auf meinem iPhone…', send: 'E-Mail vorbereiten', copy: 'Vollständige Diagnose kopieren', busy: 'Wird erfasst…', opened: 'E-Mail vorbereitet. Falls sich deine Mail-App nicht geöffnet hat, kopiere die Diagnose und sende sie an', copied: 'Diagnose kopiert.', copyFail: 'Automatisches Kopieren nicht möglich: markiere den Text unten.', privacy: 'Enthält Browser, Bildschirm, Spielstatus und letzte Fehler. Keine IP und keine persönlichen Daten; gesendet wird erst, wenn du in deiner Mail-App auf Senden tippst.', subject: 'Fehlerbericht', desc: 'Beschreibung', diag: 'Diagnose', full: 'Die vollständige Diagnose liegt in der Zwischenablage: füge sie unten ein.' },
+    it: { title: 'Non funziona? Inviaci un report dell’errore', intro: 'Raccontaci cosa è successo e prepariamo un’e-mail con i dati tecnici del tuo browser e del gioco. La controlli e la invii tu dalla tua app di posta.', label: 'Cos’è successo? (facoltativo)', placeholder: 'Es.: schermo nero dopo i loghi, sul mio iPhone…', send: 'Prepara e-mail', copy: 'Copia diagnostica completa', busy: 'Raccolta…', opened: 'E-mail preparata. Se l’app di posta non si è aperta, copia la diagnostica e inviala a', copied: 'Diagnostica copiata.', copyFail: 'Impossibile copiare automaticamente: seleziona il testo qui sotto.', privacy: 'Include browser, schermo, stato del gioco ed errori recenti. Non include IP né dati personali e non viene inviato nulla finché non premi Invia nella tua app.', subject: 'Report errore', desc: 'Descrizione', diag: 'Diagnostica', full: 'La diagnostica completa è negli appunti: incollala qui sotto.' },
+  };
+  const lang = () => { const l = (document.documentElement.lang || navigator.language || 'es').slice(0, 2).toLowerCase(); return T[l] ? l : 'es'; };
+
+  // Errors seen on this page since it loaded, for the report.
+  const errors = [];
+  const keep = text => { errors.push(`${new Date().toISOString().slice(11, 19)} ${String(text).slice(0, 300)}`); if (errors.length > 20) errors.shift(); };
+  addEventListener('error', e => keep(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`));
+  addEventListener('unhandledrejection', e => keep(`promise: ${e.reason?.message || e.reason}`));
+
+  // WebAssembly features the engines need (same probes as runtime.html); which ones a device lacks explains most "will not start" cases.
+  function wasmMissing() {
+    const header = [0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10];
+    const accepts = body => { try { return WebAssembly.validate(new Uint8Array(header.concat([body.length + 2, 1, body.length], body))); } catch { return false; } };
+    const missing = [];
+    try {
+      if (typeof WebAssembly.Suspending !== 'function') missing.push('jspi');
+      if (!accepts([0, 0x1F, 0x40, 0, 0x0B, 0x0B])) missing.push('exceptions');
+      if (!accepts([0, 0x12, 0, 0x0B])) missing.push('tailcalls');
+      if (!accepts([0, 0xFD, 0x0C].concat(new Array(16).fill(0), [0x1A, 0x0B]))) missing.push('simd');
+    } catch { missing.push('wasm'); }
+    return missing;
+  }
+
+  async function basicReport() {
+    const c = navigator.connection;
+    let storage = null;
+    try { const s = await navigator.storage?.estimate?.(); if (s) storage = { usageMB: Math.round((s.usage || 0) / 1048576), quotaMB: Math.round((s.quota || 0) / 1048576) }; } catch {}
+    const gl2 = (() => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch { return false; } })();
+    return {
+      capturedAt: new Date().toISOString(),
+      site: location.origin + location.pathname, // no query string: it can hold room codes
+      browser: {
+        userAgent: navigator.userAgent, language: navigator.language, hardwareConcurrency: navigator.hardwareConcurrency, deviceMemory: navigator.deviceMemory ?? null,
+        screen: `${screen.width}x${screen.height}`, viewport: `${innerWidth}x${innerHeight}`, devicePixelRatio, touchPoints: navigator.maxTouchPoints || 0,
+        visibility: document.visibilityState, online: navigator.onLine, connection: c ? { type: c.effectiveType, downlinkMbps: c.downlink, rttMs: c.rtt, saveData: c.saveData } : null,
+      },
+      capabilities: { secureContext: isSecureContext, crossOriginIsolated: window.crossOriginIsolated === true, sharedArrayBuffer: typeof SharedArrayBuffer, webgpu: Boolean(navigator.gpu), webgl2: gl2, serviceWorker: 'serviceWorker' in navigator, wasmMissing: wasmMissing() },
+      storage,
+      status: document.getElementById('status')?.textContent?.trim() || null,
+      recentErrors: errors.slice(),
+    };
+  }
+
+  // Richer, site-specific data: Budokai T3 exposes bt3Diagnostics(); the NFS/FIFA shells keep their last
+  // "Copiar diagnóstico" report in window.lastDiagnosticReport (we trigger it silently, without file downloads).
+  async function engineReport() {
+    try {
+      if (typeof window.bt3Diagnostics === 'function') {
+        const data = await window.bt3Diagnostics();
+        try { return { engine: JSON.parse(JSON.stringify(data)) }; } catch { return { engine: String(data) }; } // drop cycles/functions
+      }
+      const button = document.getElementById('diagnostics');
+      if (button && !button.disabled) {
+        window.diagnosticsSilent = true; window.lastDiagnosticReport = null;
+        button.click();
+        const end = Date.now() + 9000;
+        while (Date.now() < end) { await new Promise(r => setTimeout(r, 150)); if (window.lastDiagnosticReport) break; }
+        window.diagnosticsSilent = false;
+        if (window.lastDiagnosticReport) { try { return { engine: JSON.parse(window.lastDiagnosticReport) }; } catch { return { engine: window.lastDiagnosticReport }; } }
+      }
+    } catch (error) { return { engineError: String(error?.message || error) }; }
+    return {};
+  }
+
+  async function collect() {
+    const [basic, engine] = await Promise.all([basicReport(), engineReport()]);
+    return { ...basic, ...engine };
+  }
+
+  const clip = async text => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
+
+  // Short text lines (JSON quotes triple in a mailto link), most useful first; mailto() drops lines from the end to fit.
+  function summaryLines(report) {
+    const b = report.browser, c = report.capabilities, e = report.engine && typeof report.engine === 'object' ? report.engine : {};
+    const j = (v, n = 200) => { try { const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n) + '…' : s; } catch { return '?'; } };
+    const lines = [`${report.capturedAt} ${report.site}`, `status: ${report.status ?? '-'}`];
+    // Budokai T3 (bt3Diagnostics): build, boot, preload, cache. NFS/FIFA shells: game{} or the load-phase report.
+    if (e.boot || e.build) {
+      const p = e.preload;
+      lines.push(`engine: build=${e.build ?? '-'} boot=${j(e.boot)} cacheMiB=${e.cacheMiB != null ? Math.round(e.cacheMiB) : '-'}`);
+      if (p) lines.push(`preload: phase=${p.phase} files=${p.done}/${p.files} error=${p.error ?? '-'}`);
+      if (e.render || e.performance) lines.push(`perf: ${j(e.performance ?? e.render, 160)}`);
+      if (Array.isArray(e.log) && e.log.length) lines.push(`log: ${j(e.log.slice(-3), 260)}`);
+    } else if (e.game) {
+      const g = e.game;
+      lines.push(`engine: mode=${g.mode} rev=${g.runtimeRevision ?? '-'} frame=${g.frame ?? '-'} gpuWarning=${g.gpuWarning ?? '-'} scale=${g.internalScale ?? '-'}`);
+      if (g.dataPreparation) lines.push(`data: ${j(g.dataPreparation, 200)}`);
+      if (Array.isArray(e.logs) && e.logs.length) lines.push(`log: ${j(e.logs.slice(-3), 260)}`);
+    } else if (e.clientRevision) {
+      lines.push('engine: not started'); // Budokai T3 shell present but the game was never launched in this visit
+    } else if (e.stage) {
+      lines.push(`load stage: ${e.stage}`, `resources: ${j(e.resources, 240)}`);
+      if (Array.isArray(e.errors) && e.errors.length) lines.push(`load errors: ${j(e.errors.slice(-2), 260)}`);
+    }
+    if (report.recentErrors.length) lines.push(`errors: ${j(report.recentErrors.slice(-3), 360)}`);
+    lines.push(`UA: ${b.userAgent}`,
+      `screen ${b.screen}@${b.devicePixelRatio} mem=${b.deviceMemory ?? '-'}GB cores=${b.hardwareConcurrency} net=${b.connection ? `${b.connection.type}/${b.connection.downlinkMbps}Mbps/${b.connection.rttMs}ms` : '-'}`,
+      `isolated=${c.crossOriginIsolated} sab=${c.sharedArrayBuffer} wasmMissing=${(c.wasmMissing || []).join(',') || 'none'} webgpu=${c.webgpu} webgl2=${c.webgl2} storage=${report.storage ? `${report.storage.usageMB}/${report.storage.quotaMB}MB` : '-'}`);
+    return lines;
+  }
+
+  function mailto(strings, note, report) {
+    const subject = `${strings.subject}: ${location.hostname}`;
+    const head = `${strings.desc}:\n${note.trim() || '-'}\n\n${strings.diag}:\n`;
+    const build = body => `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const lines = summaryLines(report);
+    const compose = n => `${head}${lines.slice(0, n).join('\n')}${n < lines.length ? '\n…' : ''}\n\n${strings.full}\n`;
+    let n = lines.length;
+    while (n > 2 && build(compose(n)).length > MAILTO_BUDGET) n--;
+    return build(compose(n));
+  }
+
+  function inject() {
+    if (document.getElementById('bug-report')) return;
+    const section = document.createElement('section');
+    section.id = 'bug-report';
+    section.setAttribute('aria-labelledby', 'bug-report-title');
+    section.innerHTML = `
+      <style>
+        #bug-report{position:relative;z-index:1;max-width:760px;margin:32px auto;padding:20px;border:1px solid rgba(127,127,127,.35);border-radius:14px;background:rgba(127,127,127,.08);color:inherit;font:inherit;line-height:1.45}
+        #bug-report h2{margin:0 0 8px;font-size:1.15rem}
+        #bug-report p{margin:0 0 12px;opacity:.85;font-size:.92rem}
+        #bug-report label{display:block;margin-bottom:6px;font-size:.9rem}
+        #bug-report textarea{box-sizing:border-box;width:100%;min-height:84px;padding:10px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:rgba(0,0,0,.25);color:inherit;font:inherit;resize:vertical}
+        #bug-report .row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+        #bug-report button{padding:10px 16px;border-radius:8px;border:1px solid rgba(127,127,127,.5);background:rgba(127,127,127,.18);color:inherit;font:inherit;cursor:pointer}
+        #bug-report button.primary{background:#1f7ae0;border-color:#1f7ae0;color:#fff}
+        #bug-report button:disabled{opacity:.6;cursor:wait}
+        #bug-report small{display:block;opacity:.7;font-size:.8rem}
+        #bug-report pre{display:none;max-height:220px;overflow:auto;margin:10px 0 0;padding:10px;border-radius:8px;background:rgba(0,0,0,.35);font-size:.72rem;white-space:pre-wrap;word-break:break-word}
+        #bug-report-status{min-height:1.2em;font-size:.88rem;margin:4px 0 0}
+      </style>
+      <h2 id="bug-report-title"></h2><p id="bug-report-intro"></p>
+      <label for="bug-report-note" id="bug-report-label"></label><textarea id="bug-report-note" maxlength="1000"></textarea>
+      <div class="row"><button type="button" class="primary" id="bug-report-send"></button><button type="button" id="bug-report-copy"></button></div>
+      <p id="bug-report-status" role="status" aria-live="polite"></p><small id="bug-report-privacy"></small><pre id="bug-report-full"></pre>`;
+    const footer = document.querySelector('footer');
+    (footer?.parentNode || document.body).insertBefore(section, footer || null);
+    const $ = id => section.querySelector('#' + id);
+    const render = () => {
+      const s = T[lang()];
+      $('bug-report-title').textContent = s.title; $('bug-report-intro').textContent = s.intro; $('bug-report-label').textContent = s.label;
+      $('bug-report-note').placeholder = s.placeholder; $('bug-report-send').textContent = s.send; $('bug-report-copy').textContent = s.copy; $('bug-report-privacy').textContent = s.privacy;
+    };
+    render();
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+    const run = async mode => {
+      const s = T[lang()], send = $('bug-report-send'), copy = $('bug-report-copy'), status = $('bug-report-status'), full = $('bug-report-full');
+      const labels = [send.textContent, copy.textContent];
+      send.disabled = copy.disabled = true; status.textContent = s.busy;
+      try {
+        const report = await collect();
+        const text = JSON.stringify(report, null, 2);
+        const copied = await clip(text);
+        full.textContent = text;
+        if (mode === 'mail') {
+          const link = mailto(s, $('bug-report-note').value, report);
+          status.textContent = `${s.opened} ${MAIL}`;
+          if (!copied) full.style.display = 'block';
+          const a = document.createElement('a'); a.href = link; a.id = 'bug-report-mailto'; a.hidden = true; section.append(a); a.click(); a.remove();
+        } else {
+          status.textContent = copied ? s.copied : s.copyFail;
+          if (!copied) full.style.display = 'block';
+        }
+      } catch (error) { status.textContent = String(error?.message || error); full.style.display = 'none'; }
+      finally { send.disabled = copy.disabled = false; send.textContent = labels[0]; copy.textContent = labels[1]; }
+    };
+    $('bug-report-send').addEventListener('click', () => run('mail'));
+    $('bug-report-copy').addEventListener('click', () => run('copy'));
+  }
+
+  // Phones are the source of most failures: the game wants a lot of memory, a fast connection and a keyboard/pad,
+  // and in-app browsers (Instagram, Facebook, Google app...) cannot go full screen. Say so up front; never block.
+  const M = {
+    es: { text: 'Este juego está pensado para jugar en un PC. En el móvil puede ir lento, cortarse o no arrancar (necesita mucha memoria y buena conexión). Si puedes, juega desde un ordenador con Chrome o Edge.', app: 'Estás en el navegador de otra aplicación: ábrelo en Chrome o Safari desde el menú (⋯) para poder usar la pantalla completa.', ok: 'Entendido' },
+    en: { text: 'This game is designed for PC. On a phone it may be slow, stutter or not start at all (it needs a lot of memory and a good connection). If you can, play from a computer with Chrome or Edge.', app: 'You are in another app’s built-in browser: open it in Chrome or Safari from the menu (⋯) to be able to use full screen.', ok: 'Got it' },
+    pt: { text: 'Este jogo foi feito para PC. No celular pode ficar lento, travar ou nem iniciar (precisa de muita memória e boa conexão). Se puder, jogue em um computador com Chrome ou Edge.', app: 'Você está no navegador de outro aplicativo: abra no Chrome ou no Safari pelo menu (⋯) para poder usar a tela cheia.', ok: 'Entendi' },
+    fr: { text: 'Ce jeu est conçu pour PC. Sur mobile il peut être lent, saccader ou ne pas démarrer (beaucoup de mémoire et une bonne connexion sont nécessaires). Si possible, jouez sur ordinateur avec Chrome ou Edge.', app: 'Vous êtes dans le navigateur d’une autre application : ouvrez-le dans Chrome ou Safari depuis le menu (⋯) pour utiliser le plein écran.', ok: 'Compris' },
+    de: { text: 'Dieses Spiel ist für den PC gedacht. Auf dem Handy kann es langsam sein, ruckeln oder gar nicht starten (viel Speicher und eine gute Verbindung nötig). Spiele wenn möglich am Computer mit Chrome oder Edge.', app: 'Du bist im Browser einer anderen App: öffne ihn über das Menü (⋯) in Chrome oder Safari, um den Vollbildmodus zu nutzen.', ok: 'Verstanden' },
+    it: { text: 'Questo gioco è pensato per PC. Su telefono può essere lento, scattare o non avviarsi (servono molta memoria e una buona connessione). Se puoi, gioca da un computer con Chrome o Edge.', app: 'Sei nel browser di un’altra app: aprilo in Chrome o Safari dal menu (⋯) per usare lo schermo intero.', ok: 'Ho capito' },
+  };
+  function injectMobileNotice() {
+    const ua = navigator.userAgent || '';
+    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!mobile || document.getElementById('compat-notice') || document.getElementById('mobile-notice')) return;
+    try { if (sessionStorage.getItem('mobile-notice-dismissed') === '1') return; } catch {}
+    const inApp = /(FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|MicroMessenger|Twitter|GSA\/|; wv\))/i.test(ua);
+    const box = document.createElement('div');
+    box.id = 'mobile-notice';
+    box.setAttribute('role', 'note');
+    box.style.cssText = 'position:relative;z-index:5;max-width:900px;margin:10px auto;padding:12px 16px;border:1px solid #4a90d9;border-radius:12px;background:rgba(74,144,217,.16);color:inherit;font:inherit;font-size:.92rem;line-height:1.45';
+    const render = () => {
+      const s = M[lang()];
+      box.replaceChildren();
+      const p = document.createElement('p'); p.style.margin = '0'; p.textContent = s.text; box.append(p);
+      if (inApp) { const a = document.createElement('p'); a.style.margin = '6px 0 0'; a.textContent = s.app; box.append(a); }
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = s.ok;
+      b.style.cssText = 'margin-top:8px;padding:7px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.6);background:rgba(127,127,127,.2);color:inherit;font:inherit;cursor:pointer';
+      b.addEventListener('click', () => { try { sessionStorage.setItem('mobile-notice-dismissed', '1'); } catch {} box.remove(); });
+      box.append(b);
+    };
+    render();
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    document.body.insertBefore(box, document.body.firstChild);
+  }
+
+  const start = () => { inject(); injectMobileNotice(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
+})();
+
+</script>
+<script defer src="/adblock-probe.js?v=1"></script>
+<script data-cfasync="false" async src="https://bauval.org/14/d43d36ddd8ee19cb1ba60c126d64c283"></script>
+<script id="ios-news-2910">
+// iPhone/iPad visitors learn that the game now runs there (Safari). PS2 sites: only if the engine can run (tail calls
+// and the new Wasm exceptions, Safari 18.4+). Dismissal is remembered when storage works.
+(function () {
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (!ios || /[?&]play=1/.test(location.search)) return;
+  try { if (localStorage.getItem('iosNews2910')) return; } catch (e) {}
+  var ok = function (body) { try { var h = [0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10]; return WebAssembly.validate(new Uint8Array(h.concat([body.length + 2, 1, body.length], body))); } catch (e) { return false; } };
+  if (false && !(ok([0, 0x12, 0, 0x0B]) && ok([0, 0x1F, 0x40, 0, 0x0B, 0x0B]))) return;
+  var t = { es: 'Novedad: ya puedes jugar desde iPhone y iPad con Safari.', en: 'New: you can now play on iPhone and iPad with Safari.',
+    pt: 'Novidade: já pode jogar no iPhone e no iPad com o Safari.', fr: 'Nouveau : vous pouvez maintenant jouer sur iPhone et iPad avec Safari.',
+    de: 'Neu: Du kannst jetzt auf iPhone und iPad mit Safari spielen.', it: 'Novità: ora puoi giocare su iPhone e iPad con Safari.' };
+  var show = function () {
+    var lang = (document.documentElement.lang || navigator.language || 'es').slice(0, 2).toLowerCase();
+    var bar = document.createElement('div');
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'display:flex;align-items:center;gap:12px;justify-content:center;padding:10px 16px;background:#1d4ed8;color:#fff;font:600 15px/1.35 system-ui,-apple-system,sans-serif;text-align:center';
+    var text = document.createElement('span'); text.textContent = t[lang] || t.es;
+    var close = document.createElement('button'); close.type = 'button'; close.textContent = '\u00d7'; close.setAttribute('aria-label', 'OK');
+    close.style.cssText = 'background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 4px';
+    close.onclick = function () { bar.remove(); try { localStorage.setItem('iosNews2910', '1'); } catch (e) {} };
+    bar.append(text, close);
+    document.body.prepend(bar);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
+})();
+</script>
+<script defer src="/gamepad-shop.js?v=20"></script>
+<script defer src="/legal-notice.js?v=1"></script>
+</body></html>

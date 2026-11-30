@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlantis Native</title>
+<meta name="description" content="Play Atlantis: The Lost Tales (Cryo, 1997), Atlantis II (Cryo, 1999), Atlantis III (Cryo, 2001) and Atlantis Evolution (2004) in your browser with your own copy of the game.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Atlantis Native">
+<meta property="og:title" content="Atlantis Native: The Lost Tales, Atlantis II, Atlantis III and Atlantis Evolution in your browser">
+<meta property="og:description" content="Play Atlantis: The Lost Tales (Cryo, 1997), Atlantis II (Cryo, 1999), Atlantis III (Cryo, 2001) and Atlantis Evolution (2004) in your browser with your own copy of the game.">
+<meta property="og:url" content="https://ripleyxlr8.github.io/atlantis-native/">
+<meta property="og:image" content="https://ripleyxlr8.github.io/atlantis-native/emblem.png">
+<link rel="icon" href="favicon.png">
+<style>
+  /* In the manner of the game's own start screen (the player list): a
+     painted night on canvas, a silvery logo, embossed orange-gold capitals,
+     golden crescent-and-spear ornaments, a sun disc for the pointer. None of
+     the game's pictures are used. */
+  :root {
+    color-scheme: dark;
+    --night: #030817;
+    --blue: #0b1f4a;
+    --sea: #10406a;
+    --gold-hi: #ffe2a0;
+    --gold: #e39a3a;
+    --gold-lo: #7a3f0c;
+    --text: #cdd6ea;
+    --muted: #7f8fb5;
+    --cryo: #7aa6ff;
+    --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; color: var(--text); background: #000;
+    font: 16px/1.6 var(--serif);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at 70% 18%, rgba(120, 160, 255, .22), transparent 45%),
+      radial-gradient(ellipse at 50% 120%, rgba(40, 120, 190, .55), transparent 60%),
+      linear-gradient(180deg, var(--night) 0%, var(--blue) 55%, var(--sea) 100%);
+    background-attachment: fixed;
+  }
+  body::before {
+    /* parchment: a mottled skin, stained by age, with faint fibres,
+       blended into the blue */
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    mix-blend-mode: soft-light; opacity: 1;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.0035' numOctaves='6' seed='21' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='table' tableValues='0 .15 .55 .8 1'/><feFuncG type='table' tableValues='0 .15 .55 .8 1'/><feFuncB type='table' tableValues='0 .15 .55 .8 1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='8' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='.35'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");
+    background-size: cover, auto;
+  }
+  body::after {
+    /* age stains (warm), foxing spots and the worn edges */
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1100' height='1100'><filter id='t'><feTurbulence type='fractalNoise' baseFrequency='0.004' numOctaves='4' seed='37' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .3  0 0 0 0 .14  0 0 0 -2.2 1.25'/></filter><rect width='100%' height='100%' filter='url(%23t)'/></svg>"),
+      radial-gradient(circle at 14% 22%, rgba(70, 45, 15, .3), transparent 4%),
+      radial-gradient(circle at 83% 68%, rgba(70, 45, 15, .25), transparent 3%),
+      radial-gradient(circle at 64% 9%, rgba(70, 45, 15, .2), transparent 2.5%),
+      radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(20, 10, 8, .78) 100%);
+    background-size: cover, auto, auto, auto, auto;
+    mix-blend-mode: multiply;
+  }
+  footer { text-shadow: 0 1px 2px rgba(0, 0, 0, .9), 0 0 8px rgba(0, 0, 0, .6); }
+  main {
+    position: relative; z-index: 1; width: min(720px, 100% - 32px);
+    margin: 40px 0 16px; text-align: center;
+  }
+  .logo {
+    margin: 0; font-weight: normal; font-style: italic;
+    font-size: clamp(56px, 13vw, 112px); line-height: 1; letter-spacing: .04em;
+    background: linear-gradient(180deg, #ffffff 0%, #e6eeff 45%, #9fb4dc 70%, #f4f8ff 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 14px rgba(150, 190, 255, .75)) drop-shadow(0 0 2px rgba(255, 255, 255, .9));
+  }
+  .gold {
+    /* the embossed orange-gold capitals of the game's menus */
+    text-transform: uppercase; letter-spacing: .14em;
+    background: linear-gradient(180deg, var(--gold-hi) 0%, #ffbf55 38%, var(--gold) 55%, var(--gold-lo) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(1px 1px 0 #2a1200) drop-shadow(0 0 6px rgba(255, 150, 40, .25));
+  }
+  .tagline {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    margin: 14px 0 26px; font-size: clamp(18px, 4.2vw, 30px);
+  }
+  .tagline .gold { font-size: clamp(15px, 3.2vw, 24px); }
+  .spear { width: clamp(50px, 11vw, 100px); height: auto; flex: none; }
+  .spear.right { transform: scaleX(-1); }
+  .tablet {
+    position: relative; text-align: left; padding: 22px 30px 18px;
+    background: linear-gradient(180deg, rgba(4, 12, 34, .72), rgba(4, 12, 34, .82));
+    border-top: 3px double rgba(227, 154, 58, .75);
+    border-bottom: 3px double rgba(227, 154, 58, .75);
+  }
+  .tablet p { margin: 0 0 12px; }
+  .tablet em { color: #f5d38c; font-style: normal; }
+  .tablet ul { margin: 0 0 12px; padding-left: 24px; }
+  .tablet li { margin: 6px 0; }
+  .tablet li::marker { content: "☀  "; color: var(--gold); font-size: 13px; }
+  code { font: 14px ui-monospace, Consolas, monospace; color: #f5d38c; }
+  a { color: #8fc2ff; }
+  .choose { text-align: center; margin: 22px 0 6px; }
+  .menu-item {
+    position: relative; display: inline-block; cursor: pointer; user-select: none;
+    padding: 6px 12px 6px 52px; font-size: clamp(20px, 4.4vw, 30px);
+  }
+  .menu-item .sun {
+    position: absolute; left: 4px; top: 50%; width: 36px; height: 36px;
+    transform: translateY(-50%) scale(.6); opacity: 0; transition: opacity .15s, transform .15s;
+  }
+  .menu-item:hover .sun, .menu-item:focus-within .sun { opacity: 1; transform: translateY(-50%) scale(1); }
+  .menu-item:focus-within { outline: 1px dotted var(--gold); outline-offset: 2px; }
+  #dir, #images { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .images-pick { display: block; position: relative; cursor: pointer; color: #8fc2ff; text-decoration: underline; margin-top: 4px; }
+  .images-pick:focus-within { outline: 1px dotted var(--gold); outline-offset: 2px; }
+  #status { min-height: 1.6em; text-align: center; color: var(--muted); margin: 0; font-style: italic; }
+  #err { color: #ff9a8a; white-space: pre-wrap; margin: 10px 0 0; }
+  /* The games' folders side by side, two to a row (one above the other on a phone). */
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; font-size: 15px; line-height: 1.5; }
+  .games h2 { margin: 6px 0 4px; font-weight: normal; font-size: 15px; }
+  .games ul { padding-left: 20px; }
+  @media (max-width: 640px) { .games { grid-template-columns: 1fr; } }
+  #err button.language { font: inherit; color: #1b1206; background: #e8c77a; border: 0;
+    border-radius: 4px; padding: 4px 10px; margin: 6px 4px 0 0; cursor: pointer; }
+  .small { color: var(--muted); font-size: 14px; }
+  footer {
+    position: relative; z-index: 1; width: min(720px, 100% - 32px);
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 20px;
+    margin: 6px 0 24px; font-size: 13px; color: var(--muted);
+  }
+  footer nav a { color: #e9b86a; text-decoration: none; }
+  footer nav a:hover { text-decoration: underline; }
+  .cryo {
+    /* in the manner of the start screen's "CRYO © 1997" */
+    color: var(--cryo); text-transform: uppercase; letter-spacing: .12em; font-size: 14px;
+    text-shadow: 0 0 6px rgba(61, 111, 208, .5); white-space: nowrap;
+  }
+  .legal { flex-basis: 100%; font-size: 12px; opacity: .85; }
+  body:not(.landing) main, body:not(.landing) footer { display: none; }
+  /* While playing: the same parchment around the game, its picture centred
+     in a discreet frame (the tablet's double gold rule, a soft shadow). */
+  body:not(.landing) { justify-content: center; }
+  @media (max-width: 560px) {
+    main { margin-top: 26px; }
+    .tablet { padding: 18px 16px 14px; }
+    .menu-item { padding-left: 44px; }
+    footer { justify-content: center; text-align: center; }
+  }
+  /* The game. */
+  canvas { position: relative; z-index: 1; margin: 16px;
+           box-shadow: 0 0 0 1px rgba(227, 154, 58, .55), 0 0 0 4px rgba(4, 12, 34, .9),
+                       0 0 0 5px rgba(227, 154, 58, .3), 0 12px 40px rgba(0, 0, 0, .65);
+           /* (the game sizes it: 4:3, or wider with widescreen) */
+           image-rendering: pixelated; outline: none; }
+  canvas:fullscreen { width: 100vw; height: 100vh; background: #000; }
+  /* The keys beside the frame while playing, when the game leaves them
+     room (it sets body.show-keys: fit_canvas in lib.rs). */
+  .keys { display: none; }
+  /* (each game's keys: body.game-a1, game-a2, game-a3 or game-a4, set by the page) */
+  body.show-keys:not(.landing).game-a1 .keys.a1,
+  body.show-keys:not(.landing).game-a2 .keys.a2,
+  body.show-keys:not(.landing).game-a3 .keys.a3,
+  body.show-keys:not(.landing).game-a4 .keys.a4 {
+    display: block; position: fixed; top: 50%; transform: translateY(-50%); z-index: 2;
+    width: 168px; color: var(--muted); font-size: 13px; line-height: 1.35;
+  }
+  :root:fullscreen .keys { display: none !important; }
+  .keys.left { left: 16px; text-align: right; }
+  .keys.right { right: 16px; text-align: left; }
+  .keys h2 {
+    margin: 0 0 12px; font-weight: normal; font-size: 13px;
+    border-bottom: 1px solid rgba(227, 154, 58, .45); padding-bottom: 6px;
+  }
+  .keys dl { margin: 0; }
+  .keys dt { margin: 12px 0 3px; }
+  .keys dd { margin: 0; color: var(--text); font-size: 12.5px; }
+  kbd {
+    display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 1px;
+    font: 12px var(--serif); color: #ffd28a; text-align: center;
+    background: rgba(4, 12, 34, .85); border: 1px solid rgba(227, 154, 58, .6);
+    border-radius: 3px; box-shadow: inset 0 -1px 0 rgba(227, 154, 58, .35);
+  }
+  /* (full screen: the picture alone, no frame) */
+  :root:fullscreen canvas, canvas:fullscreen { box-shadow: none; margin: 0; }
+  #full { position: fixed; top: 8px; right: 8px; display: none; z-index: 10;
+          background: rgba(4, 12, 34, .8); color: #ffd28a; border: 1px solid var(--gold-lo);
+          padding: 4px 12px; font: 13px var(--serif); cursor: pointer; opacity: .6; }
+  #full:hover { opacity: 1; }
+</style>
+</head>
+<body class="landing">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9b0"/><stop offset=".45" stop-color="#e8a548"/>
+      <stop offset="1" stop-color="#6e380a"/>
+    </linearGradient>
+    <!-- a golden crescent with a spear through it, the point outwards -->
+    <symbol id="spear" viewBox="0 0 120 40">
+      <path d="M100 4 a16 16 0 1 0 0 32 a12 12 0 1 1 0 -32 z" fill="url(#g-gold)" stroke="#3a1a02" stroke-width=".8"/>
+      <rect x="8" y="18.6" width="96" height="2.8" fill="url(#g-gold)" stroke="#3a1a02" stroke-width=".5"/>
+      <path d="M0 20 l12 -6 v12 z" fill="url(#g-gold)" stroke="#3a1a02" stroke-width=".6"/>
+      <g fill="url(#g-gold)" stroke="#3a1a02" stroke-width=".4">
+        <rect x="70" y="14" width="2" height="12"/><rect x="76" y="15" width="2" height="10"/>
+        <rect x="82" y="16" width="2" height="8"/><rect x="88" y="16.5" width="2" height="7"/>
+      </g>
+    </symbol>
+    <!-- the sun disc of the game's pointer over a menu -->
+    <symbol id="sun" viewBox="0 0 40 40">
+      <g fill="url(#g-gold)" stroke="#3a1a02" stroke-width=".7">
+        <circle cx="20" cy="20" r="8.5"/>
+        <path d="M20 1 l2.4 8 h-4.8z M20 39 l2.4 -8 h-4.8z M1 20 l8 2.4 v-4.8z M39 20 l-8 2.4 v-4.8z
+                 M6.6 6.6 l7 4.4 -2.6 2.6z M33.4 33.4 l-7 -4.4 2.6 -2.6z M33.4 6.6 l-4.4 7 -2.6 -2.6z M6.6 33.4 l4.4 -7 2.6 2.6z"/>
+      </g>
+      <circle cx="20" cy="20" r="4" fill="#fff2c8" opacity=".7"/>
+    </symbol>
+  </defs>
+</svg>
+<button id="full" title="Full screen (F11)">⛶ Full screen</button>
+<aside class="keys left a1">
+  <h2 class="gold">Explore</h2>
+  <dl>
+    <dt><kbd>Mouse</kbd>, <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>F5</kbd>–<kbd>F8</kbd></dt><dd>look around</dd>
+    <dt><kbd>Left click</kbd></dt><dd>go, talk, use (where the cursor animates); next line</dd>
+    <dt><kbd>Right click</kbd></dt><dd>inventory (its edges scroll it)</dd>
+  </dl>
+</aside>
+<aside class="keys right a1">
+  <h2 class="gold">Menus</h2>
+  <dl>
+    <dt><kbd>Esc</kbd></dt><dd>game menu (in the view: load, options, quit); skips a talking head's lines</dd>
+    <dt><kbd>F10</kbd> or <kbd>O</kbd></dt><dd>Atlantis Native's options (graphics, HD, widescreen, bug fixes)</dd>
+    <dt><kbd>F</kbd>, <kbd>F11</kbd> or <kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd>full screen</dd>
+  </dl>
+</aside>
+<aside class="keys left a2">
+  <h2 class="gold">Explore</h2>
+  <dl>
+    <dt><kbd>Mouse</kbd> or <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>look around (a click takes the mouse)</dd>
+    <dt><kbd>Left click</kbd></dt><dd>walk on, take, use the object in hand, talk; the next line; ends a film (two: every film of the start)</dd>
+    <dt><kbd>Right click</kbd></dt><dd>the bag (a click puts an object in the hand)</dd>
+  </dl>
+</aside>
+<aside class="keys right a2">
+  <h2 class="gold">Menus</h2>
+  <dl>
+    <dt><kbd>Esc</kbd></dt><dd>the game's menu (load, save, options, quit); ends a dialog</dd>
+    <dt><kbd>F10</kbd> or <kbd>O</kbd></dt><dd>Atlantis Native's options (graphics, HD, widescreen, bug fixes)</dd>
+    <dt><kbd>F</kbd> or <kbd>F11</kbd></dt><dd>full screen</dd>
+  </dl>
+</aside>
+<aside class="keys left a3">
+  <h2 class="gold">Explore</h2>
+  <dl>
+    <dt><kbd>Mouse</kbd></dt><dd>look around, or move the pointer in the menus and the inventory (a click takes the mouse)</dd>
+    <dt><kbd>Left click</kbd></dt><dd>go, take, use, talk; the next line</dd>
+    <dt><kbd>Right click</kbd></dt><dd>the inventory, open and closed</dd>
+  </dl>
+</aside>
+<aside class="keys right a3">
+  <h2 class="gold">Menus</h2>
+  <dl>
+    <dt><kbd>Esc</kbd></dt><dd>the game's menu (save, load, volumes, options, quit); skips a cinematic, ends a travel</dd>
+    <dt><kbd>Space</kbd></dt><dd>skips a cinematic</dd>
+    <dt><kbd>F11</kbd> or <kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd>full screen</dd>
+  </dl>
+</aside>
+<aside class="keys left a4">
+  <h2 class="gold">Explore</h2>
+  <dl>
+    <dt><kbd>Drag</kbd> with the left button</dt><dd>look around</dd>
+    <dt><kbd>Left click</kbd></dt><dd>go, take, use, talk; a topic; the next line</dd>
+    <dt>The bag, bottom right</dt><dd>the inventory and the menu (save and quit)</dd>
+  </dl>
+</aside>
+<aside class="keys right a4">
+  <h2 class="gold">Menus</h2>
+  <dl>
+    <dt>The bag's menu button</dt><dd>saves and goes back to the main menu (the original has no Escape key)</dd>
+    <dt><kbd>F11</kbd> or <kbd>Alt</kbd>+<kbd>Enter</kbd></dt><dd>full screen</dd>
+  </dl>
+</aside>
+<main id="pick">
+  <h1 class="logo">Atlantis</h1>
+  <div class="tagline">
+    <svg class="spear" viewBox="0 0 120 40"><use href="#spear"/></svg>
+    <span class="gold">The Lost Tales · Atlantis II · Atlantis III · Evolution</span>
+    <svg class="spear right" viewBox="0 0 120 40"><use href="#spear"/></svg>
+  </div>
+  <div class="tablet">
+    <p>Seth, the queen's new guard, arrives in Atlantis just as Queen Rhea
+       disappears; two thousand years later, in Tibet, a new hero is
+       called to save the world; in the Hoggar, an archaeologist opens the
+       way to other worlds; in 1904, a voyage at sea leads to a hidden
+       world. <em>Atlantis Native</em> is a new engine for
+       Cryo's adventures of 1997, 1999 and 2001 and for <i>Atlantis
+       Evolution</i> (2004): the four games whole, faithful to the
+       originals, playable here.</p>
+    <p>It does not include the games themselves: their pictures, videos,
+       voices and music belong to their publisher, so it plays them from
+       <em>your own copy</em>. Choose the folder of your game:</p>
+    <div class="games">
+    <section>
+    <h2 class="gold">Atlantis: The Lost Tales</h2>
+    <ul>
+      <li><em>GOG.com</em>: the folder where the game is installed.</li>
+      <li><em>CD</em>: the folder holding the images of the four CDs
+          (<code>.iso</code>, <code>.bin</code>, <code>.img</code>,
+          <code>.mdf</code> or <code>.nrg</code>), or choose the image files
+          themselves below; or a folder holding <code>atlantis.exe</code> and
+          <code>BIGCD1.BIG</code> to <code>BIGCD4.BIG</code>, copied from the
+          four discs.</li>
+      <li><em>DVD</em> (Cryo, 1998): the DVD drive, a copy of a side
+          (the folder holding <code>FACE_A</code> or <code>FACE_B</code>),
+          or the folder of the sides' images; then choose the language.</li>
+    </ul>
+    </section>
+    <section>
+    <h2 class="gold">Atlantis II</h2>
+    <ul>
+      <li><em>GOG.com</em>: the folder where the game is installed (the
+          one holding <code>Game.exe</code> and <code>DATAS_A2</code>).</li>
+      <li><em>CD</em> (French, also with patch 1.01, North American or Polish): the folder where the
+          game is installed (the one holding <code>atlantis2.exe</code>,
+          <code>wam</code> and <code>scenar</code>), with the images of the
+          four CDs (<code>.iso</code>, <code>.bin</code>, <code>.mdf</code>,
+          <code>.nrg</code>…) in it or in a folder inside it; or a folder
+          holding both the installed game and the images (for example
+          <code>Atlantis 2</code> and <code>ISO</code> side by side). Copies
+          of the CDs do too, for example folders <code>CD1</code> to
+          <code>CD4</code>, each holding the disc's <code>DATAS_A2</code>
+          folder.</li>
+    </ul>
+    </section>
+    <section>
+    <h2 class="gold">Atlantis III</h2>
+    <ul>
+      <li><em>GOG.com</em> (English, French, German, Spanish): the folder
+          where the game is installed (the one holding <code>Game.exe</code>
+          and <code>Datas</code>).</li>
+      <li><em>CD</em> (French, 2001, three CDs): the folder where the game
+          is installed (the one holding <code>Atlantis3.exe</code> and
+          <code>Datas</code>), with the images of the three CDs
+          (<code>.iso</code>, <code>.bin</code>, <code>.mdf</code>,
+          <code>.nrg</code>…) in it or in a folder inside it; or the folder
+          holding both the installed game and the images. Copies of the CDs
+          do too, for example folders <code>CD1</code> to <code>CD3</code>,
+          each holding the disc's <code>Datas</code> folder and its
+          <code>Atlantis3.cd1</code> (<code>cd2</code>, <code>cd3</code>) file. Other editions are untested.</li>
+    </ul>
+    </section>
+    <section>
+    <h2 class="gold">Atlantis Evolution</h2>
+    <ul>
+      <li><em>GOG.com</em> (English, French, German, Italian, Spanish): the
+          folder where the game is installed (the one holding
+          <code>Atlantis Evolution.exe</code> and <code>3D</code>). The
+          language is the installation's; <code>?lang=fr</code> (or
+          <code>de</code>, <code>en</code>, <code>es</code>, <code>it</code>)
+          after the page's address chooses another.</li>
+      <li><em>The 2004 CD</em> (The Adventure Company, English; a
+          preview, not yet played through to the end): the folder where its installer put the game (the one
+          holding <code>Atlantis Evolution.exe</code> and <code>cd0</code>
+          to <code>cd4</code>). The CDs themselves hold only the
+          installer's archives.</li>
+    </ul>
+    </section>
+    </div>
+    <div class="choose">
+      <label class="menu-item"><svg class="sun" viewBox="0 0 40 40"><use href="#sun"/></svg><span class="gold">Choose your game folder</span>
+        <input type="file" id="dir" webkitdirectory></label>
+      <label class="small images-pick">or choose the CD image files of
+        <i>Atlantis: The Lost Tales</i>
+        <input type="file" id="images" multiple accept=".iso,.bin,.img,.mdf,.nrg"></label>
+    </div>
+    <p id="status"></p>
+    <p id="err"></p>
+    <p class="small">Your files stay on your computer: the browser only reads
+       them, a part at a time when the game needs it, and the players and
+       saves are kept in this browser.
+       <a href="https://github.com/ripleyXLR8/atlantis-native/blob/main/docs/GUIDE.md#getting-the-game-files" target="_blank" rel="noopener">How to get the game files</a>.
+       Best with a mouse and a keyboard; F10 (or O) opens the options, F11 (or F) the full screen.
+       Tried in Edge and Firefox (Atlantis II in Chrome too), not yet in Safari.</p>
+  </div>
+</main>
+<footer>
+  <nav>
+    <a href="https://github.com/ripleyXLR8/atlantis-native" target="_blank" rel="noopener">GitHub</a> ·
+    <a href="https://github.com/ripleyXLR8/atlantis-native/releases/latest" target="_blank" rel="noopener">Windows, macOS, Linux</a> ·
+    <a href="https://github.com/ripleyXLR8/atlantis-native/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">Player's guide</a> ·
+    <a href="https://buymeacoffee.com/ripleyxlr8" target="_blank" rel="noopener">Buy me a coffee</a>
+  </nav>
+  <span class="cryo" id="version">Atlantis Native</span>
+  <span class="legal">Free software under the GPL. <i>Atlantis: The Lost Tales</i>,
+    <i>Atlantis II</i> and <i>Atlantis III</i> © Microids (Cryo Interactive Entertainment), <i>Atlantis Evolution</i> © Microids; this project is not
+    affiliated with them.</span>
+</footer>
+<script type="module">
+  import init, * as atl from "./pkg/atlantis_app.js";
+  const { start, version, atlantis2_state, atlantis2_test, atlantis3_state, atlantis3_test } = atl;
+  const status = document.getElementById("status");
+  status.textContent = "Loading the engine…";
+  await init();
+  status.textContent = "";
+  // Atlantis II's and III's state and testing aids, for the end-to-end runs.
+  window.atlantis2 = { state: () => JSON.parse(atlantis2_state() || "null"), test: atlantis2_test };
+  window.atlantis3 = { state: () => JSON.parse(atlantis3_state() || "null"), test: atlantis3_test };
+  // Atlantis Evolution's.
+  window.atlantis4 = { state: () => JSON.parse(atl.atlantis4_state() || "null"), test: atl.atlantis4_test };
+  // The engine's own version and commit (as in the F10 menu).
+  document.getElementById("version").textContent = version();
+  // Opens the game of the picked files; for Cryo's DVD, `language` is the
+  // folder of the language the player chose (the engine lists them); for
+  // a folder holding several games, `game` the one chosen.
+  // Atlantis Evolution's language when the page's address asks for one
+  // (`?lang=de|en|es|fr|it`): Native's choice over the install's lang.ini.
+  const a4lang = new URLSearchParams(location.search).get("lang") || undefined;
+  const open = async (files, language, game, paths) => {
+    const box = document.getElementById("err");
+    box.textContent = "";
+    status.textContent = "Opening the game…";
+    // (the browser draws the message before the engine reads the files)
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    try {
+      const started = await start(files, language, game, paths, a4lang);
+      document.body.classList.add({ atlantis2: "game-a2", atlantis3: "game-a3", atlantis4: "game-a4", atlantis4cd: "game-a3" }[started] || "game-a1");
+      document.body.classList.remove("landing");
+      // Atlantis II or III quit from its menu: the page again.
+      window.atlantisQuit = () => location.reload();
+      // Full screen: the page's, the canvas filling the screen (the game
+      // draws at most 1280x960 pixels and WebGL enlarges them). F11 and
+      // Alt+Enter in the game call atlantisToggleFullscreen too.
+      const full = document.getElementById("full");
+      const layout = () => {
+        const c = document.querySelector("canvas");
+        if (!c) return;
+        const on = !!document.fullscreenElement;
+        Object.assign(c.style, on
+          ? { position: "fixed", left: "0", top: "0", width: "100vw",
+              height: "100vh", aspectRatio: "auto" }
+          : { position: "", left: "", top: "", width: "", height: "",
+              aspectRatio: "" });
+        full.style.display = on ? "none" : "block";
+        // In full screen, Escape goes to the game as on the desktop
+        // (Chromium's keyboard lock: holding Escape leaves full screen);
+        // elsewhere the browser keeps it to let the mouse go.
+        const kb = navigator.keyboard;
+        if (on) kb?.lock?.(["Escape"]).catch(() => {});
+        else kb?.unlock?.();
+      };
+      window.atlantisToggleFullscreen = () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.();
+      };
+      full.style.display = "block";
+      full.addEventListener("click", window.atlantisToggleFullscreen);
+      document.addEventListener("fullscreenchange", layout);
+      window.addEventListener("resize", layout);
+    } catch (err) {
+      status.textContent = "";
+      // Cryo's DVD: the player chooses the language.
+      if (String(err).startsWith("LANGUAGES:")) {
+        box.append("This is Cryo's DVD. Choose the language to play:");
+        for (const pair of String(err).slice(10).split(";")) {
+          const [folder, name] = pair.split("=");
+          const b = document.createElement("button");
+          b.className = "language";
+          b.textContent = name;
+          b.addEventListener("click", () => open(files, folder, game, paths));
+          box.append(" ", b);
+        }
+        return;
+      }
+      // Several games in the folder: the player chooses.
+      if (String(err).startsWith("GAMES:")) {
+        box.append("This folder holds more than one game. Choose the game to play:");
+        for (const pair of String(err).slice(6).split(";")) {
+          const [id, name] = pair.split("=");
+          const b = document.createElement("button");
+          b.className = "language";
+          b.textContent = name;
+          b.addEventListener("click", () => open(files, language, id, paths));
+          box.append(" ", b);
+        }
+        return;
+      }
+      const [text, url] = String(err).split("\n\nREPORT:");
+      box.textContent = text;
+      if (url) {
+        const a = document.createElement("a");
+        a.href = url; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = "Report this edition on GitHub";
+        box.append("\n\n", a);
+      }
+    }
+  };
+  document.getElementById("dir").addEventListener("change", (e) => open(e.target.files));
+  // The first game's CD images picked as files (no folder: the images at
+  // the top).
+  document.getElementById("images").addEventListener("change", (e) => open(e.target.files));
+  // The end-to-end runs whose driver cannot pick a folder (Firefox's
+  // WebDriver BiDi sets files one by one): the files and their paths.
+  window.atlantisTestOpen = (files, paths) => open(files, undefined, undefined, paths);
+</script>
+</body>
+</html>

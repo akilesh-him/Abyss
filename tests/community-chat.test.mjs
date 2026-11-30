@@ -67,10 +67,10 @@ class Element {
 }
 
 test("public chat only renders the shared general channel", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const script = await readFile(new URL("../js/chat.js", import.meta.url), "utf8");
-  const sql = await readFile(new URL("../supabase-chat.sql", import.meta.url), "utf8");
-  const profile = await readFile(new URL("../js/profile.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8");
+  const sql = await readFile(new URL("../config/supabase-chat.sql", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../static/account/profile.js", import.meta.url), "utf8");
   assert.match(html, /<span>general<\/span>/);
   assert.match(html, /placeholder="Message #general"/);
   assert.doesNotMatch(html, /createCommunityRoom|joinCommunityRoom|Room code|invite code/i);
@@ -167,7 +167,7 @@ test("general chat loads shared messages and renders public names as text", asyn
     setInterval: () => 1,
     clearInterval() {},
   };
-  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+  vm.runInNewContext(await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8"), context);
 
   await context.window.UBGChat.start();
   assert.deepEqual(calls.map(call => call.name), ["get_chat_messages", "refresh_chat_presence", "get_registered_chat_users"]);
@@ -228,7 +228,7 @@ test("missing chat RPCs explain how to finish Supabase setup", async () => {
     setInterval: () => 1,
     clearInterval() {},
   };
-  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+  vm.runInNewContext(await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8"), context);
 
   await context.window.UBGChat.start();
   assert.match(
@@ -272,7 +272,7 @@ test("presence database errors include the actionable Supabase error", async () 
     setInterval: () => 1,
     clearInterval() {},
   };
-  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+  vm.runInNewContext(await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8"), context);
 
   await context.window.UBGChat.start();
   assert.match(getElementById("community-chat-status").textContent, /outdated or has a database error/);
@@ -315,7 +315,7 @@ test("clicking a user in chat opens profile card modal with direct message, view
     setInterval: () => 1,
     clearInterval() {},
   };
-  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+  vm.runInNewContext(await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8"), context);
 
   const modal = context.window.UBGChat.showUserProfileModal("TestUser", "user-123", true, false);
   assert.equal(modal.hidden, false);
@@ -371,7 +371,7 @@ test("typing @ in chat input suggests users for mention autocomplete", async () 
     setInterval: () => 1,
     clearInterval() {},
   };
-  vm.runInNewContext(await readFile(new URL("../js/chat.js", import.meta.url), "utf8"), context);
+  vm.runInNewContext(await readFile(new URL("../static/chat/chat.js", import.meta.url), "utf8"), context);
 
   await context.window.UBGChat.start();
   const input = getElementById("community-chat-input");

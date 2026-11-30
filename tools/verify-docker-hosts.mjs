@@ -6,7 +6,7 @@
  * Reports, for every configured engine, whether it answers, how many managed
  * user containers it holds, and how much of the per-VM capacity is used.
  */
-import * as docker from "../vm-docker.mjs";
+import * as docker from "../src/vm-docker.mjs";
 
 const targets = docker.getDockerTargets();
 const limits = docker.getDockerLimits();

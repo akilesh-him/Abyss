@@ -5,12 +5,12 @@ import vm from "node:vm";
 
 test("homepage shows the live Supabase presence count", async () => {
   const [html, script] = await Promise.all([
-    readFile(new URL("../index.html", import.meta.url), "utf8"),
-    readFile(new URL("../js/home-presence.js", import.meta.url), "utf8"),
+    readFile(new URL("../static/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../static/shared/home-presence.js", import.meta.url), "utf8"),
   ]);
   assert.match(html, /id="home-online-count"/);
   assert.match(html, /<form class="hero-search"[\s\S]*?<\/form>\s*<p class="home-online"/);
-  assert.match(html, /<script src="js\/home-presence\.js"><\/script>/);
+  assert.match(html, /<script src="shared\/home-presence\.js"><\/script>/);
 
   const events = new Map();
   const count = { textContent: "Connecting to live count…" };
@@ -37,10 +37,15 @@ test("homepage shows the live Supabase presence count", async () => {
     },
     presenceState: () => state,
   };
+  /* The module arms a watchdog with setTimeout; keep it out of the real timer
+     queue so the test neither depends on it nor waits for it. */
+  const timers = [];
   const context = {
     console,
     Math,
     Date,
+    setTimeout: (callback, delay) => timers.push({ callback, delay }),
+    clearTimeout: (id) => { timers[id - 1] = null; },
     window: {
       crypto: { randomUUID: () => "this-tab" },
       UBG_SUPABASE: {
@@ -72,7 +77,7 @@ test("homepage shows the live Supabase presence count", async () => {
 });
 
 test("homepage shows an unavailable state if Supabase is not configured", async () => {
-  const script = await readFile(new URL("../js/home-presence.js", import.meta.url), "utf8");
+  const script = await readFile(new URL("../static/shared/home-presence.js", import.meta.url), "utf8");
   const count = { textContent: "" };
   const classes = new Set();
   const context = {

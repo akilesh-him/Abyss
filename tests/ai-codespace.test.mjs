@@ -5,8 +5,8 @@ import {
   isValidCodeFilename,
   mountCodespace,
   parseCodeFiles,
-} from "../js/ai-codespace.mjs";
-import { getTerminalDimensions } from "../js/ai-terminal-ui.mjs";
+} from "../static/ai/ai-codespace.mjs";
+import { getTerminalDimensions } from "../static/ai/ai-terminal-ui.mjs";
 
 class Element {
   constructor() {
@@ -179,18 +179,18 @@ test("Codespaces mode keeps editable files local and retains the AI chat", async
   assert.equal(elements.get("ai-messages").parentNode, workspace);
 
   const [html, css] = await Promise.all([
-    readFile(new URL("../index.html", import.meta.url), "utf8"),
-    readFile(new URL("../css/slipstream.css", import.meta.url), "utf8"),
+    readFile(new URL("../static/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../static/ai/ai.css", import.meta.url), "utf8"),
   ]);
   const [scroll, terminalUi] = await Promise.all([
-    readFile(new URL("../js/ai-scroll.mjs", import.meta.url), "utf8"),
-    readFile(new URL("../js/ai-terminal-ui.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../static/ai/ai-scroll.mjs", import.meta.url), "utf8"),
+    readFile(new URL("../static/ai/ai-terminal-ui.mjs", import.meta.url), "utf8"),
   ]);
   assert.match(html, /id="ai-mode-code"/);
   assert.match(html, /id="ai-code-source"/);
   assert.match(html, /id="ai-terminal-start"/);
   assert.match(html, /class="ai-terminal-stop" hidden/);
-  assert.match(html, /src="js\/ai-codespace\.mjs"/);
+  assert.match(html, /src="ai\/ai-codespace\.mjs"/);
   assert.match(css, /#v-ai\.ai-code-mode \.ai-workspace\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(290px, 36%\)/);
   assert.match(css, /#v-ai\.ai-code-mode \.ai-code-explorer\s*\{[^}]*display: flex/);
   assert.match(css, /#v-ai\.ai-code-mode \.ai-terminal\s*\{[^}]*grid-area: 2 \/ 1 \/ 3 \/ 3/);

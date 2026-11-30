@@ -25,7 +25,7 @@ const ENTRY = join(DIST, "index.html");
 
 /* Absolute remote backend used when a referenced module cannot be inlined
    (ES module graphs with relative imports must be fetched as a unit). Mirrors
-   the <meta name="abyss-backend"> default in js/app-env.js. Override with
+   the <meta name="abyss-backend"> default in shared/app-env.js. Override with
    ABYSS_REMOTE_BASE in the environment. */
 const REMOTE_BASE = (process.env.ABYSS_REMOTE_BASE || "https://abyss-cc.wasmer.app").replace(/\/+$/, "");
 
@@ -272,7 +272,7 @@ async function inlineMedia(html) {
 }
 
 // Inline any url(...) references inside <style> blocks that point at
-// same-origin files (e.g. background-image: url('img/x.png')).
+// same-origin files (e.g. background-image: url('static/img/x.png')).
 async function inlineCssUrls(html) {
   let count = 0, missing = [];
   const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;

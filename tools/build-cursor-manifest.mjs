@@ -13,7 +13,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const directory = resolve(root, "img/cursors");
+const directory = resolve(root, "static/img/cursors");
 const output = resolve(directory, "manifest.json");
 
 const PREFERRED_ORDER = ["school-circle", "crosshair", "grabbing", "hand2", "move"];

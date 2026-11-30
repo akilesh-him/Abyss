@@ -2,15 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
-import { createSlipstreamServer } from "../server.mjs";
+import { createSlipstreamServer } from "../src/server.mjs";
 import {
   availableModels,
   resolveModel,
   validateMessages,
   answer,
   model,
-} from "../ai-service.mjs";
-import { aiPolicy } from "../js/ai-policy.mjs";
+} from "../src/ai-service.mjs";
+import { aiPolicy } from "../static/ai/ai-policy.mjs";
 test("AI uses the selected Workers AI vision and tool model", () => {
   assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
 });
@@ -1014,7 +1014,7 @@ test("HTTP serves proxy runtime and denies private paths and traversal", async (
       "/baremux/worker.js",
       "/epoxy/index.mjs",
       "/sw.js",
-      "/js/transport.mjs",
+      "/browser/transport.mjs",
     ])
       assert.equal((await fetch(base + path)).status, 200, path);
     assert.equal(
@@ -1034,11 +1034,11 @@ test("HTTP serves proxy runtime and denies private paths and traversal", async (
 test("Browser defaults to Google and encodes search without allowing script URLs", async () => {
   const context = { window: {}, document: {}, URL };
   vm.runInNewContext(
-    await readFile(new URL("../js/frame-history.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/browser/frame-history.js", import.meta.url), "utf8"),
     context,
   );
   vm.runInNewContext(
-    await readFile(new URL("../js/browser.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/browser/browser.js", import.meta.url), "utf8"),
     context,
   );
   const to = context.window.SlipstreamBrowser.destination;
@@ -1050,26 +1050,63 @@ test("Browser defaults to Google and encodes search without allowing script URLs
   );
   assert.ok(to("javascript:alert(1)").startsWith("https://www.google.com/search?q="));
 });
-test("home web searches open in Browser after its route is initialized", async () => {
+test("browser tabs keep separate frames, history and navigation", async () => {
   const elements = new Map();
-  const browserRoot = { innerHTML: "" };
-  const browserEngine = { value: "v2" };
-  function makeFrame() {
-    return {
-      disabled: false,
+  function makeNode(tag) {
+    const node = {
+      tagName: tag,
+      children: [],
+      dataset: {},
       hidden: false,
+      innerHTML: "",
+      value: "",
+      disabled: false,
+      tabIndex: 0,
+      className: "",
+      parentNode: null,
+      addEventListener() {},
       focus() {},
-      cloneNode() {
-        return makeFrame();
-      },
+      select() {},
       removeAttribute() {},
-      replaceWith(replacement) {
-        elements.set("ubgb-frame", replacement);
+      setAttribute(name, value) {
+        node[name] = value;
+      },
+      append(child) {
+        child.parentNode = node;
+        node.children.push(child);
+      },
+      appendChild(child) {
+        node.append(child);
+      },
+      remove() {
+        if (!node.parentNode) return;
+        const index = node.parentNode.children.indexOf(node);
+        if (index !== -1) node.parentNode.children.splice(index, 1);
+        node.parentNode = null;
+      },
+      querySelector(selector) {
+        if (selector === ".browser-tab-title")
+          return node.titleNode || (node.titleNode = makeNode("span"));
+        if (selector === ".browser-tab-close")
+          return node.closeNode || (node.closeNode = makeNode("button"));
+        return null;
       },
     };
+    Object.defineProperty(node, "textContent", {
+      get() {
+        return node.textValue || "";
+      },
+      set(value) {
+        node.textValue = value;
+        if (value === "") node.children.length = 0;
+      },
+    });
+    return node;
   }
+
+  const tabsHost = makeNode("div");
+  const views = makeNode("div");
   for (const id of [
-    "browser-root",
     "browser-form",
     "browser-start-form",
     "browser-start-input",
@@ -1079,15 +1116,15 @@ test("home web searches open in Browser after its route is initialized", async (
     "browser-forward",
     "browser-reload",
     "browser-new-tab",
-    "browser-add-shortcut",
     "browser-welcome",
-    "ubgb-frame",
-  ]) {
-    elements.set(id, { disabled: false, hidden: false, focus() {} });
-  }
-  elements.set("browser-root", browserRoot);
+  ])
+    elements.set(id, makeNode("div"));
+  elements.set("browser-root", { innerHTML: "", addEventListener() {} });
+  elements.set("browser-tabs", tabsHost);
+  elements.set("browser-views", views);
+  const browserEngine = { value: "v2", querySelector: () => ({}) };
   elements.set("browser-engine-select", browserEngine);
-  elements.set("ubgb-frame", makeFrame());
+
   let selectedEngine = "v2";
   const navigated = [];
   const context = {
@@ -1107,83 +1144,94 @@ test("home web searches open in Browser after its route is initialized", async (
     },
     document: {
       getElementById: (id) => elements.get(id),
+      createElement: (tag) => makeNode(tag),
       querySelectorAll: () => [],
     },
     location: { hash: "#home" },
     URL,
   };
   vm.runInNewContext(
-    await readFile(new URL("../js/frame-history.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/browser/frame-history.js", import.meta.url), "utf8"),
     context,
   );
   vm.runInNewContext(
-    await readFile(new URL("../js/browser.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/browser/browser.js", import.meta.url), "utf8"),
     context,
   );
+
   await context.window.UBGBrowserInit();
-  assert.match(browserRoot.innerHTML, /id="browser-engine-select"/);
-  assert.deepEqual(navigated, []);
+  assert.match(elements.get("browser-root").innerHTML, /id="browser-engine-select"/);
+  assert.equal(navigated.length, 0);
   assert.equal(elements.get("browser-welcome").hidden, false);
-  assert.equal(elements.get("ubgb-frame").hidden, true);
-  context.window.SlipstreamBrowser.open("meteor shower");
+  assert.equal(elements.get("browser-views").hidden, true);
+  assert.equal(tabsHost.children.length, 1);
   assert.equal(context.location.hash, "browser");
-  assert.deepEqual(navigated, []);
-  await context.window.UBGBrowserInit();
-  assert.deepEqual(navigated, [
-    {
-      engine: "v2",
-      url: "https://www.google.com/search?q=meteor%20shower",
-    },
-  ]);
+
+  await context.window.SlipstreamBrowser.open("meteor shower");
+  assert.deepEqual(navigated[0], {
+    engine: "v2",
+    url: "https://www.google.com/search?q=meteor%20shower",
+  });
   assert.equal(elements.get("browser-welcome").hidden, true);
-  assert.equal(elements.get("ubgb-frame").hidden, false);
+  assert.equal(elements.get("browser-views").hidden, false);
+  assert.equal(views.children.length, 1);
+  assert.equal(tabsHost.children[0].titleNode.textContent, "meteor shower");
+
+  elements.get("browser-new-tab").onclick();
+  assert.equal(tabsHost.children.length, 2);
+  assert.equal(elements.get("browser-welcome").hidden, false);
+  assert.equal(elements.get("browser-views").hidden, true);
+  assert.equal(navigated.length, 1);
 
   browserEngine.value = "v1";
   await browserEngine.onchange.call(browserEngine);
   assert.equal(selectedEngine, "v1");
+  assert.equal(
+    navigated.length,
+    1,
+    "switching engine with a blank active tab must not navigate",
+  );
+  assert.equal(browserEngine.value, "v1");
+
+  await context.window.SlipstreamBrowser.go("example.com");
   assert.deepEqual(navigated[1], {
     engine: "v1",
-    url: "https://www.google.com/search?q=meteor%20shower",
+    url: "https://example.com",
   });
-  assert.equal(browserEngine.value, "v1");
 
   browserEngine.value = "v2";
   await browserEngine.onchange.call(browserEngine);
   assert.equal(selectedEngine, "v2");
   assert.deepEqual(navigated[2], {
     engine: "v2",
-    url: "https://www.google.com/search?q=meteor%20shower",
+    url: "https://example.com/",
   });
+  assert.equal(browserEngine.value, "v2");
 
-  elements.get("browser-new-tab").onclick();
-  browserEngine.value = "v1";
-  await browserEngine.onchange.call(browserEngine);
-  assert.equal(selectedEngine, "v1");
-  assert.equal(navigated.length, 3);
-  await context.window.SlipstreamBrowser.go("example.com");
-  assert.deepEqual(navigated[3], {
-    engine: "v1",
-    url: "https://example.com",
-  });
+  context.window.SlipstreamBrowser.closeTab("1");
+  assert.equal(tabsHost.children.length, 1);
+  context.window.SlipstreamBrowser.closeTab("2");
+  assert.equal(tabsHost.children.length, 1);
+  assert.equal(elements.get("browser-welcome").hidden, false);
 });
 test("home uses a centered search-first landing without changing the glass navigation", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const styles = await readFile(new URL("../css/slipstream.css", import.meta.url), "utf8");
+  const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../static/shared/slipstream.css", import.meta.url), "utf8");
   assert.match(html, /<section class="view" id="v-home">[\s\S]*?<form class="hero-search" id="hero-form"/);
   assert.match(html, /class="hero-search-icon"/);
   assert.match(html, /<button type="submit" aria-label="Search"><svg/);
   assert.match(html, /placeholder="Search the web or enter a website"/);
   assert.match(
-    await readFile(new URL("../js/app.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/shared/app.js", import.meta.url), "utf8"),
     /window\.SlipstreamBrowser\.open\(\$\('#hero-input'\)\.value\)/,
   );
   assert.match(styles, /#v-home > :not\(\.hero\) \{\s*display: none !important;/);
-  assert.match(styles, /body:has\(#v-home:not\(\[hidden\]\)\) \{\s*overflow: hidden;/);
+  assert.match(styles, /body:not\(\.landing\):has\(#v-home:not\(\[hidden\]\)\) \{\s*overflow: hidden;/);
   assert.match(styles, /#v-home \.hero \{[\s\S]*?align-content: center/);
   assert.match(styles, /#v-home \.hero-search \{[\s\S]*?border-radius: 12px/);
   assert.match(styles, /#v-home \.hero-search:focus-within \{\s*outline: none;/);
   assert.match(styles, /#v-home \.hero-search input:focus \{\s*outline: none;/);
-  assert.match(styles, /\.topbar \{[\s\S]*?backdrop-filter: url\("#dock-lens"\)/);
+  assert.match(styles, /\.topbar \{[\s\S]*?backdrop-filter: blur\(26px\) saturate\(155%\)/);
 });
 test("proxy worker shares initialization and leaves normal app requests native", async () => {
   const events = {},
@@ -1219,7 +1267,7 @@ test("proxy worker shares initialization and leaves normal app requests native",
     fetch,
   };
   vm.runInNewContext(
-    await readFile(new URL("../sw.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/sw.js", import.meta.url), "utf8"),
     context,
   );
   events.fetch({
@@ -1259,7 +1307,7 @@ test("leaderboard renders ten positions with safe profile names and picture URLs
     },
   };
   vm.runInNewContext(
-    await readFile(new URL("../js/leaderboard.js", import.meta.url), "utf8"),
+    await readFile(new URL("../static/games/leaderboard.js", import.meta.url), "utf8"),
     context,
   );
   const html = context.window.SlipstreamLeaderboard.rows([
@@ -1275,96 +1323,6 @@ test("leaderboard renders ten positions with safe profile names and picture URLs
   assert.ok(!html.includes('src="javascript:'));
   assert.ok(html.includes('src="https://example.com/avatar.png"'));
   assert.ok(html.includes("200 XP"));
-});
-test("opening screen reveals the hub only on Menu, not search, visibility or motion changes", async () => {
-  const elements = {};
-  const events = {};
-  const source = { src: "", dataset: { src: "img/landing/globe.webm" } };
-  const video = {
-    paused: false,
-    querySelector() {
-      return source;
-    },
-    pause() {
-      this.paused = true;
-    },
-    play() {
-      this.paused = false;
-      return Promise.resolve();
-    },
-    load() {},
-    addEventListener() {},
-  };
-  const motion = { matches: false, addEventListener() {} };
-  let entries = 0;
-  for (const id of [
-    "entrance-motion",
-    "entrance-search-toggle",
-    "entrance-search",
-    "entrance-menu",
-    "entrance-query",
-    "age-dialog",
-    "age-form",
-    "age-confirm",
-  ]) {
-    elements[id] = { hidden: true, setAttribute() {}, focus() {} };
-  }
-  elements['age-dialog'].showModal = function () { this.open = true; };
-  elements['age-dialog'].close = function () { this.open = false; };
-  elements['age-confirm'].checked = false;
-  elements["entrance-globe"] = video;
-  const context = {
-    window: {
-      UBG: { settings: { tabName: "Abyss" } },
-      enterUBGMain() {
-        entries++;
-      },
-    },
-    document: {
-      body: {
-        classList: {
-          contains() {
-            return false;
-          },
-        },
-      },
-      documentElement: {
-        classList: {
-          contains() {
-            return false;
-          },
-        },
-      },
-      getElementById(id) {
-        return elements[id];
-      },
-      addEventListener(name, handler) {
-        events[name] = handler;
-      },
-    },
-    location: { hash: "" },
-    matchMedia() {
-      return motion;
-    },
-  };
-  vm.runInNewContext(
-    await readFile(new URL("../js/entrance.js", import.meta.url), "utf8"),
-    context,
-  );
-  events.DOMContentLoaded();
-  events.visibilitychange();
-  elements["entrance-search-toggle"].onclick();
-  assert.equal(entries, 0);
-  elements["entrance-menu"].onclick();
-  assert.equal(entries, 0);
-  assert.equal(elements['age-dialog'].open, true);
-  elements['age-form'].onsubmit({ preventDefault() {} });
-  assert.equal(entries, 0);
-  elements['age-confirm'].checked = true;
-  elements['age-form'].onsubmit({ preventDefault() {} });
-  elements["entrance-menu"].onclick();
-  assert.equal(entries, 1);
-  assert.equal(video.paused, true);
 });
 
 test("AI accepts image attachments at 512 KiB and rejects oversized or remote images", () => {

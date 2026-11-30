@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createSlipstreamServer } from '../server.mjs';
+import { createSlipstreamServer } from '../src/server.mjs';
 
 test('hosted Node service serves browser engine assets with executable MIME types', async t => {
   const server = createSlipstreamServer();
@@ -47,7 +47,7 @@ test('hosted Node service serves browser engine assets with executable MIME type
 
 test('checked-in engine assets match installed locked dependencies', async () => {
   const { readFile } = await import('node:fs/promises');
-  const uvConfig = await readFile(new URL('../uv.config.js', import.meta.url), 'utf8');
+  const uvConfig = await readFile(new URL('../static/uv.config.js', import.meta.url), 'utf8');
   assert.match(uvConfig, /self\.location\.protocol/);
   assert.match(uvConfig, /self\.location\.host/);
   assert.doesNotMatch(uvConfig, /window\.location/);
@@ -59,17 +59,17 @@ test('checked-in engine assets match installed locked dependencies', async () =>
   vm.runInNewContext(uvConfig, configContext);
   assert.equal(configContext.self['__uv$config'].bare, 'wss://abyss.example/wisp/');
   for (const [target, source] of [
-    ['scramjet/scramjet.all.js', 'scramjet/dist/scramjet.all.js'],
-    ['scramjet/scramjet.sync.js', 'scramjet/dist/scramjet.sync.js'],
-    ['scramjet/scramjet.wasm.wasm', 'scramjet/dist/scramjet.wasm.wasm'],
-    ['scramjet-v2/scramjet_bundled.js', 'scramjet-v2/dist/scramjet_bundled.js'],
-    ['scramjet-v2/scramjet.wasm', 'scramjet-v2/dist/scramjet.wasm'],
-    ['controller-v2/controller.api.js', 'scramjet-controller/dist/controller.api.js'],
-    ['controller-v2/controller.inject.js', 'scramjet-controller/dist/controller.inject.js'],
-    ['controller-v2/controller.sw.js', 'scramjet-controller/dist/controller.sw.js'],
-    ['baremux/index.js', 'bare-mux/dist/index.js'],
-    ['baremux/worker.js', 'bare-mux/dist/worker.js'],
-    ['epoxy/index.mjs', 'epoxy-transport/dist/index.mjs'],
+    ['static/scramjet/scramjet.all.js', 'scramjet/dist/scramjet.all.js'],
+    ['static/scramjet/scramjet.sync.js', 'scramjet/dist/scramjet.sync.js'],
+    ['static/scramjet/scramjet.wasm.wasm', 'scramjet/dist/scramjet.wasm.wasm'],
+    ['static/scramjet-v2/scramjet_bundled.js', 'scramjet-v2/dist/scramjet_bundled.js'],
+    ['static/scramjet-v2/scramjet.wasm', 'scramjet-v2/dist/scramjet.wasm'],
+    ['static/controller-v2/controller.api.js', 'scramjet-controller/dist/controller.api.js'],
+    ['static/controller-v2/controller.inject.js', 'scramjet-controller/dist/controller.inject.js'],
+    ['static/controller-v2/controller.sw.js', 'scramjet-controller/dist/controller.sw.js'],
+    ['static/baremux/index.js', 'bare-mux/dist/index.js'],
+    ['static/baremux/worker.js', 'bare-mux/dist/worker.js'],
+    ['static/epoxy/index.mjs', 'epoxy-transport/dist/index.mjs'],
   ]) {
     const [checkedIn, installed] = await Promise.all([
       readFile(new URL('../' + target, import.meta.url)),
@@ -84,9 +84,9 @@ test('checked-in engine assets match installed locked dependencies', async () =>
     'sherpa.wasm.wasm',
   ]) {
     const [checkedIn, installed] = await Promise.all([
-      readFile(new URL('../sherpa/' + file, import.meta.url)),
+      readFile(new URL('../static/sherpa/' + file, import.meta.url)),
       readFile(new URL('../node_modules/sherpa/dist/' + file, import.meta.url)),
     ]);
-    assert.deepEqual(checkedIn, installed, 'sherpa/' + file + ' differs from the pinned release');
+    assert.deepEqual(checkedIn, installed, 'static/sherpa/' + file + ' differs from the pinned release');
   }
 });

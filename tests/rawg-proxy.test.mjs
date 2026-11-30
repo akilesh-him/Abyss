@@ -4,7 +4,7 @@ import http from 'node:http';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createSlipstreamServer } from '../server.mjs';
+import { createSlipstreamServer } from '../src/server.mjs';
 
 // /api/rawg keeps RAWG_API_KEY server-side, meters a 2,000-request monthly
 // budget from a file, and serves repeat queries from a cache that costs

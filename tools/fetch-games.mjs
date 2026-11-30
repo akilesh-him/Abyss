@@ -11,7 +11,7 @@ const gamesDir = resolve(root, "games");
 const manifestPath = resolve(gamesDir, "manifest.json");
 const force = process.argv.includes("--force");
 
-const catalog = JSON.parse(await readFile(resolve(root, "js/provider-catalog.json"), "utf8"));
+const catalog = JSON.parse(await readFile(resolve(root, "static/shared/provider-catalog.json"), "utf8"));
 const entries = catalog.games || [];
 
 const UGS_BASE = "https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/UGS-Files/";
@@ -24,7 +24,12 @@ function add(provider, file, url) {
   if (!targets.has(key)) targets.set(key, { provider, file, url });
 }
 
-for (const game of entries) add(game.provider, game.file, game.file);
+for (const game of entries) {
+  // endis pages are vendored under games/endis/ by tools/import-endis.mjs; a
+  // second download under games/endis/https_/... would double the library.
+  if (game.provider === "endis") continue;
+  add(game.provider, game.file, game.file);
+}
 
 let ugsFiles = [];
 try {
@@ -38,7 +43,7 @@ try {
   walk(data);
 } catch {
   // fall back to the bundled snapshot ids
-  const snapshot = await readFile(resolve(root, "js/games-data.js"), "utf8");
+  const snapshot = await readFile(resolve(root, "static/games/games-data.js"), "utf8");
   const start = snapshot.indexOf("[");
   const end = snapshot.indexOf("];", start);
   const ids = JSON.parse(snapshot.slice(start, end + 1));

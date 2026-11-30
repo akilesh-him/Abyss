@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createAccountSync,
   mergeAccountData,
-} from "../js/account-sync.mjs";
+} from "../static/account/account-sync.mjs";
 
 function accountClient(row = null) {
   let authListener;

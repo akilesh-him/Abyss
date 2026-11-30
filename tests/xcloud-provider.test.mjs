@@ -64,9 +64,9 @@ process.env.XCLOUD_API_KEY = "sk-test-key";
 process.env.VM_STATE_FILE = join(await mkdtemp(join(tmpdir(), "vm-xcloud-")), "state.json");
 
 const { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs } = await import(
-  "../vm-service.mjs"
+  "../src/vm-service.mjs"
 );
-const { normalizeStatus, isXCloudEnabled } = await import("../xcloud-provider.mjs");
+const { normalizeStatus, isXCloudEnabled } = await import("../src/xcloud-provider.mjs");
 
 test.after(() => {
   api.close();
@@ -94,7 +94,9 @@ test("lists provider VMs mapped to the dashboard shape", async () => {
 });
 
 test("creates a batch and returns only the new VMs", async () => {
-  const created = await bulkCreateVMs({ count: 2 });
+  /* bulkCreateVMs picks the local scheduler unless the caller asks for the
+     provider; the dashboard sends provider: "xcloud" for cloud fleets. */
+  const created = await bulkCreateVMs({ count: 2, provider: "xcloud" });
   assert.equal(created.length, 2);
   assert.deepEqual(
     created.map((vm) => vm.id).sort(),

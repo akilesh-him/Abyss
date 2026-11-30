@@ -1,145 +1,331 @@
 {
-  "version": 1,
+  "version": 3,
   "updated": "2026-11-27",
+  "description": "Abyss App Store catalog: native desktop and mobile packages you download and install, plus built-in shell apps, widgets and themes.",
   "apps": [
     {
-      "id": "dev.abyss.wikipedia",
-      "name": "Wikipedia Reader",
-      "version": "1.0.0",
-      "summary": "The free encyclopedia, packaged as a focused reading app.",
-      "description": "Browse Wikipedia through the App Store proxy so it opens inside an Abyss window even when the site normally blocks framing. Includes a direct-iframe fallback and a companion-window escape hatch.",
-      "author": "Abyss Labs",
-      "homepage": "https://en.m.wikipedia.org/",
+      "id": "app.mozilla.firefox",
+      "name": "Firefox",
+      "version": "latest",
+      "summary": "Mozilla's own browser and its own engine, installed on your machine.",
+      "description": "The full desktop Firefox, not a tab. This is the release channel Mozilla publishes itself: a Windows installer, a macOS disk image, and the Linux tarball. Once installed it updates on its own.",
+      "author": "Mozilla",
+      "homepage": "https://www.mozilla.org/firefox/",
       "tags": [
-        "reading",
-        "reference",
-        "knowledge"
+        "browser",
+        "privacy",
+        "desktop"
+      ],
+      "category": "Apps",
+      "icon": "🦊",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
+          "file": "Firefox-Setup-win64.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=osx&lang=en-US",
+          "file": "Firefox-latest.dmg"
+        },
+        {
+          "platform": "Linux",
+          "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US",
+          "file": "firefox-latest.tar"
+        }
+      ]
+    },
+    {
+      "id": "app.google.chrome",
+      "name": "Chrome",
+      "version": "latest",
+      "summary": "Google's desktop browser with its own updater and profile system.",
+      "description": "The desktop Chrome installer from Google's download host. Running Chrome as an installed application gives you profiles, extensions, hardware acceleration and the update service that a proxied web page cannot.",
+      "author": "Google",
+      "homepage": "https://www.google.com/chrome/",
+      "tags": [
+        "browser",
+        "google",
+        "desktop"
       ],
       "category": "Apps",
       "icon": "🌐",
       "type": "app",
-      "entry": "https://en.m.wikipedia.org/wiki/Main_Page",
-      "launchMode": "proxy-iframe",
-      "proxyOptions": {
-        "rewriteLinks": true,
-        "injectSdk": true
-      },
-      "window": {
-        "width": 1020,
-        "height": 700,
-        "background": "#f8f8f8"
-      },
-      "permissions": [
-        "notifications",
-        "storage"
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://dl.google.com/chrome/install/latest/chrome_installer.exe",
+          "file": "ChromeSetup.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://dl.google.com/chrome/mac/universal/stable/GGRO/googlechrome.dmg",
+          "file": "googlechrome.dmg"
+        }
       ]
     },
     {
-      "id": "dev.abyss.excalidraw",
-      "name": "Excalidraw",
-      "version": "1.1.0",
-      "summary": "A virtual whiteboard for sketching and diagrams.",
-      "description": "A collaborative-style drawing surface that runs in a sandboxed window. The app can request notifications and scoped storage through the OS SDK.",
-      "author": "Abyss Labs",
-      "homepage": "https://excalidraw.com/",
+      "id": "app.brave.browser",
+      "name": "Brave",
+      "version": "latest",
+      "summary": "A Chromium browser with its ad and tracker blocking built in.",
+      "description": "Brave ships its own installer per CPU. The macOS builds are separate for Apple silicon and Intel, so pick the one that matches the machine. Desktop install only; nothing is proxied.",
+      "author": "Brave Software",
+      "homepage": "https://brave.com/download/",
       "tags": [
-        "drawing",
-        "whiteboard",
-        "diagrams"
-      ],
-      "category": "Utilities",
-      "icon": "✏️",
-      "type": "app",
-      "entry": "https://excalidraw.com/",
-      "launchMode": "proxy-iframe",
-      "proxyOptions": {
-        "rewriteLinks": true,
-        "injectSdk": true
-      },
-      "window": {
-        "width": 1100,
-        "height": 720
-      },
-      "permissions": [
-        "storage",
-        "clipboard"
-      ]
-    },
-    {
-      "id": "dev.abyss.radio-garden",
-      "name": "Radio Garden",
-      "version": "1.0.0",
-      "summary": "Spin the globe and listen to live radio.",
-      "description": "A media app that opens a proxied web experience in its own window. Audio playback needs a user gesture inside the app.",
-      "author": "Abyss Labs",
-      "homepage": "https://radio.garden/",
-      "tags": [
-        "radio",
-        "music",
-        "world"
-      ],
-      "category": "Media",
-      "icon": "📻",
-      "type": "app",
-      "entry": "https://radio.garden/",
-      "launchMode": "proxy-iframe",
-      "window": {
-        "width": 980,
-        "height": 680
-      },
-      "permissions": [
-        "media"
-      ]
-    },
-    {
-      "id": "dev.abyss.lichess",
-      "name": "Lichess",
-      "version": "1.0.0",
-      "summary": "Play chess against the world for free.",
-      "description": "A game shortcut that demonstrates proxy-first loading for a full interactive site. If the site refuses the proxy, the window offers a direct-iframe retry.",
-      "author": "Abyss Labs",
-      "homepage": "https://lichess.org/",
-      "tags": [
-        "chess",
-        "games",
-        "multiplayer"
-      ],
-      "category": "Games",
-      "icon": "♟️",
-      "type": "app",
-      "entry": "https://lichess.org/",
-      "launchMode": "proxy-iframe",
-      "window": {
-        "width": 1000,
-        "height": 720
-      },
-      "permissions": [
-        "notifications"
-      ]
-    },
-    {
-      "id": "dev.abyss.hacker-news",
-      "name": "Hacker News",
-      "version": "1.0.0",
-      "summary": "A clean shortcut to the front page of the internet.",
-      "description": "A curated external shortcut. Install it once, then open it from the desktop, Start menu, or Store without pasting the URL again.",
-      "author": "Curated",
-      "homepage": "https://news.ycombinator.com/",
-      "tags": [
-        "news",
-        "technology",
-        "shortcut"
+        "browser",
+        "privacy",
+        "desktop"
       ],
       "category": "Apps",
-      "icon": "🧭",
-      "type": "shortcut",
-      "entry": "https://news.ycombinator.com/",
-      "launchMode": "proxy-iframe",
-      "window": {
-        "width": 860,
-        "height": 680
-      },
-      "permissions": []
+      "icon": "🦁",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://laptop-updates.brave.com/latest/winx64",
+          "file": "BraveBrowserSetup.exe"
+        },
+        {
+          "platform": "macOS (Apple silicon)",
+          "url": "https://laptop-updates.brave.com/latest/osxarm64",
+          "file": "Brave-Browser-arm64.dmg"
+        },
+        {
+          "platform": "macOS (Intel)",
+          "url": "https://laptop-updates.brave.com/latest/osx",
+          "file": "Brave-Browser-x64.dmg"
+        }
+      ]
+    },
+    {
+      "id": "app.microsoft.vscode",
+      "name": "Visual Studio Code",
+      "version": "latest",
+      "summary": "Microsoft's code editor, installed with its extension host and terminal.",
+      "description": "The stable desktop build from Microsoft's update channel. Extensions, the debugger, the integrated terminal and language servers all need the installed editor, so this is a download rather than a window.",
+      "author": "Microsoft",
+      "homepage": "https://code.visualstudio.com/",
+      "tags": [
+        "editor",
+        "development",
+        "desktop"
+      ],
+      "category": "Utilities",
+      "icon": "💻",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://update.code.visualstudio.com/latest/win32-x64-user/stable",
+          "file": "VSCodeUserSetup-x64.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://update.code.visualstudio.com/latest/darwin/stable",
+          "file": "VSCode-darwin.zip"
+        },
+        {
+          "platform": "Linux",
+          "url": "https://update.code.visualstudio.com/latest/linux-x64/stable",
+          "file": "code-stable-x64.tar.gz"
+        }
+      ]
+    },
+    {
+      "id": "app.telegram.desktop",
+      "name": "Telegram Desktop",
+      "version": "latest",
+      "summary": "The native Telegram client, with secret chats and local folders.",
+      "description": "Telegram's own desktop client. It signs in as a device, keeps a local message cache, and supports the features the web client leaves out. The installer comes straight from telegram.org.",
+      "author": "Telegram FZ-LLC",
+      "homepage": "https://telegram.org/apps",
+      "tags": [
+        "chat",
+        "messaging",
+        "desktop"
+      ],
+      "category": "Apps",
+      "icon": "✈️",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://telegram.org/dl/desktop/win64",
+          "file": "tsetup-x64.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://telegram.org/dl/desktop/mac",
+          "file": "Telegram.dmg"
+        }
+      ]
+    },
+    {
+      "id": "app.discord.desktop",
+      "name": "Discord",
+      "version": "latest",
+      "summary": "The voice, screen-share and chat client as a real application.",
+      "description": "Discord's desktop app, which owns its audio pipeline, global push-to-talk key and screen capture. The web build cannot offer those, so this listing hands you the installer instead of a framed page.",
+      "author": "Discord Inc.",
+      "homepage": "https://discord.com/download",
+      "tags": [
+        "chat",
+        "voice",
+        "gaming"
+      ],
+      "category": "Apps",
+      "icon": "🎧",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://discord.com/api/download?platform=win",
+          "file": "DiscordSetup.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://discord.com/api/download?platform=osx",
+          "file": "Discord.dmg"
+        }
+      ]
+    },
+    {
+      "id": "app.zoom.meetings",
+      "name": "Zoom Workplace",
+      "version": "latest",
+      "summary": "Meetings with system audio capture and virtual backgrounds.",
+      "description": "The full Zoom client from zoom.us. Screen sharing with computer audio, virtual backgrounds and the meeting recorder need the installed application, which is why this is a package and not a browser window.",
+      "author": "Zoom Communications",
+      "homepage": "https://zoom.us/download",
+      "tags": [
+        "meetings",
+        "video",
+        "work"
+      ],
+      "category": "Apps",
+      "icon": "📹",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://zoom.us/client/latest/ZoomInstallerFull.exe",
+          "file": "ZoomInstallerFull.exe"
+        }
+      ]
+    },
+    {
+      "id": "app.valve.steam",
+      "name": "Steam",
+      "version": "latest",
+      "summary": "Valve's store, library and game launcher for the desktop.",
+      "description": "The Steam installer. Buying, installing and running PC games happens in the installed client with its own overlay, cloud saves and controller support — none of which can live in a browser tab.",
+      "author": "Valve Corporation",
+      "homepage": "https://store.steampowered.com/about/",
+      "tags": [
+        "games",
+        "store",
+        "launcher"
+      ],
+      "category": "Games",
+      "icon": "🕹️",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+          "file": "SteamSetup.exe"
+        },
+        {
+          "platform": "macOS",
+          "url": "https://cdn.akamai.steamstatic.com/client/installer/steam.dmg",
+          "file": "steam.dmg"
+        }
+      ]
+    },
+    {
+      "id": "app.7zip.archive",
+      "name": "7-Zip",
+      "version": "25.01",
+      "summary": "Archive tool for 7z, zip, rar, tar and most other formats.",
+      "description": "The official 64-bit Windows build of 7-Zip from 7-zip.org. It adds shell context-menu integration and handles archives that browser downloads cannot open by themselves.",
+      "author": "Igor Pavlov",
+      "homepage": "https://www.7-zip.org/",
+      "tags": [
+        "archive",
+        "files",
+        "utilities"
+      ],
+      "category": "Utilities",
+      "icon": "🗜️",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://www.7-zip.org/a/7z2501-x64.exe",
+          "file": "7z2501-x64.exe"
+        }
+      ]
+    },
+    {
+      "id": "app.videolan.vlc",
+      "name": "VLC media player",
+      "version": "3.0.21",
+      "summary": "Plays nearly every codec and container, without extra packs.",
+      "description": "VLC from VideoLAN's release mirror. Local files, network streams, subtitles and hardware decoding all work in the installed player. The macOS builds are separate for Apple silicon and Intel.",
+      "author": "VideoLAN",
+      "homepage": "https://www.videolan.org/vlc/",
+      "tags": [
+        "video",
+        "audio",
+        "player"
+      ],
+      "category": "Media",
+      "icon": "🎬",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Windows",
+          "url": "https://get.videolan.org/vlc/3.0.21/win64/vlc-3.0.21-win64.exe",
+          "file": "vlc-3.0.21-win64.exe"
+        },
+        {
+          "platform": "macOS (Apple silicon)",
+          "url": "https://downloads.videolan.org/vlc/3.0.21/macosx/vlc-3.0.21-arm64.dmg",
+          "file": "vlc-3.0.21-arm64.dmg"
+        },
+        {
+          "platform": "macOS (Intel)",
+          "url": "https://downloads.videolan.org/vlc/3.0.21/macosx/vlc-3.0.21-intel64.dmg",
+          "file": "vlc-3.0.21-intel64.dmg"
+        }
+      ]
+    },
+    {
+      "id": "app.fdroid.client",
+      "name": "F-Droid",
+      "version": "latest",
+      "summary": "The Android app store for free software, installed as an APK.",
+      "description": "F-Droid's own client, served from f-droid.org as a signed APK. Sideload it on an Android phone to browse and install free-software apps with F-Droid's repository indexes and signature checks.",
+      "author": "F-Droid Limited",
+      "homepage": "https://f-droid.org/",
+      "tags": [
+        "android",
+        "apk",
+        "open source"
+      ],
+      "category": "Utilities",
+      "icon": "📦",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Android",
+          "url": "https://f-droid.org/F-Droid.apk",
+          "file": "F-Droid.apk"
+        }
+      ]
     },
     {
       "id": "dev.abyss.vm-desktop",
@@ -283,6 +469,487 @@
         },
         "chrome": {
           "titlebar": "flat",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.abyss.files",
+      "name": "Files",
+      "version": "1.0.0",
+      "summary": "Browse and manage files on the Abyss desktop.",
+      "description": "The native file manager, with Documents, Desktop, and the virtual filesystem. It is already part of the shell and opens without downloading anything.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "apps"
+      ],
+      "category": "Apps",
+      "screenshots": [],
+      "icon": "📁",
+      "type": "app",
+      "builtin": "files",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage"
+      ]
+    },
+    {
+      "id": "dev.abyss.notepad",
+      "name": "Notepad",
+      "version": "1.0.0",
+      "summary": "A fast text editor for notes and files.",
+      "description": "The native Notepad app, opening local text files or scratch notes inside an Abyss window.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "utilities"
+      ],
+      "category": "Utilities",
+      "screenshots": [],
+      "icon": "📝",
+      "type": "app",
+      "builtin": "notepad",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage",
+        "clipboard"
+      ]
+    },
+    {
+      "id": "dev.abyss.calculator",
+      "name": "Calculator",
+      "version": "1.0.0",
+      "summary": "A compact calculator for quick math.",
+      "description": "The native Abyss calculator with a keyboard-friendly keypad.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "utilities"
+      ],
+      "category": "Utilities",
+      "screenshots": [],
+      "icon": "🧮",
+      "type": "app",
+      "builtin": "calculator",
+      "launchMode": "direct-iframe",
+      "permissions": []
+    },
+    {
+      "id": "dev.abyss.terminal",
+      "name": "Terminal",
+      "version": "1.0.0",
+      "summary": "A real browser terminal and VM launcher.",
+      "description": "The native Terminal app with shell, Linux, Ubuntu, WebVM, and JSLinux sessions where the host supports them.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "vms"
+      ],
+      "category": "VMs",
+      "screenshots": [],
+      "icon": "⌨️",
+      "type": "app",
+      "builtin": "terminal",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "clipboard"
+      ]
+    },
+    {
+      "id": "dev.abyss.photos",
+      "name": "Photos",
+      "version": "1.0.0",
+      "summary": "View and manage images from your files.",
+      "description": "The native Photos viewer for images stored in the Abyss filesystem.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "media"
+      ],
+      "category": "Media",
+      "screenshots": [],
+      "icon": "🖼️",
+      "type": "app",
+      "builtin": "photos",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage"
+      ]
+    },
+    {
+      "id": "dev.abyss.studio",
+      "name": "Studio",
+      "version": "1.0.0",
+      "summary": "A browser code editor and preview.",
+      "description": "The native Studio editor for HTML, CSS, JavaScript, JSON, and Markdown with live preview.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "utilities"
+      ],
+      "category": "Utilities",
+      "screenshots": [],
+      "icon": "🧑‍💻",
+      "type": "app",
+      "builtin": "studio",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage",
+        "clipboard"
+      ]
+    },
+    {
+      "id": "dev.abyss.win32",
+      "name": "Windows apps",
+      "version": "1.0.0",
+      "summary": "Run Windows applications with BoxedWine.",
+      "description": "The native Windows-app runner. Compatible .exe files can launch inside the browser sandbox.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "vms"
+      ],
+      "category": "VMs",
+      "screenshots": [],
+      "icon": "🪟",
+      "type": "app",
+      "builtin": "win32",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage",
+        "clipboard"
+      ]
+    },
+    {
+      "id": "dev.abyss.personalize",
+      "name": "Personalization",
+      "version": "1.0.0",
+      "summary": "Change wallpapers, themes, and the desktop look.",
+      "description": "The native Personalization app, including installed App Store themes and the reset-to-default control.",
+      "author": "Abyss OS",
+      "homepage": "",
+      "tags": [
+        "built-in",
+        "utilities"
+      ],
+      "category": "Utilities",
+      "screenshots": [],
+      "icon": "🎛️",
+      "type": "app",
+      "builtin": "personalize",
+      "launchMode": "direct-iframe",
+      "permissions": [
+        "storage"
+      ]
+    },
+    {
+      "id": "dev.nautilus.theme.dark",
+      "name": "Nautilus Dark",
+      "version": "1.0.0",
+      "summary": "Teal accents on a deep, calm desktop.",
+      "description": "Teal accents on a deep, calm desktop. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#7dd3c0",
+          "--accent2": "#b8f3e5",
+          "--bg": "#0b0f12",
+          "--panel": "#151b20",
+          "--text": "#e6f2ee",
+          "--muted": "#91a49f"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.light",
+      "name": "Nautilus Light",
+      "version": "1.0.0",
+      "summary": "A bright, clean theme for daytime.",
+      "description": "A bright, clean theme for daytime. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#0f766e",
+          "--accent2": "#14b8a6",
+          "--bg": "#f4f8f6",
+          "--panel": "#ffffff",
+          "--text": "#17211d",
+          "--muted": "#60736c"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.golden",
+      "name": "Golden",
+      "version": "1.0.0",
+      "summary": "Warm gold accents on dark brown.",
+      "description": "Warm gold accents on dark brown. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#d4af37",
+          "--accent2": "#f5df8a",
+          "--bg": "#171207",
+          "--panel": "#241c0c",
+          "--text": "#f8eed0",
+          "--muted": "#b9a77b"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.red",
+      "name": "Red",
+      "version": "1.0.0",
+      "summary": "Bold red accents for a high-energy desktop.",
+      "description": "Bold red accents for a high-energy desktop. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#ef4444",
+          "--accent2": "#fca5a5",
+          "--bg": "#12080a",
+          "--panel": "#211014",
+          "--text": "#ffe8e8",
+          "--muted": "#c79595"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.blue",
+      "name": "Blue",
+      "version": "1.0.0",
+      "summary": "Cool blue tones for focused work.",
+      "description": "Cool blue tones for focused work. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#3b82f6",
+          "--accent2": "#93c5fd",
+          "--bg": "#080d18",
+          "--panel": "#111b30",
+          "--text": "#e5efff",
+          "--muted": "#8da2c2"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.purple",
+      "name": "Purple",
+      "version": "1.0.0",
+      "summary": "Royal purple with a soft glow.",
+      "description": "Royal purple with a soft glow. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#a855f7",
+          "--accent2": "#d8b4fe",
+          "--bg": "#0d0714",
+          "--panel": "#1b1028",
+          "--text": "#f3e8ff",
+          "--muted": "#b39ac9"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.green",
+      "name": "Green",
+      "version": "1.0.0",
+      "summary": "Rich greens with lime highlights.",
+      "description": "Rich greens with lime highlights. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#22c55e",
+          "--accent2": "#bef264",
+          "--bg": "#06110a",
+          "--panel": "#0e2114",
+          "--text": "#e8f8e8",
+          "--muted": "#91b59a"
+        },
+        "chrome": {
+          "titlebar": "auto",
+          "corners": "round"
+        }
+      },
+      "permissions": []
+    },
+    {
+      "id": "dev.nautilus.theme.liquid-glass",
+      "name": "Liquid Glass",
+      "version": "1.0.0",
+      "summary": "An Apple-inspired translucent theme.",
+      "description": "An Apple-inspired translucent theme. Only controlled CSS custom properties are applied; layout and scripts are untouched.",
+      "author": "NautilusOS",
+      "homepage": "",
+      "tags": [
+        "theme",
+        "accent",
+        "accent2",
+        "bg",
+        "panel",
+        "text",
+        "muted"
+      ],
+      "category": "Themes",
+      "screenshots": [],
+      "icon": "🎨",
+      "type": "theme",
+      "launchMode": "direct-iframe",
+      "theme": {
+        "variables": {
+          "--accent": "#60a5fa",
+          "--accent2": "#c4b5fd",
+          "--bg": "#0b1020",
+          "--panel": "rgba(22, 32, 52, 0.72)",
+          "--text": "#eef4ff",
+          "--muted": "#aab8d4"
+        },
+        "chrome": {
+          "titlebar": "auto",
           "corners": "round"
         }
       },

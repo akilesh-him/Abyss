@@ -4,7 +4,7 @@
 // Free quota is 100 searches/day, so run it once a day; it skips games that already have a picture.
 const fs = require('fs'), path = require('path');
 global.window = {};
-require('../js/games-data.js');
+require('../static/games/games-data.js');
 const ids = window.UBG_GAMES_SNAPSHOT, titles = window.UBG_GAME_TITLES || {};
 const { GOOGLE_API_KEY: key, GOOGLE_CX: cx } = process.env;
 if (!key || !cx) { console.error('Set GOOGLE_API_KEY and GOOGLE_CX first.'); process.exit(1); }

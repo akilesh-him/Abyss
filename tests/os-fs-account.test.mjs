@@ -25,7 +25,7 @@ function installWindow(extra = {}) {
 }
 
 let imports = 0;
-const fsUrl = new URL("../js/os-fs.mjs", import.meta.url).href;
+const fsUrl = new URL("../static/os/os-fs.mjs", import.meta.url).href;
 function loadFs() {
   // A fresh query string gives each simulated page load its own module state.
   imports += 1;

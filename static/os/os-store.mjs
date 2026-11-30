@@ -10,6 +10,7 @@ import {
   MANIFEST_CATEGORIES,
   MANIFEST_PERMISSIONS,
   MANIFEST_TYPES,
+  ensureAppProxyBase,
   mountManifestWindow,
   normalizeManifest,
   proxyBase,
@@ -119,8 +120,20 @@ function registryId(id) {
   return "installed:" + id;
 }
 
+/* Downloaded installers are files on the user's device, not windows the shell
+   can mount, so they never register a desktop icon or Start-menu entry. */
+function isDownloadPackage(manifest) {
+  return Array.isArray(manifest.downloads) && manifest.downloads.length > 0;
+}
+
+function platformLabel(manifest) {
+  return manifest.downloads.map((pkg) => pkg.platform).join(" · ");
+}
+
 function appsAndShortcuts() {
-  return Object.values(installed).filter((entry) => ["app", "shortcut"].includes(entry.manifest.type));
+  return Object.values(installed).filter(
+    (entry) => ["app", "shortcut"].includes(entry.manifest.type) && !isDownloadPackage(entry.manifest),
+  );
 }
 
 function registerShellApp(manifest) {
@@ -234,7 +247,10 @@ function install(input, source = "local") {
 function uninstall(id) {
   const entry = installed[id];
   if (!entry) return false;
-  if (!confirm("Uninstall " + entry.manifest.name + "?")) return false;
+  const question = isDownloadPackage(entry.manifest)
+    ? "Remove " + entry.manifest.name + " from your library?"
+    : "Uninstall " + entry.manifest.name + "?";
+  if (!confirm(question)) return false;
   delete installed[id];
   saveInstalled();
   if (window.OSWindows) {
@@ -259,7 +275,27 @@ function openDirect(manifest) {
   }
 }
 
-function openEntry(id) {
+/* Hands the package to the browser as a real file download: the anchor points
+   at the vendor's installer, so the browser's own download manager owns the
+   transfer and the bytes never pass through Abyss. */
+function downloadPackage(manifest, pkg) {
+  const target = pkg || manifest.downloads[0];
+  if (!target) return false;
+  const link = document.createElement("a");
+  link.href = target.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  if (target.file) link.download = target.file;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  if (!installed[manifest.id]) install(manifest, "catalog");
+  const platform = target.platform && manifest.downloads.length > 1 ? " for " + target.platform : "";
+  toast("Downloading " + manifest.name + platform + "…");
+  return true;
+}
+
+async function openEntry(id) {
   let entry = installed[id];
   if (!entry) {
     const candidate = entryMap().get(id);
@@ -271,6 +307,10 @@ function openEntry(id) {
     entry = install(candidate.manifest, candidate.source);
   }
   const manifest = entry.manifest;
+  if (isDownloadPackage(manifest)) {
+    downloadPackage(manifest);
+    return;
+  }
   if (manifest.builtin || manifest.route) {
     openDirect(manifest);
     return;
@@ -288,6 +328,7 @@ function openEntry(id) {
     paintStore();
     return;
   }
+  await ensureAppProxyBase();
   if (manifest.launchMode === "popup") {
     const opened = window.open(resolveAppUrl(manifest.entry, { launchMode: "proxy-iframe" }), "_blank", "noopener,noreferrer");
     if (!opened) toast("Allow pop-ups to open this app in a companion window.");
@@ -301,6 +342,7 @@ function entryManifest(id) {
 }
 
 function actionLabel(manifest) {
+  if (isDownloadPackage(manifest)) return installed[manifest.id] ? "Download again" : "Download";
   if (manifest.builtin || manifest.route) return "Open";
   const isInstalled = !!installed[manifest.id];
   if (!isInstalled) return "Install";
@@ -320,12 +362,21 @@ function makeCard(manifest) {
   const head = el("div", "os-store-card-head");
   const title = el("div", "os-store-card-title");
   title.append(el("b", "", manifest.name), el("small", "", manifest.author || "Unknown developer"));
-  head.append(iconNode(manifest), title, el("span", "os-store-pill", manifest.type));
+  head.append(
+    iconNode(manifest),
+    title,
+    el("span", "os-store-pill", isDownloadPackage(manifest) ? platformLabel(manifest) : manifest.type),
+  );
   const summary = el("p", "os-store-card-summary", manifest.summary || manifest.description || "No description yet.");
   const foot = el("div", "os-store-card-foot");
   foot.append(el("span", "os-store-category", manifest.category));
   const action = button(actionLabel(manifest), "os-store-btn os-store-card-action", (event) => {
     event.stopPropagation();
+    if (isDownloadPackage(manifest)) {
+      downloadPackage(manifest);
+      paintStore();
+      return;
+    }
     if (!manifest.builtin && !manifest.route && !installed[manifest.id]) install(manifest, "catalog");
     openEntry(manifest.id);
   });
@@ -385,7 +436,17 @@ function paintHero(host, entries) {
   copy.append(el("span", "os-store-eyebrow", "FEATURED IN THE STORE"), el("h2", "", manifest.name));
   copy.append(el("p", "", manifest.description || manifest.summary));
   const actions = el("div", "os-store-hero-actions");
-  actions.append(button(installed[manifest.id] || manifest.builtin || manifest.route ? "Open" : "Install featured app", "os-store-btn is-primary", () => {
+  const heroLabel = isDownloadPackage(manifest)
+    ? "Download featured app"
+    : installed[manifest.id] || manifest.builtin || manifest.route
+      ? "Open"
+      : "Install featured app";
+  actions.append(button(heroLabel, "os-store-btn is-primary", () => {
+    if (isDownloadPackage(manifest)) {
+      downloadPackage(manifest);
+      paintStore();
+      return;
+    }
     if (!manifest.builtin && !manifest.route && !installed[manifest.id]) install(manifest, "catalog");
     openEntry(manifest.id);
   }));
@@ -405,7 +466,10 @@ function paintGrid(host, entries) {
     return;
   }
   if (catalogError) {
-    host.append(el("div", "os-store-empty", catalogError));
+    const empty = el("div", "os-store-empty");
+    empty.append(el("p", "", catalogError));
+    empty.append(button("Retry catalog", "os-store-btn", () => void loadCatalog()));
+    host.append(empty);
     return;
   }
   if (!entries.length) {
@@ -438,14 +502,17 @@ function paintDetail(host) {
   head.lastChild.append(el("h2", "", manifest.name), el("p", "", manifest.summary || manifest.description || ""));
   host.append(close, head);
   host.append(el("p", "os-store-detail-copy", manifest.description || manifest.summary || "No description provided."));
+  const downloadable = isDownloadPackage(manifest);
   const facts = el("dl", "os-store-facts");
-  for (const [label, value] of [
+  const rows = [
     ["Version", manifest.version],
     ["Author", manifest.author],
     ["Category", manifest.category],
-    ["Type", manifest.type],
+    ["Type", downloadable ? "Downloadable package" : manifest.type],
     ["Source", entry ? entry.source : "catalog"],
-  ]) {
+  ];
+  if (downloadable) rows.push(["Platforms", platformLabel(manifest)]);
+  for (const [label, value] of rows) {
     facts.append(el("dt", "", label), el("dd", "", value));
   }
   host.append(facts);
@@ -456,32 +523,45 @@ function paintDetail(host) {
     link.rel = "noopener noreferrer";
     host.append(link);
   }
-  const modeLabel = el("label", "os-store-field");
-  modeLabel.append(el("span", "", "Launch mode"));
-  const select = document.createElement("select");
-  for (const [value, label] of [["proxy-iframe", "Proxy iframe (recommended)"], ["direct-iframe", "Direct iframe"], ["popup", "Companion window"]]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    select.append(option);
-  }
-  select.value = manifest.launchMode;
-  select.disabled = !entry || direct;
-  select.addEventListener("change", () => {
-    draftMode[manifest.id] = select.value;
-    if (installed[manifest.id]) {
-      installed[manifest.id].manifest.launchMode = select.value;
-      saveInstalled();
-      syncShell();
-      toast("Launch mode updated. Reopen the app to apply it.");
+  /* A downloaded installer has no window to launch, so the launch-mode picker
+     only shows for packages the shell actually mounts. */
+  if (!downloadable) {
+    const modeLabel = el("label", "os-store-field");
+    modeLabel.append(el("span", "", "Launch mode"));
+    const select = document.createElement("select");
+    for (const [value, label] of [["proxy-iframe", "Proxy iframe (recommended)"], ["direct-iframe", "Direct iframe"], ["popup", "Companion window"]]) {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      select.append(option);
     }
-  });
-  modeLabel.append(select);
-  host.append(modeLabel);
+    select.value = manifest.launchMode;
+    select.disabled = !entry || direct;
+    select.addEventListener("change", () => {
+      draftMode[manifest.id] = select.value;
+      if (installed[manifest.id]) {
+        installed[manifest.id].manifest.launchMode = select.value;
+        saveInstalled();
+        syncShell();
+        toast("Launch mode updated. Reopen the app to apply it.");
+      }
+    });
+    modeLabel.append(select);
+    host.append(modeLabel);
+  }
   const permissions = manifest.permissions.length ? manifest.permissions.join(", ") : "No privileged capabilities";
   host.append(el("p", "os-store-permissions", "Permissions: " + permissions));
   const actions = el("div", "os-store-detail-actions");
-  if (direct) {
+  if (downloadable) {
+    for (const pkg of manifest.downloads) {
+      const label = "Download" + (pkg.platform ? " for " + pkg.platform : "") + (pkg.file ? " · " + pkg.file : "");
+      actions.append(button(label, "os-store-btn" + (pkg === manifest.downloads[0] ? " is-primary" : ""), () => {
+        downloadPackage(manifest, pkg);
+        paintStore();
+      }));
+    }
+    if (entry) actions.append(button("Remove from library", "os-store-btn is-danger", () => { if (uninstall(manifest.id)) { selectedId = null; paintStore(); } }));
+  } else if (direct) {
     actions.append(button("Open", "os-store-btn is-primary", () => openEntry(manifest.id)));
   } else if (!entry) {
     actions.append(button("Install", "os-store-btn is-primary", () => { install(manifest, "catalog"); openEntry(manifest.id); }));
@@ -716,7 +796,7 @@ function buildStore(body, api) {
   const brand = el("div", "os-store-brand");
   const logo = el("span", "os-store-logo");
   logo.innerHTML = STORE_ICON;
-  brand.append(logo, el("div", "", "ABYSS STORE"), el("small", "", "Apps, widgets and themes"));
+  brand.append(logo, el("div", "", "ABYSS STORE"), el("small", "", "Native apps you download"));
   const tools = el("div", "os-store-header-tools");
   const search = document.createElement("input");
   search.type = "search";
@@ -780,23 +860,42 @@ function buildStore(body, api) {
   paint();
 }
 
+function catalogUrls() {
+  const urls = [];
+  try { urls.push(new URL("../store/catalog.json", import.meta.url).href); } catch {}
+  try { urls.push(new URL("/store/catalog.json", location.origin).href); } catch {}
+  try { urls.push(new URL("store/catalog.json", document.baseURI).href); } catch {}
+  return [...new Set(urls)];
+}
+
 async function loadCatalog() {
   loading = true;
-  try {
-    const response = await fetch("store/catalog.json", { cache: "no-store" });
-    if (!response.ok) throw new Error("The store catalog could not be loaded.");
-    const data = await response.json();
-    catalog = (Array.isArray(data) ? data : data.apps || [])
-      .map((entry) => {
-        try { return normalizeManifest(entry, "catalog"); } catch { return null; }
-      })
-      .filter(Boolean);
-  } catch (error) {
-    catalogError = error.message || "The store catalog could not be loaded.";
-  } finally {
-    loading = false;
-    if (bodyRef) paintStore();
+  catalogError = "";
+  if (bodyRef) paintStore();
+  let lastError = null;
+  for (const url of catalogUrls()) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) {
+        lastError = new Error("The store catalog returned " + response.status + " from " + url);
+        continue;
+      }
+      const data = await response.json();
+      catalog = (Array.isArray(data) ? data : data.apps || [])
+        .map((entry) => {
+          try { return normalizeManifest(entry, "catalog"); } catch { return null; }
+        })
+        .filter(Boolean);
+      if (!catalog.length) throw new Error("The store catalog is empty.");
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+    }
   }
+  if (lastError) catalogError = lastError.message || "The store catalog could not be loaded.";
+  loading = false;
+  if (bodyRef) paintStore();
 }
 
 function paintStore() {
@@ -838,6 +937,7 @@ window.OSApps.register({
 });
 
 syncRegistry();
+void ensureAppProxyBase();
 loadCatalog();
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => {
   syncShell();

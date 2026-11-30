@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AI_EFFORT_LEVELS, assignEffortModels } from "../js/ai-effort.mjs";
-import { aiPolicy } from "../js/ai-policy.mjs";
+import { AI_EFFORT_LEVELS, assignEffortModels } from "../static/ai/ai-effort.mjs";
+import { aiPolicy } from "../static/ai/ai-policy.mjs";
 
 const catalog = [
   { provider: "groq", id: "openai/gpt-oss-20b", supportsTools: true },

@@ -193,7 +193,11 @@
 .os-store-card-title b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .os-store-card-title small { display: block; overflow: hidden; text-overflow: ellipsis; color: #7f9f8f; font-size: 10px; white-space: nowrap; }
 .os-store-pill {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 3px 7px;
   border: 1px solid rgba(255, 255, 255, .08);
   border-radius: 99px;

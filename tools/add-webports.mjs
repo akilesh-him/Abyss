@@ -8,7 +8,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const catalogPath = resolve(root, "js/provider-catalog.json");
+const catalogPath = resolve(root, "static/shared/provider-catalog.json");
 const listUrl =
   "https://raw.githubusercontent.com/Carter54git/Ultimate-Catalog-Of-Web-Game-Ports/main/README.md";
 const provider = "ultimate-catalog";

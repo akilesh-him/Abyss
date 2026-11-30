@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer, Server } from 'node:http';
-import { createVercelServer } from '../vercel-server.mjs';
-import rootServer from '../server.mjs';
+import { createVercelServer } from '../src/vercel-server.mjs';
+import rootServer from '../src/server.mjs';
 import aiHandler from '../api/ai.mjs';
 import aiAccessHandler from '../api/ai/access.mjs';
 import gameProxyHandler from '../api/game-proxy.mjs';
 import wispServer from '../api/wisp.mjs';
 import vercelConfig from '../vercel.json' with { type: 'json' };
-import { readAIResponse } from '../js/ai-response.mjs';
+import { readAIResponse } from '../static/ai/ai-response.mjs';
 
 test('AI rejects HTML responses with deployment guidance', async () => {
   await assert.rejects(readAIResponse(new Response('<html>error</html>', { headers: { 'content-type': 'text/html' } })), /deployment API routing/);
@@ -63,7 +63,7 @@ test('Vercel adapter preserves Wisp upgrade handling', () => {
 
 test('Wisp completes binary handshakes without relying on a trailing slash', async t => {
   const { default: WebSocket } = await import('ws');
-  const { createSlipstreamServer } = await import('../server.mjs');
+  const { createSlipstreamServer } = await import('../src/server.mjs');
   for (const adapter of [false, true]) {
     const server = adapter ? createVercelServer('/wisp/') : createSlipstreamServer();
     server.listen(0, '127.0.0.1');

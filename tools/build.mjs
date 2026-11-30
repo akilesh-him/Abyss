@@ -1,7 +1,7 @@
 import { readdir, readFile, writeFile, cp, mkdir, rm, access, stat } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { resolve, dirname, join, basename } from "node:path";
-for (const directory of ["js", "tools", "tests", "api", "functions", "browser-extension", "proxy-v2", "proxy-sherpa", "."]) {
+for (const directory of ["static/account", "static/ai", "static/browser", "static/chat", "static/games", "static/ide", "static/media", "static/os", "static/runtimes", "static/shared", "static/vm", "tools", "tests", "api", "functions", "src", "src/browser-extension", "static/proxy-v2", "static/proxy-sherpa", "."]) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (!entry.isFile() || !/\.(m?js|cjs)$/.test(entry.name)) continue;
     const result = spawnSync(
@@ -19,12 +19,12 @@ for (const directory of ["js", "tools", "tests", "api", "functions", "browser-ex
     }
   }
 }
-const page = await readFile("index.html", "utf8");
+const page = await readFile("static/index.html", "utf8");
 for (const match of page.matchAll(
   /<(?:script|link)\b[^>]*(?:src|href)=["']([^"']+)["']/g,
 )) {
   if (!/^(?:https?:|\/\/|#)/.test(match[1]))
-    await access(resolve(match[1].split(/[?#]/, 1)[0]));
+    await access(resolve("static", match[1].split(/[?#]/, 1)[0]));
 }
 await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
@@ -38,26 +38,35 @@ for (const entry of [
   "proxy-v2",
   "proxy-sherpa",
   "sherpa",
-  "css",
-  "js",
+  "account",
+  "ai",
+  "browser",
+  "chat",
+  "desktops-page",
+  "ide",
+  "media",
+  "os",
+  "store",
+  "runtimes",
+  "shared",
   "img",
   "apps",
   "links",
   "terminal",
-  "game-pictures",
-  "vm",
-
   "vm-desktop.html",
-  "win32",
-  "boxedwine",
-  "vm-agent",
-  "vm-sandbox.mjs",
   "music",
-  "movies",
-])
-  await cp(entry, "dist/" + entry, { recursive: true });
+]) {
+  try {
+    await cp("static/" + entry, "dist/" + entry, { recursive: true });
+  } catch {}
+}
 await mkdir("dist/games", { recursive: true });
-await cp("games/catalog.json", "dist/games/catalog.json");
+await cp("static/games/catalog.json", "dist/games/catalog.json");
+/* The game library's data folders are far too large for hosting, so only the
+   Games page's own code is published from games/ alongside the catalog. */
+for (const entry of await readdir("static/games", { withFileTypes: true }))
+  if (entry.isFile() && /\.(m?js|css)$/.test(entry.name))
+    await cp("static/games/" + entry.name, "dist/games/" + entry.name);
 /* Cloudflare Pages rejects any asset over 25 MiB in the build output. The
    Damn Small Linux image is ~51 MiB and the Wine root filesystem is ~48 MiB
    (both live in the repo, which the Docker/Render path serves whole), so the
@@ -106,6 +115,8 @@ if (process.env.WISP_URL) {
 }
 if (process.env.WISP_URLS) {
   for (const raw of process.env.WISP_URLS.split(',')) {
+    // An empty WISP_URLS= line in .env must not fail the build.
+    if (!raw.trim()) continue;
     const wispURL = new URL(raw.trim());
     if (wispURL.protocol !== 'wss:' || wispURL.username || wispURL.password || wispURL.hash)
       throw new Error('WISP_URLS must contain secure WebSocket URLs without credentials or a fragment.');
@@ -159,9 +170,9 @@ if (wispUrls.length) {
       if (entry.ok !== true)
         console.warn(`build: dropping dead Wisp endpoint: ${entry.url}`);
   }
-  // js/proxy-runtime.js reads `wispURLs` (the spelling js/proxy-config.js has
+  // browser/proxy-runtime.js reads `wispURLs` (the spelling browser/proxy-config.js has
   // always used); writing `wispUrls` here silently dropped the whole list.
-  await writeFile('dist/js/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs: shipped }) + ';\n');
+  await writeFile('dist/browser/proxy-config.js', 'window.SlipstreamProxyConfig = ' + JSON.stringify({ wispURLs: shipped }) + ';\n');
 }
 /* Engine assets are published under neutral paths and filenames (rt/, rt2/,
    rctl/) so neither the URLs a visitor's browser requests nor the page markup
@@ -179,7 +190,7 @@ for (const [name, { pkg, files }] of Object.entries(ENGINES)) {
     await cp("node_modules/@mercuryworkshop/" + pkg + "/dist/" + source, "dist/" + name + "/" + target);
 }
 /* The game player's service worker lives beside the v2 engine it routes. */
-await cp("proxy-v2/sw.js", "dist/rt2/sw.js");
+await cp("static/proxy-v2/sw.js", "dist/rt2/sw.js");
 for (const [name, path] of Object.entries({
   baremux: "bare-mux",
   epoxy: "epoxy-transport",
@@ -193,7 +204,7 @@ for (const file of ["uv.bundle.js", "uv.client.js", "uv.handler.js", "uv.sw.js"]
     "node_modules/@titaniumnetwork-dev/ultraviolet/dist/" + file,
     "dist/uv/" + file,
   );
-await cp("uv.config.js", "dist/uv/uv.config.js");
+await cp("static/uv.config.js", "dist/uv/uv.config.js");
 /* Every file Cloudflare Pages serves has to stay below its 25 MiB
    per-asset limit, so walk the finished build and fail loudly if an
    oversized file slipped through (a skipped split, a newly added asset)

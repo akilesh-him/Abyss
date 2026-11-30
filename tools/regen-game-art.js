@@ -3,7 +3,7 @@ const path = require('path');
 
 const root = 'C:\\Users\\haris\\StudioProjects\\Abyss-FR3';
 const picsDir = path.join(root, 'game-pictures');
-const artPath = path.join(root, 'js', 'game-art.js');
+const artPath = path.join(root, 'games', 'game-art.js');
 
 function isSpecialKey(key) {
   if (key === 'wispcraft') return true;

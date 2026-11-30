@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createSlipstreamServer } from '../server.mjs';
+import { createSlipstreamServer } from '../src/server.mjs';
 
 // The site passes the Rubiks-Head media APIs (MoviesAPI/MusicAPI/GamesAPI)
 // through /api/<kind>/... because those services send no CORS headers and

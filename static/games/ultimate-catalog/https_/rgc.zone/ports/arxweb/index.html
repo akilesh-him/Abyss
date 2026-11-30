@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><base href="https://s3.regru.cloud/rgc-zone/ports/arxweb/">
+    <script src="/assets/rgc-online.js?v=20260917-on2"></script>
+    <script src="/assets/jsdos-cloud-sdk.js?v=20260904-cloud6"></script>
+    <script src="/assets/rgc-cloud-saves.js?v=20260904-cloud6"></script>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Arx Fatalis</title>
+  <style>
+    html, body, #root {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483646;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(ellipse at center, #1a1408 0%, #000 68%);
+      pointer-events: none;
+    }
+
+    body.arx-ready #boot { display: none; }
+
+    .boot-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+      width: min(720px, 86vw);
+    }
+
+    .logo {
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      image-rendering: auto;
+      filter: drop-shadow(0 0 18px rgba(201, 162, 39, 0.28));
+    }
+
+    .bar-wrap {
+      width: min(420px, 78vw);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .bar {
+      position: relative;
+      height: 18px;
+      padding: 4px;
+      background: #0a0a0a;
+      box-shadow:
+        0 0 0 2px #2a2a2c,
+        0 0 0 4px #8e9098,
+        0 0 0 6px #4a4c52,
+        0 0 0 8px #1c1c1e,
+        inset 0 0 0 2px #000;
+    }
+
+    .bar::before,
+    .bar::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #c9a227;
+      box-shadow: 0 0 0 2px #5a4a12;
+      z-index: 2;
+    }
+    .bar::before { top: -8px; left: -8px; }
+    .bar::after { top: -8px; right: -8px; }
+
+    .bar-inner {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #141210 0 10px,
+          #0c0b0a 10px 12px
+        );
+    }
+
+    .fill {
+      position: relative;
+      width: 8%;
+      height: 100%;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          #e8c547 0 8px,
+          #c9a227 8px 10px,
+          #a07818 10px 12px
+        ),
+        linear-gradient(180deg, #f3e08a 0%, #c9a227 42%, #7a5410 100%);
+      background-blend-mode: multiply;
+      box-shadow: inset 0 2px 0 #fff3b0, inset 0 -2px 0 #5a3c08;
+      transition: width .12s steps(12, end);
+    }
+
+    .fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 244, 180, 0.45) 46%,
+        transparent 70%
+      );
+      animation: glint 1.35s steps(8, end) infinite;
+    }
+
+    @keyframes glint {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(180%); }
+    }
+
+    .studs {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding: 0 2px;
+    }
+
+    .studs i {
+      display: block;
+      width: 6px;
+      height: 6px;
+      background: #8e9098;
+      box-shadow: 0 0 0 2px #3a3a3c, inset 0 0 0 1px #d0d2d8;
+    }
+
+    .MuiCardHeader-root,
+    .MuiButton-root,
+    .MuiCircularProgress-root,
+    .MuiLinearProgress-root {
+      display: none !important;
+    }
+
+    canvas#canvas {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain;
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/index-CO5W7yOi.js"></script>
+</head>
+<body>
+  <div id="boot">
+    <div class="boot-inner">
+      <img class="logo" src="./logo.png" alt="Arx Fatalis"/>
+      <div class="bar-wrap">
+        <div class="bar">
+          <div class="bar-inner">
+            <div class="fill" id="fill"></div>
+          </div>
+        </div>
+        <div class="studs" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="root"></div>
+</body>
+</html>

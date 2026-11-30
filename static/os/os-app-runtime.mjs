@@ -47,6 +47,35 @@ function cleanEntry(entry) {
   }
 }
 
+/* Packages the store can hand to the device rather than open in a window.
+   `downloads` is an array so one listing can carry a build per platform, like
+   a store listing with several APKs/installers. Only http(s) targets are
+   accepted, and the file name is reduced to something a filesystem accepts. */
+function cleanDownloads(value) {
+  const list = Array.isArray(value) ? value : value ? [value] : [];
+  const out = [];
+  for (const item of list.slice(0, 8)) {
+    const raw = asObject(item);
+    const target = String(raw.url || "").trim();
+    if (!target) continue;
+    let url;
+    try {
+      url = new URL(target, location.href);
+    } catch {
+      throw new Error("A package download URL is not valid.");
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:")
+      throw new Error("Package downloads must be http(s) URLs.");
+    out.push({
+      platform: String(raw.platform || "Desktop").trim().slice(0, 40) || "Desktop",
+      url: url.href.slice(0, 1000),
+      file: String(raw.file || "").trim().replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120),
+      size: String(raw.size || "").trim().slice(0, 20),
+    });
+  }
+  return out;
+}
+
 function cleanTheme(theme) {
   const source = asObject(theme);
   const variables = {};
@@ -77,14 +106,16 @@ export function normalizeManifest(input, source = "local") {
     throw new Error("A built-in app id is not valid.");
   if (route && !/^#[a-z0-9-]{1,40}$/.test(route))
     throw new Error("A route must be a hash route such as #games.");
+  /* A package listing has no window entry, only installer builds. */
+  const downloads = cleanDownloads(raw.downloads ?? raw.download);
   const entry =
-    type === "theme" || builtin || route
+    type === "theme" || builtin || route || (downloads.length && !raw.entry)
       ? String(raw.entry || "").trim()
       : cleanEntry(raw.entry);
   if ((builtin || route) && type !== "app" && type !== "shortcut")
     throw new Error("Only app and shortcut packages can target a built-in app or route.");
-  if (!entry && !builtin && !route && type !== "theme")
-    throw new Error("A manifest needs an entry URL, a built-in app id, or a route.");
+  if (!entry && !builtin && !route && !downloads.length && type !== "theme")
+    throw new Error("A manifest needs an entry URL, a built-in app id, a route, or a package download.");
   if (type === "theme" && !entry && !raw.theme)
     throw new Error("A theme needs an entry stylesheet or a theme object.");
   const permissions = [...new Set((Array.isArray(raw.permissions) ? raw.permissions : []).filter((permission) => MANIFEST_PERMISSIONS.includes(permission)))];
@@ -119,6 +150,7 @@ export function normalizeManifest(input, source = "local") {
     entry,
     builtin: builtin || null,
     route: route || null,
+    downloads,
     launchMode,
     proxyOptions: {
       rewriteLinks: bool(asObject(raw.proxyOptions).rewriteLinks, true),
@@ -149,12 +181,48 @@ export function normalizeManifest(input, source = "local") {
   };
 }
 
+let resolvedProxyBase = null;
+
+/* Static-only hosts (Wasmer Edge, Surge, Firebase) cannot run the Node
+   handler, so /api/app-proxy answers 404 there and every external store app
+   fails to open. This is the Cloudflare Pages deployment, which ships
+   functions/api/app-proxy with the same core. */
+export const HOSTED_APP_PROXY = "https://tardigrade-fr.pages.dev/api/app-proxy";
+
 export function proxyBase() {
   try {
+    if (resolvedProxyBase) return resolvedProxyBase;
     return localStorage.getItem("abyss_app_proxy_base") || "/api/app-proxy";
   } catch {
-    return "/api/app-proxy";
+    return resolvedProxyBase || "/api/app-proxy";
   }
+}
+
+/* Pick the proxy endpoint once per session: an explicitly configured base
+   always wins, otherwise probe the same-origin handler and fall back to the
+   hosted one when it does not answer like the app proxy. */
+export async function ensureAppProxyBase() {
+  let configured = "";
+  try {
+    configured = localStorage.getItem("abyss_app_proxy_base") || "";
+  } catch {}
+  if (configured && configured !== "/api/app-proxy") return configured;
+  if (resolvedProxyBase) return resolvedProxyBase;
+  try {
+    const response = await fetch(
+      "/api/app-proxy?url=" + encodeURIComponent("https://example.com/"),
+      {
+        cache: "no-store",
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6000) : undefined,
+      },
+    );
+    if (response.ok && (await response.text()).includes("__abyssProxyResolve")) {
+      resolvedProxyBase = "/api/app-proxy";
+      return resolvedProxyBase;
+    }
+  } catch {}
+  resolvedProxyBase = HOSTED_APP_PROXY;
+  return resolvedProxyBase;
 }
 
 function base64Url(value) {

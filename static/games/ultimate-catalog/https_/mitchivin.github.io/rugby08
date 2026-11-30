@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rugby 08 in the browser: play the 2007 PC rugby game online</title>
+    <!-- search results and link previews (the image: platform/web/pwa/social-preview.png) -->
+    <meta name="description" content="Play Rugby 08, the 2007 PC rugby game, free in Chrome or Edge. The original game recompiled to WebAssembly, with online multiplayer for up to four players. Nothing to install.">
+    <link rel="canonical" href="https://mitchivin.github.io/rugby08/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Rugby 08">
+    <meta property="og:title" content="Rugby 08 in the browser">
+    <meta property="og:description" content="Play the 2007 PC rugby game in your browser, with online multiplayer for up to four players.">
+    <meta property="og:url" content="https://mitchivin.github.io/rugby08/">
+    <meta property="og:image" content="https://mitchivin.github.io/rugby08/pwa/social-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Rugby 08 with the trophy over a match">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Rugby 08 in the browser">
+    <meta name="twitter:description" content="Play the 2007 PC rugby game in your browser, with online multiplayer for up to four players.">
+    <meta name="twitter:image" content="https://mitchivin.github.io/rugby08/pwa/social-preview.png">
+    <script type="application/ld+json">
+      {"@context": "https://schema.org", "@type": "VideoGame", "name": "Rugby 08", "url": "https://mitchivin.github.io/rugby08/",
+       "image": "https://mitchivin.github.io/rugby08/pwa/social-preview.png",
+       "description": "The 2007 PC rugby game recompiled to WebAssembly, playable in the browser with online multiplayer for up to four players.",
+       "genre": "Sports", "gamePlatform": "Web browser", "applicationCategory": "Game", "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+       "playMode": ["SinglePlayer", "MultiPlayer"], "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4},
+       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+    </script>
+    <script src="hosting.js"></script>
+    <!-- an installable app (platform/web/pwa/) -->
+    <meta name="theme-color" content="#125c30">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="pwa/favicon.ico">
+    <link rel="apple-touch-icon" href="pwa/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="shell/shell.css">
+  </head>
+  <body>
+    <!-- The page hosts the game in a frame (fullscreen, the party and its players in a strip at the window's right
+         edge, across the top in tall windows), the screens before the game (home,
+         the party lobby, the start's progress: shell/) and an fps counter (?fps or F8): everything else
+         (joining, messages) is drawn inside the game (runtime/core/fe_party.c, ls_party.c, ui_badge.c). -->
+    <main id="frame">
+      <div id="stage">
+        <canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+        <div id="loading" hidden></div>
+        <div id="landing">
+          <div id="home">
+            <header><div><span class="eyebrow">PLAY IN YOUR BROWSER</span><h1 class="c">RUGBY 08</h1></div>
+              <span id="pad-on"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"></path><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.4L2 14.5A3 3 0 0 0 7.2 17l1.6-2h6.4l1.6 2a3 3 0 0 0 5.2-2.5l-.8-6.1A4 4 0 0 0 17.3 5z"></path></svg>Controller connected</span></header>
+            <div class="tiles">
+              <button class="tile" id="online"><span class="top"><span class="eyebrow dim">WITH FRIENDS · UP TO 4</span><span class="chip" id="region" title="Change region"><span id="region-name"></span><span class="cap x" data-btn="x">X</span></span></span>
+                <span class="c huge">PLAY<br>ONLINE</span><span class="sub">Start a party and send friends the invite link. Every game starts together.</span></button>
+              <button class="tile" id="offline"><span class="top"><span class="eyebrow dim">ON THIS COMPUTER</span><span class="cap light" data-btn="b">B</span></span><span class="c">Play offline</span></button>
+              <div class="col">
+                <div class="tile" id="dl-tile"><span class="top"><span class="eyebrow dim" id="dl-head">DOWNLOADING</span><span id="dl-size"></span></span><span class="track"><i id="home-fill"></i></span><span id="dl-line">Already started. Pick while it runs.</span></div>
+                <label class="tile"><span><b>Lite mode</b><small>Lighter on slower computers</small></span><input type="checkbox" class="toggle" id="lite"></label>
+              </div>
+            </div>
+            <div class="hints"><span><kbd>D-PAD</kbd>Move</span><span><i class="cap a" data-btn="a">A</i>Select</span><span><i class="cap x" data-btn="x">X</i>Change region</span>
+              <span class="note">Region picked from your location. Only the first start takes long.</span></div>
+          </div>
+          <div id="lobby" hidden>
+            <div><span class="eyebrow">RUGBY 08 · PARTY</span><h1 class="c" id="lobby-head"></h1><p id="lobby-lead"></p></div>
+            <div class="cards">
+              <div class="card"><span class="eyebrow dim">PARTY</span><b class="c" id="lobby-code"></b><span id="lobby-region"></span>
+                <button id="lobby-invite"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg><span>Copy invite link</span><i class="cap x" data-btn="x">X</i></button>
+                <span class="lobby-tip">Friends who open the link land here, or they can type this code.</span>
+                <form id="lobby-join" class="join-row" novalidate><label for="lobby-join-code">Joining a friend instead? Type their code</label><div><input id="lobby-join-code" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE"><button type="submit">Join</button></div><small id="lobby-join-err" role="status"></small></form>
+                <label class="lite-row"><span><b>Lite mode</b><small>Lighter to run on slower computers</small></span><input type="checkbox" class="toggle" id="lobby-lite"></label></div>
+              <div class="card ready">
+                <div class="list"><span class="eyebrow dim">PLAYERS</span><div id="slots"></div></div>
+                <div class="go">
+                  <button id="lobby-start" class="gold" disabled><i class="cap" data-btn="a">A</i>START MATCH</button>
+                  <div class="host-wait" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>WAITING FOR THE HOST</div>
+                  <span id="lobby-note" role="status"></span>
+                </div>
+              </div>
+            </div>
+            <div class="hints"><button id="lobby-back"><i class="cap light" data-btn="b">B</i>Back to home</button><span><i class="cap x" data-btn="x">X</i>Copy invite link</span><span class="note">Chrome or Edge · up to 4 players</span></div>
+          </div>
+          <div id="progress" hidden>
+            <h1 class="c">RUGBY 08</h1>
+            <div class="dl"><div><span id="status" role="status">Downloading the game</span><span id="mb"></span></div><span class="track"><i id="bar-fill"></i></span></div>
+            <p>Only the first time. Next time it starts much faster.</p>
+            <p id="still">Still working, the first start takes longest.</p>
+          </div>
+        </div>
+      </div>
+      <div id="bar"><button id="full" aria-label="Fullscreen" title="Fullscreen"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg></button><div id="tools">
+        <div id="party" hidden><span class="row">PARTY</span><b class="c" id="code"></b>
+          <button id="invite"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h9"></path></svg><span>Invite link</span></button></div>
+        <div id="players" hidden></div>
+        <div id="netnote" role="status" hidden></div>
+      </div></div>
+    </main>
+    <div id="fps" hidden></div>
+    <textarea id="output"></textarea>
+
+    <script type="text/javascript">
+      // The game fills the window (its aspect kept) on black: the canvas keeps the game's resolution, its CSS size
+      // scales. The bar is a strip at the window's right edge (fullscreen at its top, the party, its players, the
+      // network note at its foot), the game in the middle where both sides have the strip's width, else moved left
+      // for it (side). Where a strip across the top makes the game bigger (tall windows) the bar is that (top). In
+      // fullscreen the strip stays where the screen has room for it beside the game at full height, else the bar
+      // goes (bare: the game then shows which player this is itself: rugbyPlayersShown, runtime/core/ui_badge.c).
+      // Before the game sets its resolution the frame is 4:3.
+      var COL = 180, TOP = 60, fonts, el = (id) => document.getElementById(id), mb = (bytes) => Math.round(bytes / 1e6);
+      function fit() {
+        var c = el('canvas'), f = el('frame'), full = document.fullscreenElement, w = c.width, h = c.height, st = el('stage').style;
+        if (!started || w < 320 || h < 240) { w = 1024; h = 768; }
+        var W = innerWidth, H = innerHeight, sideS = Math.min((W - COL) / w, H / h);
+        var side = full ? (W - COL) / w >= H / h : sideS >= Math.min(W / w, (H - TOP) / h);
+        f.classList.toggle('side', side); f.classList.toggle('top', !full && !side); f.classList.toggle('bare', !!full && !side);
+        var top = Math.max(TOP, el('bar').offsetHeight);   // (the top strip may wrap in narrow windows)
+        var s = side ? sideS : full ? Math.min(W / w, H / h) : Math.min(W / w, (H - top) / h);
+        var cw = Math.floor(w * s) + 'px', ch = Math.floor(h * s) + 'px';
+        if (st.width !== cw || st.height !== ch) { st.width = cw; st.height = ch; c.style.width = cw; c.style.height = ch; }
+        if (fonts) f.classList.add('fit');
+        var note = el('netnote'), home = side || !full ? el('tools') : el('stage');   // (the strip's foot, or over the game)
+        if (note.parentNode !== home) home.append(note);
+        if (Module) Module.rugbyPlayersShown = el('players').offsetParent !== null;
+      }
+      setInterval(fit, 500);   // (the game sets its resolution when it starts, and may change it)
+      fit(); document.fonts.ready.then(fit);   // (before the first paint, and again with the bar's fonts)
+      // shown once the fonts are in (1.5 s at most), so the text never swaps fonts in view
+      Promise.race([Promise.all(['700 20px "Chakra Petch"', '16px "IBM Plex Sans"', '600 16px "IBM Plex Sans"'].map((font) => document.fonts.load(font))), new Promise((done) => setTimeout(done, 1500))])
+        .catch(() => {}).then(() => { fonts = true; fit(); });
+      el('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : el('frame').requestFullscreen()).then(() => el('canvas').focus()).catch(() => {});
+      addEventListener('resize', fit);
+      document.addEventListener('fullscreenchange', () => {   // (the strip's button leaves fullscreen too)
+        var b = el('full'), full = !!document.fullscreenElement;
+        b.querySelector('path').setAttribute('d', full ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');
+        b.title = full ? 'Exit fullscreen' : 'Fullscreen'; b.setAttribute('aria-label', b.title);
+        fit();
+      });
+      // The game's log goes to the server's machine (server/playlog.go: logs/play/), so a play test can be
+      // read back afterwards; also in the console with ?log.
+      var playLog = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), lines: [] };
+      function logLine(s) { playLog.lines.push(new Date().toISOString().slice(11, 23) + ' ' + s); }
+      function flushLog(beacon) {
+        if (!playLog.lines.length) return;
+        if (window.RUGBY_PAGES) { window.rugbyPlayLog = (window.rugbyPlayLog || []).concat(playLog.lines).slice(-5000); playLog.lines = []; return; }
+        var body = playLog.lines.join('\n') + '\n', url = '/log?id=' + playLog.id;
+        playLog.lines = [];
+        if (beacon && navigator.sendBeacon) navigator.sendBeacon(url, body);
+        else fetch(url, { method: 'POST', body, keepalive: body.length < 60000 }).catch(() => {});
+      }
+      setInterval(() => flushLog(false), 3000);
+      addEventListener('pagehide', () => flushLog(true));
+      // this page's game build (stamped at link time: tools/web/stamp_build.cmake): a party plays one build
+      var BUILD = '20261101163812-yQc0uF';
+      logLine('page: ' + navigator.userAgent + ' ' + location.href + ' build ' + BUILD);
+      addEventListener('error', (e) => logLine('page error: ' + e.message + ' ' + (e.error && e.error.stack || '')));
+      addEventListener('unhandledrejection', (e) => logLine('page error: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+      var $ = el, q = new URLSearchParams(location.search), LOG = q.has('log');
+      var net = null, me = { slot: -1, creator: false }, members = [], room = '', rtt = 0, started = false;
+      var joinCode = q.get('join') || q.get('room') || sessionStorage.getItem('rugbyJoin') || sessionStorage.getItem('rugbyBack') || '';   // the friend's game to join (kept across a reload)
+      var pendingJoin = null;   // a JOIN PARTY code being checked with the server
+      var backdrop = joinCode && sessionStorage.getItem('rugbyBackdrop');   // the party's screen, kept for joining
+      var caughtUp = false;    // told the room this game has caught up (rugbyNetStatus 0)
+      var partyEver = false;   // this game has had friends in its room (a lost connection then ends its party)
+
+      // A message for the game to show (runtime/core/ui_badge.c), kept across a reload.
+      function say(text) { logLine('page: message ' + text); Module.rugbyMessage = text; sessionStorage.setItem('rugbyMessage', text); }
+      // This page again, as its own game (no room to join) or into a room.
+      function reload(join) {
+        sessionStorage.removeItem('rugbyRetry');
+        if (join) sessionStorage.setItem('rugbyJoin', join); else sessionStorage.removeItem('rugbyJoin');
+        if (!join) sessionStorage.removeItem('rugbyBackdrop'), sessionStorage.removeItem('rugbyBack');
+        var next = new URL(location.href); next.searchParams.delete('room'); next.searchParams.delete('join'); location.replace(next.href);
+      }
+
+      var Module = {
+        noInitialRun: true,
+        print(...args) { var s = args.join(' '); logLine(s); if (LOG) console.log(s); },
+        printErr(...args) { Module.print(...args); },
+        canvas: $('canvas'),
+        rugbyMessage: sessionStorage.getItem('rugbyMessage') || '',
+        setStatus(text) {
+          var n = /^Downloading data\.\.\. \((\d+)\/(\d+)\)/.exec(text || '');   // (other statuses: the engine starting)
+          if (n && !rugbySize.known) rugbySize(+n[2]);
+          if (!started && text && !backdrop) rugbyStatus(n ? 'Downloading the game' : 'Starting the game…', n ? n[1] / n[2] : null, n && +n[1], n && +n[2]);
+        },
+        rugbyFiles(done, total) { if (!started && !backdrop) rugbyStatus('Downloading the game', done / total, done, total); },   // (js/gamefs.js)
+        onRuntimeInitialized() {
+          if (q.has('solo')) { play([]); return; }   // offline, no server (checks, direct links)
+          // every game is a lockstep session (docs/plans/2026-10-13-lockstep-party.md), its room opened when it goes
+          // online (js/online.js): friends join it from their game's ONLINE screens; offline it is the plain game
+          Module.room.awayWatch();   // (js/room.js: the room's socket, the away rule, drop reports)
+          if (rugbyLobby.ready()) return;   // (a party before its start: it starts the game, shell/lobby.js)
+          Module.room.connect();
+        },
+        onExit(code) {
+          if (code === 3 && room) {   // this copy fell out of step: rebuild it by joining again
+            Module.room.report('desync', 0);
+            var tries = +(sessionStorage.getItem('rugbyRetry') || 0);
+            if (tries < 2) { say('RESYNCING WITH THE PARTY'); sessionStorage.setItem('rugbyRetry', tries + 1); sessionStorage.setItem('rugbyJoin', room); sessionStorage.setItem('rugbyBack', room); location.reload(); return; }
+            say('YOUR GAME COULD NOT STAY IN STEP WITH THE PARTY');
+            reload('');
+            return;
+          }
+          location.reload();   // the game closed: start it again
+        },
+        // the game's netplay status (runtime/core/netplay.c): 0 running, 1 waiting, 2 catching up %, 3 offline.
+        // The game shows them itself (ui_badge.c); the server hears how far a joiner got.
+        rugbyNetStatus(kind, value) {
+          if (kind === 1 && Module.peers) Module.peers.waiting(value);   // (waiting on that player's input)
+          if (kind === 1) Module.netnote.waiting(value);   // (over a second: who, and the seconds left, js/netnote.js)
+          if (kind === 2) send({ t: 'progress', pct: value }), caughtUp = false;
+          else if (kind === 0) {
+            if (Module.peers) Module.peers.waiting(-1);
+            Module.netnote.waiting(-1);
+            if (!caughtUp && sessionStorage.getItem('rugbyBack') === room) Module.netnote.flash('Back in the match');   // (a refresh: js/reconnect.js)
+            if (!caughtUp) send({ t: 'progress', pct: 100 }), caughtUp = true, sessionStorage.removeItem('rugbyBack');   // (once: 0 also ends each wait)
+            sessionStorage.removeItem('rugbyRetry'); sessionStorage.removeItem('rugbyBackdrop');
+          }
+          // offline: this game plays on alone (runtime/core/netplay.c), as online sports games do
+          else if (kind === 3 && Module.reconnect.why) say(Module.reconnect.why);   // (the party ended while away)
+          else if (kind === 3 && partyEver) say('CONNECTION TO THE PARTY LOST: YOU PLAY ON YOUR OWN');
+          else if (kind === 3) say('CONNECTION LOST: YOU PLAY ON YOUR OWN');
+        },
+        // my input delay in frames: the trip to the slowest friend peer to peer, its jitter included
+        // (js/peers.js), else by the server (my trip to it plus the slowest friend's), plus a frame of slack
+        rugbyNetDelay() {
+          var others = members.filter(m => m.slot !== me.slot).map(m => m.rtt || 80);
+          if (!others.length) return 1;
+          var p2p = Module.peers && Module.peers.oneWay();
+          var ms = p2p != null ? p2p : (rtt || 80) / 2 + Math.max(...others) / 2;
+          return Math.max(2, Math.min(20, Math.ceil(ms / 16.7) + 1));
+        },
+        // the game's JOIN PARTY (runtime/core/ls_party.c): play in that room (LEAVE PARTY: the game plays on
+        // alone in a room of its own, runtime/core/net_leave.c, and the page hears "forked")
+        rugbyJoin(code) {
+          if (!code) return;
+          if (code === room) { say("THAT IS YOUR OWN PARTY: GIVE THE CODE TO YOUR FRIENDS"); return; }
+          pendingJoin = code;
+          if (net && net.local) { Module.online.peek(code); return; }   // (no room of its own yet: js/online.js)
+          if (!net || net.closed) { say('CANNOT REACH THE GAME SERVER'); return; }
+          send({ t: 'peek', room: code, build: BUILD });   // the server answers whether it can be joined
+        },
+      };
+      // Joining a party shows its party screen from the start (platform/web/join_view.c): JOIN PARTY accepted,
+      // the game draws that party's screen, the page keeps a picture of it (or reloads anyway after 20 s), and
+      // after the reload gives it back to the game while it catches up (and shows it while the page loads).
+      function preview(code, m) {
+        Module.rugbyPreview = { room: code, slot: m.slot | 0, players: m.players | 0 };
+        var go = setTimeout(() => { logLine('page: no picture of the party in time'); reload(code); }, 20000);
+        Module.rugbySnapshot = (x) => {
+          Module.rugbySnapshot = null;
+          clearTimeout(go);
+          try { sessionStorage.setItem('rugbyBackdrop', $('canvas').toDataURL('image/jpeg', 0.85)); sessionStorage.setItem('rugbyBackdropX', x); }
+          catch (e) { logLine('page: no picture of the party ' + e); }
+          reload(code);
+        };
+      }
+      if (backdrop) {
+        Module.rugbyBackdrop = new Image();
+        Module.rugbyBackdrop.src = backdrop;
+        Module.rugbyBackdropX = +(sessionStorage.getItem('rugbyBackdropX') || -1);
+        $('loading').hidden = false;
+        $('landing').hidden = true;
+        $('loading').style.background = '#000 url(' + backdrop + ') center / contain no-repeat';
+      }
+      $('canvas').addEventListener('webglcontextlost', (e) => { e.preventDefault(); location.reload(); }, false);
+
+      function play(args) {
+        window.rugbyClicked.then(() => {
+          started = true; $('full').classList.add('on');
+          // the start card (joining: the party's picture) stays until the game shows a picture: the game's first
+          // two frames are black and the long load (files, shader programs) is the one after them
+          if (!backdrop) { rugbyStatus('Loading game data and preparing graphics'); $('bar-fill').style.width = ''; $('progress').classList.add('busy'); }
+          var shown = setInterval(() => { if (Module.rtFrames > (backdrop ? 0 : 2)) { $('loading').hidden = $('landing').hidden = true; clearInterval(shown); } }, 50);
+          $('canvas').focus();
+          sessionStorage.removeItem('rugbyMessage');
+          try { Module.rugbyLite = localStorage.getItem('rugby08-lite') === '1'; } catch (e) {}   // (pages/hosting.js)
+          Module.callMain(args);
+        });
+      }
+      function send(m) { if (net && net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
+    </script>
+    <script src="shell/home.js"></script>
+    <script src="shell/lobby.js"></script>
+    <script src="shell/rail.js"></script>
+    <script>window.RUGBY_PAGES = true;</script><script src="pages-loader.js"></script>
+    <script>
+      // The installable app (platform/web/pwa/sw.js): localhost or HTTPS only. A new deploy is a new worker
+      // (checked at every start, never from the HTTP cache); the page itself always comes fresh when online.
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+    </script>
+  </body>
+</html>

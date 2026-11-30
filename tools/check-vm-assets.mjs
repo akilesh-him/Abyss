@@ -22,11 +22,15 @@ const MiB = 1024 * 1024;
 
 /** Assets the hub itself needs, with the reason each one matters. */
 const REQUIRED = [
-  ["vm/libv86.js", "v86 emulator runtime"],
-  ["vm/v86.wasm", "v86 CPU core (WebAssembly)"],
-  ["vm/seabios.bin", "system BIOS"],
-  ["vm/vgabios.bin", "VGA BIOS"],
-  ["vm/linux.iso", "v86 guest image"],
+  ["static/vm/libv86.js", "v86 emulator runtime"],
+  ["static/vm/v86.wasm", "v86 CPU core (WebAssembly)"],
+  ["static/vm/seabios.bin", "system BIOS"],
+  ["static/vm/vgabios.bin", "VGA BIOS"],
+  ["static/vm/linux.iso", "v86 guest image"],
+  ["static/vm/ubuntu.html", "Ubuntu console machine"],
+  ["static/vm/ubuntu/rootfs.xz", "Ubuntu guest rootfs"],
+  ["static/vm/ubuntu/kernel.xz", "Ubuntu guest kernel"],
+  ["static/vm/ubuntu/bbl.xz", "RISC-V boot loader"],
 ];
 
 const EXTERNAL = [
@@ -52,7 +56,7 @@ async function walk(dir) {
   return out;
 }
 
-const assetPattern = /\.(iso|img|bin|wasm|js|mjs|cfg|ext2|qcow2)(\.part\d+)?$/i;
+const assetPattern = /\.(iso|img|bin|wasm|js|mjs|cfg|ext2|qcow2|xz|html)(\.part\d+)?$/i;
 
 /* Windows' path.join gives backslashes; report every path the same way. */
 const posix = (file) => file.split(path.sep).join("/");
@@ -118,7 +122,7 @@ for (const [file, why] of REQUIRED) {
   if (!found) missing.push(file + "  (" + why + ")");
 }
 
-console.log("\nrequired for the v86 tab:");
+console.log("\nrequired for the browser machines:");
 for (const [file, why] of REQUIRED) {
   const row = rows.find((item) => item.file === file || item.file === "dist/" + file);
   const state = row ? (row.bytes / MiB).toFixed(2) + " MiB" : "MISSING";

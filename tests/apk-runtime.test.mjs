@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { ZipArchive } from "../js/runtimes/apk/zip.mjs";
-import { parseAndroidManifest } from "../js/runtimes/apk/axml.mjs";
-import { pickIconEntry } from "../js/runtimes/apk/apk-icon.mjs";
-import { parseDex } from "../js/runtimes/apk/dex.mjs";
+import { ZipArchive } from "../static/runtimes/apk/zip.mjs";
+import { parseAndroidManifest } from "../static/runtimes/apk/axml.mjs";
+import { pickIconEntry } from "../static/runtimes/apk/apk-icon.mjs";
+import { parseDex } from "../static/runtimes/apk/dex.mjs";
 
 /* ---------- fixtures ---------- */
 

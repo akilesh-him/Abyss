@@ -1,8 +1,0 @@
-#!/usr/bin/with-contenv bash
-# s6 service that runs the Tardigrade per-user sandbox agent.
-# The agent must start as root so it can create the per-user Unix accounts.
-export AGENT_HOST=127.0.0.1
-export AGENT_PORT=8085
-export AGENT_USERS_ROOT=/data/users
-export AGENT_TOKEN="${TARDIGRADE_AGENT_TOKEN:-}"
-exec /usr/bin/python3 /opt/tardigrade-agent/tardigrade-agent.py

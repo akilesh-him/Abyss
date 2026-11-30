@@ -6,8 +6,8 @@ import {
   MAX_TYPED_CHARACTERS,
   textCharacters,
   TYPE_INTERVAL_MS,
-} from "../browser-extension/typing-policy.mjs";
-import { createDocsTypingController } from "../browser-extension/background.mjs";
+} from "../src/browser-extension/typing-policy.mjs";
+import { createDocsTypingController } from "../src/browser-extension/background.mjs";
 
 test("Docs typing is limited to secure Google Docs document URLs", () => {
   assert.equal(
@@ -35,7 +35,7 @@ test("Docs typing uses bounded text and a visible steady pace", () => {
 
 test("Docs extension has no broad website access or external message entry point", async () => {
   const manifest = JSON.parse(
-    await readFile(new URL("../browser-extension/manifest.json", import.meta.url), "utf8"),
+    await readFile(new URL("../src/browser-extension/manifest.json", import.meta.url), "utf8"),
   );
   assert.deepEqual(manifest.host_permissions, ["https://docs.google.com/*"]);
   assert.ok(manifest.permissions.includes("debugger"));

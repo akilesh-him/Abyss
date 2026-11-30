@@ -1,15 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-/* Generates css/alasis-chat.css from the user-provided Alasis stylesheet.
+/* Generates chat/alasis-chat.css from the user-provided Alasis stylesheet.
    Usage: node tools/gen-alasis-chat.mjs [path/to/alasis-chat.css]
    Every selector is scoped under #v-chat and declarations carry !important so
    app.css / slipstream.css's chat skin cannot win the cascade. @keyframes are
    re-emitted at file scope (names are unique repo-wide). */
 
 const SRC = process.argv[2] || "C:/Users/haris/Downloads/alasis-chat.css";
-const OUT = "css/alasis-chat.css";
+const OUT = "static/chat/alasis-chat.css";
 
-/* Alasis class -> live markup class (index.html / js/chat.js). Values keep their
+/* Alasis class -> live markup class (index.html / chat/chat.js). Values keep their
    own sigil so `.room-sub` can become `#community-chat-status`. */
 const MAP = {
   /* sidebar / channel list */
@@ -252,7 +252,7 @@ const adaptation = `
   border: 0 !important;
 }
 
-/* Signed-out members list never receives a fetch (js/chat.js returns early),
+/* Signed-out members list never receives a fetch (chat/chat.js returns early),
    so give the panel a resting state instead of an endless spinner. */
 #v-chat .chat-member-empty { padding: 4px 6px !important; }
 `;

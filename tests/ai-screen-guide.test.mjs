@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { aiPolicy } from "../js/ai-policy.mjs";
-import { parseScreenGuidance } from "../js/ai-screen-guide.mjs";
+import { aiPolicy } from "../static/ai/ai-policy.mjs";
+import { parseScreenGuidance } from "../static/ai/ai-screen-guide.mjs";
 
 test("screen guidance parses bounded target markers and leaves readable steps", () => {
   assert.deepEqual(
@@ -25,8 +25,8 @@ test("screen sharing supports only models explicitly marked as vision capable", 
 });
 
 test("screen guide is available from the composer and renders a local guidance overlay", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const script = await readFile(new URL("../js/ai.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../static/ai/ai.js", import.meta.url), "utf8");
   const formStart = html.indexOf('<form class="ai-compose" id="ai-form">');
   const composer = html.slice(formStart, html.indexOf("</form>", formStart));
   const sidebarStart = html.indexOf('<aside class="ai-chat-sidebar"');
@@ -54,8 +54,8 @@ test("screen guide is available from the composer and renders a local guidance o
 });
 
 test("voice features require explicit controls and leave dictation for user review", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const script = await readFile(new URL("../js/ai.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../static/ai/ai.js", import.meta.url), "utf8");
   assert.match(html, /id="ai-voice-input"[^>]+aria-pressed="false"/);
   assert.match(html, /id="ai-voice-output"[^>]+aria-pressed="false"/);
   assert.match(html, /review the transcript before sending/i);

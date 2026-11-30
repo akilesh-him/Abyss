@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answer } from '../ai-service.mjs';
-import { readAIResponse } from '../js/ai-response.mjs';
+import { answer } from '../src/ai-service.mjs';
+import { readAIResponse } from '../static/ai/ai-response.mjs';
 
 const account = '0123456789abcdef0123456789abcdef';
 const message = [{ role: 'user', content: 'Calculate 42 * 2' }];

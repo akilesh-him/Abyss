@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createWorkspaceStore,
   normalizeWorkspace,
-} from "../js/workspace-state.mjs";
+} from "../static/shared/workspace-state.mjs";
 
 function memoryStorage() {
   const values = new Map();

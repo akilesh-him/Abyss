@@ -1,0 +1,91 @@
+<!doctype html>
+
+<html>
+<head>
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+    <meta name="robots" content="all" />
+    <meta name="copyright" content="Copyright (c) 1985-2026 Stéphane Gay / ZpqrtBnk" />
+    <meta name="description" content="xrick: Rick Dangerous, Back in a Flash" />
+    <meta name="author" content="Stéphane Gay aka ZpqrtBnk" />
+    <meta name="keywords" content="zpqrtbnk, xrick, Rick Dangerous" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>xrick: Rick Dangerous, Back in a Flash</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="/css/rick-dangerous/rick.css" rel="stylesheet" type="text/css" />
+    <link href="/img/rick-dangerous/icon.png" rel="shortcut icon" type="image/png" sizes="32x32" />
+    <link href="/img/rick-dangerous/icon.png" rel="icon" type="image/png" sizes="32x32" />    
+</head>
+<body>
+    <div id="header">
+        <div class="title"><a href="/" title="xrick"><span>Rick Dangerous</span></a></div>
+        <div class="misc"><a href="/player">play<br/>online</a></div>
+        <div class="misc"><a href="/docs">docs'n<br />trivia</a></div>
+    </div>
+    <div id="content">
+        <style>
+    #playnow {
+        text-align: center;
+    }
+    #playnow a {
+        display:inline-block;
+        margin: 20px auto 10px auto;
+        background: var(--color-8);
+        color: black;
+        font-weight: bold;
+        padding: 8px 16px;
+    }
+</style>
+
+<div class="splash">
+    <div>
+        <img src="/img/rick-dangerous/r1front.png" alt="Rick Dangerous" />
+    </div>
+    <div>
+        <img src="/img/rick-dangerous/r2front.png" alt="Rick Dangerous II" />
+    </div>
+</div>
+
+<h2>Remember Rick Dangerous?</h2>
+<div class="meh right" style="background-image: url('/img/rick-dangerous/sa4.png');background-size: 460px;"></div>
+<p>Way before Lara Croft, back in the 1980's and early 1990's, Rick Dangerous was the Indiana Jones of computer games, running away from rolling rocks, avoiding traps, from South America to a futuristic missile base via Egypt and the Schwarzendumpf castle.</p>
+<p>And then came Rick Dangerous II, taking our hero to the Ice Caverns of Freezia, the Forests of Vegetablia, the Atomic Mud Mines, and utimately to the Fat Guy Headquarters. Later on came Rick Dangerous II½, a short promotional yet somewhat incomplete version.</p>
+<p>The games were originally and officially released on a few platforms: Atari, Amiga, IBM PC, Amstrad... each with their own unique particularities. The IBM PC CGA graphics and poor sounds were certainly no match against the Amiga :)</p>
+
+<h2>Rick Never Dies</h2>
+<p>In the game, Rick dies <em>a lot</em>. It was in fact one of the criticisms of the game: it is <em>hard</em> and requires memorizing tons of traps and movements, with any single mistakes meaning death and starting all over again. But in Internet life, Rick has remained surprisingly alive along the years. <strong>Simon Phipps</strong>, original designer and programmer, has pages about <a href="https://www.simonphipps.com/games/rickdangerous/">Rick Dangerous</a> and <a href="https://simonphipps.com/games/rickdangerous2/">Rick Dangerous II</a>. Some websites such as <a href="http://www.rickdangerous.co.uk/main.htm">Rick Dangerous Resurrected</a> (english) or <a href="http://rickdangerousforever.free.fr/">Rick Dangerous Forever</a> (french) have collected almost-encyclopedic knowledge about the game.</p>
+<p>Also, a quick Google search will take you to a wide amount of clones, rip-offs, ports, of varying quality and fidelity to the originals. But precisely: how can one play the <em>original</em> games on today's computers? This question, along with a passion for reverse-engineering, was at the origin of the <strong>xrick</strong> project.</p>
+<div class="meh right" style="background-image: url('/img/rick-dangerous/reverse.png'); background-size: 600px;"></div>
+<p><strong>xrick</strong> is an <em>exact clone</em> of Rick Dangerous, produced by carefully cracking and then reverse-engineering the orignal IBM PC (x86 CPU) and Atari ST (68k CPU) versions of the game, and then porting to C. This mostly manual task was started around 1992 and completed 10 years later in 2002. Thanks to its open structure, and the use of the <a href="https://www.libsdl.org/">SDL</a> library, it has been reported to run on Linux, Windows, Mac, BeOs, Amiga, QNX, etc. and all sorts of gaming consoles, phones and devices.</p>
+<p>Many were quick to ask for Rick Dangerous II. But reverse-engineering, even with more modern tools such as <a href="https://hex-rays.com/ida-pro">IDA Pro</a>, remained a highly time-consuming exercise, not entirely compatible with a professional and family life. In this context, it is worth mentioning the efforts of <a href="https://pmbaty.com/rick/index-en.html">Pierre-Marie Baty</a> who spent the time that I was lacking figuring out some of the issues and polishing it all.</p>
+<p><strong>Enters AI</strong>: love it or hate it, given proper prompts and guidelines, and coupled with <a href="https://github.com/nationalsecurityagency/ghidra">Ghidra</a> or <a href="https://www.hatari-emu.org/">Hatari</a> via MCPs, it has been able to completely review the original Rick Dangerous reverse, fix a wide range of issues with the port, upgrade to SDL3, run a complete Rick Dangerous II reverse, and port that one <em>too</em>. And thus in 2026, <strong>xrick</strong> got even better and became capable of playing both versions of the game! Event the infamous submap 18 mystery <a href="https://www.zpqrtbnk.net/posts/ia-solves-decades-old-mystery/">has been solved</a>.</p>
+
+<h2>Let me Play!</h2>
+<p>The typical way to play is to get the source, build, play. As in, compile binaries. Irks. Alternatively, you can try and search the vast Internet for pre-built packages for your platform, if you have time. We do <em>not</em> distribute anything. Our build process is mysterious in many ways.</p>
+<p>But there is a better way. It has been possible to play Rick Dangerous in the browser for years, thanks to <a href="http://rickdangerousflash.free.fr/">Rick Dangerous Flash</a> but, as the name implies, that requires Flash. And since it was created from an old xrick version, it only plays version 1. On the other hand, <a href="https://webassembly.org/">WebAssembly</a> is now mainstream, and <a href="https://emscripten.org/">emscripten</a> supports <a href="https://www.libsdl.org/">SDL</a> out of the box. Which means... <em>you can now play <strong>xrick</strong> in the browser!</em></p>
+
+<div id="playnow"><a href="/player">Play Now!</a></div>
+
+<h2>Tell Me More</h2>
+<p>There is a <a href="/docs">docs</a> page with details about command-line options, controls, etc.</p>
+<p><strong>xrick</strong> is published under the MIT License. At least, all the <em>code</em>. As for the <em>artwork</em>, and the gameplay itself, the situation is murky. I have discussed it with Simon Phipps in the past, and his <a href="https://www.simonphipps.com/games/rickdangerous/">Rick Dangerous</a> page now has a paragraph about <em>"who owns the rights to Rick now"</em> and the answer is... it is hard to tell.</p>
+<p><strong>xrick</strong> relies on the <a href="https://github.com/arnaud-carre/AtariAudio">AtariAudio</a> library (MIT License) by the excellent Arnaud Carré for rendering original Atari sounds. And on the amazing <a href="https://www.libsdl.org/">SDL</a> library (ZLIB Licence) for everything having to do with hardware (controls, audio, screen...).</p>
+<p>There is no way to save and restore the game. That is the whole point of the game.</p>
+<p>Despite what many people think, I have never made a single $ out of this.</p>
+<p>On GitHub your can find the complete <a href="https://github.com/zpqrtbnk/xrick">source code</a> as well as the entire <a href="https://github.com/zpqrtbnk/xrick-kb">knowledge base</a>. The latter linking the former as a submodule. It is super useful for debugging and understanding the game mechanics.</p>
+<p>And then of course there's version II½ waiting to be reversed.</p>
+<p>Rick's certainly not about to die.<br />I hope you have fun!<br />Stephan</p>
+<p>The best way to contact me about this project would be to open an issue on the <a href="https://github.com/zpqrtbnk/xrick">GitHub project</a>, or via <a href="https://www.zpqrtbnk.net">zpqrtbnk.net</a> and Mastodon, <a href="https://hachyderm.io/@zpqrtbnk">@zpqrtbnk</a>.</p>
+
+
+    </div>
+    <div id="footer">
+        Rick Dangerous &copy; Who Knows Who and When?<br />
+        xrick and this site Copyright &copy; 1985-2026 Stéphane Gay / ZpqrtBnk
+    </div>
+</body>
+</html>

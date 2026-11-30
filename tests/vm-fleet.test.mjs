@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 const directory = await mkdtemp(join(tmpdir(), 'abyss-vm-'));
 process.env.VM_STATE_FILE = join(directory, 'vm-state.json');
 process.env.MAX_VM_COUNT = '8';
-const { createAbyssCCServer } = await import('../server.mjs');
+const { createAbyssCCServer } = await import('../src/server.mjs');
 
 function nextMessage(socket) {
   return new Promise((resolve, reject) => {
