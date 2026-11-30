@@ -15,7 +15,7 @@ The token needs Workers AI Run permission for inference and Workers AI Read perm
 
 The picker discovers non-experimental text-generation models from Cloudflare and labels tool and vision support where the catalog reports it. The retired Llama 3.1 8B option is excluded; Gemma 4 is the default known model and supports vision and function calls. Workers AI's daily free Neurons are shared across your account's models; larger models can consume the allowance more quickly. Web and Wikipedia tools execute on the Tardigrade backend.
 
-The 15 Surge mirrors send AI API requests to `https://tardigrade-fr.pages.dev`. Their exact origins are allowlisted for CORS by `js/ai-api-config.mjs`; do not replace this with a wildcard origin. Keep the Cloudflare Pages AI provider secrets configured for the Pages project.
+The 15 Surge mirrors send AI API requests to `https://tardigrade-fr.pages.dev`. Their exact origins are allowlisted for CORS by `ai/ai-api-config.mjs`; do not replace this with a wildcard origin. Keep the Cloudflare Pages AI provider secrets configured for the Pages project.
 
 ## Groq
 
@@ -90,15 +90,18 @@ Never put the Gateway key in browser code or commit it. The model endpoint retur
 
 ### Optional account-specific daily allowance
 
-To exempt confirmed Supabase accounts from the browser's 20-prompt daily cap, set these server environment variables:
+Free accounts get 20 AI prompts a day. Confirmed Supabase accounts listed in `AI_PRO_EMAILS` get the Pro allowance (200 prompts a day, 10x Free). Accounts listed in `AI_UNLIMITED_EMAILS` bypass the local daily cap entirely.
 
 ```dotenv
-AI_UNLIMITED_EMAILS=account@example.com
+AI_PRO_EMAILS=pro@example.com
+AI_UNLIMITED_EMAILS=owner@example.com
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-public-supabase-key
 ```
 
-`AI_UNLIMITED_EMAILS` accepts a comma-separated allowlist. The server verifies the signed-in access token against Supabase Auth and checks the confirmed account email; it does not accept a client-supplied email or store an account password. Keep the allowlist on the server and restart/redeploy after changes. This only bypasses the app's local daily prompt cap. Provider quotas, billing, and the server request-rate limit continue to apply. If account verification is unavailable, the normal daily cap remains in effect.
+Both lists are comma-separated. The server verifies the signed-in access token against Supabase Auth and checks the confirmed account email; it does not accept a client-supplied email or store an account password. An email in both lists is treated as unlimited. `GET /api/ai/access` returns `configured`, `unlimitedUsage`, `plan` (`free`, `pro`, or `unlimited`), and `dailyLimit` (20, 200, or `null` for unlimited) without exposing the email. Keep the lists on the server and restart/redeploy after changes. These only change the app's local daily prompt cap. Provider quotas, billing, and the server request-rate limit continue to apply. If account verification is unavailable, the Free daily cap remains in effect.
+
+The Billing page reads the same endpoint to show `Free plan`, `Pro plan`, or `Owner plan` and the matching usage meter. A Pro badge shown there is informational; it does not bypass provider quotas or create a paid subscription.
 
 Keep this Cloudflare account on **Workers Free**, without paid-plan or AI Gateway prepaid billing. Cloudflare includes 10,000 Neurons daily, shared across account usage, resetting at 00:00 UTC. On Free, requests fail after the allowance is exhausted. On Paid, overages can be billed even for this same model. Choosing the model alone does not prevent paid-account charges.
 

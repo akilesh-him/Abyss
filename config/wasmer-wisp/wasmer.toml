@@ -1,0 +1,16 @@
+[package]
+name = "akilesh_him/abyss-wisp"
+version = "1.0.0"
+description = "Abyss Wisp relay for the in-browser proxy (Wasmer Edge)"
+license = "MIT"
+
+[dependencies]
+"wasmer/wisp-server" = "*"
+
+[[command]]
+name = "start"
+module = "wasmer/wisp-server:wisp-proxy"
+runner = "wasi"
+
+[command.annotations.wasi]
+env = ["PORT=8080"]

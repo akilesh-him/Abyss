@@ -1,0 +1,5 @@
+kind: wasmer.io/App.v0
+name: abyss-wisp
+owner: akilesh_him
+package: .
+app_id: da_KwGIWtMUlmEq

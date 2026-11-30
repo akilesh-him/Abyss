@@ -1,12 +1,12 @@
-import { aiPolicy } from "../../../js/ai-policy.mjs";
+import { aiPolicy } from "../../../static/ai/ai-policy.mjs";
 import {
   answer,
   availableModels,
   resolveModel,
   validateMessages,
-} from "../../../ai-service.mjs";
-import { getAIAccountAccess } from "../../../ai-account-access.mjs";
-import { isAllowedAIOrigin } from "../../../js/ai-api-config.mjs";
+} from "../../../src/ai-service.mjs";
+import { getAIAccountAccess } from "../../../src/ai-account-access.mjs";
+import { isAllowedAIOrigin } from "../../../static/ai/ai-api-config.mjs";
 
 const rates = new Map();
 

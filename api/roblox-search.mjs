@@ -1,2 +1,2 @@
-import { createVercelHandler } from '../vercel-server.mjs';
+import { createVercelHandler } from '../src/vercel-server.mjs';
 export default createVercelHandler('/api/roblox/search');

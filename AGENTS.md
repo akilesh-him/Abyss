@@ -44,7 +44,7 @@ repository is laid out and which AI contracts must not break.
 | SDK host | `static/os/os-sdk-host.mjs` | Source/origin checks, permissions, scoped storage and theme sync. |
 | Widgets | `static/os/os-widgets.mjs` | Desktop widget layer, drag/lock/pin and teardown. |
 | Themes | `static/os/os-themes.mjs` | CSS-variable-only theme engine, persistence and reset. |
-| Catalog | `static/store/catalog.json` | Starter `app`, `widget`, `theme` and `shortcut` entries. |
+| Catalog | `static/store/catalog.json` | `app`, `widget`, `theme` and `shortcut` entries: downloadable native packages (`downloads`), native `builtin` apps, widgets and themes. |
 | Proxy core | `src/app-proxy-core.mjs` | SSRF checks, header stripping, HTML/CSS/redirect rewriting. |
 | Node proxy | `src/app-proxy.mjs` | DNS-validated `/api/app-proxy` handler. |
 | Pages proxy | `functions/api/app-proxy/[[path]].js` | Cloudflare Pages parity using the shared core. |

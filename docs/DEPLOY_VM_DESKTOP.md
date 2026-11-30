@@ -59,10 +59,10 @@ deliberately publish that path.
 | File | Change |
 |------|--------|
 | `index.html` | New `#v-vm` view (stage + iframe + v86 host + overlay + auto-hiding control bar), `Cloud Desktop` nav link, CSS + module script tags. |
-| `js/vm-desktop.mjs` | **New.** View controller: resolves the desktop, boots the VM if idle, drives the iframe, falls back to the in-browser Linux, tears down on navigate away. |
-| `css/vm-desktop.css` | **New.** Full-viewport layout, overlay, control bar, v86 scaling. |
-| `js/inbrowser-vm.mjs` | Refactored into a controlled `window.SlipstreamInBrowserVM` API (no auto-boot); boots the graphical `vm/dsl.iso` desktop (canvas mode, 256 MiB RAM, auto-Enter past the isolinux prompt). |
-| `js/app.js` | Route `#vm` → `v-vm`; nav mapping; `vm` allowed in the games/proxy layouts. |
+| `vm/vm-desktop.mjs` | **New.** View controller: resolves the desktop, boots the VM if idle, drives the iframe, falls back to the in-browser Linux, tears down on navigate away. |
+| `vm/vm-desktop.css` | **New.** Full-viewport layout, overlay, control bar, v86 scaling. |
+| `vm/inbrowser-vm.mjs` | Refactored into a controlled `window.SlipstreamInBrowserVM` API (no auto-boot); boots the graphical `vm/dsl.iso` desktop (canvas mode, 256 MiB RAM, auto-Enter past the isolinux prompt). |
+| `shared/app.js` | Route `#vm` → `v-vm`; nav mapping; `vm` allowed in the games/proxy layouts. |
 | `server.mjs` | New `GET /api/vms/desktop`; static allowlist now serves `/vm/*` and `vm-desktop.html`. |
 | `vm-service.mjs` | New `ensureDesktopVM()` — picks the VM, starts it when idle, polls until running. |
 | `xcloud-provider.mjs` | `normalizeVM()` now exposes `connectCode` + `consoleUrl`. |
@@ -74,7 +74,7 @@ deliberately publish that path.
 | Target | Status |
 |--------|--------|
 | GitHub `main` | Pushed — `40f6d0e` |
-| 45 surge mirrors | ✅ all 45 serving `/css/vm-desktop.css` |
+| 45 surge mirrors | ✅ all 45 serving `/vm/vm-desktop.css` |
 | `tardigrade-fr3.surge.sh` (CNAME) | ✅ published (949 files) |
 | Render (`base-of-work.onrender.com`) | ⚠️ **suspended by user** (`x-render-routing: suspend-by-user`) |
 
@@ -123,8 +123,8 @@ DESKTOP_CONNECT_CODE=dJ8j3El6zdY
 ## 8. Known issues
 
 - `tests/frontend-lifecycle.test.mjs` fails on a pre-existing assertion about
-  `js/profile.js` (`id="settings-profile-name"`). **Not caused by this work** —
-  `js/profile.js` is untouched. The stale live deployment's
+  `account/profile.js` (`id="settings-profile-name"`). **Not caused by this work** —
+  `account/profile.js` is untouched. The stale live deployment's
   `renderSettingsProfile is not defined` console error is now gone after the
   rebuild.
 - The Render service must be resumed before the primary (real VM) path is used.

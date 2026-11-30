@@ -3,7 +3,7 @@ services:
     name: slipstream
     runtime: docker
     plan: free
-    dockerfilePath: ./Dockerfile
+    dockerfilePath: ./config/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
     envVars:

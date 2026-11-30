@@ -1,0 +1,22 @@
+[package]
+name = "desktops"
+version = "0.1.0"
+description = "Install and clean Linux desktops and window managers"
+authors = ["Desktops"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "desktops_lib"
+# Desktop-only app (it configures a Linux machine), so no mobile dylib/staticlib
+# artifacts. Those extra crate types also break Windows-GNU linking, which is
+# the only way to build here without the MSVC SDK.
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

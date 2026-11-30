@@ -1,2 +1,2 @@
-import { createVercelServer } from '../vercel-server.mjs';
+import { createVercelServer } from '../src/vercel-server.mjs';
 export default createVercelServer('/wisp/');

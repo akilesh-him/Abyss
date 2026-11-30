@@ -1,0 +1,211 @@
+/* "Join our Discord" sign in the Community view and the WidgetBot overlay it
+   can open. The sign is chat-page furniture, so it lives above the message feed
+   and wraps to two rows on narrow windows instead of scrolling sideways. */
+
+#v-chat .discord-sign {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 14px 18px 0;
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(88, 101, 242, 0.24), rgba(14, 17, 26, 0.72) 58%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+}
+
+#v-chat .discord-sign-mark {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 10px;
+  background: #5865f2;
+  box-shadow: 0 6px 16px rgba(88, 101, 242, 0.4);
+}
+
+#v-chat .discord-sign-copy {
+  display: grid;
+  flex: 1 1 190px;
+  gap: 2px;
+  min-width: 160px;
+}
+
+#v-chat .discord-sign-copy b {
+  color: #fff;
+  font: 700 13px/1.25 Inter, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+#v-chat .discord-sign-copy small {
+  color: rgba(226, 233, 255, 0.72);
+  font: 500 11px/1.4 Inter, sans-serif;
+}
+
+#v-chat .discord-sign-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#v-chat .discord-sign-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef2ff;
+  font: 600 11.5px/1 Inter, sans-serif;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+#v-chat .discord-sign-btn:hover,
+#v-chat .discord-sign-btn:focus-visible {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+#v-chat .discord-sign-btn.is-primary {
+  border-color: #5865f2;
+  background: #5865f2;
+  color: #fff;
+}
+
+#v-chat .discord-sign-btn.is-primary:hover,
+#v-chat .discord-sign-btn.is-primary:focus-visible {
+  border-color: #4752e0;
+  background: #4752e0;
+}
+
+@media (max-width: 620px) {
+  #v-chat .discord-sign {
+    margin: 10px 10px 0;
+    padding: 10px;
+  }
+
+  #v-chat .discord-sign-actions {
+    width: 100%;
+  }
+
+  #v-chat .discord-sign-btn {
+    flex: 1 1 140px;
+  }
+}
+
+/* ---- WidgetBot overlay ---- */
+
+.discord-widget {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+}
+
+.discord-widget[hidden] {
+  display: none;
+}
+
+.discord-widget-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.discord-widget-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(848px, 100%);
+  max-height: min(90dvh, 780px);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(20, 24, 36, 0.98), rgba(9, 11, 18, 0.99));
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: discord-widget-in 0.2s ease both;
+}
+
+@keyframes discord-widget-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.discord-widget-card header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px 11px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.discord-widget-card header b {
+  flex: 1;
+  color: #fff;
+  font: 700 13px/1.2 Inter, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.discord-widget-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8eefc;
+  font: 600 15px/1 Inter, sans-serif;
+  cursor: pointer;
+}
+
+.discord-widget-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.discord-widget-stage {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  background: #0a0c14;
+}
+
+.discord-widget-stage widgetbot,
+.discord-widget-stage iframe {
+  max-width: 100%;
+  border: 0;
+}
+
+.discord-widget-note {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 9px 16px 12px;
+  color: rgba(226, 233, 255, 0.62);
+  font: 500 10.5px/1.5 Inter, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discord-widget-card {
+    animation: none;
+  }
+}

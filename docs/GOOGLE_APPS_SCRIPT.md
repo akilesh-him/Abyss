@@ -15,6 +15,6 @@ Im gonna have to pass for the following reason
 - your UI is great when it works, it never seems to work and is inconsistent.
 - overall feels low quality
 - Signup returns localhost bc this was probably only ever tested on localhost.
-- Account sync could not start: Failed to fetch dynamically imported module: https://abyss-cc.pages.dev/js/js/account-sync.mjs
+- Account sync could not start: Failed to fetch dynamically imported module: https://abyss-cc.pages.dev/js/account/account-sync.mjs
 - A TON OF OTHER BUGS/ISSUES and a overall feel of **BAD** vibecoded slop
 ```

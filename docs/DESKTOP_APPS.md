@@ -2,7 +2,7 @@
 
 ## Where desktop files are saved
 
-`js/os-fs.mjs` decides storage from the account session:
+`os/os-fs.mjs` decides storage from the account session:
 
 - **Signed in** — files and folders are rows in `public.slipstream_desktop_files`
   (one row per path, owner-only RLS). Writes are debounced, flushed on
@@ -25,9 +25,9 @@ The "Windows desktop" layout (`stash_layout=os`) adds a code editor, a Node
 workspace and a Windows-program launcher. Everything here is client-side; no
 server code executes files for you.
 
-## Studio (`js/os-apps.mjs`, app id `studio`)
+## Studio (`os/os-apps.mjs`, app id `studio`)
 
-Opens files from the desktop filesystem (IndexedDB, `js/os-fs.mjs`) in Monaco,
+Opens files from the desktop filesystem (IndexedDB, `os/os-fs.mjs`) in Monaco,
 with a plain `<textarea>` fallback when the Monaco CDN is unreachable
 (`cdn.jsdelivr.net/npm/monaco-editor@0.52.2`). The Files app routes
 `.html/.css/.js/.mjs/.ts/.jsx/.tsx/.json/.md/.svg/.xml/.yml` to Studio, and the
@@ -41,11 +41,11 @@ context menu has **Open in Studio**.
   renderer bundled.
 - **Dev workspace** opens `ide.html` (below).
 
-## Dev Workspace (`ide.html`, `js/ide-webcontainer.mjs`)
+## Dev Workspace (`ide.html`, `ide/ide-webcontainer.mjs`)
 
 Runs real `npm` and Node inside the tab using
 [WebContainers](https://webcontainers.io). The API package is vendored at
-`js/vendor/webcontainer-api/` (from `@webcontainer/api@1.6.4`); update it with
+`ide/vendor/webcontainer-api/` (from `@webcontainer/api@1.6.4`); update it with
 `npm i @webcontainer/api@latest` and re-copy its `dist/` folder.
 
 WebContainers require a cross-origin isolated page:
@@ -74,7 +74,7 @@ The workspace mounts a dependency-free Node server (`server.js` + `index.html`),
 runs `npm install` and `npm start`, and shows the dev server in the preview pane
 on port 3000. Its filesystem is in memory and resets on reload.
 
-## Windows apps (`win32.html`, `js/win32-runner.mjs`, `win32/`)
+## Windows apps (`win32.html`, `vm/win32-runner.mjs`, `win32/`)
 
 A browser cannot execute a Windows `.exe`, so the desktop ships
 [BoxedWine](https://github.com/danoon2/Boxedwine) (GPLv2, license text in

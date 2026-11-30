@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abyss-CC - Screen Share Flowchart</title>
+  <link href="css/abyss-cc.css" rel="stylesheet"/>
+  <link href="ai/ai-detector.css" rel="stylesheet"/>
+  <link href="os/cursor.css?v=4" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #161b22;
+      --panel2: #21262d;
+      --edge: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #8b5cf6;
+      --accent2: #7c3aed;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pip-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--edge);
+      z-index: 10;
+    }
+    .pip-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .pip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .pip-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .pip-btn {
+      padding: 6px 12px;
+      background: var(--panel2);
+      border: 1px solid var(--edge);
+      color: var(--text);
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .pip-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .pip-viewport {
+      position: relative;
+      flex: 1;
+      overflow: auto;
+      padding: 30px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.5px, transparent 1.5px);
+      background-size: 28px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pip-tree {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      width: 100%;
+      max-width: 800px;
+    }
+    .pip-node {
+      position: relative;
+      width: 320px;
+      background: var(--panel);
+      border: 1px solid var(--edge);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .pip-badge {
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .pip-node h4 {
+      margin: 4px 0 6px;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .pip-node p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .pip-arrow {
+      color: var(--accent);
+      font-size: 16px;
+      font-weight: bold;
+    }
+    body.clean-mode .pip-header,
+    body.clean-mode .pip-controls .pip-btn:not(#clean-mode-btn) {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="pip-header">
+    <div class="pip-brand">
+      <span class="pip-dot"></span>
+      <span>Abyss-CC Flowchart (Screen Share Mode)</span>
+    </div>
+    <div class="pip-controls">
+      <button type="button" class="pip-btn" id="clean-mode-btn">Clean Presentation Mode: OFF</button>
+      <button type="button" class="pip-btn" onclick="window.close()">Close Pop-Out</button>
+    </div>
+  </div>
+  <div class="pip-viewport">
+    <div class="pip-tree" id="pip-tree">
+      <!-- Default active flowchart nodes -->
+      <div class="pip-node">
+        <span class="pip-badge">Section 1</span>
+        <h4>User Request</h4>
+        <p>“What's x if x + 30 = 90? Show me step by step.”</p>
+      </div>
+      <div class="pip-arrow">↓</div>
+      <div class="pip-node">
+        <span class="pip-badge">Section 2</span>
+        <h4>AI Analysis</h4>
+        <p>“Let's isolate x by subtracting 30 from both sides of the equation.”</p>
+      </div>
+      <div class="pip-arrow">↓</div>
+      <div style="display:flex; gap:20px;">
+        <div class="pip-node" style="width:240px;">
+          <span class="pip-badge">Section 3</span>
+          <h4>Subtract 30</h4>
+          <p>x = 90 - 30</p>
+        </div>
+        <div class="pip-node" style="width:240px;">
+          <span class="pip-badge">Section 4</span>
+          <h4>Result</h4>
+          <p>x = 60</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const channel = new BroadcastChannel('abyss_flowchart_sync');
+    const cleanBtn = document.getElementById('clean-mode-btn');
+    let cleanMode = false;
+
+    cleanBtn.onclick = () => {
+      cleanMode = !cleanMode;
+      document.body.classList.toggle('clean-mode', cleanMode);
+      cleanBtn.textContent = 'Clean Presentation Mode: ' + (cleanMode ? 'ON' : 'OFF');
+    };
+
+    channel.onmessage = (event) => {
+      if (event.data && event.data.type === 'UPDATE_FLOWCHART') {
+        const tree = document.getElementById('pip-tree');
+        if (tree && Array.isArray(event.data.steps)) {
+          tree.replaceChildren();
+          event.data.steps.forEach((step, idx) => {
+            if (idx > 0) {
+              const arrow = document.createElement('div');
+              arrow.className = 'pip-arrow';
+              arrow.textContent = '↓';
+              tree.appendChild(arrow);
+            }
+            if (step.branch && Array.isArray(step.branch)) {
+              const bDiv = document.createElement('div');
+              bDiv.style.cssText = 'display:flex; gap:20px;';
+              step.branch.forEach(sub => {
+                bDiv.appendChild(createNodeElem(sub));
+              });
+              tree.appendChild(bDiv);
+            } else {
+              tree.appendChild(createNodeElem(step));
+            }
+          });
+        }
+      }
+    };
+
+    function createNodeElem(step) {
+      const node = document.createElement('div');
+      node.className = 'pip-node';
+      if (step.branch) node.style.width = '240px';
+
+      if (step.section) {
+        const badge = document.createElement('span');
+        badge.className = 'pip-badge';
+        badge.textContent = step.section;
+        node.appendChild(badge);
+      }
+      if (step.title) {
+        const h4 = document.createElement('h4');
+        h4.textContent = step.title;
+        node.appendChild(h4);
+      }
+      if (step.content || step.description) {
+        const p = document.createElement('p');
+        p.textContent = step.content || step.description;
+        node.appendChild(p);
+      }
+      return node;
+    }
+  </script>
+</body>
+</html>

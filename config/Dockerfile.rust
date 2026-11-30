@@ -1,0 +1,20 @@
+# Multi-stage Dockerfile compiling ultra-fast standalone Rust server
+FROM rust:1.80-slim as builder
+
+WORKDIR /app
+COPY config/Cargo.toml config/Cargo.lock ./
+COPY config/src ./src
+COPY dist ./dist
+
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+WORKDIR /app
+
+COPY --from=builder /app/target/release/abyss-server /app/abyss-server
+COPY dist ./dist
+
+ENV PORT=8080 RUST_LOG=info
+EXPOSE 8080
+
+CMD ["/app/abyss-server"]

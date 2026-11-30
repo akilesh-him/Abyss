@@ -165,7 +165,7 @@ $env:VM_DOCKER_IMAGE = "debian:bookworm-slim"
 $env:VM_DOCKER_USER_ROOT = ""
 ```
 
-Persist these in `.env` (it is gitignored) so `node server.mjs` picks them up.
+Persist these in `.env` (it is gitignored) so `node src/server.mjs` picks them up.
 
 ---
 
@@ -193,7 +193,7 @@ curl.exe --max-time 5 http://vm1.example.net:2375/_ping
 # expected: connection refused / timeout  (this must fail)
 
 # --- 4. Start the app ------------------------------------------------------
-node --env-file=.env server.mjs
+node --env-file=.env src/server.mjs
 # expected: Tardigrade preview: http://localhost:5186
 ```
 

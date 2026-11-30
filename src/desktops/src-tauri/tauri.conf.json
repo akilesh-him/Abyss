@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Desktops",
+  "version": "0.1.0",
+  "identifier": "dev.desktops.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Desktops",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1040,
+        "minHeight": 660,
+        "resizable": true,
+        "fullscreen": false,
+        "theme": "Dark",
+        "backgroundColor": "#132229"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.png", "icons/icon.ico"],
+    "category": "Utility",
+    "shortDescription": "Install and clean Linux desktops and window managers",
+    "longDescription": "Pick a desktop environment or window manager, review the exact repository and package changes, then apply them. Anything you untick is removed cleanly. Every run can be previewed as a dry run first.",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    }
+  }
+}
