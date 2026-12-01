@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" style="display:block">
+
+<title>Nyx</title>
+
+<style>
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:#070510;color:#eee7ff;overflow:hidden;
+        font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#070510}
+    #app.ready{display:block}
+    #boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
+    #boot.gone{display:none}
+    .spinner{width:42px;height:42px;border:4px solid rgba(255,255,255,.15);border-top-color:#a855f7;border-radius:50%;animation:spin .85s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .msg{color:#b6a8d8;font-size:13.5px;letter-spacing:.2px}
+    .err{color:#e8b7ff;font-size:14px;max-width:520px;line-height:1.55}
+    .err code{color:#c9b6f0;font-size:12.5px;word-break:break-all}
+    .retry{margin-top:6px;padding:10px 18px;border-radius:10px;border:1px solid rgba(168,85,247,.48);
+        background:rgba(91,33,182,.22);color:#eee7ff;font:inherit;font-size:13.5px;cursor:pointer}
+</style>
+
+<foreignObject width="100%" height="100%">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="title" content="Nyx"/>
+<meta name="description" content="Nyx web wrapper"/>
+</head>
+<body>
+
+<div id="boot">
+    <div class="spinner"></div>
+    <div class="msg" id="bootMsg">Loading Nyx…</div>
+</div>
+
+<iframe id="app"
+    title="Nyx"
+    referrerpolicy="no-referrer"
+    allow="autoplay; fullscreen; pointer-lock; gamepad; clipboard-read; clipboard-write"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-orientation-lock allow-modals allow-downloads"></iframe>
+
+<script>//<![CDATA[
+(function () {
+"use strict";
+
+/* The framed site sends no CORS headers, so fetching it and re-injecting the
+   markup can only ever fail; a direct sandboxed frame is the reliable path.
+   sandbox is load-bearing here: it keeps the framed page from reaching into
+   this document while still letting it run scripts. */
+var TARGET  = "https://html.coedhs.help/";
+var TIMEOUT = 15000;
+
+var boot  = document.getElementById("boot");
+var msg   = document.getElementById("bootMsg");
+var frame = document.getElementById("app");
+var timer;
+
+function show() {
+    clearTimeout(timer);
+    frame.classList.add("ready");
+    boot.classList.add("gone");
+    document.title = "Nyx";
+}
+
+function fail(reason) {
+    clearTimeout(timer);
+    boot.classList.remove("gone");
+    frame.classList.remove("ready");
+    boot.innerHTML = "";
+
+    var card = document.createElement("div");
+    card.className = "err";
+    card.appendChild(document.createTextNode("Couldn't load Nyx."));
+    card.appendChild(document.createElement("br"));
+
+    var detail = document.createElement("span");
+    detail.style.color = "#b6a8d8";
+    detail.style.fontSize = "13px";
+    detail.textContent = reason + " ";
+    card.appendChild(detail);
+
+    var code = document.createElement("code");
+    code.textContent = TARGET;
+    card.appendChild(code);
+
+    var retry = document.createElement("button");
+    retry.className = "retry";
+    retry.type = "button";
+    retry.textContent = "Try again";
+    retry.onclick = function () { location.reload(); };
+    card.appendChild(retry);
+
+    boot.appendChild(card);
+}
+
+frame.addEventListener("load", show);
+frame.addEventListener("error", function () { fail("The frame reported an error for"); });
+
+timer = setTimeout(function () {
+    if (!frame.classList.contains("ready")) fail("No response after 15 seconds from");
+}, TIMEOUT);
+
+frame.src = TARGET;
+
+})();//]]></script>
+
+</body>
+</html>
+</foreignObject>
+
+</svg>
