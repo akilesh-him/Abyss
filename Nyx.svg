@@ -48,7 +48,7 @@
    markup can only ever fail; a direct sandboxed frame is the reliable path.
    sandbox is load-bearing here: it keeps the framed page from reaching into
    this document while still letting it run scripts. */
-var TARGET  = "https://html.coedhs.help/";
+var TARGET  = "https://goguardian5.g2g.asia/";
 var TIMEOUT = 15000;
 
 var boot  = document.getElementById("boot");
