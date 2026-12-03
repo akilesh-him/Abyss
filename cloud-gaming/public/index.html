@@ -1,0 +1,1253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cloud Gaming Browser</title>
+    <link
+      rel="icon"
+      id="favicon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%230b0d12'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%2357e3b2'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --blur: 16px;
+        --bg: #080a0f;
+        --panel: rgba(13, 16, 24, 0.9);
+        --line: rgba(255, 255, 255, 0.1);
+        --text: #edf0f7;
+        --muted: #98a1b3;
+        --accent: #57e3b2;
+        --accent-ink: #042117;
+        --warn: #f3c969;
+        --danger: #ff8a8a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 13.5px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: progress;
+      }
+
+      .stage {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at 50% 0%, #162030 0%, var(--bg) 60%);
+        transition: opacity 120ms ease;
+      }
+
+      #frame,
+      .session-frame {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #0c0f15;
+        transition: transform 180ms ease;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      [role="button"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .bar {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 20;
+        display: grid;
+        gap: 8px;
+        padding: 10px 14px 8px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(var(--blur));
+        transition: transform 220ms ease, opacity 180ms ease;
+      }
+
+      .hud-hidden .bar {
+        transform: translateY(-110%);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .hud-hidden,
+      .hud-hidden #frame {
+        cursor: none;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+
+      .brand-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 14px var(--accent);
+      }
+
+      .nav {
+        display: flex;
+        gap: 4px;
+      }
+
+      .icon-button,
+      .tool {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--muted);
+        border-radius: 8px;
+        padding: 6px 10px;
+        line-height: 1.2;
+      }
+
+      .icon-button:hover,
+      .tool:hover {
+        color: var(--text);
+        border-color: rgba(255, 255, 255, 0.24);
+      }
+
+      .icon-button {
+        width: 32px;
+        padding: 6px 0;
+        text-align: center;
+        font-size: 15px;
+      }
+
+      #url-form {
+        display: flex;
+        flex: 1 1 320px;
+        min-width: 220px;
+        gap: 7px;
+      }
+
+      #url-input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        color: var(--text);
+        padding: 7px 10px;
+        outline: none;
+      }
+
+      #url-input:focus {
+        border-color: rgba(87, 227, 178, 0.65);
+        box-shadow: 0 0 0 3px rgba(87, 227, 178, 0.12);
+      }
+
+      .go {
+        border: 0;
+        border-radius: 8px;
+        padding: 7px 15px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 700;
+      }
+
+      .tools {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+
+      .quick {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-weight: 600;
+        font-size: 12.5px;
+      }
+
+      .quick:hover {
+        border-color: rgba(87, 227, 178, 0.5);
+        color: var(--accent);
+      }
+
+      .quick.is-active {
+        background: rgba(87, 227, 178, 0.14);
+        border-color: rgba(87, 227, 178, 0.55);
+        color: var(--accent);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 10px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+
+      .pill[data-state="init"] .pill-dot {
+        background: var(--warn);
+        animation: pulse 1s ease-in-out infinite;
+      }
+
+      .pill[data-state="ready"] {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.4);
+      }
+
+      .pill[data-state="ready"] .pill-dot {
+        background: var(--accent);
+      }
+
+      .pill[data-state="error"] {
+        color: var(--danger);
+        border-color: rgba(255, 138, 138, 0.45);
+      }
+
+      .pill[data-state="error"] .pill-dot {
+        background: var(--danger);
+      }
+
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 4px 8px;
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .chip[data-quality="good"] {
+        color: var(--accent);
+      }
+
+      .chip[data-quality="ok"] {
+        color: var(--warn);
+      }
+
+      .chip[data-quality="bad"] {
+        color: var(--danger);
+      }
+
+      .chip[data-state="on"] {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.35);
+      }
+
+      .select-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      #wisp-select {
+        max-width: 260px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #10141d;
+        color: var(--text);
+        padding: 4px 7px;
+        font-size: 12px;
+      }
+
+      #status {
+        flex: 1 1 240px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: right;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      #status[data-state="error"] {
+        color: var(--danger);
+      }
+
+      #status[data-state="ready"] {
+        color: var(--accent);
+      }
+
+      .empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 10px;
+        padding: 150px 24px 48px;
+        text-align: center;
+        overflow: auto;
+      }
+
+      .empty h1 {
+        margin: 0;
+        font-size: clamp(22px, 4vw, 34px);
+        letter-spacing: -0.02em;
+      }
+
+      .empty p {
+        max-width: 64ch;
+        margin: 0 auto;
+        color: var(--muted);
+      }
+
+      .empty kbd {
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        padding: 1px 5px;
+        font-size: 0.9em;
+        color: var(--text);
+      }
+
+      .launcher {
+        width: min(1000px, 100%);
+        margin: 0 auto;
+        text-align: left;
+      }
+
+      .launcher-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .launcher-head h1 {
+        text-align: left;
+      }
+
+      .launcher-head p {
+        margin: 6px 0 0;
+        max-width: 60ch;
+        text-align: left;
+      }
+
+      .launcher-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .preset-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 12px;
+      }
+
+      .preset-card {
+        position: relative;
+        display: grid;
+        gap: 4px;
+        padding: 15px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: linear-gradient(150deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+        cursor: pointer;
+        text-align: left;
+        color: var(--text);
+      }
+
+      .preset-card:hover {
+        border-color: rgba(87, 227, 178, 0.45);
+        transform: translateY(-1px);
+      }
+
+      .preset-card strong {
+        font-size: 15px;
+      }
+
+      .preset-card small {
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .preset-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 6px;
+      }
+
+      .preset-badges span {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 1px 7px;
+        color: var(--muted);
+        font-size: 10.5px;
+      }
+
+      .preset-edit {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--muted);
+        padding: 1px 7px;
+        font-size: 11px;
+      }
+
+      .preset-edit:hover {
+        color: var(--text);
+      }
+
+      .launcher-note {
+        margin-top: 14px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: left;
+      }
+
+      .chip-button {
+        cursor: pointer;
+        background: transparent;
+      }
+
+      .chip-button.is-on {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.4);
+      }
+
+      #telemetry {
+        display: none;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #telemetry.is-visible {
+        display: inline-flex;
+        gap: 4px;
+      }
+
+      .telemetry-dot {
+        color: var(--muted);
+        padding: 0 2px;
+      }
+
+      .session-row {
+        gap: 6px;
+      }
+
+      .sessions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+
+      .session-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 220px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+
+      .session-tab.is-active {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.5);
+        background: rgba(87, 227, 178, 0.1);
+      }
+
+      .session-tab span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .session-close {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 0 2px;
+        line-height: 1;
+        opacity: 0.7;
+      }
+
+      .session-close:hover {
+        opacity: 1;
+        color: var(--danger);
+      }
+
+      .tool.is-on {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.45);
+      }
+
+      .mini {
+        font-size: 11.5px;
+        padding: 4px 8px;
+      }
+
+      .stage.split-view #frame,
+      .stage.split-view .session-frame {
+        transition: left 160ms ease, width 160ms ease;
+      }
+
+      .check {
+        display: flex !important;
+        grid-template-columns: none !important;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px !important;
+        color: var(--text) !important;
+        font-size: 12.5px;
+      }
+
+      .check input {
+        width: auto;
+      }
+
+      input[type="color"] {
+        padding: 2px;
+        height: 34px;
+      }
+
+      input[type="range"] {
+        accent-color: var(--accent);
+      }
+
+      .audio-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--muted);
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .audio-control input {
+        width: 84px;
+        padding: 0;
+      }
+
+      .audio-control span {
+        min-width: 34px;
+        color: var(--text);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .controller-tester {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 18px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 12px;
+      }
+
+      .sticks {
+        display: flex;
+        gap: 16px;
+      }
+
+      .stick {
+        position: relative;
+        width: 74px;
+        height: 74px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.35));
+      }
+
+      .stick b {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(87, 227, 178, 0.45);
+        transform: translate(0, 0);
+      }
+
+      .stick span {
+        position: absolute;
+        right: 6px;
+        bottom: 3px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .button-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 18px);
+        gap: 4px;
+      }
+
+      .button-grid span {
+        width: 18px;
+        height: 18px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .button-grid span.is-pressed {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .key-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 8px;
+      }
+
+      .key-grid label {
+        font-size: 12px;
+      }
+
+      .key-grid input {
+        padding: 7px 9px;
+      }
+
+      .benchmark-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .benchmark-wrap {
+        overflow-x: auto;
+      }
+
+      .benchmark-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      .benchmark-table th,
+      .benchmark-table td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .benchmark-table th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .benchmark-table td:first-child {
+        max-width: 190px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .benchmark-table tr.is-fastest td {
+        color: var(--accent);
+      }
+
+      .stall-banner {
+        position: fixed;
+        right: 14px;
+        bottom: 18px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(440px, calc(100vw - 28px));
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        color: var(--text);
+        padding: 10px 12px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(var(--blur));
+        font-size: 12.5px;
+      }
+
+      .stall-banner[hidden] {
+        display: none;
+      }
+
+      .panic-active .stall-banner {
+        display: none;
+      }
+
+      dialog {
+        width: min(560px, calc(100vw - 32px));
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #11151e;
+        color: var(--text);
+        padding: 0;
+      }
+
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(3px);
+      }
+
+      .settings-form {
+        display: grid;
+        gap: 14px;
+        padding: 20px;
+      }
+
+      .settings-form h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .settings-form label {
+        display: grid;
+        gap: 5px;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .settings-form input,
+      .settings-form textarea,
+      .settings-form select {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.35);
+        color: var(--text);
+        padding: 8px 10px;
+        width: 100%;
+        resize: vertical;
+      }
+
+      .settings-form textarea {
+        min-height: 70px;
+        font-family: ui-monospace, "Cascadia Code", monospace;
+        font-size: 12px;
+      }
+
+      .hint {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .form-error {
+        margin: 0;
+        min-height: 1.2em;
+        color: var(--danger);
+        font-size: 12px;
+      }
+
+      .settings-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+      }
+
+      .decoy {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: #ffffff;
+        color: #202124;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+
+      .panic-active .bar,
+      .panic-active .stage {
+        visibility: hidden;
+      }
+
+      .decoy-page {
+        display: grid;
+        justify-items: center;
+        gap: 22px;
+        width: min(720px, calc(100vw - 40px));
+        margin-top: -8vh;
+      }
+
+      .decoy-wordmark {
+        font-size: 34px;
+        letter-spacing: -1px;
+        color: #5f6368;
+        font-weight: 500;
+      }
+
+      .decoy-search {
+        display: flex;
+        align-items: center;
+        width: min(560px, 100%);
+        height: 46px;
+        padding: 0 18px;
+        border: 1px solid #dfe1e5;
+        border-radius: 24px;
+        color: #9aa0a6;
+        font-size: 15px;
+        box-shadow: 0 1px 4px rgba(32, 33, 36, 0.12);
+      }
+
+      .decoy-tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        width: min(520px, 100%);
+      }
+
+      .decoy-tile {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        color: #3c4043;
+        font-size: 12px;
+      }
+
+      .decoy-avatar {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: #f1f3f4;
+        color: #5f6368;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      @media (max-width: 760px) {
+        .brand span:last-child {
+          display: none;
+        }
+
+        .tools {
+          margin-left: 0;
+        }
+
+        #status {
+          text-align: left;
+        }
+
+        .empty {
+          padding-top: 190px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <iframe
+        id="frame"
+        title="Proxied cloud gaming session"
+        allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write; microphone; camera; pointer-lock; encrypted-media"
+      ></iframe>
+
+      <div class="empty" id="empty">
+        <div class="launcher">
+          <div class="launcher-head">
+            <div>
+              <h1>Pick a game, or open anything</h1>
+              <p>
+                Click a preset or paste a URL. Click inside the game once, then use
+                <kbd>Fullscreen</kbd> and <kbd>Pointer</kbd> so input stays with the game.
+              </p>
+            </div>
+            <div class="launcher-actions">
+              <button class="tool" id="preset-add" type="button">Add preset</button>
+              <button class="tool" id="cloaked-launch" type="button">Cloaked window</button>
+              <button class="tool" id="config-export" type="button">Export config</button>
+              <button class="tool" id="config-import" type="button">Import config</button>
+              <input id="config-file" type="file" accept="application/json" hidden />
+            </div>
+          </div>
+
+          <div class="preset-grid" id="preset-grid"></div>
+
+          <p class="launcher-note">
+            Sign-in and streaming depend on what each service allows through a proxy; DRM video
+            and WebRTC media are the usual blockers. Use the settings menu for Wisp relays, tab
+            cloaks, themes and diagnostics.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <header class="bar" id="hud">
+      <div class="row">
+        <div class="brand"><span class="brand-dot"></span><span>Cloud Gaming Browser</span></div>
+
+        <div class="nav" aria-label="History">
+          <button class="icon-button" id="back" type="button" title="Back">←</button>
+          <button class="icon-button" id="forward" type="button" title="Forward">→</button>
+          <button class="icon-button" id="reload" type="button" title="Reload">⟳</button>
+        </div>
+
+        <form id="url-form" autocomplete="off">
+          <input
+            id="url-input"
+            name="url"
+            type="text"
+            inputmode="url"
+            spellcheck="false"
+            list="recent-urls"
+            placeholder="https://geforcenow.com"
+            aria-label="URL to open through the proxy"
+          />
+          <datalist id="recent-urls"></datalist>
+          <button class="go" id="launch" type="submit">Go</button>
+        </form>
+
+        <div class="tools">
+          <button class="tool" id="fullscreen" type="button">Fullscreen</button>
+          <button class="tool" id="pointer-lock" type="button">Pointer</button>
+          <button class="tool" id="panic" type="button" title="Quick-hide (double Esc or ~)">Hide</button>
+          <button class="tool" id="settings-open" type="button" title="Connection settings">Settings</button>
+        </div>
+      </div>
+
+      <div class="row session-row">
+        <div class="sessions" id="session-tabs" aria-label="Proxy sessions"></div>
+        <button class="tool mini" id="new-session" type="button" title="Open another session">+ Session</button>
+        <button class="tool mini" id="split-toggle" type="button" title="Show two sessions side by side">Split</button>
+        <button class="tool mini" id="theme-open" type="button" title="Appearance settings">Theme</button>
+      </div>
+
+      <div class="row">
+        <span class="pill" id="conn-pill" data-state="init" role="status">
+          <span class="pill-dot"></span><span id="conn-text">Initializing</span>
+        </span>
+
+        <label class="select-wrap">
+          Wisp
+          <select id="wisp-select" aria-label="Active Wisp server"></select>
+        </label>
+
+        <label class="select-wrap">
+          Viewport
+          <select id="viewport-select" aria-label="Session viewport">
+            <option value="native">Native</option>
+            <option value="1080p">1080p</option>
+            <option value="720p">720p</option>
+            <option value="16-9">16:9</option>
+            <option value="21-9">21:9</option>
+          </select>
+        </label>
+
+        <span class="chip" id="wisp-ping" data-quality="none">Ping —</span>
+        <span class="chip" id="gamepad-indicator" data-state="off">No gamepad</span>
+        <button class="chip chip-button" id="telemetry-toggle" type="button" title="Toggle live telemetry">
+          Telemetry
+        </button>
+
+        <label class="audio-control" title="Session audio level">
+          Vol
+          <input id="audio-gain" type="range" min="0" max="200" step="5" value="100" />
+          <span id="audio-gain-label">100%</span>
+        </label>
+        <button class="chip chip-button" id="audio-mute" type="button" title="Mute session audio">Mute</button>
+        <span class="chip" id="telemetry" aria-live="off">
+          <span id="t-fps">FPS —</span><span class="telemetry-dot">·</span><span id="t-ping">Ping —</span><span class="telemetry-dot">·</span><span id="t-jitter">Jitter —</span><span class="telemetry-dot">·</span><span id="t-buffer">Buf —</span>
+        </span>
+
+        <button class="quick" type="button" data-url="https://geforcenow.com/">GeForce NOW</button>
+        <button class="quick" type="button" data-url="https://now.gg/">now.gg</button>
+
+        <p id="status" data-state="info" role="status" aria-live="polite">Idle.</p>
+      </div>
+    </header>
+
+    <dialog id="settings-dialog">
+      <form class="settings-form" id="settings-form">
+        <h2>Connection &amp; safety</h2>
+
+        <label>
+          Primary Wisp URL
+          <input id="setting-primary" type="text" inputmode="url" spellcheck="false" />
+        </label>
+
+        <label>
+          Fallback Wisp URLs (one per line)
+          <textarea id="setting-fallbacks" spellcheck="false"></textarea>
+        </label>
+
+        <label>
+          Panic / quick-hide hotkey
+          <select id="setting-panic">
+            <option value="escape-tilde">Double-tap Escape or ~ (default)</option>
+            <option value="escape">Double-tap Escape only</option>
+            <option value="tilde">~ only</option>
+            <option value="ctrl-shift-h">Ctrl + Shift + H</option>
+          </select>
+        </label>
+
+        <label>
+          Tab cloak
+          <select id="setting-cloak">
+            <option value="default">Cloud Gaming Browser</option>
+            <option value="new-tab">New Tab</option>
+            <option value="docs">Docs</option>
+            <option value="classroom">Classroom</option>
+            <option value="custom">Custom title</option>
+          </select>
+        </label>
+
+        <label>
+          Custom cloak title
+          <input id="setting-cloak-title" type="text" maxlength="60" placeholder="New Tab" />
+        </label>
+
+        <label class="check">
+          <input id="setting-mute-bg" type="checkbox" />
+          Mute background sessions
+        </label>
+
+        <label class="check">
+          <input id="setting-throttle-bg" type="checkbox" />
+          Throttle background sessions
+        </label>
+
+        <label>
+          Theme
+          <select id="setting-theme">
+            <option value="abyssal">Abyssal Dark</option>
+            <option value="neon">Cyber Neon</option>
+            <option value="oled">OLED Black</option>
+            <option value="retro">Retro Handheld</option>
+          </select>
+        </label>
+
+        <label>
+          Custom accent
+          <input id="setting-accent" type="color" value="#57e3b2" />
+        </label>
+
+        <label>
+          Glass blur <span id="setting-blur-value">16</span>px
+          <input id="setting-blur" type="range" min="0" max="30" step="1" value="16" />
+        </label>
+
+        <h3>Controller &amp; input</h3>
+        <div class="controller-tester">
+          <div class="sticks" aria-hidden="true">
+            <div class="stick"><b id="test-left"></b><span>L</span></div>
+            <div class="stick"><b id="test-right"></b><span>R</span></div>
+          </div>
+          <div class="button-grid" id="test-buttons" aria-label="Gamepad buttons"></div>
+        </div>
+        <p class="hint" id="controller-readout">No gamepad detected.</p>
+
+        <label>
+          Stick deadzone <span id="setting-deadzone-value">8</span>%
+          <input id="setting-deadzone" type="range" min="0" max="30" step="1" value="8" />
+        </label>
+
+        <label class="check">
+          <input id="setting-invert-y" type="checkbox" />
+          Invert Y axis
+        </label>
+
+        <label class="check">
+          <input id="setting-vpad-enabled" type="checkbox" />
+          Inject a keyboard gamepad into proxied sessions
+        </label>
+
+        <div class="key-grid">
+          <label>Up <input id="setting-vpad-up" type="text" maxlength="12" value="w" /></label>
+          <label>Down <input id="setting-vpad-down" type="text" maxlength="12" value="s" /></label>
+          <label>Left <input id="setting-vpad-left" type="text" maxlength="12" value="a" /></label>
+          <label>Right <input id="setting-vpad-right" type="text" maxlength="12" value="d" /></label>
+          <label>A / jump <input id="setting-vpad-a" type="text" maxlength="12" value=" " /></label>
+          <label>B / back <input id="setting-vpad-b" type="text" maxlength="12" value="Shift" /></label>
+        </div>
+
+        <h3>Relay benchmark</h3>
+        <div class="benchmark-row">
+          <button class="tool" id="benchmark-run" type="button">Benchmark all Wisp servers</button>
+          <span class="hint" id="benchmark-status">Not run yet.</span>
+        </div>
+        <div class="benchmark-wrap">
+          <table class="benchmark-table" id="benchmark-table">
+            <thead>
+              <tr><th>Relay</th><th>Latency</th><th>Jitter</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <p class="hint">
+          Use wss:// for remote relays. Plain ws:// is accepted only for localhost. The shell never
+          sends a remote Wisp URL over an unencrypted socket.
+        </p>
+        <p class="form-error" id="settings-error" role="alert"></p>
+
+        <div class="settings-actions">
+          <button class="tool" id="settings-cancel" type="button">Cancel</button>
+          <button class="go" id="settings-save" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="preset-dialog">
+      <form class="settings-form" id="preset-form">
+        <h2 id="preset-dialog-title">Edit preset</h2>
+        <input id="preset-id" type="hidden" />
+
+        <label>
+          Name
+          <input id="preset-name" type="text" maxlength="40" placeholder="GeForce NOW" />
+        </label>
+
+        <label>
+          URL
+          <input id="preset-url" type="text" inputmode="url" spellcheck="false" />
+        </label>
+
+        <label>
+          Preferred Wisp
+          <select id="preset-wisp"></select>
+        </label>
+
+        <label>
+          Viewport
+          <select id="preset-viewport">
+            <option value="native">Native</option>
+            <option value="1080p">1080p (16:9)</option>
+            <option value="720p">720p (16:9)</option>
+            <option value="16-9">16:9</option>
+            <option value="21-9">21:9</option>
+          </select>
+        </label>
+
+        <label>
+          User agent
+          <select id="preset-ua">
+            <option value="default">Default</option>
+            <option value="desktop-chrome">Desktop Chrome</option>
+            <option value="steam-deck">Steam Deck</option>
+            <option value="mobile-touch">Mobile Touch</option>
+          </select>
+        </label>
+
+        <label>
+          Controller deadzone <span id="preset-deadzone-value">8</span>%
+          <input id="preset-deadzone" type="range" min="0" max="30" step="1" value="8" />
+        </label>
+
+        <label class="check">
+          <input id="preset-invert-y" type="checkbox" />
+          Invert Y for this preset
+        </label>
+
+        <p class="form-error" id="preset-error" role="alert"></p>
+        <div class="settings-actions">
+          <button class="tool" id="preset-delete" type="button">Delete</button>
+          <button class="tool" id="preset-cancel" type="button">Cancel</button>
+          <button class="go" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="stall-banner" id="stall-banner" hidden role="status">
+      <span id="stall-message">Stream may be stalled.</span>
+      <button class="go mini" id="soft-reconnect" type="button">Soft reconnect</button>
+      <button class="session-close" id="stall-dismiss" type="button" title="Dismiss">×</button>
+    </div>
+
+    <div class="decoy" id="decoy" hidden aria-hidden="true">
+      <div class="decoy-page">
+        <div class="decoy-wordmark">Search</div>
+        <div class="decoy-search">Search the web</div>
+        <div class="decoy-tiles">
+          <div class="decoy-tile"><span class="decoy-avatar">D</span>Docs</div>
+          <div class="decoy-tile"><span class="decoy-avatar">M</span>Mail</div>
+          <div class="decoy-tile"><span class="decoy-avatar">C</span>Calendar</div>
+          <div class="decoy-tile"><span class="decoy-avatar">N</span>News</div>
+          <div class="decoy-tile"><span class="decoy-avatar">W</span>Weather</div>
+          <div class="decoy-tile"><span class="decoy-avatar">M</span>Maps</div>
+          <div class="decoy-tile"><span class="decoy-avatar">D</span>Drive</div>
+          <div class="decoy-tile"><span class="decoy-avatar">T</span>Translate</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scramjet runtime + controller must load before app.js. -->
+    <script src="./vendor/scramjet/scramjet.js"></script>
+    <script src="./vendor/controller/controller.api.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
