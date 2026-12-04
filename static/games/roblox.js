@@ -15,6 +15,7 @@
     query: '',
     results: null,
     error: '',
+    errorUnavailable: false,
     webport: null,
     vaultOpen: false,
     vaultBusy: false,
@@ -40,6 +41,27 @@
     if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + 'M';
     if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'K';
     return String(n);
+  }
+
+  /* These endpoints always answer JSON. A host without the Roblox API (a static
+     mirror, or Pages before functions/api/roblox shipped) answers with the
+     site's own index.html instead, which used to reach the visitor as
+     "Unexpected token '<', \"<!DOCTYPE\"... is not valid JSON". Read the type
+     first so the panel can say what is actually wrong. */
+  function readJson(response) {
+    var type = String(response.headers.get('content-type') || '').toLowerCase();
+    if (type.indexOf('json') === -1) {
+      return response.text().catch(function () { return ''; }).then(function () {
+        var error = new Error('This deployment does not run the Roblox API. Open www.roblox.com to browse experiences.');
+        error.unavailable = true;
+        throw error;
+      });
+    }
+    return response.json().catch(function () {
+      var error = new Error('The Roblox API sent a reply this page could not read. Try again in a moment.');
+      error.unavailable = true;
+      throw error;
+    });
   }
 
   function updatedLabel(value) {
@@ -96,7 +118,7 @@
     if (searchLoading) {
       return '<div class="roblox-empty"><span class="roblox-spin" role="status" aria-label="Searching"></span><p>Searching Roblox…</p></div>';
     }
-    if (state.error) return message('Could not search', state.error);
+    if (state.error) return message(state.errorUnavailable ? 'Roblox is not set up here' : 'Could not search', state.error);
     if (!state.results) return '';
     var games = state.results.games || [];
     if (!games.length) return message('No results', 'Nothing on Roblox matched "' + state.query + '". Try a different name.');
@@ -109,6 +131,9 @@
   function ownPanel() {
     if (ownLoading || !own) {
       return '<div class="roblox-empty"><span class="roblox-spin" role="status" aria-label="Loading experiences"></span><p>Loading experiences…</p></div>';
+    }
+    if (own.unreachable) {
+      return message('Roblox is not set up here', own.warning || 'This deployment has no Roblox API.');
     }
     if (own.configured === false) {
       return message('Not connected yet', own.warning || 'Set ROBLOX_USER_ID on the server to list this account\'s experiences.');
@@ -356,7 +381,7 @@
       body: JSON.stringify({ cookie: value }),
     })
       .then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) {
+        return readJson(response).catch(function () { return {}; }).then(function (body) {
           if (!response.ok) throw new Error((body && body.error) || 'Could not save the cookie.');
           return body;
         });
@@ -382,7 +407,7 @@
     render();
     fetch('/api/roblox/session', { method: 'DELETE', headers: { accept: 'application/json' } })
       .then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) {
+        return readJson(response).catch(function () { return {}; }).then(function (body) {
           if (!response.ok) throw new Error((body && body.error) || 'Could not disconnect.');
           return body;
         });
@@ -512,12 +537,13 @@
     }
     state.mode = 'search';
     state.error = '';
+    state.errorUnavailable = false;
     state.results = null;
     searchLoading = true;
     render();
     fetch('/api/roblox/search?q=' + encodeURIComponent(text), { headers: { accept: 'application/json' } })
       .then(function (response) {
-        return response.json().then(function (body) {
+        return readJson(response).then(function (body) {
           if (!response.ok) throw new Error((body && body.error) || 'Search failed.');
           return body;
         });
@@ -528,6 +554,7 @@
       })
       .catch(function (error) {
         state.error = error.message || 'Try again in a moment.';
+        state.errorUnavailable = Boolean(error && error.unavailable);
       })
       .finally(function () {
         searchLoading = false;
@@ -543,8 +570,10 @@
     render();
     fetch('/api/roblox/games', { headers: { accept: 'application/json' } })
       .then(function (response) {
-        return response.json().then(function (body) {
-          if (!response.ok) throw new Error((body && body.error) || 'Could not load experiences.');
+        return readJson(response).then(function (body) {
+          if (!response.ok) {
+            throw new Error((body && body.error) || 'Could not load experiences.');
+          }
           return body;
         });
       })
@@ -553,7 +582,12 @@
         state.webport = payload.webport || state.webport;
       })
       .catch(function (error) {
-        own = { configured: false, games: [], warning: error.message || 'Try again in a moment.' };
+        own = {
+          configured: false,
+          unreachable: Boolean(error && error.unavailable),
+          games: [],
+          warning: error.message || 'Try again in a moment.',
+        };
       })
       .finally(function () {
         ownLoading = false;

@@ -89,6 +89,29 @@ the client reports that it is not cross-origin isolated and the engine stream
 Classic mode keeps its own separate server: it also needs WebTransport (QUIC on
 UDP), which this portal's proxy does not carry.
 
+### Cloudflare Pages parity
+
+`dist/` publishes the same client shell, and three small pieces make the
+Roblox section work on Pages instead of only on the Node host:
+
+- `functions/api/roblox/[[path]].js` answers `games`, `search`, `session` and
+  `launch` with the same JSON contract as the Node routes. Without it those
+  paths fall through to `index.html` and the view reported
+  `Unexpected token '<', "<!DOCTYPE" … is not valid JSON`. The cookie vault is
+  deliberately Node-only: `POST /session` answers `501` and tells the visitor to
+  sign in inside the client, which is how webblox mode works anyway.
+- `functions/roblox/webport/engine/WebClient.wasm.js` streams the engine binary
+  from `ROBLOX_WEBPORT_URL`, because the 104 MB file is not in the repository.
+- `static/_headers` gives `/roblox/webport/*` the same COOP/COEP/CORP block as
+  `ide.html`. The client is its own top-level window, so isolating that path does
+  not cut third-party embeds out of the rest of the site, and a clean document
+  keeps `crossOriginIsolated` and `SharedArrayBuffer`.
+
+Set `ROBLOX_USER_ID`, `ROBLOX_API_KEY` (or `ROBLOX_API_KEY_ACCOUNT`),
+`ROBLOX_WEBPORT_URL` and `ROBLOX_WISP_URL` in the Pages environment. The Wisp
+endpoint must be a host that can hold a WebSocket — Pages cannot, so point
+`ROBLOX_WISP_URL` at the webblox deployment's `/wisp/`.
+
 ## Per-visitor cookie flow
 
 Each visitor supplies **their own** `.ROBLOSECURITY` cookie instead of sharing a

@@ -57,6 +57,9 @@ for (const entry of [
   "music",
   "vm",
   "boxedwine",
+  // The self-hosted Roblox client shell. Its engine binary is streamed by
+  // /roblox/webport/engine/WebClient.wasm.js rather than published here.
+  "roblox",
 ]) {
   // The static/ layout is the current one; the root layout is kept as a
   // fallback so a checkout from either generation still publishes the VM disk

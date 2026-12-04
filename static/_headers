@@ -11,3 +11,11 @@
 
 /ide/vendor/*
   Cross-Origin-Resource-Policy: same-origin
+
+# The self-hosted Roblox client (/roblox/webport/) runs as its own top-level
+# window and its engine needs SharedArrayBuffer, so this path is isolated the
+# same way ide.html is. The rest of the site stays non-isolated.
+/roblox/webport/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
