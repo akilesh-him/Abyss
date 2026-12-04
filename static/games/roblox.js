@@ -121,10 +121,16 @@
     );
   }
 
+  /* webblox-built signs itself in on its own origin, so the portal's cookie
+     vault is only meaningful for the classic webport. */
+  function isWebblox() {
+    return Boolean(state.webport && state.webport.url && state.webport.mode === 'webblox');
+  }
+
   /* Compact status strip for the per-visitor Roblox cookie. It appears only
-     when a webport is configured, because the cookie has no other use. */
+     when a classic webport is configured, because the cookie has no other use. */
   function vaultBar() {
-    if (!state.webport || !state.webport.url) return '';
+    if (!state.webport || !state.webport.url || isWebblox()) return '';
     var connected = !!state.webport.hasSession;
     return (
       '<div class="roblox-vault' + (connected ? ' is-connected' : '') + '">' +
@@ -170,7 +176,9 @@
       '<div><h1>Roblox</h1>' +
       '<p class="roblox-sub">Find any experience on Roblox and open it through this site\'s browser proxy. The proxy loads the experience page; the game itself still runs in Roblox\'s own client, because Roblox has no embeddable player. Sign in on Roblox to play as yourself.' +
       (state.webport && state.webport.url
-        ? ' Cards also offer Play in browser, which runs the experience on the self-hosted webport with the Roblox cookie you connect here (alt account only).'
+        ? isWebblox()
+          ? ' Cards also offer Play in browser, which runs the self-hosted Roblox client in a window of its own, served from this site and routed through its Wisp proxy. Its toolbar has Lock mouse for the camera; sign in there with an alt account.'
+          : ' Cards also offer Play in browser, which runs the experience on the self-hosted webport with the Roblox cookie you connect here (alt account only).'
         : '') +
       '</p></div>' +
       '</div>' +
@@ -285,13 +293,23 @@
       });
   }
 
+  /* The client is served by this site itself (/roblox/webport/), and it still
+     has to run as its own top-level document: its engine needs
+     SharedArrayBuffer, which no document inside a normal page can have, and the
+     proxy would hand it an opaque origin. So the launch opens a window of its
+     own, on this domain, and leaves the site underneath. */
   function launchWebport(placeId) {
-    if (!placeId) return;
-    if (state.webport && state.webport.url && state.webport.hasSession) {
-      window.open('/api/roblox/launch?id=' + encodeURIComponent(placeId), '_blank', 'noopener');
+    if (!placeId || !state.webport || !state.webport.url) return;
+    if (!isWebblox() && !state.webport.hasSession) {
+      openVault('Connect your Roblox cookie to play this experience in the browser.');
       return;
     }
-    openVault('Connect your Roblox cookie to play this experience in the browser.');
+    var url = '/api/roblox/launch?id=' + encodeURIComponent(placeId);
+    var size = 'popup=yes,width=1280,height=800,left=' +
+      Math.max(0, Math.round((screen.availWidth - 1280) / 2)) + ',top=' +
+      Math.max(0, Math.round((screen.availHeight - 800) / 2));
+    var win = window.open(url, 'abyss-roblox-webport', size);
+    if (!win) window.open(url, '_blank', 'noopener');
   }
 
   function wire() {

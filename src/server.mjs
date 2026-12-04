@@ -17,6 +17,7 @@ import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMulti
 import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
 import { listOwnerExperiences, searchExperiences } from "./roblox-cloud.mjs";
+import { createHyperbeamSession, endHyperbeamSession, hyperbeamStatus } from "./hyperbeam.mjs";
 import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "static");
@@ -189,15 +190,24 @@ async function getVMUser(req) {
   return null;
 }
 
-/* Optional self-hosted Roblox web client (a "webport"). When its base URL is
-   configured, the section offers to open <base>/play?id=<placeId> instead of
-   the official page. The engine lives on that separate server; the visitor's
-   own .ROBLOSECURITY cookie stays sealed in an HttpOnly cookie here and only
-   leaves through a single-use, 30-second launch ticket. */
+/* Optional self-hosted Roblox web client. Two shapes are supported:
+
+   - "webblox" (default): x8rr/webblox-built serves its launcher at
+     <base>/blox/?placeId=<id>. That client signs itself in from its own page
+     (paste the .ROBLOSECURITY value or sign in through the proxy), so the
+     portal only redirects and never mints a ticket.
+   - "classic": Rubiks-Head/robloxWebport at <base>/play?id=<placeId>, which
+     takes the visitor's cookie through a single-use 30-second ticket that
+     keeps it out of the URL, page source and logs.
+
+   Set ROBLOX_WEBPORT_MODE to pick one; anything else falls back to webblox. */
 function robloxWebport(req) {
   const raw = String(process.env.ROBLOX_WEBPORT_URL || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
-  return { url: raw, hasSession: Boolean(req && robloxVaultCookie(req)) };
+  const mode = String(process.env.ROBLOX_WEBPORT_MODE || '').trim().toLowerCase() === 'classic'
+    ? 'classic'
+    : 'webblox';
+  return { url: raw, mode, hasSession: Boolean(req && robloxVaultCookie(req)) };
 }
 
 const ROBLOX_VAULT_COOKIE = 'rbx_vault';
@@ -322,18 +332,106 @@ async function serveRobloxSession(req, res) {
   return json(res, 200, { connected: true });
 }
 
+/* A webport is a separate server with an engine behind it. When
+   ROBLOX_WEBPORT_URL accidentally names a static copy of this portal instead
+   (Firebase, Pages and the Surge mirrors all rewrite every path to
+   index.html), the launch redirect lands on the site's own home screen and the
+   visitor has no way to tell why. Probe the origin once and refuse with an
+   explanation when it answers with our own shell. Network errors and slow
+   cold starts fall through: the redirect is harmless on its own. */
+const webportProbes = new Map();
+const WEBPORT_PROBE_TTL = 5 * 60 * 1000;
+
+function isPortalShell(html) {
+  return /\bid=["']ubg-root["']/.test(html);
+}
+
+async function webportIsPortalCopy(origin) {
+  const cached = webportProbes.get(origin);
+  if (cached && cached.until > Date.now()) return cached.portal;
+  let portal = false;
+  try {
+    const probe = await fetch(origin + '/play', {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(4000),
+      headers: { 'user-agent': 'abyss-portal-webport-check' },
+    });
+    const type = String(probe.headers.get('content-type') || '').toLowerCase();
+    if (probe.status === 200 && type.includes('text/html')) {
+      portal = isPortalShell(await probe.text());
+    }
+  } catch {
+    return false;
+  }
+  webportProbes.set(origin, { portal, until: Date.now() + WEBPORT_PROBE_TTL });
+  return portal;
+}
+
+/* This page replaces the redirect in a new tab, so it has to explain itself
+   instead of looking like the portal simply failed to load. */
+function robloxWebportMisconfigured(res, origin) {
+  const safe = String(origin).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  res.writeHead(502, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+  });
+  res.end('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>Roblox webport misconfigured</title></head>' +
+    '<body style="margin:0;padding:40px 24px;background:#101010;color:#eaf1fb;font:15px/1.6 system-ui,sans-serif">' +
+    '<h1 style="margin:0 0 12px;font-size:20px">The Roblox webport is misconfigured</h1>' +
+    '<p style="margin:0 0 12px;max-width:60ch"><code style="color:#8b7bff">' + safe + '</code> answers with ' +
+    'this site\'s own home page, not with a Roblox client. Every path on that host is rewritten to ' +
+    '<code>index.html</code>, so pressing Play only bounces you back to the desktop.</p>' +
+    '<p style="margin:0 0 12px;max-width:60ch">Point <code>ROBLOX_WEBPORT_URL</code> at the webport server itself — ' +
+    'for example <code>http://localhost:8080</code> for a local webblox, or your deployed webblox origin — ' +
+    'then restart this server. See <code>docs/ROBLOX_WEBPORT.md</code>.</p>' +
+    '<p style="margin:0"><a href="/" style="color:#8b7bff">Back to Abyss</a></p>' +
+    '</body></html>');
+}
+
+/* The launch page is this site's own copy of the client, not the webport's
+   origin: the shell (host page, service worker, launcher) is served from
+   static/roblox/webport, so the address bar stays on this domain. The engine
+   binary is the one piece still read from the upstream deployment, streamed by
+   /roblox/webport/engine/..., and every Roblox request the page makes leaves
+   over the Wisp server it picks: ?wisp=<ROBLOX_WISP_URL> when that is set,
+   otherwise /wisp/ on this origin. */
+function robloxWebportLaunchPath(placeId) {
+  const params = new URLSearchParams({ placeId: String(placeId) });
+  const wisp = String(process.env.ROBLOX_WISP_URL || '').trim();
+  if (/^wss?:\/\/[^\s]+$/i.test(wisp)) params.set('wisp', wisp);
+  return '/roblox/webport/?' + params.toString();
+}
+
 /* GET /api/roblox/launch?id=<placeId> mints one short-lived ticket and sends
    the browser to the webport. The cookie itself never appears in a URL. */
-function serveRobloxLaunch(req, res, url) {
+async function serveRobloxLaunch(req, res, url) {
   if (req.method !== 'GET') return json(res, 405, { error: 'Use GET.' });
   const webport = robloxWebport(req);
   if (!webport) return json(res, 503, { error: 'The Roblox webport is not configured.' });
-  const cookie = robloxVaultCookie(req);
-  if (!cookie) return json(res, 401, { error: 'Connect your Roblox cookie first.' });
   const placeId = String(url.searchParams.get('id') || '').trim();
   if (!/^\d{1,20}$/.test(placeId) || !Number.isSafeInteger(Number(placeId))) {
     return json(res, 400, { error: 'A numeric Roblox place id is required.' });
   }
+
+  /* webblox-built signs in on the page it runs on, so there is no cookie to
+     hand over: send the visitor to this site's copy of its launcher. */
+  if (webport.mode === 'webblox') {
+    if (await webportIsPortalCopy(webport.url)) return robloxWebportMisconfigured(res, webport.url);
+    res.writeHead(302, {
+      Location: robloxWebportLaunchPath(placeId),
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    });
+    res.end();
+    return;
+  }
+
+  const cookie = robloxVaultCookie(req);
+  if (!cookie) return json(res, 401, { error: 'Connect your Roblox cookie first.' });
+  if (await webportIsPortalCopy(webport.url)) return robloxWebportMisconfigured(res, webport.url);
   const now = Date.now();
   for (const [ticket, entry] of robloxTickets) if (entry.expiresAt <= now) robloxTickets.delete(ticket);
   const ticket = randomBytes(24).toString('base64url');
@@ -366,6 +464,75 @@ function serveRobloxRedeemTicket(req, res, url) {
     return json(res, 403, { error: 'This launch ticket is invalid or has expired.' });
   }
   return json(res, 200, { cookie: entry.cookie });
+}
+
+/* /roblox/webport/ serves the vendored webblox host page. Only this document
+   gets the cross-origin isolation headers: Roblox's engine refuses to start
+   without SharedArrayBuffer, and only a COOP/COEP document has it. They are
+   deliberately kept off every other page, because COEP require-corp blocks the
+   third-party embeds and images the rest of the site loads. */
+async function serveRobloxWebportPage(req, res) {
+  if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
+  const file = resolve(root, "roblox", "webport", "index.html");
+  try {
+    const html = await readFile(file);
+    res.writeHead(200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Length": html.length,
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    });
+    return res.end(req.method === "HEAD" ? "" : html);
+  } catch {
+    return json(res, 500, { error: "The Roblox client files are missing from this deployment." });
+  }
+}
+
+/* The engine binary (~104 MB, one build per pinned flags file) is too large to
+   keep in the repository, so it is streamed from the upstream webport. The
+   browser caches it for a day, and every other engine file is vendored next to
+   this route and served as a normal static file. */
+const ROBLOX_ENGINE_REMOTE = new Set(["WebClient.wasm"]);
+
+async function serveRobloxEngine(req, res, url) {
+  if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
+  const name = url.pathname.slice("/roblox/webport/engine/".length);
+  if (!ROBLOX_ENGINE_REMOTE.has(name)) return json(res, 404, { error: "Not found." });
+  const webport = robloxWebport(req);
+  if (!webport) return json(res, 503, { error: "The Roblox webport is not configured." });
+  const headers = { "User-Agent": "Mozilla/5.0 (compatible; SlipstreamWebPorts/1.0)" };
+  if (req.headers.range) headers.Range = req.headers.range;
+  let upstream;
+  try {
+    upstream = await fetch(webport.url + "/blox/engine/" + name, {
+      headers,
+      redirect: "follow",
+      signal: AbortSignal.timeout(120000),
+    });
+  } catch {
+    return json(res, 502, { error: "The Roblox engine could not be reached. Please retry." });
+  }
+  if (!upstream.ok && upstream.status !== 206) {
+    return json(res, upstream.status === 404 ? 404 : 502, {
+      error: "The Roblox engine could not be reached. Please retry.",
+    });
+  }
+  const outHeaders = {
+    "Content-Type": "application/wasm",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=86400",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  };
+  const contentRange = upstream.headers.get("content-range");
+  const contentLength = upstream.headers.get("content-length");
+  if (contentRange) outHeaders["Content-Range"] = contentRange;
+  if (contentLength) outHeaders["Content-Length"] = contentLength;
+  res.writeHead(upstream.status, outHeaders);
+  if (req.method === "HEAD" || !upstream.body) return res.end();
+  Readable.fromWeb(upstream.body).pipe(res);
 }
 
 /* The portal's Roblox section: this account's public experiences plus a link
@@ -858,6 +1025,50 @@ async function servePublicGameApi(req, res, url, name) {
   res.end(req.method === "HEAD" ? "" : body);
 }
 
+/* Nimbus cloud computers. The API key stays here: the browser only receives a
+   session embed URL, and the server picks the test key on localhost and the
+   live key everywhere else. Sessions are short-lived on Hyperbeam's side, and
+   the per-IP cap below stops one visitor from filling the key's quota. */
+const nimbusRate = new Map();
+
+function nimbusError(res, error, fallback) {
+  const status = Number(error && error.status) || fallback;
+  const message = String((error && error.message) || "The cloud computer request failed.");
+  return json(res, status, { error: message });
+}
+
+async function serveNimbusSession(req, res) {
+  if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+  if (!rateOk(nimbusRate, req.socket.remoteAddress || "unknown", 6, 60000))
+    return json(res, 429, { error: "That is a lot of cloud computers at once. Wait a minute and try again." });
+  let body;
+  try {
+    body = await readJsonBody(req, 4000);
+  } catch (error) {
+    return json(res, 400, { error: String(error.message || "Invalid request.") });
+  }
+  try {
+    const session = await createHyperbeamSession({
+      startUrl: body.startUrl == null ? body.url : body.startUrl,
+      host: req.headers.host,
+    });
+    return json(res, 201, session);
+  } catch (error) {
+    return nimbusError(res, error, 502);
+  }
+}
+
+async function serveNimbusEnd(req, res, url) {
+  if (req.method !== "DELETE" && req.method !== "POST") return json(res, 405, { error: "Use DELETE." });
+  const sessionId = decodeURIComponent(url.pathname.slice("/api/nimbus/session/".length));
+  try {
+    const ended = await endHyperbeamSession({ sessionId, host: req.headers.host });
+    return json(res, 200, { ok: true, sessionId: ended.sessionId });
+  } catch (error) {
+    return nimbusError(res, error, 502);
+  }
+}
+
 export function createSlipstreamServer() {
   const publicOrigins = parsePublicOrigins(process.env.PUBLIC_ORIGINS || "");
   const wispUrls = parseWispUrls(process.env.WISP_URLS || process.env.WISP_URL || "");
@@ -1238,11 +1449,26 @@ export function createSlipstreamServer() {
           });
         }
       }
+      if (url.pathname === "/api/nimbus" || url.pathname === "/api/nimbus/session" || url.pathname.startsWith("/api/nimbus/session/")) {
+        if (!allowedOrigin(req.headers.origin, req.headers.host, publicOrigins))
+          return json(res, 403, { error: "Origin not allowed." });
+        if (url.pathname === "/api/nimbus") {
+          if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
+          return json(res, 200, hyperbeamStatus(req.headers.host));
+        }
+        if (url.pathname === "/api/nimbus/session") return await serveNimbusSession(req, res);
+        return await serveNimbusEnd(req, res, url);
+      }
       if (url.pathname === '/api/roblox/games') return await serveRobloxCatalog(req, res);
       if (url.pathname === '/api/roblox/search') return await serveRobloxSearch(req, res, url);
       if (url.pathname === '/api/roblox/session') return await serveRobloxSession(req, res);
-      if (url.pathname === '/api/roblox/launch') return serveRobloxLaunch(req, res, url);
+      if (url.pathname === '/api/roblox/launch') return await serveRobloxLaunch(req, res, url);
       if (url.pathname === '/api/roblox/redeem-ticket') return serveRobloxRedeemTicket(req, res, url);
+      if (url.pathname === '/roblox/webport' || url.pathname === '/roblox/webport/')
+        return await serveRobloxWebportPage(req, res);
+      if (url.pathname.startsWith('/roblox/webport/engine/') &&
+          ROBLOX_ENGINE_REMOTE.has(url.pathname.slice('/roblox/webport/engine/'.length)))
+        return await serveRobloxEngine(req, res, url);
       if (url.pathname === '/api/app-proxy' || url.pathname.startsWith('/api/app-proxy/'))
         return await serveAppProxy(req, res, url);
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
@@ -1271,7 +1497,7 @@ export function createSlipstreamServer() {
         !(
           pathname === "/uv/uv.config.js" ||
           /^(index\.html|ide\.html|win32\.html|ai-share\.html|sw\.js|vm-desktop\.html|ads\.txt|google[a-z0-9]+\.html)$/.test(relative) ||
-          /^(proxy-v2|proxy-sherpa|sherpa|account|ai|browser|chat|desktops-page|games|ide|media|os|runtimes|shared|store|vm|img|game-pictures|apps|links|terminal|win32|boxedwine)\//.test(relative)
+          /^(proxy-v2|proxy-sherpa|sherpa|account|ai|browser|chat|desktops-page|games|ide|media|os|roblox|runtimes|shared|store|vm|img|game-pictures|apps|links|terminal|win32|boxedwine)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });
@@ -1324,9 +1550,16 @@ export function createSlipstreamServer() {
       // re-downloading it on every visit. Other files stay uncached.
       res.setHeader(
         "Cache-Control",
-        relative.startsWith("vm/") || relative.startsWith("win32/")
-          ? "public, max-age=86400"
-          : "no-store",
+        relative.startsWith("roblox/webport/")
+          ? // The service worker is the one file that must never be cached, or a
+            // stale copy keeps relaying with old rules for a day. The rest of
+            // the client shell is small and updated rarely.
+            relative === "roblox/webport/sw.js"
+            ? "no-store"
+            : "public, max-age=3600"
+          : relative.startsWith("vm/") || relative.startsWith("win32/")
+            ? "public, max-age=86400"
+            : "no-store",
       );
       if (partial) {
         res.statusCode = 206;

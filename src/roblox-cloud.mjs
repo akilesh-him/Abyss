@@ -23,7 +23,9 @@ export function readRobloxConfig(env = process.env) {
   const userId = String(env.ROBLOX_USER_ID ?? "").trim();
   return {
     userId: /^\d+$/.test(userId) ? userId : "",
-    apiKey: String(env.ROBLOX_API_KEY ?? "").trim(),
+    // ROBLOX_API_KEY_ACCOUNT is the name used for a key that belongs to the
+    // account whose experiences are listed; both hold the same Open Cloud key.
+    apiKey: String(env.ROBLOX_API_KEY ?? "").trim() || String(env.ROBLOX_API_KEY_ACCOUNT ?? "").trim(),
   };
 }
 

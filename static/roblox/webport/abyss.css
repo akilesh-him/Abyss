@@ -1,0 +1,70 @@
+/* The Abyss toolbar for the self-hosted Roblox client. It sits above the
+   engine's own overlays (the session prompt is z-index 10, so this is higher)
+   and stays in the top-right corner where Roblox's own UI has nothing. */
+
+.abyss-bar {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(24, 25, 28, 0.82);
+  color: #e7e9ee;
+  font: 13px/1.2 system-ui, sans-serif;
+  backdrop-filter: blur(8px);
+  transition: opacity 0.25s ease;
+}
+
+/* Fades out of the way while the game has the pointer, and comes back as soon
+   as the pointer is released. */
+.abyss-bar.is-quiet { opacity: 0.25; }
+.abyss-bar.is-quiet:hover,
+.abyss-bar.is-quiet:focus-within { opacity: 1; }
+
+.abyss-brand {
+  margin-right: 4px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #a78bfa;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.abyss-bar button {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.abyss-bar button:hover { background: rgba(255, 255, 255, 0.14); }
+.abyss-bar button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
+.abyss-bar button[aria-pressed="true"] {
+  border-color: rgba(167, 139, 250, 0.7);
+  background: rgba(167, 139, 250, 0.22);
+}
+
+.abyss-hint {
+  position: fixed;
+  z-index: 20;
+  top: 58px;
+  right: 12px;
+  max-width: min(80vw, 360px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(24, 25, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cfd3dc;
+  font: 12px/1.45 system-ui, sans-serif;
+}
+
+.abyss-hint[hidden] { display: none; }

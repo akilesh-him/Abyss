@@ -1,21 +1,79 @@
 # Roblox webport (in-browser Roblox)
 
-[Rubiks-Head/RobloxWebport](https://github.com/Rubiks-Head/robloxWebport) is a
-self-hosted server that serves Roblox's own web client (`WebClient.wasm`) and
-tunnels the game connection, so an experience runs in a browser tab instead of
-the native Roblox app.
+Two self-hosted clients can serve `/api/roblox/launch`:
 
-This portal does not bundle or proxy it. The portal is a static front end, and
-the webport needs things a static host cannot give it:
+- **webblox** (default): [x8rr/webblox-built](https://github.com/x8rr/webblox-built).
+  Serves Roblox's `WebClientApp` engine and relays its HTTP traffic over Wisp.
+  This site hosts the client itself: `static/roblox/webport/` holds webblox's
+  shell, so launching opens `/roblox/webport/?placeId=<id>` **on this domain**
+  instead of the upstream deployment. The client signs itself in from its own
+  page (paste the `.ROBLOSECURITY` value, or sign in through the browser proxy),
+  so the portal neither stores nor forwards the cookie in this mode.
+- **classic**: [Rubiks-Head/RobloxWebport](https://github.com/Rubiks-Head/robloxWebport),
+  which takes the visitor's cookie through the portal's sealed vault and a
+  single-use launch ticket. Selected with `ROBLOX_WEBPORT_MODE=classic`.
 
-- **Its own HTTPS origin** with a certificate, plus a 13-day self-signed ECDSA
-  leaf that the engine pins by SHA-256 hash for WebTransport.
-- **WebTransport over QUIC (UDP) on the same port** (default 9989), with a
-  Python `aioquic` front (`server/wt_server.py`, `server/quic_bridge.py`).
-  The portal's browser proxy tunnels HTTP and WebSocket only, so a proxied
-  session would load the page and then fail to connect.
-- **The engine binary**, ~96 MB, which the project does not distribute. It is
-  fetched from Roblox's CDN at install time (`scripts/fetch-engine.mjs`).
+Both serve Roblox's own web client and tunnel the game connection, so an
+experience runs in a browser tab instead of the native Roblox app.
+
+## The client served by this site
+
+`static/roblox/webport/` is webblox's host page, unchanged apart from where it
+imports Epoxy from, which files it loads, and the Abyss toolbar:
+
+| File | Role |
+| --- | --- |
+| `index.html`, `host.css` | The page the engine boots into (canvas, IME inputs, loading screen). |
+| `host.js` | Relays every cross-origin request over Wisp, keeps the cookie jar in `localStorage`, takes the sign-in, and boots `WasmPlayer.js`. |
+| `sw.js` | Service worker in scope `/roblox/webport/`: hands cross-origin fetches to `host.js` and pins the engine's flags file. |
+| `engine/WasmPlayer.js`, `engine/WebClient.js`, `engine/audio-processor-fast.js`, `engine/PinnedFlags.json` | Engine glue and the flag set that matches it. |
+| `abyss.js`, `abyss.css` | The toolbar: **Lock mouse**, **Fullscreen**, **Close**. `host.js` never reads it. |
+
+Two more pieces come from this server rather than from disk:
+
+- **The engine binary.** `WebClient.wasm` is ~104 MB and therefore not in the
+  repository. `/roblox/webport/engine/WebClient.wasm` streams it from
+  `ROBLOX_WEBPORT_URL` with range support and a one-day cache, so a browser
+  downloads it once.
+- **The Wisp endpoint.** `host.js` defaults to `/wisp/` on whatever origin it is
+  served from, which is this server's own Wisp. Set `ROBLOX_WISP_URL` to hand
+  it a different Wisp server instead (the upstream webblox's, for example).
+
+Every Roblox request the page makes, including the engine's own API calls, goes
+out through that Wisp connection, so the game traffic is proxied by this site
+rather than by the visitor's network.
+
+**Lock mouse** puts the pointer into pointer lock on the engine's canvas
+(`unadjustedMovement` first, plain pointer lock as the fallback), which is what
+keeps a first-person camera turning when the cursor would otherwise leave the
+window. `Esc` releases it; the toolbar fades while the pointer is locked and
+comes back when it is released.
+
+### Why it is still its own window
+
+The page is served by this site but cannot live inside a panel of it:
+
+- `host.js` throws unless `window.crossOriginIsolated` is true, because the
+  engine needs `SharedArrayBuffer`. `crossOriginIsolated` is inherited from the
+  top-level document, so a frame is only isolated if the page around it ships
+  `COOP: same-origin` + `COEP: require-corp` — which would break the
+  third-party thumbnails, fonts and embedded games the rest of the site loads.
+- Going through the app proxy or the Scramjet browser is worse: those frames
+  are sandboxed without `allow-same-origin`, so `navigator.serviceWorker` is
+  missing and `localStorage` throws, which is exactly what `host.js` needs for
+  its service worker, cookie jar and Wisp socket.
+- A service worker is also required, scoped to the page, and the engine's
+  traffic is relayed through it.
+
+So `/roblox/webport/` sends the isolation headers on that one document only, and
+the Roblox section opens it in a window of its own with the site behind it.
+
+This page exists on the Node server only: `functions/` has no Roblox routes and
+`static/_headers` deliberately leaves the path alone, so on a static-only host
+the client reports that it is not cross-origin isolated and the engine stream
+404s. Run `npm start` (or the Render service) for in-browser play.
+Classic mode keeps its own separate server: it also needs WebTransport (QUIC on
+UDP), which this portal's proxy does not carry.
 
 ## Per-visitor cookie flow
 
@@ -49,7 +107,9 @@ GET /api/roblox/launch?id=123
 | Variable | Purpose |
 | --- | --- |
 | `COOKIE_SECRET` | Base64 of exactly 32 random bytes, e.g. `openssl rand -base64 32`. Required for the cookie vault; anything else disables it (503) rather than falling back to a weak key. Keep it stable: changing it invalidates every stored session. |
-| `ROBLOX_WEBPORT_URL` | Origin of the running webport, e.g. `https://localhost:9989`. Without it the whole cookie flow and the Play in browser button stay hidden. |
+| `ROBLOX_WEBPORT_URL` | Origin of the running webport. The deployed webblox is `https://khan-academy-v8py.onrender.com`; a local classic webport is `https://localhost:9989` and a local webblox is `http://localhost:8080`. Without it the cookie flow, the Play in browser button and the engine stream stay hidden. In webblox mode it is only the upstream this server reads the engine binary from; the page itself is `/roblox/webport/` on this domain. It must be the webport server, never a static copy of this portal: `/api/roblox/launch` probes the origin and answers 502 with an explanation when it returns the portal's own `index.html` shell, instead of silently bouncing the visitor to the home screen. The probe is cached for five minutes and fails open, so a cold-starting webport still gets its redirect. |
+| `ROBLOX_WEBPORT_MODE` | `webblox` (default) launches `/roblox/webport/?placeId=…` on this site, loaded from `ROBLOX_WEBPORT_URL` only for the engine binary, and leaves sign-in to that page; `classic` keeps the `<base>/play?id=…&ticket=…` handover described below. |
+| `ROBLOX_WISP_URL` | Optional. The `wss://` Wisp endpoint the client should tunnel Roblox traffic through, passed to the page as `?wisp=`. Unset, it uses `/wisp/` on this origin, i.e. this server's own Wisp. Set it to `wss://khan-academy-v8py.onrender.com/wisp/` to relay through the upstream webblox instead. |
 | `WEBPORT_INTERNAL_SECRET` | Optional shared secret. When set, `/api/roblox/redeem-ticket` accepts only callers that send it as `x-webport-secret` (or `?secret=`). Set the same value on the webport. Recommended on a public deployment. |
 
 ### Endpoints
@@ -58,7 +118,8 @@ GET /api/roblox/launch?id=123
 | --- | --- |
 | `POST /api/roblox/session` `{ cookie }` | Requires a non-empty string containing `WARNING:-DO-NOT-SHARE-THIS` and at most 2048 characters. Seals it with AES-256-GCM and sets `rbx_vault` (`HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS/production, `Max-Age` 7 days). Responds `{ connected: true }`. |
 | `DELETE /api/roblox/session` | Clears `rbx_vault` (`Max-Age=0`). |
-| `GET /api/roblox/launch?id=<placeId>` | Decrypts `rbx_vault` (401 if absent or tampered), validates a numeric place id, stores `{ cookie, expiresAt: now + 30s }` under a random ticket, and `302`s to `<webport>/play?id=<placeId>&ticket=<ticket>`. Expired tickets are swept on each mint. |
+| `GET /api/roblox/launch?id=<placeId>` | Validates a numeric place id. In webblox mode it `302`s to `/roblox/webport/?placeId=<placeId>` (plus `?wisp=` when `ROBLOX_WISP_URL` is set). In classic mode it decrypts `rbx_vault` (401 if absent or tampered), stores `{ cookie, expiresAt: now + 30s }` under a random ticket, and `302`s to `<webport>/play?id=<placeId>&ticket=<ticket>`; expired tickets are swept on each mint. |
+| `GET /roblox/webport/` | The client page, sent with `COOP: same-origin` and `COEP: require-corp` so the engine gets `SharedArrayBuffer`. Its files under `/roblox/webport/` are static; `/roblox/webport/engine/WebClient.wasm` is streamed from the upstream webport with range support. |
 | `GET /api/roblox/redeem-ticket?ticket=<ticket>` | Called by the **webport server**, not the browser. Retrieves and deletes the ticket in one step, so a replay returns 403. Returns `{ cookie }` for that single join. |
 | `GET /api/roblox/games`, `GET /api/roblox/search` | Include `webport: { url, hasSession }`, where `hasSession` is true only when `rbx_vault` is present and decrypts, so the UI never claims a session it cannot use. `webport` is `null` when `ROBLOX_WEBPORT_URL` is unset. |
 
@@ -78,15 +139,23 @@ header:
 Saving posts the cookie and updates the bar without a reload. Experience cards
 keep their existing behaviour (the card opens the official page through the
 portal's browser proxy) and gain a sibling **Play in browser** button: with a
-session it opens `/api/roblox/launch?id=<placeId>` in a new tab, without one it
-opens the cookie dialog first. The button is never nested inside the card link.
+session it opens `/api/roblox/launch?id=<placeId>` in its own window, without one
+it opens the cookie dialog first. Webblox mode skips the cookie dialog because
+that client signs itself in. The button is never nested inside the card link.
+
+The window is not a tab and not a frame on purpose; see
+[The client served by this site](#the-client-served-by-this-site) for why an
+isolated page cannot be framed by the rest of the site. Keep the separate window
+and expect the desktop to stay behind it.
 
 ## Wiring it into the portal
 
 ```ini
-ROBLOX_WEBPORT_URL=https://localhost:9989
+ROBLOX_WEBPORT_URL=https://khan-academy-v8py.onrender.com
 COOKIE_SECRET=<openssl rand -base64 32>
 WEBPORT_INTERNAL_SECRET=<another random value>
+# Optional: tunnel through the upstream webblox's Wisp instead of this site's /wisp/.
+# ROBLOX_WISP_URL=wss://khan-academy-v8py.onrender.com/wisp/
 ```
 
 Restart the portal after changing these. `ROBLOX_WEBPORT_URL` is normalised
