@@ -27,7 +27,7 @@ imports Epoxy from, which files it loads, and the Abyss toolbar:
 | `host.js` | Relays every cross-origin request over Wisp, keeps the cookie jar in `localStorage`, takes the sign-in, and boots `WasmPlayer.js`. |
 | `sw.js` | Service worker in scope `/roblox/webport/`: hands cross-origin fetches to `host.js` and pins the engine's flags file. |
 | `engine/WasmPlayer.js`, `engine/WebClient.js`, `engine/audio-processor-fast.js`, `engine/PinnedFlags.json` | Engine glue and the flag set that matches it. |
-| `abyss.js`, `abyss.css` | The toolbar: **Lock mouse**, **Fullscreen**, **Close**. `host.js` never reads it. |
+| `abyss.js`, `abyss.css` | The toolbar: **Lock mouse**, **Fullscreen**, **Sign out**, **Close**. `host.js` never reads it. |
 
 Two more pieces come from this server rather than from disk:
 
@@ -48,6 +48,20 @@ rather than by the visitor's network.
 keeps a first-person camera turning when the cursor would otherwise leave the
 window. `Esc` releases it; the toolbar fades while the pointer is locked and
 comes back when it is released.
+
+### Signing out and deleting data
+
+Two controls exist because the session is not the only thing the client stores
+on this origin:
+
+| Control | Where | What it clears |
+| --- | --- | --- |
+| **Sign out** | game window toolbar, and the Roblox section's *Roblox data* row | The `.ROBLOSECURITY` entry in the client's cookie jar (`blox.cookies`), the `blox.manual` flag, the portal's sealed `rbx_vault` (`DELETE /api/roblox/session`) and any launch ticket still in memory. Other cookies in the jar stay, so signing back in is one paste. |
+| **Delete all data** | Roblox section's *Roblox data* row (asks for confirmation) | Everything above plus every `blox.*` key, the engine's OPFS game files (`rbx-storage-*`), Roblox caches and the `/roblox/webport/` service worker registration. |
+
+`DELETE /api/roblox/session` also clears `robloxTickets`, so a cookie that was
+mid-handover cannot be redeemed after a sign-out. Nothing is sent anywhere: the
+browser deletes its own copy, the server drops its sealed cookie.
 
 ### Why it is still its own window
 

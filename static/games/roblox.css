@@ -67,6 +67,14 @@
 .roblox-vault-btn:hover { background: rgba(255, 255, 255, 0.2); }
 .roblox-vault-btn:disabled { opacity: 0.55; cursor: default; }
 .roblox-vault-btn.is-quiet { background: transparent; color: rgba(255, 255, 255, 0.72); font-weight: 500; }
+.roblox-vault-btn.is-danger {
+  border-color: rgba(255, 120, 120, 0.42);
+  background: rgba(255, 90, 90, 0.12);
+  color: #ffb4b4;
+}
+.roblox-vault-btn.is-danger:hover { background: rgba(255, 90, 90, 0.22); }
+
+.roblox-data .roblox-vault-text span { color: rgba(255, 255, 255, 0.5); }
 .roblox-vault-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
 
 .roblox-search {

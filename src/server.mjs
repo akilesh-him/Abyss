@@ -305,6 +305,9 @@ function setRobloxVaultCookie(req, res, token, maxAge) {
 async function serveRobloxSession(req, res) {
   if (req.method === 'DELETE') {
     setRobloxVaultCookie(req, res, '', 0);
+    // Signing out also invalidates any launch ticket still in memory, so a
+    // cookie that was about to be handed over cannot be used afterwards.
+    robloxTickets.clear();
     return json(res, 200, { connected: false });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Use POST or DELETE.' });

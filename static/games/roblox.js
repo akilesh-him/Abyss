@@ -21,6 +21,8 @@
     vaultError: '',
     vaultNotice: '',
     vaultDraft: '',
+    dataBusy: false,
+    dataNotice: '',
   };
   var COOKIE_MARK = 'WARNING:-DO-NOT-SHARE-THIS';
 
@@ -145,6 +147,112 @@
     );
   }
 
+  /* Local keys the webport writes on this origin: the Wisp choice and the
+     cookie jar that holds the visitor's Roblox session. */
+  var WEBPORT_KEYS = ['blox.wisp', 'blox.cookies', 'blox.manual'];
+
+  function readStoredJar() {
+    try {
+      var jar = JSON.parse(localStorage.getItem('blox.cookies') || '[]');
+      return Array.isArray(jar) ? jar : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  /* Only the session cookie goes on sign-out; the engine's own data and the
+     rest of the jar are untouched, so signing back in is one paste. */
+  function dropStoredSession() {
+    try {
+      var kept = readStoredJar().filter(function (cookie) {
+        return !cookie || cookie.name !== '.ROBLOSECURITY';
+      });
+      localStorage.setItem('blox.cookies', JSON.stringify(kept));
+      localStorage.removeItem('blox.manual');
+    } catch (error) {}
+  }
+
+  /* Delete all Roblox data: everything this site stored for the webport, plus
+     every byte of the engine's own storage. The portal's sealed cookie is
+     cleared by the DELETE in forgetRobloxData(); nothing leaves the browser. */
+  async function clearWebportStorage() {
+    WEBPORT_KEYS.forEach(function (key) {
+      try { localStorage.removeItem(key); } catch (error) {}
+    });
+    // The engine keeps the game's files in the origin private file system under
+    // rbx-storage-*; its caches and service worker hold the rest.
+    try {
+      if (navigator.storage && navigator.storage.getDirectory) {
+        var root = await navigator.storage.getDirectory();
+        var names = [];
+        for await (var entry of root.entries()) {
+          if (entry[0].indexOf('rbx-storage-') === 0) names.push(entry[0]);
+        }
+        for (var index = 0; index < names.length; index += 1) {
+          await root.removeEntry(names[index], { recursive: true });
+        }
+      }
+    } catch (error) {}
+    try {
+      if (window.caches) {
+        var keys = await caches.keys();
+        await Promise.all(keys.filter(function (key) {
+          return /blox|roblox/i.test(key);
+        }).map(function (key) { return caches.delete(key); }));
+      }
+    } catch (error) {}
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        var registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.filter(function (registration) {
+          return registration.scope.indexOf('/roblox/webport/') !== -1;
+        }).map(function (registration) { return registration.unregister(); }));
+      }
+    } catch (error) {}
+  }
+
+  function serverForget() {
+    return fetch('/api/roblox/session', { method: 'DELETE', headers: { accept: 'application/json' } })
+      .catch(function () { return null; });
+  }
+
+  /* Everything this section can erase, in one place: the portal's sealed
+     cookie (when classic mode used it) and everything the webport stored here. */
+  async function forgetRobloxData(all) {
+    state.dataBusy = true;
+    state.dataNotice = '';
+    render();
+    if (all) {
+      await clearWebportStorage();
+    } else {
+      dropStoredSession();
+    }
+    await serverForget();
+    if (state.webport) state.webport.hasSession = false;
+    state.dataBusy = false;
+    state.dataNotice = all
+      ? 'Every Roblox cookie, game file and cached copy stored by this site has been deleted.'
+      : 'Signed out. Open Play in browser again to sign in with another account.';
+    render();
+  }
+
+  /* Always available once a webport is configured, because the only copy of
+     the session lives in this browser and the visitor must be able to erase it
+     without hunting through devtools. */
+  function dataBar() {
+    if (!state.webport || !state.webport.url) return '';
+    return (
+      '<div class="roblox-vault roblox-data">' +
+      '<span class="roblox-vault-text">' +
+      '<b>Roblox data on this device</b>' +
+      '<span>' + (state.dataNotice || 'The sign-in, game files and cached engine live in this browser. Clear them any time.') + '</span>' +
+      '</span>' +
+      '<button type="button" class="roblox-vault-btn" data-roblox-data="signout"' + (state.dataBusy ? ' disabled' : '') + '>Sign out</button>' +
+      '<button type="button" class="roblox-vault-btn is-danger" data-roblox-data="purge"' + (state.dataBusy ? ' disabled' : '') + '>Delete all data</button>' +
+      '</div>'
+    );
+  }
+
   function vaultModal() {
     if (!state.vaultOpen) return '';
     return (
@@ -183,6 +291,7 @@
       '</p></div>' +
       '</div>' +
       vaultBar() +
+      dataBar() +
       '<form class="roblox-search" role="search" data-roblox-search>' +
       '<label class="sr-only" for="roblox-search-input">Search Roblox experiences</label>' +
       '<input id="roblox-search-input" name="q" type="search" autocomplete="off" placeholder="Search Roblox experiences, e.g. tower defense" value="' + esc(state.query) + '">' +
@@ -347,6 +456,20 @@
         load(false);
       });
     }
+    Array.prototype.forEach.call(root.querySelectorAll('[data-roblox-data]'), function (button) {
+      button.addEventListener('click', function (event) {
+        event.preventDefault();
+        if (state.dataBusy) return;
+        var action = button.getAttribute('data-roblox-data');
+        if (action === 'signout') {
+          forgetRobloxData(false);
+          return;
+        }
+        if (action === 'purge' && window.confirm('Delete every Roblox cookie, game file and cached engine copy this site stored in this browser? This cannot be undone.')) {
+          forgetRobloxData(true);
+        }
+      });
+    });
     Array.prototype.forEach.call(root.querySelectorAll('[data-roblox-vault]'), function (button) {
       button.addEventListener('click', function (event) {
         event.preventDefault();

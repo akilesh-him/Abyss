@@ -15,6 +15,7 @@
   var lockButton = document.getElementById('abyss-lock');
   var fullButton = document.getElementById('abyss-full');
   var exitButton = document.getElementById('abyss-exit');
+  var signOutButton = document.getElementById('abyss-signout');
   var hintTimer = 0;
 
   function say(text, sticky) {
@@ -82,6 +83,24 @@
       }
     });
   }
+
+  /* Drops the saved .ROBLOSECURITY from the client's cookie jar. Game files and
+     the Wisp choice stay; the site's Roblox section has the full wipe. */
+  function signOut() {
+    if (!window.confirm('Sign out of Roblox on this browser? The saved cookie is deleted.')) return;
+    try {
+      var jar = JSON.parse(localStorage.getItem('blox.cookies') || '[]');
+      var kept = Array.isArray(jar)
+        ? jar.filter(function (cookie) { return !cookie || cookie.name !== '.ROBLOSECURITY'; })
+        : [];
+      localStorage.setItem('blox.cookies', JSON.stringify(kept));
+      localStorage.removeItem('blox.manual');
+    } catch (error) {}
+    // Reloading re-runs host.js, which finds no session and asks for one.
+    location.reload();
+  }
+
+  if (signOutButton) signOutButton.addEventListener('click', signOut);
 
   if (exitButton) {
     exitButton.addEventListener('click', function () {
