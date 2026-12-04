@@ -27,6 +27,16 @@ The `Deploy Surge mirrors` GitHub Actions workflow builds `dist/` and deploys it
 - https://abyss-cc-fluffy-meteor-warm-lantern.surge.sh
 - https://abyss-cc-silent-orchid-super-orchid.surge.sh
 - https://abyss-cc-fearless-bluebird-cobalt-zephyr.surge.sh
+- https://abyss-cc-mighty-seashell-mellow-heron.surge.sh
+- https://abyss-cc-emerald-tulip-fancy-window.surge.sh
+- https://abyss-cc-cosmic-zinnia-witty-finch.surge.sh
+- https://abyss-cc-wooden-woodland-swift-bison.surge.sh
+- https://abyss-cc-golden-lantern-rapid-ocean.surge.sh
+- https://abyss-cc-cobalt-falcon-electric-comet.surge.sh
+- https://abyss-cc-wooden-planet-frosty-harbor.surge.sh
+- https://abyss-cc-bright-river-silky-finch.surge.sh
+- https://abyss-cc-honest-sparrow-golden-rocket.surge.sh
+- https://abyss-cc-dreamy-daisy-tiny-spruce.surge.sh
 ## Configure deployment
 
 1. Sign in to Surge locally with the Surge CLI and obtain its deployment token. Do not commit the token or paste it into source files.

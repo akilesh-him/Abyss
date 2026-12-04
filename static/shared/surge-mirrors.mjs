@@ -23,5 +23,15 @@ export const SURGE_MIRROR_HOSTS = Object.freeze([
   "abyss-cc-proud-canyon-fancy-daisy.surge.sh",
   "abyss-cc-fluffy-meteor-warm-lantern.surge.sh",
   "abyss-cc-silent-orchid-super-orchid.surge.sh",
-  "abyss-cc-fearless-bluebird-cobalt-zephyr.surge.sh"
+  "abyss-cc-fearless-bluebird-cobalt-zephyr.surge.sh",
+  "abyss-cc-mighty-seashell-mellow-heron.surge.sh",
+  "abyss-cc-emerald-tulip-fancy-window.surge.sh",
+  "abyss-cc-cosmic-zinnia-witty-finch.surge.sh",
+  "abyss-cc-wooden-woodland-swift-bison.surge.sh",
+  "abyss-cc-golden-lantern-rapid-ocean.surge.sh",
+  "abyss-cc-cobalt-falcon-electric-comet.surge.sh",
+  "abyss-cc-wooden-planet-frosty-harbor.surge.sh",
+  "abyss-cc-bright-river-silky-finch.surge.sh",
+  "abyss-cc-honest-sparrow-golden-rocket.surge.sh",
+  "abyss-cc-dreamy-daisy-tiny-spruce.surge.sh"
 ]);
