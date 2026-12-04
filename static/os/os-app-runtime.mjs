@@ -1,7 +1,7 @@
 import { createHostBridge } from "./os-sdk-host.mjs";
 
 export const MANIFEST_TYPES = ["app", "widget", "theme", "shortcut"];
-export const MANIFEST_CATEGORIES = ["Apps", "Games", "Media", "VMs", "Utilities", "Widgets", "Themes"];
+export const MANIFEST_CATEGORIES = ["Apps", "Games", "Media", "VMs", "Utilities", "Android", "Widgets", "Themes"];
 export const MANIFEST_PERMISSIONS = [
   "notifications",
   "storage",

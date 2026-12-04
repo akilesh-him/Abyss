@@ -113,7 +113,7 @@
   function checkWisp(url) {
     return new Promise(function (resolve, reject) {
       var socket = new WebSocket(url);
-      var timer = setTimeout(function () { finish(new Error("The browsing server did not respond. Check the Wisp backend and WebSocket routing.")); }, 4000);
+      var timer = setTimeout(function () { finish(new Error("The browsing server did not respond. Check the WebSocket route.")); }, 4000);
       function finish(error) {
         clearTimeout(timer);
         socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
@@ -125,11 +125,11 @@
         finish();
       };
       socket.onmessage = function (event) {
-        if (typeof event.data === "string") finish(new Error("The browsing endpoint returned an invalid Wisp handshake."));
+        if (typeof event.data === "string") finish(new Error("The browsing endpoint returned an unexpected handshake."));
         else finish();
       };
       socket.onerror = socket.onclose = function () {
-        finish(new Error("Could not connect to the browsing server. The host must route WebSocket requests to Wisp."));
+        finish(new Error("Could not connect to the browsing server. The host must route WebSocket requests."));
       };
     });
   }
@@ -201,8 +201,8 @@
       }
     }
     /* Static hosts (Cloudflare Pages) cannot answer a WebSocket upgrade, so
-       same-origin always fails there; without these the proxy gave up with
-       "The host must route WebSocket requests to Wisp." */
+       same-origin always fails there; without these the browser gave up with
+       "The host must route WebSocket requests." */
     for (var j = 0; j < publicWispFallbacks.length; j++) {
       if (!list.includes(publicWispFallbacks[j])) list.push(publicWispFallbacks[j]);
     }
@@ -246,7 +246,7 @@
       ? new Error(
           "Could not connect to a browsing server. Tried " +
             candidates.length +
-            " Wisp endpoints (" +
+            " browsing servers (" +
             candidates.join(", ") +
             "): " +
             lastError.message,
@@ -1351,7 +1351,7 @@
           "The downloaded edition browses directly; the other engines need a hosted origin with Service Workers.",
         );
       if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(engine))
-        throw new Error("Choose the v1 or v2 engine, Sherpa, Ultraviolet, Dynamic, Aero, HolyWisp, Fusion, or Firefox.");
+        throw new Error("Choose a browser mode.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("abyss_proxy_engine", engine);

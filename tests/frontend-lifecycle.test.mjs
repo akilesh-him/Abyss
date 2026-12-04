@@ -326,6 +326,8 @@ test("proxy falls back to v1 when the v2 bundle is unavailable", async () => {
 test("proxy can initialize v2 and adapts its frame methods", async () => {
   let configuration;
   let frameCalls = 0;
+  // The v2 frame attaches listeners to the element it is handed.
+  const frameElement = { addEventListener() {}, removeEventListener() {} };
   class Controller {
     constructor(options) {
       configuration = options;
@@ -333,7 +335,7 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
     async wait() {}
     createFrame(element, options) {
       frameCalls++;
-      assert.equal(element, "browser");
+      assert.equal(element, frameElement);
       assert.equal(options.plugins.length, 2);
       return {
         go: (url) => url,
@@ -371,6 +373,8 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
     },
     navigator: {
       serviceWorker: {
+        addEventListener() {},
+        removeEventListener() {},
         async register(path, options) {
           assert.equal(path, "/proxy-v2/sw.js");
           assert.equal(options.scope, "/proxy-v2/");
@@ -382,11 +386,22 @@ test("proxy can initialize v2 and adapts its frame methods", async () => {
       getElementById() {
         throw new Error("Proxy must not access interface elements");
       },
+      /* The runtime injects its loader scripts through <script> elements. */
+      createElement() {
+        return { remove() {} };
+      },
+      head: {
+        appendChild(script) {
+          // This case exercises the successful v2 path, so the injected
+          // loader must report a load rather than an error.
+          queueMicrotask(() => (script.onload ? script.onload() : undefined));
+        },
+      },
     },
     location: { protocol: "http:", host: "localhost" },
   };
   vm.runInNewContext(await source("proxy-runtime.js"), context);
-  const client = await context.window.SlipstreamProxy.createFrame("browser");
+  const client = await context.window.SlipstreamProxy.createFrame(frameElement);
   assert.equal(configuration.config.prefix, "/proxy-v2/");
   assert.equal(configuration.config.injectPath, "/rctl/inject.js");
   assert.equal(client.go("https://example.com"), "https://example.com");

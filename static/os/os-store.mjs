@@ -126,6 +126,14 @@ function isDownloadPackage(manifest) {
   return Array.isArray(manifest.downloads) && manifest.downloads.length > 0;
 }
 
+function androidPackage(manifest) {
+  return (manifest.downloads || []).find((pkg) => pkg.platform === "Android") || null;
+}
+
+function isAndroidPackage(manifest) {
+  return !!androidPackage(manifest);
+}
+
 function platformLabel(manifest) {
   return manifest.downloads.map((pkg) => pkg.platform).join(" · ");
 }
@@ -281,6 +289,7 @@ function openDirect(manifest) {
 function downloadPackage(manifest, pkg) {
   const target = pkg || manifest.downloads[0];
   if (!target) return false;
+  const alreadyInstalled = !!installed[manifest.id];
   const link = document.createElement("a");
   link.href = target.url;
   link.target = "_blank";
@@ -289,10 +298,114 @@ function downloadPackage(manifest, pkg) {
   document.body.append(link);
   link.click();
   link.remove();
-  if (!installed[manifest.id]) install(manifest, "catalog");
+  if (!alreadyInstalled) {
+    install(manifest, "catalog");
+    if (isAndroidPackage(manifest)) showAndroidPrompt(manifest);
+  }
   const platform = target.platform && manifest.downloads.length > 1 ? " for " + target.platform : "";
   toast("Downloading " + manifest.name + platform + "…");
   return true;
+}
+
+/* Android packages get one extra step: the row that launches them lives on the
+   Games page, so offer to take the user there as soon as they install one. */
+let androidPrompt = null;
+
+function goToGames() {
+  try {
+    if (window.OSWindows && typeof window.OSWindows.close === "function")
+      window.OSWindows.close("app:store");
+    location.hash = "#games";
+  } catch {}
+  if (typeof window.showView === "function") {
+    try { window.showView("v-games"); } catch {}
+  }
+}
+
+function showAndroidPrompt(manifest) {
+  if (!document.body) return;
+  if (androidPrompt) androidPrompt.remove();
+
+  const overlay = el("div", "os-store-prompt");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "os-store-prompt-title");
+
+  const card = el("div", "os-store-prompt-card");
+  card.append(el("span", "os-store-prompt-badge", "ANDROID"));
+  const title = el("h2", "", manifest.name + " is installed");
+  title.id = "os-store-prompt-title";
+  card.append(
+    title,
+    el("p", "", "Open Games and look for the Android Apps row to run it in the in-page Android runtime."),
+  );
+
+  const actions = el("div", "os-store-prompt-actions");
+  const close = () => {
+    overlay.remove();
+    if (androidPrompt === overlay) androidPrompt = null;
+    document.removeEventListener("keydown", onKey);
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") close();
+  };
+  actions.append(
+    button("Stay in the store", "os-store-btn", close),
+    button("Go to Games", "os-store-btn is-primary", () => { close(); goToGames(); }),
+  );
+  card.append(actions);
+  overlay.append(card);
+  overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
+  document.addEventListener("keydown", onKey);
+  document.body.append(overlay);
+  androidPrompt = overlay;
+  actions.lastChild.focus();
+}
+
+/* The APK runtime is client-side and cannot read cross-origin APKs itself, so
+   the same-origin app proxy streams the package (subject to its 15 MiB cap). */
+async function openAndroid(id) {
+  const entry = installed[id];
+  if (!entry) return null;
+  const manifest = entry.manifest;
+  const pkg = androidPackage(manifest);
+  if (!pkg) {
+    toast("This package has no Android download.");
+    return null;
+  }
+  const runtime = window.ABYSSApk;
+  if (!runtime || typeof runtime.openPackage !== "function") {
+    toast("The Android runtime is not available in this shell.");
+    return null;
+  }
+  /* The app proxy may still be probing whether this host serves /api/app-proxy. */
+  try { await ensureAppProxyBase(); } catch {}
+  let proxiedUrl = "";
+  try { proxiedUrl = resolveAppUrl(pkg.url); } catch {}
+  try {
+    return await runtime.openPackage({
+      name: manifest.name,
+      url: pkg.url,
+      proxiedUrl,
+      file: pkg.file,
+    });
+  } catch {
+    return null;
+  }
+}
+
+function installedAndroid() {
+  return Object.values(installed)
+    .map((entry) => entry.manifest)
+    .filter((manifest) => isAndroidPackage(manifest))
+    .map((manifest) => ({
+      id: manifest.id,
+      name: manifest.name,
+      icon: manifest.icon,
+      summary: manifest.summary,
+      version: manifest.version,
+      package: androidPackage(manifest),
+    }));
 }
 
 async function openEntry(id) {
@@ -304,9 +417,17 @@ async function openEntry(id) {
       openDirect(candidate.manifest);
       return;
     }
+    if (isAndroidPackage(candidate.manifest)) {
+      downloadPackage(candidate.manifest);
+      return;
+    }
     entry = install(candidate.manifest, candidate.source);
   }
   const manifest = entry.manifest;
+  if (isAndroidPackage(manifest)) {
+    await openAndroid(manifest.id);
+    return;
+  }
   if (isDownloadPackage(manifest)) {
     downloadPackage(manifest);
     return;
@@ -342,6 +463,7 @@ function entryManifest(id) {
 }
 
 function actionLabel(manifest) {
+  if (isAndroidPackage(manifest)) return installed[manifest.id] ? "Open" : "Install";
   if (isDownloadPackage(manifest)) return installed[manifest.id] ? "Download again" : "Download";
   if (manifest.builtin || manifest.route) return "Open";
   const isInstalled = !!installed[manifest.id];
@@ -372,6 +494,10 @@ function makeCard(manifest) {
   foot.append(el("span", "os-store-category", manifest.category));
   const action = button(actionLabel(manifest), "os-store-btn os-store-card-action", (event) => {
     event.stopPropagation();
+    if (isAndroidPackage(manifest) && installed[manifest.id]) {
+      openAndroid(manifest.id);
+      return;
+    }
     if (isDownloadPackage(manifest)) {
       downloadPackage(manifest);
       paintStore();
@@ -436,12 +562,18 @@ function paintHero(host, entries) {
   copy.append(el("span", "os-store-eyebrow", "FEATURED IN THE STORE"), el("h2", "", manifest.name));
   copy.append(el("p", "", manifest.description || manifest.summary));
   const actions = el("div", "os-store-hero-actions");
-  const heroLabel = isDownloadPackage(manifest)
-    ? "Download featured app"
-    : installed[manifest.id] || manifest.builtin || manifest.route
-      ? "Open"
-      : "Install featured app";
+  const heroLabel = isAndroidPackage(manifest)
+    ? installed[manifest.id] ? "Open" : "Install featured app"
+    : isDownloadPackage(manifest)
+      ? "Download featured app"
+      : installed[manifest.id] || manifest.builtin || manifest.route
+        ? "Open"
+        : "Install featured app";
   actions.append(button(heroLabel, "os-store-btn is-primary", () => {
+    if (isAndroidPackage(manifest) && installed[manifest.id]) {
+      openAndroid(manifest.id);
+      return;
+    }
     if (isDownloadPackage(manifest)) {
       downloadPackage(manifest);
       paintStore();
@@ -553,14 +685,24 @@ function paintDetail(host) {
   host.append(el("p", "os-store-permissions", "Permissions: " + permissions));
   const actions = el("div", "os-store-detail-actions");
   if (downloadable) {
-    for (const pkg of manifest.downloads) {
-      const label = "Download" + (pkg.platform ? " for " + pkg.platform : "") + (pkg.file ? " · " + pkg.file : "");
-      actions.append(button(label, "os-store-btn" + (pkg === manifest.downloads[0] ? " is-primary" : ""), () => {
-        downloadPackage(manifest, pkg);
-        paintStore();
-      }));
+    if (isAndroidPackage(manifest)) {
+      if (!entry) {
+        actions.append(button("Install", "os-store-btn is-primary", () => { downloadPackage(manifest); paintStore(); }));
+      } else {
+        actions.append(button("Open", "os-store-btn is-primary", () => openAndroid(manifest.id)));
+        actions.append(button("Download APK", "os-store-btn", () => { downloadPackage(manifest, androidPackage(manifest)); paintStore(); }));
+        actions.append(button("Remove from library", "os-store-btn is-danger", () => { if (uninstall(manifest.id)) { selectedId = null; paintStore(); } }));
+      }
+    } else {
+      for (const pkg of manifest.downloads) {
+        const label = "Download" + (pkg.platform ? " for " + pkg.platform : "") + (pkg.file ? " · " + pkg.file : "");
+        actions.append(button(label, "os-store-btn" + (pkg === manifest.downloads[0] ? " is-primary" : ""), () => {
+          downloadPackage(manifest, pkg);
+          paintStore();
+        }));
+      }
+      if (entry) actions.append(button("Remove from library", "os-store-btn is-danger", () => { if (uninstall(manifest.id)) { selectedId = null; paintStore(); } }));
     }
-    if (entry) actions.append(button("Remove from library", "os-store-btn is-danger", () => { if (uninstall(manifest.id)) { selectedId = null; paintStore(); } }));
   } else if (direct) {
     actions.append(button("Open", "os-store-btn is-primary", () => openEntry(manifest.id)));
   } else if (!entry) {
@@ -933,6 +1075,8 @@ function paintStore() {
 window.OSStore = {
   installed: () => Object.values(installed),
   installedOfType: (type) => Object.values(installed).filter((entry) => entry.manifest.type === type),
+  installedAndroid,
+  openAndroid,
   catalog: () => catalog.slice(),
   install,
   uninstall,

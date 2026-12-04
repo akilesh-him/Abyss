@@ -153,7 +153,7 @@
     opts = opts || {};
     var on = favs.indexOf(g.id) !== -1;
     var attributes = ' data-game-id="' + esc(g.id) + '" data-game-name="' + esc(g.name) + '"';
-    var content = coverHtml(g) + '<span class="tile-name">' + esc(g.name) + '</span>';
+    var content = coverHtml(g); // thumbnail only: no game name on the tile
     if (opts.noFav) {
       return '<div class="tile" role="button" tabindex="0"' + attributes + '>' + content + '</div>';
     }
@@ -205,9 +205,27 @@
     var games = ids.map(function (id) { return byId[id]; }).filter(function (game) { return game && game.provider === providerFilter; });
     return games.length ? '<section class="g-shelf"><h2>' + title + '</h2><div class="row-track">' + games.map(function (g) { return tileHtml(g); }).join('') + '</div></section>' : '';
   }
+  /* Installed Android packages get their own shelf. The store owns installation
+     and the APK inspector, so this row only asks it for the installed list and
+     forwards a click back to it. */
+  function androidIcon(app) {
+    var icon = String(app.icon || '').trim();
+    if (/^https?:\/\//i.test(icon))
+      return '<img class="android-icon-img" src="' + esc(icon) + '" alt="" loading="lazy">';
+    return '<span class="android-icon-text" aria-hidden="true">' + esc(icon || '🤖') + '</span>';
+  }
+  function androidTile(app) {
+    return '<button type="button" class="tile android-tile" data-android-id="' + esc(app.id) + '" title="' + esc(app.name) + '" aria-label="Open ' + esc(app.name) + '">' +
+      '<span class="cover android-cover">' + androidIcon(app) + '</span></button>';
+  }
   function renderShelves() {
     var el = root && root.querySelector('#g-shelves');
-    if (el) el.innerHTML = '';
+    if (!el) return;
+    var apps = [];
+    try { if (window.OSStore && window.OSStore.installedAndroid) apps = window.OSStore.installedAndroid() || []; } catch (e) {}
+    el.innerHTML = apps.length
+      ? '<section class="g-shelf"><h2>Android Apps</h2><div class="row-track android-row">' + apps.map(androidTile).join('') + '</div></section>'
+      : '';
   }
 
   /* ---------- Games page ---------- */
@@ -225,12 +243,20 @@
       '<div class="g-bar"><label class="g-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 110-15 7.5 7.5 0 010 15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
         '<input id="g-search" type="search" autocomplete="off" spellcheck="false" placeholder="Search games" aria-label="Search games"/><kbd aria-hidden="true">/</kbd></label>' +
         '<button type="button" class="btn accent" id="g-surprise">Surprise me</button></div>' +
-      '<div class="games-lumin-wrap"><div id="games-lumin" class="games-lumin g-grid"></div><div id="games-lumin-error" class="games-error" hidden></div></div>' +
-      '<div id="g-shelves"></div>';
+      '<div id="g-shelves"></div>' +
+      '<div class="games-lumin-wrap"><div id="games-lumin" class="games-lumin g-grid"></div><div id="games-lumin-error" class="games-error" hidden></div></div>';
 
     var input = root.querySelector('#g-search'), t = null;
     input.addEventListener('input', function (e) { var v = e.target.value; clearTimeout(t); t = setTimeout(function () { query = v.trim().toLowerCase(); applyFilter(); }, 100); });
     root.querySelector('#g-surprise').addEventListener('click', surprise);
+    root.querySelector('#g-shelves').addEventListener('click', function (e) {
+      var tile = e.target.closest('[data-android-id]');
+      if (!tile) return;
+      if (window.OSStore && window.OSStore.openAndroid) window.OSStore.openAndroid(tile.getAttribute('data-android-id'));
+    });
+    window.addEventListener('osinstallchange', renderShelves);
+    window.addEventListener('load', renderShelves);
+    setTimeout(renderShelves, 0);
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && !root.hidden && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) { e.preventDefault(); input.focus(); }
     });
@@ -238,6 +264,7 @@
     // The grid lives in a hidden view; build it only once the Games page is shown.
     window.addEventListener('slipstreamnavigate', function (e) {
       if (!e.detail || e.detail.view !== 'v-games') return;
+      renderShelves();
       if (pendingRender) { pendingRender = false; applyFilter(); }
       else if (rendered < filtered.length) renderMore();
     });

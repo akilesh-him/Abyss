@@ -114,6 +114,13 @@ const benchmarkRun = document.getElementById("benchmark-run");
 const benchmarkStatus = document.getElementById("benchmark-status");
 const benchmarkTable = document.getElementById("benchmark-table");
 const stallBanner = document.getElementById("stall-banner");
+const recovery = document.getElementById("recovery");
+const recoveryTitle = document.getElementById("recovery-title");
+const recoveryDetail = document.getElementById("recovery-detail");
+const recoveryRetry = document.getElementById("recovery-retry");
+const recoveryRelay = document.getElementById("recovery-relay");
+const recoveryDirect = document.getElementById("recovery-direct");
+const recoveryDismiss = document.getElementById("recovery-dismiss");
 const stallMessage = document.getElementById("stall-message");
 const stallDismiss = document.getElementById("stall-dismiss");
 const softReconnect = document.getElementById("soft-reconnect");
@@ -999,6 +1006,8 @@ function createSession(target, preset) {
   sessions.push(session);
 
   iframeElement.addEventListener("load", () => {
+    const text = sessionText(session);
+    if (text.length >= 120 && !blockedReason(text)) hideRecovery();
     if (session.id === activeSessionId) {
       setStatus("Loaded. Click inside the game to give it focus.", "ready");
     }
@@ -1006,8 +1015,105 @@ function createSession(target, preset) {
 
   setActiveSession(id);
   session.frame.go(target);
+  watchSession(session);
   return session;
 }
+
+/* --------------------------------------------------- blocked-page recovery */
+
+const BLOCKED_PATTERNS = [
+  { label: "403 Forbidden", match: /403 forbidden/i },
+  { label: "401 Unauthorized", match: /401 unauthorized/i },
+  { label: "Access denied", match: /\baccess denied\b/i },
+  { label: "Cloudflare challenge", match: /just a moment|attention required|verify you are human/i },
+  { label: "Cloudflare block", match: /request unsuccessful|cf-error-details|enable javascript and cookies/i },
+  { label: "unreachable host", match: /this site can.?t be reached|err_connection/i },
+];
+
+const recoveryState = { session: null, timer: null };
+
+function sessionText(session) {
+  try {
+    const doc = session.iframe.contentDocument;
+    if (!doc?.body || doc.readyState === "loading") return "";
+    return (doc.body.innerText || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function blockedReason(text) {
+  for (const entry of BLOCKED_PATTERNS) {
+    if (entry.match.test(text)) return entry.label;
+  }
+  return "";
+}
+
+function showRecovery(session, reason) {
+  if (!session || session.id !== activeSessionId) return;
+  recoveryState.session = session;
+  recoveryTitle.textContent = `${session.label} did not load through the proxy`;
+  recoveryDetail.textContent = reason
+    ? `The site answered with “${reason}”. It is probably blocking relays or needs a real browser origin, which a proxy cannot provide.`
+    : "No page arrived from the relay. The host may be down, slow, or refusing proxied requests.";
+  recovery.hidden = false;
+  setStatus(`${session.label}: nothing rendered through the proxy.`, "error");
+}
+
+function hideRecovery() {
+  clearTimeout(recoveryState.timer);
+  recoveryState.timer = null;
+  recoveryState.session = null;
+  recovery.hidden = true;
+}
+
+function watchSession(session, delayMs = 14000) {
+  clearTimeout(recoveryState.timer);
+  recoveryState.timer = setTimeout(() => {
+    if (session.id !== activeSessionId) return;
+    const text = sessionText(session);
+    const reason = blockedReason(text);
+    if (reason || text.length < 120) showRecovery(session, reason);
+  }, delayMs);
+}
+
+recoveryRetry.addEventListener("click", () => {
+  const session = recoveryState.session;
+  hideRecovery();
+  if (!session) return;
+  setStatus(`Retrying ${session.label}…`);
+  session.frame.go(session.target);
+  watchSession(session);
+});
+
+recoveryRelay.addEventListener("click", async () => {
+  const session = recoveryState.session;
+  hideRecovery();
+  try {
+    const next = wispCandidates().find((url) => url !== state.activeWisp);
+    if (!next) throw new Error("No alternate Wisp relay is configured.");
+    await switchWisp(next);
+    if (session) {
+      session.frame.go(session.target);
+      watchSession(session);
+    }
+  } catch (error) {
+    setStatus(error.message || String(error), "error");
+  }
+});
+
+recoveryDirect.addEventListener("click", () => {
+  const session = recoveryState.session;
+  if (!session) return;
+  const opened = window.open(session.target, "_blank", "noopener");
+  hideRecovery();
+  setStatus(
+    opened ? "Opened in a normal tab — this tab is not proxied." : "The browser blocked the direct tab.",
+    opened ? "info" : "error"
+  );
+});
+
+recoveryDismiss.addEventListener("click", hideRecovery);
 
 function renderSessionTabs() {
   sessionTabs.replaceChildren(
@@ -1249,6 +1355,7 @@ function setActiveSession(id) {
   viewportSelect.value = activeViewport;
   stallDismissed = false;
   stallBanner.hidden = true;
+  if (recoveryState.session && recoveryState.session.id !== id) hideRecovery();
   empty.hidden = true;
   updateSessionLayout();
 }
@@ -1258,6 +1365,7 @@ function closeSession(id) {
   if (index === -1) return;
 
   const [session] = sessions.splice(index, 1);
+  if (recoveryState.session?.id === id) hideRecovery();
   accountSession(session);
   renderPresets();
   if (state.controller) {
@@ -1826,6 +1934,7 @@ async function launch(rawUrl, options = {}) {
         session.statsKey = statsKeyFor(preset, target);
         markSessionStart(session);
         session.frame.go(target);
+        watchSession(session);
         setActiveSession(session.id);
       }
     }

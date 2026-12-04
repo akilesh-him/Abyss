@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { MANIFEST_CATEGORIES, normalizeManifest } from "../static/os/os-app-runtime.mjs";
 import {
   APP_PROXY_PATH,
   assertProxyTarget,
@@ -10,6 +12,48 @@ import {
   rewriteHtml,
   targetFromAppProxy,
 } from "../src/app-proxy-core.mjs";
+
+test("store catalog ships installable Android APK packages", async () => {
+  const catalog = JSON.parse(
+    await readFile(new URL("../static/store/catalog.json", import.meta.url), "utf8"),
+  );
+  assert.ok(MANIFEST_CATEGORIES.includes("Android"));
+  const android = catalog.apps.filter((app) => app.category === "Android");
+  assert.ok(android.length >= 4, "expected a shelf of Android packages");
+  assert.ok(android.some((app) => app.id === "app.fdroid.client"));
+
+  // normalizeManifest resolves download URLs against the page it runs on.
+  const previousLocation = globalThis.location;
+  globalThis.location = { href: "https://abyss.test/" };
+  try {
+    for (const app of android) {
+      assert.equal(app.type, "app", app.id);
+      assert.ok(app.tags.includes("android"), app.id);
+      const pkg = (app.downloads || []).find((download) => download.platform === "Android");
+      assert.ok(pkg, app.id + " needs an Android download");
+      assert.match(pkg.url, /^https:\/\/f-droid\.org\//, app.id);
+      assert.match(pkg.file, /\.apk$/i, app.id);
+      assert.equal(normalizeManifest(app, "catalog").category, "Android", app.id);
+    }
+  } finally {
+    globalThis.location = previousLocation;
+  }
+});
+
+test("app proxy passes binary package bodies through unchanged", async () => {
+  const apk = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0xff]);
+  const result = await proxyAppRequest({
+    target: "https://f-droid.org/F-Droid.apk",
+    fetchImpl: async () =>
+      new Response(apk, {
+        status: 200,
+        headers: { "content-type": "application/vnd.android.package-archive" },
+      }),
+  });
+  assert.equal(result.status, 200);
+  assert.deepEqual([...result.body], [...apk]);
+  assert.equal(result.headers["content-type"], "application/vnd.android.package-archive");
+});
 
 test("app proxy distinguishes public hosts from local and private targets", () => {
   for (const host of [

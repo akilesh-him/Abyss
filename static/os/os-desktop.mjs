@@ -70,22 +70,6 @@ function mountIcons() {
   }
 }
 
-/* The launcher's Terminal tile is an app, not a route: it opens the terminal
-   window in place. The capture listener runs before os-windows' link
-   delegation, which would otherwise navigate to the tile's fallback hash. */
-function mountPinnedApps() {
-  document.addEventListener("click", (event) => {
-    if (!isOS()) return;
-    const tile = event.target.closest(".os-pinned a[data-os-app]");
-    if (!tile) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const menu = document.getElementById("os-start-menu");
-    if (menu) menu.hidden = true;
-    window.OSApps.open(tile.dataset.osApp);
-  }, true);
-}
-
 /* ---------- desktop context menu ---------- */
 
 async function newFolder() {
@@ -130,48 +114,80 @@ function showDesktop() {
 
 /* ---------- Start menu + Run ---------- */
 
+/* The launcher and Ctrl+K paint from the same index (window.OSSpotlight.items),
+   so the application button can never offer a different set of destinations
+   than the panel does. Tiles are icon-only; the name is the accessible label
+   and the hover title. */
+function launcherTiles() {
+  const items = window.OSSpotlight && typeof window.OSSpotlight.items === "function"
+    ? window.OSSpotlight.items()
+    : [];
+  return items.filter((item) => item.category === "apps" && (item.href || item.run));
+}
+
+function paintPinned(menu) {
+  const pinned = menu.querySelector(".os-pinned");
+  if (!pinned) return;
+  const tiles = launcherTiles();
+  // The shell index always carries the page routes; leave the grid as-is only
+  // if the spotlight module has not loaded yet.
+  if (!tiles.length) return;
+  const signature = tiles.map((item) => item.title).join("|");
+  if (pinned.dataset.signature === signature) return;
+  pinned.dataset.signature = signature;
+
+  const frag = document.createDocumentFragment();
+  for (const item of tiles) {
+    const tile = document.createElement(item.href ? "a" : "button");
+    if (item.href) {
+      tile.href = item.href;
+    } else {
+      tile.type = "button";
+      tile.addEventListener("click", () => {
+        menu.hidden = true;
+        item.run();
+      });
+    }
+    tile.className = "os-pin-tile";
+    tile.title = item.title;
+    tile.setAttribute("aria-label", item.title);
+    tile.dataset.search = (item.title + " " + (item.keywords || "")).toLowerCase();
+
+    const holder = document.createElement("span");
+    holder.className = "os-pin-icon";
+    if (item.icon) {
+      holder.innerHTML = item.icon; // OS apps ship ready-made SVG markup
+    } else {
+      const glyph = document.createElement("span");
+      glyph.className = "msr";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = item.glyph || "apps";
+      holder.append(glyph);
+    }
+    tile.append(holder);
+    frag.append(tile);
+  }
+  pinned.replaceChildren(frag);
+}
+
 function mountStartApps() {
   const menu = document.getElementById("os-start-menu");
-  if (!menu || document.getElementById("os-start-apps")) return;
-  const section = document.createElement("div");
-  section.id = "os-start-apps";
-  section.className = "os-start-apps";
-  section.innerHTML = '<div class="os-start-heading"><b>Desktop apps</b></div><div class="os-start-app-grid"></div>';
-  const grid = section.querySelector(".os-start-app-grid");
-  for (const app of window.OSApps.list()) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "os-start-app";
-    button.dataset.search = (app.name + " " + app.aliases.join(" ")).toLowerCase();
-    button.innerHTML = '<span class="os-start-app-icon">' + app.icon + "</span><span>" + app.name + "</span>";
-    button.addEventListener("click", () => {
-      window.OSApps.open(app.id);
-      menu.hidden = true;
-    });
-    grid.append(button);
-  }
-  const footer = menu.querySelector(".os-start-footer");
-  footer.parentNode.insertBefore(section, footer);
+  if (!menu || menu.dataset.wired) return;
+  menu.dataset.wired = "1";
 
-  // The APK runtime registers its own desktop shortcut inside the icon grid,
-  // which the rail layout hides; the pinned tile forwards to that shortcut.
-  const apkPin = document.getElementById("os-pin-apk");
-  if (apkPin && !apkPin.dataset.wired) {
-    apkPin.dataset.wired = "1";
-    apkPin.addEventListener("click", (event) => {
-      event.preventDefault();
-      const tile = document.getElementById("os-icon-apk");
-      if (tile) tile.click();
-      menu.hidden = true;
-    });
-  }
+  // Repaint whenever the panel opens: apps and routes register after this
+  // module runs, and the index is cached on first use.
+  const start = document.getElementById("os-start-button");
+  if (start) start.addEventListener("click", () => setTimeout(() => paintPinned(menu), 0));
+  setTimeout(() => paintPinned(menu), 0);
 
+  const pinned = menu.querySelector(".os-pinned");
   const search = document.getElementById("os-start-search-input");
-  if (search) {
+  if (search && pinned) {
     search.addEventListener("input", () => {
       const query = search.value.trim().toLowerCase();
-      grid.querySelectorAll(".os-start-app").forEach((button) => {
-        button.hidden = !!query && !button.dataset.search.includes(query);
+      pinned.querySelectorAll("a, button").forEach((tile) => {
+        tile.hidden = !!query && !(tile.dataset.search || "").includes(query);
       });
     });
   }
@@ -322,7 +338,6 @@ function mountShortcuts() {
 function start() {
   mountIcons();
   mountStartApps();
-  mountPinnedApps();
   mountRail();
   mountDesktopMenu();
   mountDropZone();

@@ -3860,3 +3860,18 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
     transition: none;
   }
 }
+
+/* The launcher paints icon-only tiles from the shared shell index; a tile is a
+   link for a route and a button when it opens an app. */
+body[data-layout="os"] .os-pinned button {
+  gap: 9px;
+  padding: 14px 6px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px transparent inset;
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+body[data-layout="os"] .os-pinned button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}

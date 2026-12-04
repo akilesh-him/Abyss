@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated": "2026-11-27",
+  "updated": "2026-12-03",
   "description": "Abyss App Store catalog: native desktop and mobile packages you download and install, plus built-in shell apps, widgets and themes.",
   "apps": [
     {
@@ -307,8 +307,8 @@
       "id": "app.fdroid.client",
       "name": "F-Droid",
       "version": "latest",
-      "summary": "The Android app store for free software, installed as an APK.",
-      "description": "F-Droid's own client, served from f-droid.org as a signed APK. Sideload it on an Android phone to browse and install free-software apps with F-Droid's repository indexes and signature checks.",
+      "summary": "The free-software Android app store, installed as an APK.",
+      "description": "F-Droid's own client, served from f-droid.org as a signed APK. Install it here, then open Games and use the Android Apps row to inspect the package. This build can unpack an APK but still needs an Android container to execute its Dalvik code.",
       "author": "F-Droid Limited",
       "homepage": "https://f-droid.org/",
       "tags": [
@@ -316,7 +316,7 @@
         "apk",
         "open source"
       ],
-      "category": "Utilities",
+      "category": "Android",
       "icon": "📦",
       "type": "app",
       "downloads": [
@@ -325,6 +325,132 @@
           "url": "https://f-droid.org/F-Droid.apk",
           "file": "F-Droid.apk"
         }
+      ]
+    },
+    {
+      "id": "app.aurora.store",
+      "name": "Aurora Store",
+      "version": "4.8.4",
+      "summary": "An open-source client for the Play Store catalogue, installed as an APK.",
+      "description": "Aurora Store browses and downloads Play Store apps without a Google account. The signed APK is fetched from F-Droid when you install it; open Games afterwards to find it in the Android Apps row. Abyss can inspect the package, but running Android code still needs an Android container.",
+      "author": "Aurora OSS",
+      "homepage": "https://auroraoss.com/",
+      "tags": [
+        "android",
+        "apk",
+        "store",
+        "open source"
+      ],
+      "category": "Android",
+      "icon": "🛍️",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Android",
+          "url": "https://f-droid.org/repo/com.aurora.store_76.apk",
+          "file": "AuroraStore-4.8.4.apk"
+        }
+      ]
+    },
+    {
+      "id": "app.aegis.authenticator",
+      "name": "Aegis Authenticator",
+      "version": "3.4.3",
+      "summary": "An offline two-factor authenticator, installed as an APK.",
+      "description": "Aegis keeps TOTP and HOTP accounts encrypted on the device. The signed APK is fetched from F-Droid when you install it; open Games afterwards to find it in the Android Apps row. Abyss can inspect the package, but running Android code still needs an Android container.",
+      "author": "Beem Development",
+      "homepage": "https://getaegis.app/",
+      "tags": [
+        "android",
+        "apk",
+        "security",
+        "2fa"
+      ],
+      "category": "Android",
+      "icon": "🔐",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Android",
+          "url": "https://f-droid.org/repo/com.beemdevelopment.aegis_82.apk",
+          "file": "Aegis-3.4.3.apk"
+        }
+      ]
+    },
+    {
+      "id": "app.material.files",
+      "name": "Material Files",
+      "version": "1.7.5",
+      "summary": "An open-source file manager, installed as an APK.",
+      "description": "Material Files browses local storage, archives, FTP and SMB shares. The signed APK is fetched from F-Droid when you install it; open Games afterwards to find it in the Android Apps row. Abyss can inspect the package, but running Android code still needs an Android container.",
+      "author": "Hai Zhang",
+      "homepage": "https://github.com/zhanghai/MaterialFiles",
+      "tags": [
+        "android",
+        "apk",
+        "files",
+        "open source"
+      ],
+      "category": "Android",
+      "icon": "📁",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Android",
+          "url": "https://f-droid.org/repo/me.zhanghai.android.files_40.apk",
+          "file": "MaterialFiles-1.7.5.apk"
+        }
+      ]
+    },
+    {
+      "id": "app.k9.mail",
+      "name": "K-9 Mail",
+      "version": "25.0",
+      "summary": "An open-source email client, installed as an APK.",
+      "description": "K-9 Mail handles IMAP, POP3 and multiple accounts without a vendor service. The signed APK is fetched from F-Droid when you install it; open Games afterwards to find it in the Android Apps row. Abyss can inspect the package, but running Android code still needs an Android container.",
+      "author": "K-9 Mail",
+      "homepage": "https://k9mail.app/",
+      "tags": [
+        "android",
+        "apk",
+        "email",
+        "open source"
+      ],
+      "category": "Android",
+      "icon": "✉️",
+      "type": "app",
+      "downloads": [
+        {
+          "platform": "Android",
+          "url": "https://f-droid.org/repo/com.fsck.k9_39047.apk",
+          "file": "K-9-Mail-25.0.apk"
+        }
+      ]
+    },
+    {
+      "id": "dev.x8rr.nimbus",
+      "name": "Nimbus",
+      "version": "2.0.0",
+      "summary": "Cloud gaming: instant web games in a Hyperbeam computer, plus Fortnite and big titles via Xbox Cloud Gaming.",
+      "description": "Nimbus has two lanes. Instant games: type or paste a web game address and press Start, and the server opens a short-lived Hyperbeam cloud computer at that page, embedded here with keyboard, mouse, audio and full screen (the API key stays server-side, and closing the window ends the session). Fortnite and other big titles cannot run in a Chromium cloud computer and their services refuse to be embedded (X-Frame-Options: DENY), so they launch in their own window from Xbox Cloud Gaming — free with a Microsoft account — or GeForce NOW's free tier, where the real cloud stream and controller support live.",
+      "author": "Abyss",
+      "homepage": "https://hyperbeam.com",
+      "tags": [
+        "cloud-gaming",
+        "streaming",
+        "cloud-browser",
+        "hyperbeam"
+      ],
+      "category": "Games",
+      "icon": "🌩️",
+      "type": "app",
+      "builtin": "nimbus",
+      "window": {
+        "width": 1200,
+        "height": 780
+      },
+      "permissions": [
+        "fullscreen"
       ]
     },
     {

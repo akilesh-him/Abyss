@@ -64,7 +64,7 @@
       loader.querySelector(".spin").hidden = true;
       var opened = window.open(app.external_url, "_blank", "noopener,noreferrer");
       tip.textContent = opened
-        ? (app.name || "This app") + " opened in a new tab. It streams over WebRTC, which the proxy cannot carry, so it only runs in a real browser tab."
+        ? (app.name || "This app") + " opened in a new tab. It streams over WebRTC, which the browser cannot carry, so it only runs in a real browser tab."
         : "Your browser blocked the new tab. Allow pop-ups for this site and reopen " + (app.name || "the app") + ".";
       return;
     }

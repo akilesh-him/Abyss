@@ -53,16 +53,17 @@ const WALLPAPER_ACCENTS = {
   "motion-jarona": "#5ee6a3",
 };
 
+/* Display names describe the mode, never the engine package behind it. */
 const ENGINE_LABELS = {
-  fusion: "Fusion Hybrid",
-  ultraviolet: "Ultraviolet",
-  sherpa: "Sherpa",
-  firefox: "Firefox WASM",
-  v1: "Ultraviolet (v1)",
-  v2: "Scramjet (v2)",
-  dynamic: "Dynamic",
-  aero: "Aero",
-  holywisp: "HolyWisp",
+  fusion: "Hybrid",
+  v2: "Hybrid",
+  dynamic: "Hybrid",
+  ultraviolet: "Standard",
+  v1: "Standard",
+  holywisp: "Standard",
+  sherpa: "Lite",
+  firefox: "Firefox",
+  direct: "Direct",
 };
 
 /* ---------- storage ---------- */
@@ -295,7 +296,7 @@ function statusText() {
   if (visible(vmFrame)) return "Virtual machine running";
   if (visible($("v-browser"))) {
     const engine = activeEngineLabel();
-    return engine ? "Proxy · " + engine : "Proxy ready";
+    return engine ? "Mode · " + engine : "Browser ready";
   }
   if (window.UBGGames && typeof window.UBGGames.activeGameId === "function" && window.UBGGames.activeGameId()) {
     return "Game running";
@@ -618,6 +619,7 @@ let spotlightSelected = 0;
 let spotlightCategory = "all";
 let spotlightLastFocus = null;
 let spotlightIndex = null;
+let spotlightIndexSignature = "";
 const cardItems = new WeakMap();
 
 const CATEGORIES = [
@@ -626,12 +628,12 @@ const CATEGORIES = [
   { id: "games", label: "Games" },
   { id: "movies", label: "Movies" },
   { id: "vms", label: "VMs" },
-  { id: "proxies", label: "Proxies" },
+  { id: "modes", label: "Modes" },
   { id: "ai", label: "AI" },
 ];
 
-const CATEGORY_ORDER = ["actions", "apps", "games", "movies", "vms", "proxies", "ai"];
-const CATEGORY_LABELS = { actions: "Actions", apps: "Apps", games: "Games", movies: "Movies", vms: "Virtual machines", proxies: "Proxies", ai: "AI" };
+const CATEGORY_ORDER = ["actions", "apps", "games", "movies", "vms", "modes", "ai"];
+const CATEGORY_LABELS = { actions: "Actions", apps: "Apps", games: "Games", movies: "Movies", vms: "Virtual machines", modes: "Modes", ai: "AI" };
 
 /* Type ">" in the launcher to run one of these instead of opening a page. */
 function buildActions() {
@@ -728,9 +730,15 @@ function buildActions() {
  * titles: the catalogue is fetched at runtime and is not exposed to this
  * module. */
 function buildIndex() {
-  if (spotlightIndex) return spotlightIndex;
-  const items = [];
   const osApps = (window.OSApps && typeof window.OSApps.list === "function" && window.OSApps.list()) || [];
+  const games = (window.UBGGames && typeof window.UBGGames.allGames === "function" && window.UBGGames.allGames()) || [];
+  /* The launcher and the panel share this index, and either can be painted
+     first — so a cache built before the apps or the game library registered
+     must not stick and hide those results from the other surface. */
+  const signature = osApps.length + ":" + games.length;
+  if (spotlightIndex && spotlightIndexSignature === signature) return spotlightIndex;
+  spotlightIndexSignature = signature;
+  const items = [];
   for (const app of osApps) {
     items.push({
       category: "apps",
@@ -745,7 +753,7 @@ function buildIndex() {
   const pages = [
     ["Games", "#games", "Arcade", "sports_esports", "games library play"],
     ["Web apps", "#apps", "App library", "apps", "apps catalogue"],
-    ["Browser", "#browser", "Proxied browsing", "public", "browser web proxy"],
+    ["Browser", "#browser", "Web browsing", "public", "browser web"],
     ["Movies", "#movies", "Films and shows", "movie", "movies watch"],
     ["Music", "#music", "Music hub", "library_music", "music songs player"],
     ["Abyss AI", "#ai", "Chat and tools", "auto_awesome", "ai assistant chat"],
@@ -754,13 +762,13 @@ function buildIndex() {
     ["Desktops", "#desktops", "Linux desktop environments", "desktop_windows", "desktop environments"],
     ["Settings", "#settings", "Preferences", "tune", "settings preferences"],
     ["Billing", "#billing", "Plans and AI usage", "receipt_long", "billing plans usage"],
+    ["Android APK", "#apk", "Run Android packages", "phone_android", "apk android packages"],
     ["Abyss home", "#home", "Desktop", "home", "home desktop"],
   ];
   for (const [title, href, subtitle, glyph, keywords] of pages) {
     items.push({ category: "apps", title, href, subtitle, glyph, keywords });
   }
 
-  const games = (window.UBGGames && typeof window.UBGGames.allGames === "function" && window.UBGGames.allGames()) || [];
   for (const game of games) {
     if (!game || !game.id) continue;
     items.push({
@@ -784,33 +792,36 @@ function buildIndex() {
     badge: "Hub",
   });
 
+  /* One mark per machine: four identical chip icons told a reader nothing. */
+  const VM_GLYPHS = { v86: "developer_board", jslinux: "terminal", ubuntu: "computer", webvm: "cloud" };
   for (const [id, machine] of Object.entries(VM_CONFIG)) {
     items.push({
       category: "vms",
       title: machine.label || id,
       href: "#vms",
       subtitle: machine.note || "Virtual machine",
-      glyph: "memory",
+      glyph: VM_GLYPHS[id] || "memory",
       keywords: id + " vm virtual machine linux " + (machine.label || ""),
       badge: "VM",
     });
   }
 
+  /* Mode names stay descriptive rather than naming the engine behind them. */
   const engines = [
-    ["Fusion Hybrid", "fusion", "Automatic engine cascade"],
-    ["Ultraviolet", "ultraviolet", "UV proxy engine"],
-    ["Sherpa", "sherpa", "Sherpa proxy engine"],
-    ["Firefox WASM", "firefox", "Firefox in WebAssembly"],
+    ["Hybrid", "fusion", "Automatic mode", "auto_mode"],
+    ["Standard", "ultraviolet", "Default mode", "public"],
+    ["Lite", "sherpa", "Lightweight mode", "bolt"],
+    ["Firefox", "firefox", "Firefox in WebAssembly", "local_fire_department"],
   ];
-  for (const [title, engine, subtitle] of engines) {
+  for (const [title, engine, subtitle, glyph] of engines) {
     items.push({
-      category: "proxies",
+      category: "modes",
       title,
       href: engine === "firefox" ? "#firefox" : "#browser",
       subtitle,
-      glyph: "public",
-      keywords: "proxy browser engine " + engine,
-      badge: "Proxy",
+      glyph,
+      keywords: "browser mode " + engine,
+      badge: "Mode",
       after: () => {
         try {
           if (window.SlipstreamProxy && window.SlipstreamProxy.setEngine) window.SlipstreamProxy.setEngine(engine);
@@ -1032,7 +1043,7 @@ function renderSpotlight(options = {}) {
     const grid = el("div", "os-spotlight__grid");
     grid.setAttribute("role", "group");
     grid.setAttribute("aria-label", CATEGORY_LABELS[category]);
-    for (const item of items) grid.append(cardFor(item));
+    for (const item of items) grid.append(cardFor(item, query));
     spotlightResults.append(grid);
   }
 
@@ -1043,7 +1054,7 @@ function renderSpotlight(options = {}) {
   spotlightResults.scrollTop = 0;
 }
 
-function cardFor(item) {
+function cardFor(item, query) {
   const card = document.createElement(item.href ? "a" : "button");
   card.className = "os-spotlight__card";
   card.setAttribute("role", "option");
@@ -1073,11 +1084,15 @@ function cardFor(item) {
     glyph.append(icon(item.glyph || "apps"));
   }
 
+  /* The name is printed next to the icon; whatever the query matched inside it
+     is accented so the reason a card is showing reads at a glance. */
   const copy = el("span", "os-spotlight__copy");
-  copy.append(el("b", null, item.title), el("small", null, item.subtitle || ""));
-
+  const name = el("b");
+  paintSpotlightName(name, item.title, query);
+  copy.append(name);
   card.append(glyph, copy);
-  if (item.badge) card.append(el("span", "os-spotlight__badge", item.badge));
+  card.title = item.title + (item.subtitle ? " — " + item.subtitle : "");
+  card.setAttribute("aria-label", item.title);
 
   card.addEventListener("pointerenter", () => {
     const index = spotlightCards.indexOf(card);
@@ -1089,6 +1104,16 @@ function cardFor(item) {
   cardItems.set(card, item);
   spotlightCards.push(card);
   return card;
+}
+
+function paintSpotlightName(node, title, query) {
+  const at = query ? String(title).toLowerCase().indexOf(query) : -1;
+  if (at < 0) {
+    node.textContent = title;
+    return;
+  }
+  const mark = el("mark", "os-spotlight__mark", title.slice(at, at + query.length));
+  node.append(title.slice(0, at), mark, title.slice(at + query.length));
 }
 
 function paintSpotlightSelection() {
@@ -1293,6 +1318,9 @@ window.OSSpotlight = {
   close: closeSpotlight,
   toggle: toggleSpotlight,
   isOpen: isSpotlightOpen,
+  // The launcher paints from the same index, so the application button and
+  // Ctrl+K can never drift apart again.
+  items: buildIndex,
 };
 
 window.OSIsland = {

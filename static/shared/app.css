@@ -293,6 +293,13 @@ ol,ul{list-style:none}
 .g-letter.on{background:#fff;color:#000}
 .g-shelf{margin:8px 0 4px}
 .g-shelf h2{font:600 20px/1.2 var(--display);margin:16px 0 10px}
+/* Installed Android packages on the Games page */
+.android-row .tile{flex-basis:132px}
+.android-tile{padding:0;border:0;background:none;color:inherit;font:inherit}
+.android-cover{aspect-ratio:1;border-radius:18px}
+.android-tile .cover::after{display:none}
+.android-icon-text{position:relative;z-index:1;font-size:44px;line-height:1}
+.android-icon-img{position:relative;z-index:1;width:66px;height:66px;object-fit:contain;border-radius:14px}
 .g-section h2{display:flex;align-items:center;gap:14px;margin:30px 0 14px;font:700 26px/1 var(--display);color:var(--accent2)}
 .g-section h2::after{content:"";flex:1;height:1px;background:var(--line)}
 .g-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px}
@@ -863,6 +870,8 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
 .os-start-heading a{padding:4px 10px;border:1px solid rgba(255,255,255,.16);border-radius:5px;font-size:12px}
 .os-pinned{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .os-pinned a{display:grid;justify-items:center;gap:7px;min-width:0;padding:13px 5px;border-radius:6px;font-size:12px}
+.os-pinned button{display:grid;justify-items:center;gap:7px;min-width:0;padding:13px 5px;border-radius:6px;border:0;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.os-pinned button:hover{background:rgba(255,255,255,.1)}
 .os-pinned a:hover{background:rgba(255,255,255,.1)}
 .os-pinned img,.os-pin-icon{width:36px;height:36px;display:grid;place-items:center;object-fit:contain;font-size:25px}
 .os-workspace-actions{display:grid;gap:12px;margin-top:18px;padding:15px 0;border-top:1px solid rgba(255,255,255,.15)}

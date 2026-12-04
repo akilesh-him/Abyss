@@ -80,7 +80,7 @@ window.SlipstreamApps = [
     developer: "h2.nexus",
     img: "img/apps/cloudvm.svg",
     description:
-      "A real Linux terminal, Windows desktop and RTX machine, booted on demand in the cloud and opened through the proxy like any other app. Nothing is installed and no local machine is touched.",
+      "A real Linux terminal, Windows desktop and RTX machine, booted on demand in the cloud and opened in the browser like any other app. Nothing is installed and no local machine is touched.",
     proxy_url: "https://cli.h2.nexus/",
   },
   {
@@ -107,8 +107,8 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "CRK",
     img: "https://res.ldrescdn.com/rms/ldplayer/process/img/783684fec9af4200b572a4976f24aa311728464789.png",
-    description: "Play CRK in a real browser tab. Google sign-in works there because it is a normal browser session: the proxy cannot carry the WebRTC stream or the provider's login checks.",
-    external_url: "https://web.cloudmoonapp.com/game/com.devsisters.ck/",
+    description: "Play CRK through the browser. The game loads in this tab; Google sign-in may refuse the tunnel, because the browser carries HTTP and WebSockets only.",
+    proxy_url: "https://web.cloudmoonapp.com/game/com.devsisters.ck/",
   },
   {
     id: "slipstream-instagram",
@@ -125,7 +125,7 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "Roblox",
     img: "https://www.roblox.com/favicon.ico",
-    description: "Search every Roblox experience and open it through the proxy. Opens the Roblox launcher; playing still needs Roblox's own client, which the browser hands off to.",
+    description: "Search every Roblox experience and open it in the browser. Opens the Roblox launcher; playing still needs Roblox's own client, which the browser hands off to.",
     view: "roblox",
   },
   {
@@ -134,8 +134,8 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "now.gg",
     img: "https://now.gg/favicon.ico",
-    description: "Play Android games from a cloud instance in the browser. Opens in a real browser tab: now.gg streams over WebRTC, and the proxy tunnels only HTTP/WebSocket, so a proxied session loads the site and then fails with an unexpected error.",
-    external_url: "https://now.gg/",
+    description: "Play Android games from a cloud instance in the browser. The site loads in this tab; a running game is a WebRTC stream, which the tunnel does not carry, so a game may fail to start.",
+    proxy_url: "https://now.gg/",
   },
   {
     id: "slipstream-steam",
@@ -143,7 +143,7 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "Valve",
     img: "https://store.steampowered.com/favicon.ico",
-    description: "Browse the Steam store, wishlists and community pages through the proxy. Games still install and launch through the Steam client; nothing here bypasses that.",
+    description: "Browse the Steam store, wishlists and community pages in the browser. Games still install and launch through the Steam client; nothing here bypasses that.",
     proxy_url: "https://store.steampowered.com/",
   },
   {
@@ -161,8 +161,8 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "NVIDIA",
     img: "https://play.geforcenow.com/favicon.ico",
-    description: "Stream PC games from the cloud. Opens in a real browser tab: GeForce NOW streams over WebRTC, and the proxy tunnels only HTTP/WebSocket, so a proxied session reaches the library and then fails to start a stream.",
-    external_url: "https://play.geforcenow.com/",
+    description: "Stream PC games from the cloud. The library loads in this tab; starting a stream uses WebRTC, which the tunnel does not carry, so the stream may not start.",
+    proxy_url: "https://play.geforcenow.com/",
   },
   {
     id: "slipstream-gta6",
@@ -171,7 +171,7 @@ window.SlipstreamApps = [
     developer: "Grand Theft GTA",
     img: "img/apps/gta6.png",
     description:
-      "The reverse-engineered Grand Theft GTA browser port, opened through the proxy. A fan project that runs entirely in this tab: it is unaffiliated with Rockstar Games and is not the official Grand Theft Auto VI.",
+      "The reverse-engineered Grand Theft GTA browser port, opened in the browser. A fan project that runs entirely in this tab: it is unaffiliated with Rockstar Games and is not the official Grand Theft Auto VI.",
     proxy_url: "https://grandtheftgta.com/",
   },
   {
@@ -180,7 +180,7 @@ window.SlipstreamApps = [
     category: "Gaming",
     developer: "EasyFun",
     img: "https://www.easyfun.gg/favicon.ico",
-    description: "Cloud PC games played in the browser. Opens in a real browser tab: gameplay is a WebRTC stream, and the site's Akamai edge rejects the relay's datacenter IP, so a proxied session gets an access-denied page instead of the catalog.",
-    external_url: "https://www.easyfun.gg/cloud-games/",
+    description: "Cloud PC games played in the browser. The catalogue opens in this tab; its Akamai edge can reject the relay's datacenter IP, which shows an access-denied page, and gameplay is a WebRTC stream the tunnel does not carry.",
+    proxy_url: "https://www.easyfun.gg/cloud-games/",
   },
 ];

@@ -1116,13 +1116,15 @@ test("browser tabs keep separate frames, history and navigation", async () => {
     "browser-forward",
     "browser-reload",
     "browser-new-tab",
+    "browser-signout",
     "browser-welcome",
   ])
     elements.set(id, makeNode("div"));
   elements.set("browser-root", { innerHTML: "", addEventListener() {} });
   elements.set("browser-tabs", tabsHost);
   elements.set("browser-views", views);
-  const browserEngine = { value: "v2", querySelector: () => ({}) };
+  // The engine select also removes the Direct option in hosted editions.
+  const browserEngine = { value: "v2", querySelector: () => ({ remove() {} }) };
   elements.set("browser-engine-select", browserEngine);
 
   let selectedEngine = "v2";

@@ -434,7 +434,7 @@
     "#movies": { id: "movies", title: "Movies & Media", viewId: "v-movies" },
     "#music": { id: "music", title: "Music", viewId: "v-music" },
     "#runner": { id: "runner", title: "Runner", viewId: "v-runner" },
-    "#firefox": { id: "firefox", title: "Firefox WASM", viewId: "v-firefox" },
+    "#firefox": { id: "firefox", title: "Firefox", viewId: "v-firefox" },
     "#chat": { id: "chat", title: "Community Chat", viewId: "v-chat" },
     "#ai": { id: "ai", title: "AI Studio", viewId: "v-ai" },
     "#settings": { id: "settings", title: "Settings", viewId: "v-settings" },

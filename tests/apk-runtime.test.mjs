@@ -1,273 +1,393 @@
-import { test } from "node:test";
+/* Tests for the in-page Dalvik interpreter.
+ *
+ * The fixture is a real (if tiny) classes.dex assembled by hand:
+ *
+ *   package demo;
+ *   public class Demo {
+ *     public static int compute() { int a = 21; return a * 2; }
+ *   }
+ *
+ * Running it exercises the header/tables reader, class data, the instruction
+ * decoder and the arithmetic opcodes end to end.
+ */
+
+import test from "node:test";
 import assert from "node:assert/strict";
 
-import { ZipArchive } from "../static/runtimes/apk/zip.mjs";
-import { parseAndroidManifest } from "../static/runtimes/apk/axml.mjs";
-import { pickIconEntry } from "../static/runtimes/apk/apk-icon.mjs";
-import { parseDex } from "../static/runtimes/apk/dex.mjs";
+import { DexFile } from "../static/runtimes/apk/dex-reader.mjs";
+import { DalvikVm, VmThrow } from "../static/runtimes/apk/dalvik.mjs";
+import { createFramework } from "../static/runtimes/apk/framework.mjs";
 
-/* ---------- fixtures ---------- */
+function pushU16(target, value) {
+  target.push(value & 0xff, (value >>> 8) & 0xff);
+}
 
-function buildZip(files) {
-  const chunks = [];
-  const central = [];
-  let offset = 0;
+function pushU32(target, value) {
+  target.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
+}
 
-  for (const [name, contents] of Object.entries(files)) {
-    const nameBytes = Buffer.from(name, "utf8");
-    const data = contents instanceof Uint8Array ? Buffer.from(contents) : Buffer.from(String(contents), "utf8");
+function uleb(value) {
+  const out = [];
+  let remaining = value >>> 0;
+  do {
+    let byte = remaining & 0x7f;
+    remaining >>>= 7;
+    if (remaining) byte |= 0x80;
+    out.push(byte);
+  } while (remaining);
+  return out;
+}
 
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0, 6);
-    local.writeUInt16LE(0, 8); // stored
-    local.writeUInt32LE(0, 10);
-    local.writeUInt32LE(0, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(nameBytes.length, 26);
-    local.writeUInt16LE(0, 28);
+function buildDemoDex() {
+  const strings = ["I", "Ldemo/Demo;", "Ljava/lang/Object;", "V", "compute", "()I", "Demo.java", "<init>"];
+  const stringIndex = new Map(strings.map((value, index) => [value, index]));
+  const types = ["I", "Ldemo/Demo;", "Ljava/lang/Object;", "V"];
 
-    const entry = Buffer.alloc(46);
-    entry.writeUInt32LE(0x02014b50, 0);
-    entry.writeUInt16LE(20, 4);
-    entry.writeUInt16LE(20, 6);
-    entry.writeUInt16LE(0, 8);
-    entry.writeUInt16LE(0, 10); // stored
-    entry.writeUInt32LE(0, 12);
-    entry.writeUInt32LE(0, 16);
-    entry.writeUInt32LE(data.length, 20);
-    entry.writeUInt32LE(data.length, 24);
-    entry.writeUInt16LE(nameBytes.length, 28);
-    entry.writeUInt32LE(offset, 42);
+  const headerSize = 112;
+  const stringIdsOff = headerSize;
+  const typeIdsOff = stringIdsOff + strings.length * 4;
+  const protoIdsOff = typeIdsOff + types.length * 4;
+  const methodIdsOff = protoIdsOff + 2 * 12;
+  const classDefsOff = methodIdsOff + 2 * 8;
+  const dataOff = classDefsOff + 32;
 
-    chunks.push(local, nameBytes, data);
-    central.push(Buffer.concat([entry, nameBytes]));
-    offset += local.length + nameBytes.length + data.length;
+  const data = [];
+  const stringOffsets = strings.map((value) => {
+    const offset = dataOff + data.length;
+    data.push(...uleb(value.length));
+    for (const char of value) data.push(char.charCodeAt(0));
+    data.push(0);
+    return offset;
+  });
+
+  while (data.length % 4) data.push(0);
+  const codeOff = dataOff + data.length;
+
+  const insns = [
+    0x0013, 21, // const/16 v0, #21
+    0x12 | (1 << 8) | (2 << 12), // const/4 v1, #2
+    0x0092, 0x0100, // mul-int v0, v0, v1
+    0x000f, // return v0
+  ];
+  pushU16(data, 2); // registers
+  pushU16(data, 0); // ins
+  pushU16(data, 1); // outs
+  pushU16(data, 0); // tries
+  pushU32(data, 0); // debug info
+  pushU32(data, insns.length);
+  for (const insn of insns) pushU16(data, insn);
+
+  while (data.length % 4) data.push(0);
+  const classDataOff = dataOff + data.length;
+  data.push(...uleb(0)); // static fields
+  data.push(...uleb(0)); // instance fields
+  data.push(...uleb(1)); // direct methods
+  data.push(...uleb(0)); // virtual methods
+  data.push(...uleb(1)); // method_idx_diff → demo.Demo.compute
+  data.push(...uleb(0x0009)); // public static
+  data.push(...uleb(codeOff));
+
+  const fileSize = dataOff + data.length;
+  const bytes = new Uint8Array(fileSize);
+  const view = new DataView(bytes.buffer);
+
+  bytes.set([0x64, 0x65, 0x78, 0x0a, 0x30, 0x33, 0x35, 0x00], 0); // "dex\n035\0"
+  view.setUint32(32, fileSize, true);
+  view.setUint32(36, headerSize, true);
+  view.setUint32(40, 0x12345678, true);
+  view.setUint32(56, strings.length, true);
+  view.setUint32(60, stringIdsOff, true);
+  view.setUint32(64, types.length, true);
+  view.setUint32(68, typeIdsOff, true);
+  view.setUint32(72, 2, true);
+  view.setUint32(76, protoIdsOff, true);
+  view.setUint32(88, 2, true);
+  view.setUint32(92, methodIdsOff, true);
+  view.setUint32(96, 1, true);
+  view.setUint32(100, classDefsOff, true);
+  view.setUint32(104, data.length, true);
+  view.setUint32(108, dataOff, true);
+
+  stringOffsets.forEach((offset, index) => view.setUint32(stringIdsOff + index * 4, offset, true));
+  types.forEach((descriptor, index) => view.setUint32(typeIdsOff + index * 4, stringIndex.get(descriptor), true));
+
+  // Proto 0: ()I   Proto 1: ()V
+  view.setUint32(protoIdsOff, stringIndex.get("I"), true);
+  view.setUint32(protoIdsOff + 4, 0, true);
+  view.setUint32(protoIdsOff + 8, 0, true);
+  view.setUint32(protoIdsOff + 12, stringIndex.get("V"), true);
+  view.setUint32(protoIdsOff + 16, 3, true);
+  view.setUint32(protoIdsOff + 20, 0, true);
+
+  // Method 0: java.lang.Object.<init>()V   Method 1: demo.Demo.compute()I
+  view.setUint16(methodIdsOff, 2, true);
+  view.setUint16(methodIdsOff + 2, 1, true);
+  view.setUint32(methodIdsOff + 4, stringIndex.get("<init>"), true);
+  view.setUint16(methodIdsOff + 8, 1, true);
+  view.setUint16(methodIdsOff + 10, 0, true);
+  view.setUint32(methodIdsOff + 12, stringIndex.get("compute"), true);
+
+  view.setUint32(classDefsOff, 1, true); // class_idx → demo.Demo
+  view.setUint32(classDefsOff + 4, 0x0001, true); // public
+  view.setUint32(classDefsOff + 8, 2, true); // superclass → java.lang.Object
+  view.setUint32(classDefsOff + 12, 0, true);
+  view.setUint32(classDefsOff + 16, stringIndex.get("Demo.java"), true);
+  view.setUint32(classDefsOff + 20, 0, true);
+  view.setUint32(classDefsOff + 24, classDataOff, true);
+  view.setUint32(classDefsOff + 28, 0, true);
+
+  bytes.set(data, dataOff);
+  return bytes;
+}
+
+const noFramework = { find: () => null };
+
+function firstValue(generator) {
+  const step = generator.next();
+  assert.equal(step.done, true, "generator should finish without yielding");
+  return step.value;
+}
+
+test("DEX reader decodes classes, methods and code items", () => {
+  const dex = new DexFile(buildDemoDex());
+  assert.deepEqual(dex.classNames(), ["demo.Demo"]);
+  const cls = dex.loadClass("demo.Demo");
+  assert.ok(cls, "class should load");
+  assert.equal(cls.superName, "java.lang.Object");
+  assert.equal(cls.definition.sourceFile, "Demo.java");
+
+  const method = cls.methods.get("compute()I");
+  assert.ok(method, "compute()I should be decoded");
+  assert.equal(method.isStatic, true);
+  assert.equal(method.params.length, 0);
+  assert.equal(method.code.registersSize, 2);
+  assert.deepEqual(Array.from(method.code.insns), [0x0013, 21, 0x2112, 0x0092, 0x0100, 0x000f]);
+});
+
+test("Dalvik interpreter executes bytecode from the DEX", () => {
+  const dex = new DexFile(buildDemoDex());
+  const vm = new DalvikVm({ dexes: [dex], framework: noFramework, log: () => {} });
+  const value = firstValue(vm.callStatic("demo.Demo", "compute", []));
+  assert.equal(value, 42);
+  assert.equal(vm.diagnostics.length, 0);
+});
+
+test("missing framework methods surface as a typed java exception", () => {
+  const dex = new DexFile(buildDemoDex());
+  const vm = new DalvikVm({ dexes: [dex], framework: noFramework, log: () => {} });
+  assert.throws(
+    () => firstValue(vm.callStatic("demo.Demo", "absent", [])),
+    (error) => error instanceof VmThrow && error.value.__javaName === "java.lang.NoSuchMethodError",
+  );
+});
+
+test("framework module exposes the classes the runtime depends on", () => {
+  const framework = createFramework({ host: { replaceChildren() {}, appendChild() {} }, packageName: "demo", log: () => {} });
+  for (const name of [
+    "java.lang.Object",
+    "java.lang.String",
+    "java.lang.StringBuilder",
+    "java.lang.Math",
+    "java.lang.System",
+    "java.util.ArrayList",
+    "java.util.HashMap",
+    "java.lang.Thread",
+    "android.app.Activity",
+    "android.view.View",
+    "android.widget.TextView",
+    "android.widget.LinearLayout",
+    "android.graphics.Canvas",
+    "android.graphics.Paint",
+    "android.view.SurfaceView",
+    "android.os.Handler",
+  ]) {
+    assert.ok(framework.find(name), "missing framework class " + name);
   }
+});
 
-  const directory = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(central.length, 8);
-  end.writeUInt16LE(central.length, 10);
-  end.writeUInt32LE(directory.length, 12);
-  end.writeUInt32LE(offset, 16);
+/* ------------------------------------------------------------------ UI flow */
 
-  return Buffer.concat([...chunks, directory, end]);
+function fakeNode(tag = "div") {
+  const node = {
+    tagName: tag,
+    style: {},
+    className: "",
+    children: [],
+    textContent: "",
+    classList: { add() {}, remove() {} },
+    appendChild(child) {
+      node.children.push(child);
+      return child;
+    },
+    removeChild(child) {
+      node.children = node.children.filter((item) => item !== child);
+    },
+    replaceChildren() {
+      node.children = [];
+    },
+    addEventListener() {},
+    setAttribute() {},
+    querySelector() {
+      return null;
+    },
+    getContext() {
+      return { fillRect() {}, save() {}, restore() {} };
+    },
+  };
+  return node;
 }
 
-const ANDROID_NS = "http://schemas.android.com/apk/res/android";
-
-function buildManifestXml({ packageName = "com.example.demo", label = "Demo App", icon = "@0x7f010001" } = {}) {
-  const strings = [];
-  const index = new Map();
-  const string = (value) => {
-    if (!index.has(value)) {
-      index.set(value, strings.length);
-      strings.push(value);
-    }
-    return index.get(value);
-  };
-
-  const packageIdx = string("package");
-  const versionNameIdx = string("versionName");
-  const labelIdx = string("label");
-  const iconIdx = string("icon");
-  const nameIdx = string("name");
-  const mainIdx = string("android.intent.action.MAIN");
-  const launcherIdx = string("android.intent.category.LAUNCHER");
-  const minSdkIdx = string("minSdkVersion");
-  const nsIdx = string(ANDROID_NS);
-  string(packageName);
-  string("1.2.3");
-  string(label);
-  string(icon);
-  string("com.example.demo.MainActivity");
-
-  // Element names must exist in the pool before it is serialised.
-  ["manifest", "application", "activity", "intent-filter", "action", "category", "uses-sdk"].forEach(string);
-
-  const poolStrings = strings.slice();
-  const encoded = poolStrings.map((value) => {
-    const bytes = Buffer.from(value, "utf8");
-    const utf16 = Buffer.from(value, "utf16le");
-    const length = utf16.length / 2;
-    return Buffer.concat([Buffer.from([length, bytes.length]), bytes, Buffer.from([0])]);
-  });
-
-  let dataOffset = 0;
-  const offsets = encoded.map((buffer) => {
-    const value = dataOffset;
-    dataOffset += buffer.length;
-    return value;
-  });
-  const data = Buffer.concat(encoded);
-  const paddedData = Buffer.concat([data, Buffer.alloc((4 - (data.length % 4)) % 4)]);
-  const headerSize = 28;
-  const stringsStart = headerSize + offsets.length * 4;
-  const poolSize = stringsStart + paddedData.length;
-
-  const pool = Buffer.alloc(poolSize);
-  pool.writeUInt16LE(0x0001, 0);
-  pool.writeUInt16LE(headerSize, 2);
-  pool.writeUInt32LE(poolSize, 4);
-  pool.writeUInt32LE(offsets.length, 8);
-  pool.writeUInt32LE(0, 12);
-  pool.writeUInt32LE(0x100, 16); // UTF-8
-  pool.writeUInt32LE(stringsStart, 20);
-  offsets.forEach((value, i) => pool.writeUInt32LE(value, headerSize + i * 4));
-  paddedData.copy(pool, stringsStart);
-
-  const attribute = (ns, name, raw, dataType, dataValue) => {
-    const buffer = Buffer.alloc(20);
-    buffer.writeUInt32LE(ns, 0);
-    buffer.writeUInt32LE(name, 4);
-    buffer.writeUInt32LE(raw, 8);
-    buffer.writeUInt16LE(8, 12);
-    buffer.writeUInt8(0, 14);
-    buffer.writeUInt8(dataType, 15);
-    buffer.writeUInt32LE(dataValue >>> 0, 16);
-    return buffer;
-  };
-
-  const element = (name, attributes = []) => {
-    const header = Buffer.alloc(16);
-    header.writeUInt16LE(0x0102, 0);
-    header.writeUInt16LE(16, 2);
-    header.writeUInt32LE(16 + 20 + attributes.length * 20, 4);
-    header.writeUInt32LE(1, 8);
-
-    const ext = Buffer.alloc(20);
-    ext.writeUInt32LE(0xffffffff, 0); // no namespace on the element
-    ext.writeUInt32LE(string(name), 4);
-    ext.writeUInt16LE(20, 8);
-    ext.writeUInt16LE(20, 10);
-    ext.writeUInt16LE(attributes.length, 12);
-    return Buffer.concat([header, ext, ...attributes]);
-  };
-
-  const endElement = (name) => {
-    const buffer = Buffer.alloc(24);
-    buffer.writeUInt16LE(0x0103, 0);
-    buffer.writeUInt16LE(16, 2);
-    buffer.writeUInt32LE(24, 4);
-    buffer.writeUInt32LE(0xffffffff, 16);
-    buffer.writeUInt32LE(string(name), 20);
-    return buffer;
-  };
-
-  const chunks = [
-    element("manifest", [
-      attribute(0xffffffff, packageIdx, strings.indexOf(packageName), 0x03, strings.indexOf(packageName)),
-      attribute(nsIdx, versionNameIdx, strings.indexOf("1.2.3"), 0x03, strings.indexOf("1.2.3")),
-    ]),
-    element("application", [
-      attribute(nsIdx, labelIdx, strings.indexOf(label), 0x03, strings.indexOf(label)),
-      attribute(nsIdx, iconIdx, strings.indexOf(icon), 0x01, 0x7f010001),
-    ]),
-    element("activity", [attribute(nsIdx, nameIdx, strings.indexOf("com.example.demo.MainActivity"), 0x03, strings.indexOf("com.example.demo.MainActivity"))]),
-    element("intent-filter"),
-    element("action", [attribute(nsIdx, nameIdx, mainIdx, 0x03, mainIdx)]),
-    endElement("action"),
-    element("category", [attribute(nsIdx, nameIdx, launcherIdx, 0x03, launcherIdx)]),
-    endElement("category"),
-    endElement("intent-filter"),
-    endElement("activity"),
-    endElement("application"),
-    element("uses-sdk", [attribute(nsIdx, minSdkIdx, 0xffffffff, 0x10, 24)]),
-    endElement("uses-sdk"),
-    endElement("manifest"),
+/* demo.Hello extends android.app.Activity:
+ *
+ *   protected void onCreate(Bundle b) {
+ *     TextView view = new TextView(this);
+ *     view.setText("Hello");
+ *     setContentView(view);
+ *   }
+ */
+function buildHelloDex() {
+  const strings = ["V", "Ldemo/Hello;", "Landroid/app/Activity;", "Landroid/widget/TextView;",
+    "Landroid/content/Context;", "Landroid/view/View;", "Ljava/lang/CharSequence;",
+    "Landroid/os/Bundle;", "setContentView", "<init>", "setText", "onCreate", "Hello", "Hello.java"];
+  const stringIndex = new Map(strings.map((value, index) => [value, index]));
+  const types = ["V", "Ldemo/Hello;", "Landroid/app/Activity;", "Landroid/widget/TextView;",
+    "Landroid/content/Context;", "Landroid/view/View;", "Ljava/lang/CharSequence;", "Landroid/os/Bundle;"];
+  const protos = [{ params: [5], ret: 0 }, { params: [4], ret: 0 }, { params: [6], ret: 0 }, { params: [7], ret: 0 }];
+  const methods = [
+    { owner: 2, proto: 0, name: "setContentView" },
+    { owner: 3, proto: 1, name: "<init>" },
+    { owner: 3, proto: 2, name: "setText" },
+    { owner: 1, proto: 3, name: "onCreate" },
   ];
 
-  const header = Buffer.alloc(8);
-  header.writeUInt16LE(0x0003, 0);
-  header.writeUInt16LE(8, 2);
-  header.writeUInt32LE(8 + poolSize + chunks.reduce((total, chunk) => total + chunk.length, 0), 4);
+  const stringIdsOff = 112;
+  const typeIdsOff = stringIdsOff + strings.length * 4;
+  const protoIdsOff = typeIdsOff + types.length * 4;
+  const methodIdsOff = protoIdsOff + protos.length * 12;
+  const classDefsOff = methodIdsOff + methods.length * 8;
+  const dataOff = classDefsOff + 32;
 
-  return Buffer.concat([header, pool, ...chunks]);
-}
+  const data = [];
+  const align4 = () => { while (data.length % 4) data.push(0); };
 
-function buildDex(className = "Lcom/example/Demo;") {
-  const buffer = Buffer.alloc(256);
-  buffer.write("dex\n035\0", 0, "utf8");
-  buffer.writeUInt32LE(256, 0x20); // file_size
-  buffer.writeUInt32LE(112, 0x24); // header_size
-  buffer.writeUInt32LE(1, 0x38); // string_ids_size
-  buffer.writeUInt32LE(112, 0x3c); // string_ids_off
-  buffer.writeUInt32LE(1, 0x40); // type_ids_size
-  buffer.writeUInt32LE(116, 0x44); // type_ids_off
-  buffer.writeUInt32LE(1, 0x60); // class_defs_size
-  buffer.writeUInt32LE(120, 0x64); // class_defs_off
+  const paramOffsets = protos.map((proto) => {
+    if (!proto.params.length) return 0;
+    align4();
+    const offset = dataOff + data.length;
+    pushU32(data, proto.params.length);
+    for (const type of proto.params) pushU16(data, type);
+    return offset;
+  });
 
-  buffer.writeUInt32LE(152, 112); // string data offset
-  buffer.writeUInt32LE(0, 116); // type descriptor_idx = 0
-  buffer.writeUInt32LE(0, 120); // class_def class_idx = 0
+  align4();
+  const stringOffsets = strings.map((value) => {
+    const offset = dataOff + data.length;
+    data.push(...uleb(value.length));
+    for (const char of value) data.push(char.charCodeAt(0));
+    data.push(0);
+    return offset;
+  });
 
-  const name = Buffer.from(className, "utf8");
-  buffer[152] = name.length;
-  name.copy(buffer, 153);
-  return buffer;
-}
-
-/* ---------- zip ---------- */
-
-test("ZipArchive reads entries from a stored archive", async () => {
-  const zip = new ZipArchive(buildZip({ "AndroidManifest.xml": "hello", "classes.dex": new Uint8Array([1, 2, 3]) }));
-  assert.deepEqual(zip.names().sort(), ["AndroidManifest.xml", "classes.dex"]);
-  assert.equal(await zip.text("AndroidManifest.xml"), "hello");
-  assert.deepEqual([...await zip.read("classes.dex")], [1, 2, 3]);
-  assert.equal(zip.has("missing.txt"), false);
-  await assert.rejects(() => zip.read("missing.txt"), /no entry/);
-});
-
-/* ---------- manifest ---------- */
-
-test("parseAndroidManifest extracts app metadata from binary XML", () => {
-  const manifest = parseAndroidManifest(buildManifestXml());
-
-  assert.equal(manifest.packageName, "com.example.demo");
-  assert.equal(manifest.versionName, "1.2.3");
-  assert.equal(manifest.label, "Demo App");
-  assert.equal(manifest.icon, "@0x7f010001");
-  assert.equal(manifest.launcherActivity, "com.example.demo.MainActivity");
-  assert.deepEqual(manifest.activities, ["com.example.demo.MainActivity"]);
-  assert.equal(manifest.minSdk, 24);
-  assert.deepEqual(manifest.permissions, []);
-});
-
-test("parseAndroidManifest rejects non-AXML buffers", () => {
-  assert.throws(() => parseAndroidManifest(Buffer.from("<manifest/>")), /binary AndroidManifest/);
-});
-
-/* ---------- icon ---------- */
-
-test("pickIconEntry prefers launcher bitmaps at the highest density", () => {
-  const names = [
-    "res/drawable/splash.png",
-    "res/mipmap-mdpi/ic_launcher.png",
-    "res/mipmap-xxxhdpi/ic_launcher.png",
-    "res/mipmap-anydpi-v26/ic_launcher.xml",
-    "res/raw/other.webp",
+  align4();
+  const codeOff = dataOff + data.length;
+  const insns = [
+    0x0022, 3, // new-instance v0, TextView
+    0x2070, 1, 0x0020, // invoke-direct {v0, v2}, TextView.<init>(Context)
+    0x011a, stringIndex.get("Hello"), // const-string v1, "Hello"
+    0x206e, 2, 0x0010, // invoke-virtual {v0, v1}, setText(CharSequence)
+    0x206e, 0, 0x0002, // invoke-virtual {v2, v0}, setContentView(View)
+    0x000e, // return-void
   ];
-  assert.equal(pickIconEntry(names), "res/mipmap-xxxhdpi/ic_launcher.png");
+  pushU16(data, 4); // registers
+  pushU16(data, 2); // ins (this, Bundle)
+  pushU16(data, 3); // outs
+  pushU16(data, 0); // tries
+  pushU32(data, 0);
+  pushU32(data, insns.length);
+  for (const insn of insns) pushU16(data, insn);
 
-  const literal = pickIconEntry(names, "res/drawable/splash.png");
-  assert.equal(literal, "res/drawable/splash.png");
+  align4();
+  const classDataOff = dataOff + data.length;
+  data.push(...uleb(0)); // static fields
+  data.push(...uleb(0)); // instance fields
+  data.push(...uleb(0)); // direct methods
+  data.push(...uleb(1)); // virtual methods
+  data.push(...uleb(3)); // method_idx_diff → demo.Hello.onCreate
+  data.push(...uleb(0x0004)); // protected
+  data.push(...uleb(codeOff));
 
-  assert.equal(pickIconEntry(["classes.dex"]), null);
-});
+  const fileSize = dataOff + data.length;
+  const bytes = new Uint8Array(fileSize);
+  const view = new DataView(bytes.buffer);
+  bytes.set([0x64, 0x65, 0x78, 0x0a, 0x30, 0x33, 0x35, 0x00], 0);
+  view.setUint32(32, fileSize, true);
+  view.setUint32(36, 112, true);
+  view.setUint32(40, 0x12345678, true);
+  view.setUint32(56, strings.length, true);
+  view.setUint32(60, stringIdsOff, true);
+  view.setUint32(64, types.length, true);
+  view.setUint32(68, typeIdsOff, true);
+  view.setUint32(72, protos.length, true);
+  view.setUint32(76, protoIdsOff, true);
+  view.setUint32(88, methods.length, true);
+  view.setUint32(92, methodIdsOff, true);
+  view.setUint32(96, 1, true);
+  view.setUint32(100, classDefsOff, true);
+  view.setUint32(104, data.length, true);
+  view.setUint32(108, dataOff, true);
 
-/* ---------- dex ---------- */
+  stringOffsets.forEach((offset, index) => view.setUint32(stringIdsOff + index * 4, offset, true));
+  types.forEach((descriptor, index) => view.setUint32(typeIdsOff + index * 4, stringIndex.get(descriptor), true));
 
-test("parseDex reads the class table", () => {
-  const dex = parseDex(buildDex("Lcom/example/demo/MainActivity;"));
-  assert.equal(dex.version, "035");
-  assert.equal(dex.classCount, 1);
-  assert.deepEqual(dex.classes, ["com.example.demo.MainActivity"]);
-});
+  protos.forEach((proto, index) => {
+    const base = protoIdsOff + index * 12;
+    view.setUint32(base, stringIndex.get("V"), true);
+    view.setUint32(base + 4, proto.ret, true);
+    view.setUint32(base + 8, paramOffsets[index], true);
+  });
 
-test("parseDex rejects other binaries", () => {
-  assert.throws(() => parseDex(new Uint8Array(200)), /Not a DEX file/);
+  methods.forEach((method, index) => {
+    const base = methodIdsOff + index * 8;
+    view.setUint16(base, method.owner, true);
+    view.setUint16(base + 2, method.proto, true);
+    view.setUint32(base + 4, stringIndex.get(method.name), true);
+  });
+
+  view.setUint32(classDefsOff, 1, true);
+  view.setUint32(classDefsOff + 4, 0x0001, true);
+  view.setUint32(classDefsOff + 8, 2, true); // super → android.app.Activity
+  view.setUint32(classDefsOff + 12, 0, true);
+  view.setUint32(classDefsOff + 16, stringIndex.get("Hello.java"), true);
+  view.setUint32(classDefsOff + 20, 0, true);
+  view.setUint32(classDefsOff + 24, classDataOff, true);
+  view.setUint32(classDefsOff + 28, 0, true);
+
+  bytes.set(data, dataOff);
+  return bytes;
+}
+
+test("an Activity DEX runs and draws through the Android view shim", () => {
+  const previousDocument = globalThis.document;
+  const host = fakeNode("div");
+  globalThis.document = { createElement: (tag) => fakeNode(tag) };
+  try {
+    const dex = new DexFile(buildHelloDex());
+    const errors = [];
+    const framework = createFramework({ host, packageName: "demo", log: () => {} });
+    const vm = new DalvikVm({
+      dexes: [dex],
+      framework,
+      log: () => {},
+      onStatus: (event) => errors.push(event.message),
+    });
+
+    vm.start(vm.runActivityClass("demo.Hello"));
+
+    assert.deepEqual(errors, [], "activity should start without runtime errors");
+    assert.equal(host.children.length, 1, "setContentView should mount a view");
+    assert.equal(host.children[0].textContent, "Hello");
+    vm.stop();
+  } finally {
+    globalThis.document = previousDocument;
+  }
 });

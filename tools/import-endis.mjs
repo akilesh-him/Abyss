@@ -2,9 +2,9 @@
 /* Imports the Hydra.Network endis-assets library into the bundled provider
  * catalog.
  *
- *   games/endis/            vendored game pages (html/ in the source repo)
- *   game-pictures/endis/    one cover per imported game (covers/)
- *   shared/provider-catalog.json  one `endis` entry per game
+ *   static/games/endis/            vendored game pages (html/ in the source repo)
+ *   static/game-pictures/endis/    one cover per imported game (covers/)
+ *   static/shared/provider-catalog.json  one `endis` entry per game
  *
  * A game that already exists under another provider is removed there instead:
  * the overlapping catalog entry, its downloaded file and its old cover are
@@ -133,9 +133,9 @@ if (dryRun) {
 
 /* ---------- copy covers ---------- */
 const coversToCopy = [...new Set(games.map((game) => game.cover).filter(Boolean))];
-await mkdir(resolve(root, "game-pictures/endis"), { recursive: true });
+await mkdir(resolve(root, "static/game-pictures/endis"), { recursive: true });
 for (const file of coversToCopy) {
-  await cp(resolve(source, "covers", file), resolve(root, "game-pictures/endis", file));
+  await cp(resolve(source, "covers", file), resolve(root, "static/game-pictures/endis", file));
 }
 console.log("covers copied:", coversToCopy.length);
 
@@ -148,17 +148,17 @@ const slugOf = (value) =>
     .join("/");
 let removedFiles = 0;
 for (const entry of removed) {
-  const target = resolve(root, "games", entry.provider + "/" + slugOf(entry.file));
+  const target = resolve(root, "static/games", entry.provider + "/" + slugOf(entry.file));
   await rm(target, { force: true });
   removedFiles++;
 }
 
-const flatHtml = await readdir(resolve(root, "games"), { withFileTypes: true });
+const flatHtml = await readdir(resolve(root, "static/games"), { withFileTypes: true });
 let removedFlat = 0;
 for (const dirent of flatHtml) {
   if (!dirent.isFile() || !/\.(html|htm)$/i.test(dirent.name)) continue;
   if (!endisNorms.has(normId(dirent.name.replace(/\.html?$/i, "")))) continue;
-  await rm(resolve(root, "games", dirent.name), { force: true });
+  await rm(resolve(root, "static/games", dirent.name), { force: true });
   removedFlat++;
 }
 console.log("local game files removed:", removedFiles, "flat UGS copies removed:", removedFlat);
@@ -201,7 +201,7 @@ for (const entry of staleArt) {
   if (relative.startsWith("endis/")) continue;
   const cover = coverOfNorm.get(normId(entry.key));
   if (cover && PICTURES + cover === entry.value) continue;
-  const target = resolve(root, "game-pictures", relative);
+  const target = resolve(root, "static/game-pictures", relative);
   const info = await stat(target).catch(() => null);
   if (info?.isFile()) {
     await rm(target, { force: true });

@@ -442,6 +442,41 @@ body:not([data-layout="os"]) .os-store-widgets { display: none; }
 .os-icon-glyph .os-store-icon-img { border-radius: 7px; }
 .os-store-desktop-icon { min-width: 82px; }
 
+/* Post-install prompt for Android packages: the launcher row lives on Games. */
+.os-store-prompt {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(4, 8, 14, .68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.os-store-prompt-card {
+  width: min(420px, 100%);
+  padding: 22px;
+  border: 1px solid rgba(176, 237, 204, .18);
+  border-radius: 20px;
+  background: linear-gradient(160deg, #121a24, #0b0f17);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  color: #eaf6ef;
+}
+.os-store-prompt-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(79, 235, 166, .14);
+  color: #9df5c9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.os-store-prompt-card h2 { margin: 12px 0 6px; font-size: 20px; }
+.os-store-prompt-card p { margin: 0 0 18px; color: #a9c6b7; font-size: 13px; line-height: 1.5; }
+.os-store-prompt-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
 @media (max-width: 760px) {
   .os-store-header { padding: 12px; }
   .os-store-tabs-row { padding: 8px 12px; }

@@ -6,6 +6,17 @@
   var CATALOG = 'https://v3-cinemeta.strem.io';
   var PLACEHOLDER = 'https://placehold.co/480x720/151923/ffffff?text=No+Poster';
   var PAGE_SIZE = 100, PAGE_COUNT = 5;
+  var SOURCE_KEY = 'abyss.movies.source', API_KEY = 'abyss.movies.api';
+  var DEFAULT_API = 'https://khan-academy-media.onrender.com';
+  /* CineSRC plays through its own embed. Movies API is a self-hosted Bun service
+     (x8rr/movies) that scrapes stream URLs and rewrites m3u8 segments. */
+  var SOURCES = [{ id: 'cinesrc', label: 'CineSRC' }, { id: 'movies-api', label: 'Movies API' }];
+  function readPref(key, fallback) {
+    try { return window.localStorage.getItem(key) || fallback; } catch (e) { return fallback; }
+  }
+  function writePref(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  }
 
   function fetchWithTimeout(url, ms) {
     var controller = new AbortController();
@@ -32,6 +43,11 @@
     var _j = React.useState('Movies'), mediaType = _j[0], setMediaType = _j[1];
     var _k = React.useState({ Movies: [], TV: [], Anime: [] }), catalogues = _k[0], setCatalogues = _k[1];
     var _l = React.useState(0), featuredIndex = _l[0], setFeaturedIndex = _l[1];
+    var _m = React.useState(readPref(SOURCE_KEY, 'cinesrc')), source = _m[0], setSource = _m[1];
+    var _n = React.useState(readPref(API_KEY, DEFAULT_API)), apiBase = _n[0], setApiBase = _n[1];
+    var _o = React.useState(null), stream = _o[0], setStream = _o[1];
+    var _p = React.useState(''), streamError = _p[0], setStreamError = _p[1];
+    var _q = React.useState(false), streamLoading = _q[0], setStreamLoading = _q[1];
 
     function fetchPages(type, searchText) {
       var requests = searchText
@@ -94,9 +110,48 @@
     function play(m) {
       var id = m && (m.tmdb_id || m.moviedb_id || m.tmdbId);
       if (!id && m && m.id && /^\d+$/.test(String(m.id))) id = m.id;
-      if (id) { setPlayerId(String(id)); setShowIdHelp(false); }
-      else setShowIdHelp(true);
+      if (id) { setPlayerId(String(id)); setShowIdHelp(false); return; }
+      var lookup = m && m.id ? String(m.id) : '';
+      if (!lookup) { setShowIdHelp(true); return; }
+      /* Cards only carry an IMDb id. Cinemeta's detail response also has the TMDB id
+         the stream sources expect, so resolve that instead of asking the viewer. */
+      setShowIdHelp(false); setStreamLoading(true);
+      fetchWithTimeout(CATALOG + '/meta/' + (mediaType === 'Movies' ? 'movie' : 'series') + '/' + encodeURIComponent(lookup) + '.json')
+        .then(function (d) {
+          var meta = d && d.meta;
+          var resolved = meta && (meta.moviedb_id || meta.tmdb_id || meta.moviedbId);
+          if (!resolved) throw new Error('No playback id');
+          setSelected(meta);
+          setPlayerId(String(resolved));
+        })
+        .catch(function () { setShowIdHelp(true); })
+        .finally(function () { setStreamLoading(false); });
     }
+    function pickSource(next) { setSource(next); writePref(SOURCE_KEY, next); }
+    function saveApiBase(value) { setApiBase(value); writePref(API_KEY, value); }
+    function loadStream(id) {
+      var base = String(apiBase || DEFAULT_API).trim().replace(/\/+$/, '');
+      setStream(null); setStreamError(''); setStreamLoading(true);
+      fetchWithTimeout(base + '/api/stream/movie/' + encodeURIComponent(id), 15000)
+        .then(function (data) {
+          var list = Array.isArray(data) ? data : (data && (data.streams || data.sources || data.results)) || [];
+          var chosen = '';
+          for (var i = 0; i < list.length && !chosen; i += 1) {
+            var item = list[i] || {};
+            chosen = item.url || item.file || item.playlist || item.src || '';
+          }
+          if (!chosen) throw new Error('No stream returned');
+          setStream(chosen);
+        })
+        .catch(function () {
+          setStreamError('Could not start a stream from ' + base + '. Check that the Movies API is running at that address.');
+        })
+        .finally(function () { setStreamLoading(false); });
+    }
+    React.useEffect(function () {
+      if (playerId && source === 'movies-api') loadStream(playerId);
+      if (!playerId) setStream(null);
+    }, [playerId, source]);
     function MovieCard(props) {
       var m = props.movie;
       return h('button', { className: 'tm-movie-card', type: 'button', onClick: function () { openMovie(m); }, 'aria-label': 'View ' + title(m) },
@@ -121,15 +176,33 @@
             h('button', { className: 'tm-primary', type: 'button', onClick: function () { play(selected); } }, '▶  Watch now'),
             showIdHelp ? h('div', { className: 'tm-id-help' },
               h('b', null, 'Playback ID unavailable'),
-              h('p', null, 'CineSRC requires a TMDB movie ID. Enter its TMDB ID below to continue.'),
-              h('label', null, 'TMDB movie ID', h('input', { value: playerId, onChange: function (e) { setPlayerId(e.target.value.replace(/[^0-9]/g, '')); }, inputMode: 'numeric', placeholder: 'e.g. 550' })),
+              h('p', null, 'We could not match this title to a playback id automatically. Paste its TMDB movie id (the number in themoviedb.org/movie/<number>) to play it anyway.'),
+              h('label', null, 'TMDB movie id (optional)', h('input', { value: playerId, onChange: function (e) { setPlayerId(e.target.value.replace(/[^0-9]/g, '')); }, inputMode: 'numeric', placeholder: 'e.g. 550' })),
               h('button', { type: 'button', className: 'tm-primary', disabled: !playerId, onClick: function () { setShowIdHelp(false); } }, 'Continue')
             ) : null
           )
         ),
         playerId ? h('div', { className: 'tm-player' },
-          h('div', { className: 'tm-player-head' }, h('b', null, 'Now playing'), h('button', { type: 'button', onClick: function () { setPlayerId(''); } }, 'Close player')),
-          h('iframe', { sandbox: 'allow-scripts allow-same-origin allow-popups allow-presentation', src: 'https://cinesrc.st/embed/movie/' + encodeURIComponent(playerId), title: 'CineSRC movie player', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullScreen: true, referrerPolicy: 'origin', loading: 'lazy' })
+          h('div', { className: 'tm-player-head' },
+            h('b', null, 'Now playing'),
+            h('div', { className: 'tm-source-tabs', role: 'group', 'aria-label': 'Playback source' },
+              SOURCES.map(function (s) {
+                return h('button', { key: s.id, type: 'button', className: source === s.id ? 'active' : '', onClick: function () { pickSource(s.id); } }, s.label);
+              })),
+            h('button', { type: 'button', onClick: function () { setPlayerId(''); setStream(null); } }, 'Close player')),
+          source === 'cinesrc'
+            ? h('iframe', { sandbox: 'allow-scripts allow-same-origin allow-popups allow-presentation', src: 'https://cinesrc.st/embed/movie/' + encodeURIComponent(playerId), title: 'CineSRC movie player', allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowFullScreen: true, referrerPolicy: 'origin', loading: 'lazy' })
+            : h('div', { className: 'tm-api-player' },
+                streamLoading
+                  ? h('p', { className: 'tm-api-status' }, 'Starting the stream…')
+                  : stream
+                    ? h('video', { src: stream, controls: true, autoPlay: true, playsInline: true })
+                    : h('div', { className: 'tm-api-status' },
+                        h('p', null, streamError || 'The Movies API has not returned a stream yet.'),
+                        h('label', null, 'Movies API base URL',
+                          h('input', { value: apiBase, onChange: function (e) { saveApiBase(e.target.value); }, placeholder: DEFAULT_API, spellCheck: false })),
+                        h('button', { type: 'button', className: 'tm-primary', onClick: function () { loadStream(playerId); } }, 'Try again'))
+              )
         ) : null
       ) : h(React.Fragment, null,
         h('header', { className: 'tm-toolbar' },
@@ -166,7 +239,7 @@
             h('div', { className: 'tm-empty' }, h('b', null, 'No titles in this filter'), h('p', null, 'Try another genre or clear your search.'))
         )
       ),
-      h('p', { className: 'tm-footnote' }, 'Movie information is provided by Cinemeta. Playback is provided by CineSRC. Catalogue size depends on the titles available from the metadata provider.')
+      h('p', { className: 'tm-footnote' }, 'Movie information is provided by Cinemeta. Playback comes from CineSRC or your own Movies API, if one is configured. Catalogue size depends on the titles available from the metadata provider.')
     );
   }
   window.AbyssMovies = {

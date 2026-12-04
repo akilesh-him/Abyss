@@ -91,7 +91,7 @@ Use `proxy_url` for external sites and `app_url` for local documents such as `/a
 
 The original provider list is refreshed by `setGames()` in `games/games.js`. Covers are independent of the game provider. Add known artwork to `games/game-art.js`, save it under `game-pictures/`, and record provenance. Missing artwork uses the first two alphanumeric title characters. The catalog sorts real covers first, then alphabetically. Recents retain chronology.
 
-Endis Assets is the one provider whose pages live in the repository: `node tools/import-endis.mjs <path-to-endis-assets>` copies `html/` to `games/endis/` and `covers/` to `game-pictures/endis/`, writes the `endis` entries and, because those games play through a `mount` rather than the game proxy, they are served straight from `/games/endis/...`. Re-run it instead of `tools/fetch-games.mjs`, which is told to skip the provider so the library is not downloaded twice.
+Endis Assets is the one provider whose pages live in the repository: `node tools/import-endis.mjs <path-to-endis-assets>` copies `html/` to `static/games/endis/` and `covers/` to `static/game-pictures/endis/`, writes the `endis` entries and, because those games play through a `mount` rather than the game proxy, they are served straight from `/games/endis/...`. Re-run it instead of `tools/fetch-games.mjs`, which is told to skip the provider so the library is not downloaded twice.
 
 Wispcraft is the explicit local-game exception in `games.js`. Its local document must keep its relative bootstrap/assets paths. Source details are in `apps/wispcraft/SOURCES.txt`. A future second local game should introduce a small local-game registry rather than another scattered ID check.
 

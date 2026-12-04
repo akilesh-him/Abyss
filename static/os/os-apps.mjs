@@ -46,6 +46,8 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>',
   win32:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M3 15h18"/></svg>',
+  nimbus:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 17a4 4 0 0 1-.3-8 5.4 5.4 0 0 1 10.3-1.1A3.6 3.6 0 0 1 18 17z"/><path d="m10.4 10.6 4.4 2.4-4.4 2.4z"/></svg>',
 };
 
 function iconFor(name) {
@@ -890,6 +892,207 @@ function buildPhotos(body, api, options) {
   });
 }
 
+/* ---------- Nimbus (Hyperbeam cloud computers) ---------- */
+
+const NIMBUS_START_URL_KEY = "os_nimbus_url";
+
+function nimbusSavedUrl() {
+  try {
+    return localStorage.getItem(NIMBUS_START_URL_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveNimbusUrl(value) {
+  try {
+    if (value) localStorage.setItem(NIMBUS_START_URL_KEY, value);
+  } catch {}
+}
+
+/* Fortnite-class titles cannot run in a Hyperbeam computer (Chromium only, no
+   Windows/GPU) and the services that host them send X-Frame-Options: DENY, so
+   they open in their own window instead of being embedded here. */
+const NIMBUS_STREAM_SERVICES = [
+  {
+    name: "Fortnite",
+    hint: "Xbox Cloud Gaming — free with a Microsoft account, 1 hour sessions",
+    url: "https://www.xbox.com/play/games/fortnite/BT5P2X999VH2",
+  },
+  {
+    name: "Xbox Cloud Gaming",
+    hint: "Full cloud library on the same free account",
+    url: "https://www.xbox.com/play",
+  },
+  {
+    name: "GeForce NOW",
+    hint: "Free tier with queues, Fortnite and more",
+    url: "https://play.geforcenow.com/",
+  },
+];
+
+/* The game runs in a Hyperbeam cloud computer. The API key stays on the server:
+   this window only asks /api/nimbus/session for a session URL and embeds it. */
+function buildNimbus(body, api) {
+  body.classList.add("os-app", "os-app-nimbus");
+
+  const input = h("input", {
+    class: "os-nimbus-url",
+    type: "text",
+    spellcheck: "false",
+    autocomplete: "off",
+    "aria-label": "Game address",
+    placeholder: "https://poki.com/",
+    value: nimbusSavedUrl(),
+  });
+  const startButton = h("button", { type: "submit", class: "os-btn" }, "Start");
+  const endButton = h("button", { type: "button", class: "os-btn", hidden: true }, "End session");
+  const fullButton = h("button", { type: "button", class: "os-btn", hidden: true }, "Full screen");
+  const status = h("p", { class: "os-nimbus-status" }, "Checking the cloud…");
+  const empty = h(
+    "div",
+    { class: "os-nimbus-empty" },
+    h("b", null, "Nimbus"),
+    h("span", null, "Play any web game in a cloud computer. The game runs remotely, so nothing is installed on this device."),
+  );
+  const frame = h("iframe", {
+    class: "os-nimbus-frame",
+    title: "Nimbus cloud computer",
+    allow: "clipboard-read; clipboard-write; fullscreen; gamepad; autoplay; encrypted-media",
+    allowfullscreen: true,
+    referrerpolicy: "no-referrer",
+    hidden: true,
+  });
+  const stage = h("div", { class: "os-nimbus-stage" }, empty, frame);
+  const bar = h("form", { class: "os-nimbus-bar" }, input, startButton, endButton, fullButton);
+  const services = h(
+    "div",
+    { class: "os-nimbus-services" },
+    h("span", { class: "os-nimbus-services-label" }, "Fortnite and other big titles stream from the service that hosts them:"),
+    NIMBUS_STREAM_SERVICES.map((service) =>
+      h(
+        "a",
+        {
+          class: "os-nimbus-service",
+          href: service.url,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          onclick: () => setStatus(service.name + " opened in its own window — sign in there and it plays."),
+        },
+        h("b", null, service.name),
+        h("span", null, service.hint),
+      ),
+    ),
+  );
+
+  body.append(bar, status, stage, services);
+
+  let session = null;
+  let busy = false;
+  let ended = false;
+
+  function setStatus(text, tone) {
+    status.textContent = text;
+    if (tone) status.dataset.tone = tone;
+    else delete status.dataset.tone;
+  }
+
+  function showStage(open) {
+    frame.hidden = !open;
+    empty.hidden = open;
+    endButton.hidden = !open;
+    fullButton.hidden = !open;
+  }
+
+  fetch("/api/nimbus", { headers: { Accept: "application/json" }, cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data) return setStatus("The cloud computer service is not available in this build.", "warn");
+      if (!data.configured)
+        return setStatus(
+          "Cloud computers are not configured on this server (" +
+            (data.mode === "test" ? "HYPERBEAM_API_KEY_TEST" : "HYPERBEAM_API_KEY_LIVE") +
+            " is empty).",
+          "warn",
+        );
+      setStatus(
+        data.mode === "test"
+          ? "Ready — local development uses the Hyperbeam test key."
+          : "Ready — this site uses the Hyperbeam live key.",
+      );
+    })
+    .catch(() => setStatus("The cloud computer service could not be reached. Start the site with npm run dev.", "warn"));
+
+  async function start(event) {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    startButton.disabled = true;
+    setStatus("Starting a cloud computer…");
+    try {
+      const response = await fetch("/api/nimbus/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ startUrl: input.value.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "The cloud computer could not be started.");
+      saveNimbusUrl(input.value.trim());
+      session = data;
+      frame.src = data.embedUrl;
+      showStage(true);
+      setStatus(
+        "Connected" + (data.mode === "test" ? " (test key)" : "") + " — click the screen to send keyboard and mouse.",
+      );
+    } catch (error) {
+      showStage(false);
+      setStatus(String((error && error.message) || error), "warn");
+    } finally {
+      busy = false;
+      startButton.disabled = false;
+    }
+  }
+
+  function end(reason) {
+    const current = session;
+    session = null;
+    frame.removeAttribute("src");
+    showStage(false);
+    if (!current) {
+      if (reason) setStatus(reason);
+      return;
+    }
+    setStatus("Session ended. Start another when you want.");
+    fetch("/api/nimbus/session/" + encodeURIComponent(current.sessionId), {
+      method: "DELETE",
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  function endOnce() {
+    if (ended) return;
+    ended = true;
+    if (session) end();
+  }
+
+  bar.addEventListener("submit", start);
+  endButton.addEventListener("click", () => end());
+  fullButton.addEventListener("click", () => {
+    if (!stage.requestFullscreen) return setStatus("This browser cannot open the cloud screen full screen.", "warn");
+    stage.requestFullscreen().catch(() => setStatus("Full screen was blocked by the browser.", "warn"));
+  });
+  frame.addEventListener("load", () => {
+    if (session) setStatus("Connected — click the screen to send keyboard and mouse.");
+  });
+
+  window.addEventListener("pagehide", endOnce);
+  if (api && api.window)
+    api.window.addEventListener("oswindowclosed", () => {
+      window.removeEventListener("pagehide", endOnce);
+      endOnce();
+    }, { once: true });
+}
+
 /* ---------- Personalization ---------- */
 
 function accentFromStorage() {
@@ -1313,6 +1516,7 @@ const APPS = [
   { id: "photos", name: "Photos", icon: ICONS.photos, aliases: ["photos", "image"], build: buildPhotos, size: [820, 580] },
   { id: "studio", name: "Studio", icon: ICONS.studio, aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildStudio, size: [1080, 680] },
   { id: "win32", name: "Windows apps", icon: ICONS.win32, aliases: ["exe", ".exe", "wine", "windows", "boxedwine"], build: buildWin32, size: [900, 600] },
+  { id: "nimbus", name: "Nimbus", icon: ICONS.nimbus, aliases: ["nimbus", "cloud", "cloud gaming", "stream", "games", "hyperbeam"], build: buildNimbus, size: [1180, 760] },
   { id: "personalize", name: "Personalization", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [700, 560] },
 ];
 

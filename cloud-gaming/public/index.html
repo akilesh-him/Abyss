@@ -907,6 +907,52 @@
           padding-top: 190px;
         }
       }
+      .recovery {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(4, 6, 10, 0.78);
+        backdrop-filter: blur(6px);
+      }
+
+      .recovery[hidden] {
+        display: none;
+      }
+
+      .recovery-card {
+        width: min(520px, 100%);
+        padding: 22px 24px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+
+      .recovery-card h2 {
+        margin: 0 0 8px;
+        font-size: 1.05rem;
+      }
+
+      .recovery-card p {
+        margin: 0 0 16px;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .recovery-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .recovery-actions .session-close {
+        margin-left: auto;
+      }
     </style>
   </head>
   <body>
@@ -943,6 +989,19 @@
             and WebRTC media are the usual blockers. Use the settings menu for Wisp relays, tab
             cloaks, themes and diagnostics.
           </p>
+        </div>
+      </div>
+
+      <div class="recovery" id="recovery" hidden role="alert">
+        <div class="recovery-card">
+          <h2 id="recovery-title">This page did not load through the proxy</h2>
+          <p id="recovery-detail"></p>
+          <div class="recovery-actions">
+            <button class="go" id="recovery-retry" type="button">Retry</button>
+            <button class="tool" id="recovery-relay" type="button">Next relay</button>
+            <button class="tool" id="recovery-direct" type="button">Open directly</button>
+            <button class="session-close" id="recovery-dismiss" type="button" title="Dismiss">×</button>
+          </div>
         </div>
       </div>
     </div>

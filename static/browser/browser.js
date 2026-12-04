@@ -207,12 +207,13 @@
       syncEngineSelect(window.SlipstreamProxy.getEngine());
   }
 
+  /* Labels describe the mode, not the engine package behind it. */
   function proxyEngineLabel(engine) {
     if (engine === "direct") return "Direct";
-    if (engine === "firefox") return "Firefox WASM";
-    if (engine === "sherpa") return "Sherpa";
-    if (engine === "ultraviolet") return "Ultraviolet";
-    return "Fusion Hybrid";
+    if (engine === "firefox") return "Firefox";
+    if (engine === "sherpa") return "Lite";
+    if (engine === "ultraviolet") return "Standard";
+    return "Hybrid";
   }
 
   function ensureClient(tab, initialUrl) {
@@ -427,13 +428,13 @@
         <div class="browser-tabstrip">
           <div class="browser-tabs" id="browser-tabs" role="tablist" aria-label="Browser tabs"></div>
           <button id="browser-new-tab" class="browser-new-tab" type="button" aria-label="New tab" title="New tab (Ctrl+T)">${ICON.plus}</button>
-          <div class="browser-engine" title="Proxy engine">
+          <div class="browser-engine" title="Engine">
             <span aria-hidden="true">${ICON.bolt}</span>
-            <select id="browser-engine-select" aria-label="Browser proxy engine">
-              <option value="fusion">Fusion Hybrid</option>
-              <option value="ultraviolet">Ultraviolet</option>
-              <option value="sherpa">Sherpa</option>
-              <option value="firefox">Firefox WASM</option>
+            <select id="browser-engine-select" aria-label="Browser engine">
+              <option value="fusion">Hybrid</option>
+              <option value="ultraviolet">Standard</option>
+              <option value="sherpa">Lite</option>
+              <option value="firefox">Firefox</option>
               <option value="direct">Direct</option>
             </select>
           </div>
@@ -443,7 +444,7 @@
           <button id="browser-back" type="button" aria-label="Back" disabled>${ICON.back}</button>
           <button id="browser-forward" type="button" aria-label="Forward" disabled>${ICON.forward}</button>
           <button id="browser-reload" type="button" aria-label="Reload page">${ICON.reload}</button>
-          <button id="browser-signout" type="button" aria-label="Sign out of proxied sites" title="Sign out of proxied sites">${ICON.signout}</button>
+          <button id="browser-signout" type="button" aria-label="Sign out of saved sessions" title="Sign out of saved sessions">${ICON.signout}</button>
           <form id="browser-form" role="search">
             <input id="browser-address" aria-label="Search Google or enter a URL" placeholder="Search Google or enter a URL" autocomplete="off"/>
             <button type="submit" aria-label="Go">${ICON.go}</button>
@@ -537,7 +538,7 @@
        a shared profile signed in needs a deliberate exit. */
     $("browser-signout").onclick = async function () {
       if (!window.confirm(
-        "Sign out of every site opened through Abyss? This clears the proxied cookies, including Google sign-ins.",
+        "Sign out of every site opened through Abyss? This clears the saved cookies, including Google sign-ins.",
       )) return;
       try {
         var cleared = await window.SlipstreamProxy.clearSessions();
@@ -547,9 +548,9 @@
             try { tab.client.reload(); } catch (_) {}
           });
         }
-        status(cleared ? "Signed out of proxied sites." : "Proxied sign-out is only available on the Fusion engine.");
+        status(cleared ? "Signed out of saved sessions." : "Sign-out is only available in Hybrid mode.");
       } catch (error) {
-        status(error && error.message ? error.message : "Could not clear proxied sessions.");
+        status(error && error.message ? error.message : "Could not clear saved sessions.");
       }
     };
     $("browser-tabs").addEventListener("click", function (event) {
@@ -624,7 +625,7 @@
       if (engineSelect) {
         engineSelect.value = "direct";
         engineSelect.disabled = true;
-        engineSelect.title = "The downloaded edition browses directly through the Abyss proxy";
+        engineSelect.title = "The downloaded edition browses directly.";
       }
     } else {
       /* Direct is the null-origin fallback only; hosted editions keep the
