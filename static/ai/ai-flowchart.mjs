@@ -14,6 +14,9 @@ export function mountFlowchart(document) {
   flowchartPanel.dataset.mounted = "true";
 
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("abyss_flowchart_sync") : null;
+  // Node exposes BroadcastChannel too; an open channel keeps the process alive
+  // in tests and non-browser runtimes. `unref` is a no-op where it is absent.
+  channel?.unref?.();
   let currentSteps = [];
 
   function broadcastSteps(steps) {

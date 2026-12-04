@@ -1173,6 +1173,9 @@ export function createSlipstreamServer() {
             : selection.provider === "groq" ? process.env.GROQ_API_KEY
             : selection.provider === "openrouter" ? process.env.OPENROUTER_API_KEY
             : selection.provider === "requesty" ? process.env.REQUESTY_API_KEY
+            : selection.provider === "cohere" ? process.env.COHERE_API_KEY
+            : selection.provider === "llm7" ? process.env.LLM7_API_KEY
+            : selection.provider === "kilo" ? process.env.KILO_API_KEY
             : (process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_AI_GATEWAY_API_KEY);
           try {
             const result = await answer([{ role: "user", content: prompt }], apiKey, AbortSignal.timeout(30000),

@@ -1396,3 +1396,38 @@ test('Workers AI stops on usage limits without retrying a paid fallback', async 
     globalThis.fetch = original;
   }
 });
+
+test('Kilo AI routes the selected model with its own key', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, 'https://app.kilo.ai/api/v1/chat/completions');
+    assert.equal(options.headers.Authorization, 'Bearer kilo-test');
+    const body = JSON.parse(options.body);
+    assert.equal(body.model, 'kilo/chat');
+    return Response.json({
+      choices: [{ message: { role: 'assistant', content: 'Kilo reply' } }],
+    });
+  };
+  try {
+    const result = await answer(
+      [{ role: 'user', content: 'Hi' }],
+      'kilo-test',
+      undefined,
+      '',
+      undefined,
+      undefined,
+      { provider: 'kilo', model: 'kilo/chat' },
+      [{
+        provider: 'kilo',
+        id: 'kilo/chat',
+        name: 'Chat (Kilo)',
+        supportsTools: true,
+        supportsVision: false,
+      }],
+    );
+    assert.equal(result.content, 'Kilo reply');
+    assert.equal(result.provider, 'kilo');
+  } finally {
+    globalThis.fetch = original;
+  }
+});

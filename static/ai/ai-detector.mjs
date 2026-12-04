@@ -37,7 +37,7 @@ if (detector && workspace && panel) {
       empty.textContent="No connected providers are available. Configure provider keys on the server and reload.";
       modelList.append(empty);return;
     }
-    const providerNames={workers:"Cloudflare Workers AI",groq:"Groq",openrouter:"OpenRouter",requesty:"Requesty",vercel:"Vercel AI Gateway"};
+    const providerNames={workers:"Cloudflare Workers AI",groq:"Groq",openrouter:"OpenRouter",requesty:"Requesty",cohere:"Cohere",llm7:"LLM7",kilo:"Kilo AI",vercel:"Vercel AI Gateway"};
     const groups=new Map();
     models.forEach(item=>{if(!groups.has(item.provider))groups.set(item.provider,[]);groups.get(item.provider).push(item);});
     const recommended=new Set();
@@ -99,7 +99,6 @@ if (detector && workspace && panel) {
     if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}
     updateProviderCounts();
   });
-  modelList?.addEventListener("change",event=>{if(event.target?.type!=="checkbox"||!event.target.checked)return;if(selectedModels().length>8){event.target.checked=false;providerStatus.textContent="You can compare up to 8 models at once.";}});
   function addText(parent,tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;parent.append(el);return el;}
   function render(data,originalText){
     results.replaceChildren();

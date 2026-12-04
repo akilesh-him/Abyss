@@ -13,8 +13,20 @@ console.log(`[Local Terminal Bridge] Spawning shell: ${defaultShell}`);
 
 wss.on('connection', (ws, req) => {
   const origin = req.headers.origin;
-  // Security guardrail: strict origin check for local dev server / local files
-  const allowed = !origin || origin.includes('localhost') || origin.includes('127.0.0.1') || origin.startsWith('file://');
+  // Security guardrail: strict origin check for local dev server / local files.
+  // Substring matching would accept hosts like localhost.evil.com, so parse
+  // the origin and compare the hostname exactly.
+  let allowed = !origin || origin === 'null';
+  if (!allowed) {
+    try {
+      const { hostname, protocol } = new URL(origin);
+      allowed =
+        ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname) ||
+        protocol === 'file:';
+    } catch {
+      allowed = false;
+    }
+  }
   if (!allowed) {
     console.warn('[Local Terminal Bridge] Rejected connection from unauthorized origin:', origin);
     ws.close(4003, 'Unauthorized origin');

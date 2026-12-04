@@ -787,10 +787,23 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       }
     }
 
+    // Message content can be a plain string or an array of parts (attachments,
+    // screen frames). Saving or titling an array with String() produced
+    // "[object Object]", so pull out the readable text instead.
+    function contentToText(content) {
+      if (typeof content === "string") return content;
+      if (Array.isArray(content))
+        return content
+          .filter(function (part) { return part && part.type === "text" && typeof part.text === "string"; })
+          .map(function (part) { return part.text; })
+          .join("\n");
+      return "";
+    }
+
     function chatTitle(messages) {
       for (var i = 0; i < messages.length; i++) {
         if (messages[i] && messages[i].role === "user") {
-          var text = String(messages[i].content || "").replace(/\s+/g, " ").trim();
+          var text = contentToText(messages[i].content).replace(/\s+/g, " ").trim();
           if (text) return text.length > 58 ? text.slice(0, 57) + "…" : text;
         }
       }
@@ -803,7 +816,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
         activeChatId = "chat-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       }
       var messages = history.slice(-40).map(function (item) {
-        return { role: item.role, content: String(item.content || "").slice(0, 6000) };
+        return { role: item.role, content: contentToText(item.content).slice(0, 6000) };
       });
       var chats = readChats();
       var entry = { id: activeChatId, title: chatTitle(messages), updated: Date.now(), messages: messages };

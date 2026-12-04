@@ -14,7 +14,9 @@ function notifyListeners(data) {
 function initLocalBridge() {
   if (localWs) return localWs;
   try {
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + ':3000');
+    // The bridge binds 127.0.0.1:3000 (see src/local-terminal-server.mjs), so
+    // the page's own host/port must not be reused here.
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + '127.0.0.1:3000');
     ws.onopen = () => {
       localConnected = true;
       status = 'Connected to local shell';
@@ -38,9 +40,11 @@ function initLocalBridge() {
       }
     };
     ws.onclose = () => {
+      // Drop the handle even when the connection never opened, otherwise a
+      // failed bridge would be reused forever and never retried.
+      localWs = null;
       if (localConnected) {
         localConnected = false;
-        localWs = null;
         status = 'Local shell disconnected (falling back to sandbox)';
         notifyListeners({ type: 'status', text: status });
         console.log('[Terminal] Local WebSocket bridge disconnected.');

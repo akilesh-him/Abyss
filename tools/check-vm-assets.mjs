@@ -63,11 +63,11 @@ const posix = (file) => file.split(path.sep).join("/");
 
 function classify(file) {
   if (/\.part\d+$/i.test(file)) return "chunk";
-  if (/^(vm|dist\/vm)\//.test(file)) return "vm";
+  if (/^(static\/vm|vm|dist\/vm)\//.test(file)) return "vm";
   return "other";
 }
 
-for (const root of ["vm"]) {
+for (const root of ["static/vm"]) {
   for (const raw of await walk(root)) {
     if (!assetPattern.test(raw)) continue;
     const info = await stat(raw);
