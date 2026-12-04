@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/api/ai/[[path]].js";
+import { onRequest as roblox } from "../functions/api/roblox/[[path]].js";
 import {
   AI_PAGES_ORIGIN,
   SURGE_MIRROR_HOSTS,
@@ -84,6 +85,28 @@ test("random mirror generation adds unique four-word domains", () => {
   assert.equal(hosts.length, SURGE_MIRROR_HOSTS.length + 5);
   assert.equal(hosts.length, new Set(hosts).size);
   assert.ok(hosts.slice(-5).every((host) => /^abyss-cc(?:-[a-z]+){4}\.surge\.sh$/.test(host)));
+});
+
+test("Cloudflare Pages Roblox routes default to the shipped webport", async () => {
+  const launch = await roblox({
+    request: new Request(`${AI_PAGES_ORIGIN}/api/roblox/launch?id=4483381587`),
+    env: {},
+  });
+  assert.equal(launch.status, 302);
+  const location = new URL(launch.headers.get("location"), AI_PAGES_ORIGIN);
+  assert.equal(location.pathname, "/roblox/webport/");
+  assert.equal(location.searchParams.get("placeId"), "4483381587");
+  assert.equal(
+    location.searchParams.get("wisp"),
+    "wss://khan-academy-v8py.onrender.com/wisp/",
+  );
+
+  const games = await roblox({
+    request: new Request(`${AI_PAGES_ORIGIN}/api/roblox/games`),
+    env: {},
+  });
+  assert.equal(games.status, 200);
+  assert.equal((await games.json()).webport.url, "https://khan-academy-v8py.onrender.com");
 });
 
 test("Cloudflare Pages AI preflight rejects origins outside the approved mirrors", async () => {

@@ -11,12 +11,17 @@
    Configuration comes from the Pages environment:
      ROBLOX_USER_ID, ROBLOX_API_KEY (or ROBLOX_API_KEY_ACCOUNT),
      ROBLOX_WEBPORT_URL, ROBLOX_WEBPORT_MODE, ROBLOX_WISP_URL
+   ROBLOX_WEBPORT_URL unset falls back to the webblox deployment this
+   repository ships with, and the launch page then relays through that
+   deployment's /wisp/ because Pages cannot hold a WebSocket itself.
 */
 
 import {
+  DEFAULT_WEBPORT_URL,
   listOwnerExperiences,
   readRobloxConfig,
   searchExperiences,
+  webportWispUrl,
 } from "../../../src/roblox-cloud.mjs";
 
 const ROUTES = new Set([
@@ -40,7 +45,9 @@ function json(data, status = 200, extra = {}) {
 /* Same shape the Node server reports, minus hasSession: there is no cookie
    vault on this host, and the webblox client signs in on its own page. */
 function webportInfo(env) {
-  const raw = String(env.ROBLOX_WEBPORT_URL || "").trim().replace(/\/+$/, "");
+  const raw = String(env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL)
+    .trim()
+    .replace(/\/+$/, "");
   if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
   const mode =
     String(env.ROBLOX_WEBPORT_MODE || "").trim().toLowerCase() === "classic"
@@ -50,11 +57,16 @@ function webportInfo(env) {
 }
 
 /* The client shipped with the site is the launch target, so the address bar
-   stays on this domain. The Wisp server is the page's only network dependency. */
+   stays on this domain. The Wisp server is the page's only network dependency:
+   without one the client boots but every Roblox request fails, so an unset
+   ROBLOX_WISP_URL relays through the webport deployment's own /wisp/. */
 function launchPath(env, placeId) {
   const params = new URLSearchParams({ placeId: String(placeId) });
   const wisp = String(env.ROBLOX_WISP_URL || "").trim();
-  if (/^wss?:\/\/[^\s]+$/i.test(wisp)) params.set("wisp", wisp);
+  params.set(
+    "wisp",
+    /^wss?:\/\/[^\s]+$/i.test(wisp) ? wisp : webportWispUrl(webportInfo(env).url),
+  );
   return "/roblox/webport/?" + params.toString();
 }
 

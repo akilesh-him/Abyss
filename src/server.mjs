@@ -16,7 +16,11 @@ import { isDesktopsSandboxEnabled, environmentPayload, inspectEnvironment, build
 import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMultiplayerWebSocketUpgrade } from "./multiplayer-server.mjs";
 import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
-import { listOwnerExperiences, searchExperiences } from "./roblox-cloud.mjs";
+import {
+  DEFAULT_WEBPORT_URL,
+  listOwnerExperiences,
+  searchExperiences,
+} from "./roblox-cloud.mjs";
 import { createHyperbeamSession, endHyperbeamSession, hyperbeamStatus } from "./hyperbeam.mjs";
 import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -200,9 +204,13 @@ async function getVMUser(req) {
      takes the visitor's cookie through a single-use 30-second ticket that
      keeps it out of the URL, page source and logs.
 
-   Set ROBLOX_WEBPORT_MODE to pick one; anything else falls back to webblox. */
+   Set ROBLOX_WEBPORT_MODE to pick one; anything else falls back to webblox.
+   ROBLOX_WEBPORT_URL unset uses the deployment this repository ships with, so
+   Play in browser is available without extra configuration. */
 function robloxWebport(req) {
-  const raw = String(process.env.ROBLOX_WEBPORT_URL || '').trim().replace(/\/+$/, '');
+  const raw = String(process.env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL)
+    .trim()
+    .replace(/\/+$/, '');
   if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
   const mode = String(process.env.ROBLOX_WEBPORT_MODE || '').trim().toLowerCase() === 'classic'
     ? 'classic'

@@ -19,6 +19,22 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const cache = new Map();
 
+/* The webblox deployment this repository targets. Both hosts (the Node server
+   and Cloudflare Pages) fall back to it when the deployment does not set
+   ROBLOX_WEBPORT_URL, so a Pages build with no dashboard variables still loads
+   the engine and offers Play in browser instead of answering 503 and leaving
+   only the experience cards on screen. */
+export const DEFAULT_WEBPORT_URL = "https://khan-academy-v8py.onrender.com";
+
+/* The engine tunnels every Roblox request through a Wisp server. A host that
+   cannot hold a WebSocket (Pages) has to relay through the webport's own
+   /wisp/; the Node server keeps preferring its own /wisp/ unless the deployment
+   sets ROBLOX_WISP_URL. */
+export function webportWispUrl(origin) {
+  const url = new URL(origin);
+  return `${url.protocol === "https:" ? "wss" : "ws"}://${url.host}/wisp/`;
+}
+
 export function readRobloxConfig(env = process.env) {
   const userId = String(env.ROBLOX_USER_ID ?? "").trim();
   return {

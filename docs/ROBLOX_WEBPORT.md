@@ -107,10 +107,13 @@ Roblox section work on Pages instead of only on the Node host:
   not cut third-party embeds out of the rest of the site, and a clean document
   keeps `crossOriginIsolated` and `SharedArrayBuffer`.
 
-Set `ROBLOX_USER_ID`, `ROBLOX_API_KEY` (or `ROBLOX_API_KEY_ACCOUNT`),
-`ROBLOX_WEBPORT_URL` and `ROBLOX_WISP_URL` in the Pages environment. The Wisp
-endpoint must be a host that can hold a WebSocket — Pages cannot, so point
-`ROBLOX_WISP_URL` at the webblox deployment's `/wisp/`.
+`ROBLOX_WEBPORT_URL` is optional on Pages: unset, the functions fall back to
+the deployed webblox (`https://khan-academy-v8py.onrender.com`), so the engine
+stream and Play in browser work without any dashboard variable. The Wisp
+endpoint must be a host that can hold a WebSocket — Pages cannot, so an unset
+`ROBLOX_WISP_URL` passes the webport deployment's own `/wisp/` to the launch
+page. Set `ROBLOX_USER_ID` and `ROBLOX_API_KEY` (or `ROBLOX_API_KEY_ACCOUNT`) to
+list one account's experiences instead of only search results.
 
 ## Per-visitor cookie flow
 
@@ -144,9 +147,9 @@ GET /api/roblox/launch?id=123
 | Variable | Purpose |
 | --- | --- |
 | `COOKIE_SECRET` | Base64 of exactly 32 random bytes, e.g. `openssl rand -base64 32`. Required for the cookie vault; anything else disables it (503) rather than falling back to a weak key. Keep it stable: changing it invalidates every stored session. |
-| `ROBLOX_WEBPORT_URL` | Origin of the running webport. The deployed webblox is `https://khan-academy-v8py.onrender.com`; a local classic webport is `https://localhost:9989` and a local webblox is `http://localhost:8080`. Without it the cookie flow, the Play in browser button and the engine stream stay hidden. In webblox mode it is only the upstream this server reads the engine binary from; the page itself is `/roblox/webport/` on this domain. It must be the webport server, never a static copy of this portal: `/api/roblox/launch` probes the origin and answers 502 with an explanation when it returns the portal's own `index.html` shell, instead of silently bouncing the visitor to the home screen. The probe is cached for five minutes and fails open, so a cold-starting webport still gets its redirect. |
+| `ROBLOX_WEBPORT_URL` | Origin of the running webport. Unset, both hosts fall back to the deployed webblox `https://khan-academy-v8py.onrender.com`, so Play in browser and the engine stream stay available; set it to `https://localhost:9989` for a local classic webport or `http://localhost:8080` for a local webblox to override that. In webblox mode it is only the upstream this server reads the engine binary from; the page itself is `/roblox/webport/` on this domain. It must be the webport server, never a static copy of this portal: `/api/roblox/launch` probes the origin and answers 502 with an explanation when it returns the portal's own `index.html` shell, instead of silently bouncing the visitor to the home screen. The probe is cached for five minutes and fails open, so a cold-starting webport still gets its redirect. |
 | `ROBLOX_WEBPORT_MODE` | `webblox` (default) launches `/roblox/webport/?placeId=…` on this site, loaded from `ROBLOX_WEBPORT_URL` only for the engine binary, and leaves sign-in to that page; `classic` keeps the `<base>/play?id=…&ticket=…` handover described below. |
-| `ROBLOX_WISP_URL` | Optional. The `wss://` Wisp endpoint the client should tunnel Roblox traffic through, passed to the page as `?wisp=`. Unset, it uses `/wisp/` on this origin, i.e. this server's own Wisp. Set it to `wss://khan-academy-v8py.onrender.com/wisp/` to relay through the upstream webblox instead. |
+| `ROBLOX_WISP_URL` | Optional. The `wss://` Wisp endpoint the client should tunnel Roblox traffic through, passed to the page as `?wisp=`. Unset, the Node server uses `/wisp/` on its own origin; Cloudflare Pages relays through the webport deployment's `wss://…/wisp/` because Pages cannot hold a WebSocket. Set it to `wss://khan-academy-v8py.onrender.com/wisp/` to force the upstream webblox relay on either host. |
 | `WEBPORT_INTERNAL_SECRET` | Optional shared secret. When set, `/api/roblox/redeem-ticket` accepts only callers that send it as `x-webport-secret` (or `?secret=`). Set the same value on the webport. Recommended on a public deployment. |
 
 ### Endpoints

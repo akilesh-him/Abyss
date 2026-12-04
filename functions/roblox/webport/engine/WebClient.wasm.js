@@ -8,8 +8,11 @@
    download instead of restarting it.
 */
 
+import { DEFAULT_WEBPORT_URL } from "../../../../src/roblox-cloud.mjs";
+
 const REMOTE = "WebClient.wasm";
-const ORIGIN = (env) => String(env.ROBLOX_WEBPORT_URL || "").trim().replace(/\/+$/, "");
+const ORIGIN = (env) =>
+  String(env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL).trim().replace(/\/+$/, "");
 
 function json(data, status) {
   return Response.json(data, {
