@@ -80,3 +80,7 @@ data/rawg-usage.json
 
 # Local rollback backups
 .backups/
+
+# Playwright output (screenshots, traces, dumped DOM)
+test-results/
+playwright-report/

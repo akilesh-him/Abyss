@@ -25,7 +25,8 @@ test('Inspect home page structure', async ({ page }) => {
 
   // Get page HTML for inspection
   const html = await page.content();
-  fs.writeFileSync('tests/home-page-inspect.html', html);
+  fs.mkdirSync('test-results', { recursive: true });
+  fs.writeFileSync('test-results/home-page-inspect.html', html);
 
   // Check specific elements
   const entranceVisible = await page.locator('#entrance-menu').isVisible();

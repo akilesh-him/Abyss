@@ -1,4 +1,4 @@
-// Downloads one Google Image Search result per game into ../game-pictures/<game-id>.jpg
+// Downloads one Google Image Search result per game into static/game-pictures/<game-id>.jpg
 // Needs Node 18+ and a Google Programmable Search Engine (Image search ON, "Search the entire web" ON):
 //   GOOGLE_API_KEY=xxxx GOOGLE_CX=yyyy node tools/fetch-game-pictures.js [maxGames]
 // Free quota is 100 searches/day, so run it once a day; it skips games that already have a picture.
@@ -8,10 +8,11 @@ require('../static/games/games-data.js');
 const ids = window.UBG_GAMES_SNAPSHOT, titles = window.UBG_GAME_TITLES || {};
 const { GOOGLE_API_KEY: key, GOOGLE_CX: cx } = process.env;
 if (!key || !cx) { console.error('Set GOOGLE_API_KEY and GOOGLE_CX first.'); process.exit(1); }
-const out = path.join(__dirname, '..', 'game-pictures'); fs.mkdirSync(out, { recursive: true });
+const out = path.join(__dirname, '..', 'static', 'game-pictures'); fs.mkdirSync(out, { recursive: true });
 const max = +process.argv[2] || 100;
 const missFile = path.join(__dirname, 'no-picture.json');
-let misses = []; try { misses = JSON.parse(fs.readFileSync(missFile, 'utf8')); } catch (e) {}
+const saveMisses = () => { fs.writeFileSync(missFile + '.tmp', JSON.stringify(misses)); fs.renameSync(missFile + '.tmp', missFile); };
+let misses = []; try { const parsed = JSON.parse(fs.readFileSync(missFile, 'utf8')); if (Array.isArray(parsed)) misses = parsed.filter(id => typeof id === 'string'); } catch (e) {}
 // delete tools/no-picture.json to retry games that had no result
 const nameOf = id => titles[id] || id.replace(/^cl/i, '');
 (async () => {
@@ -35,7 +36,7 @@ const nameOf = id => titles[id] || id.replace(/^cl/i, '');
         fs.writeFileSync(file, Buffer.from(await img.arrayBuffer())); saved = true; break;
       } catch (e) {}
     }
-    if (!saved) { misses.push(id); fs.writeFileSync(missFile, JSON.stringify(misses)); }
+    if (!saved) { misses.push(id); saveMisses(); }
     console.log((saved ? 'saved   ' : 'no image ') + id + '  (' + q + ')');
   }
 })();

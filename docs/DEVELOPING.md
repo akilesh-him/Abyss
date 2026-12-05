@@ -89,7 +89,7 @@ Use `proxy_url` for external sites and `app_url` for local documents such as `/a
 
 ## Add a game or artwork
 
-The original provider list is refreshed by `setGames()` in `games/games.js`. Covers are independent of the game provider. Add known artwork to `games/game-art.js`, save it under `game-pictures/`, and record provenance. Missing artwork uses the first two alphanumeric title characters. The catalog sorts real covers first, then alphabetically. Recents retain chronology.
+The original provider list is refreshed by `setGames()` in `games/games.js`. Covers are independent of the game provider. Add known artwork to `static/games/game-art.js`, save the image under `static/game-pictures/` (path it as `game-pictures/<file>`), and record provenance. `node tools/regen-game-art.js` rebuilds the manifest from that directory and keeps every existing mapping. Missing artwork uses the first two alphanumeric title characters. The catalog sorts real covers first, then alphabetically. Recents retain chronology.
 
 Endis Assets is the one provider whose pages live in the repository: `node tools/import-endis.mjs <path-to-endis-assets>` copies `html/` to `static/games/endis/` and `covers/` to `static/game-pictures/endis/`, writes the `endis` entries and, because those games play through a `mount` rather than the game proxy, they are served straight from `/games/endis/...`. Re-run it instead of `tools/fetch-games.mjs`, which is told to skip the provider so the library is not downloaded twice.
 

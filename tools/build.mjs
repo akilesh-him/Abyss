@@ -30,6 +30,7 @@ await rm("dist", { recursive: true, force: true });
 await mkdir("dist");
 for (const entry of [
   "index.html",
+  "ai-share.html",
   "ide.html",
   "win32.html",
   "google27e80a49e4e7d982.html",
@@ -50,6 +51,7 @@ for (const entry of [
   "runtimes",
   "shared",
   "img",
+  "game-pictures",
   "apps",
   "links",
   "terminal",

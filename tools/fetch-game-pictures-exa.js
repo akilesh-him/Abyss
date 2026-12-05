@@ -8,12 +8,27 @@ require('../static/games/games-data.js');
 const ids = window.UBG_GAMES_SNAPSHOT, titles = window.UBG_GAME_TITLES || {};
 const EXA_API_KEY = process.env.EXA_API_KEY;
 if (!EXA_API_KEY) { console.error('Set EXA_API_KEY first.'); process.exit(1); }
-const out = path.join(__dirname, '..', 'game-pictures');
+if (!Array.isArray(ids) || !ids.length) { console.error('Games snapshot did not load; run from a full checkout.'); process.exit(1); }
+// Cover art is served from static/ alongside games/game-art.js, so it has to be
+// written there; a sibling ./game-pictures directory is never published.
+const out = path.join(__dirname, '..', 'static', 'game-pictures');
 fs.mkdirSync(out, { recursive: true });
 const max = +process.argv[2] || 50;
 const missFile = path.join(__dirname, 'no-picture-exa.json');
+// Write the miss list through a temp file and rename so an interrupted run can
+// never leave half a JSON array behind (which silently reset every retry).
+function saveMisses() {
+  const tmp = missFile + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(misses));
+  fs.renameSync(tmp, missFile);
+}
 let misses = [];
-try { misses = JSON.parse(fs.readFileSync(missFile, 'utf8')); } catch (e) {}
+try {
+  const parsed = JSON.parse(fs.readFileSync(missFile, 'utf8'));
+  if (Array.isArray(parsed)) misses = parsed.filter(id => typeof id === 'string');
+} catch (e) {
+  if (e.code !== 'ENOENT') console.warn(`Ignoring unreadable ${path.basename(missFile)}; starting a fresh list.`);
+}
 
 // Build a human-readable name from a game id.
 // ids look like "cl1", "cl1on1soccer", "clsupermariokart" etc.
@@ -47,7 +62,7 @@ async function exaSearch(query) {
   return await r.json();
 }
 
-function looksLikeCover(url, name) {
+function looksLikeCover(url) {
   if (!url) return false;
   const u = url.toLowerCase();
   // Reject obvious non-cover images
@@ -68,7 +83,7 @@ function looksLikeCover(url, name) {
     searched++;
     process.stdout.write(`[${done}/${max}] ${id} "${name}" ... `);
     const result = await exaSearch(q);
-    if (!result) { console.log('API ERROR'); misses.push(id); fs.writeFileSync(missFile, JSON.stringify(misses)); continue; }
+    if (!result) { console.log('API ERROR'); misses.push(id); saveMisses(); continue; }
 
     // Gather candidate image URLs from all results
     const candidates = [];
@@ -98,7 +113,7 @@ function looksLikeCover(url, name) {
       console.log('NO IMAGE');
       misses.push(id);
     }
-    fs.writeFileSync(missFile, JSON.stringify(misses));
+    saveMisses();
     done++;
   }
   console.log(`\nDone. Searched ${searched}, saved ${done}. Misses: ${misses.length}`);
