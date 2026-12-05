@@ -67,8 +67,10 @@ test('VM fleet assigns unique names, addresses and console sockets', async (t) =
   socket.send(JSON.stringify({ type: 'command', cmd: 'uname -a' }));
   assert.match((await output).data, new RegExp('root@' + vm.name));
 
+  // Local VMs report Provisioning for the first 3 s (derived from createdAt on
+  // read), so poll generously before declaring the fleet stuck.
   let provisioned = list.vms;
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 250));
     provisioned = (await (await fetch(origin + '/api/vms')).json()).vms;
     if (provisioned.every((item) => item.status === 'Running')) break;

@@ -77,8 +77,22 @@ async function syncDockerVM(vm) {
   }
 }
 
+/* Local VMs are created instantly; the Provisioning status only exists so the
+   UI can show progress. It used to flip through a setTimeout() that saved the
+   file in the background, so a failed or delayed write left the VM stuck in
+   Provisioning forever (and every reader saw the stale status). Deriving the
+   status from createdAt makes the transition deterministic and read-only. */
+const LOCAL_PROVISION_MS = 3000;
+
+function settleProvisioning(vm) {
+  if (vm.provider === "sandbox" || vm.provider === "xcloud") return vm;
+  if (vm.status !== "Provisioning") return vm;
+  if (Date.now() - Number(vm.createdAt || 0) < LOCAL_PROVISION_MS) return vm;
+  return { ...vm, status: "Running" };
+}
+
 async function getFleet() {
-  const rawLocal = await loadVMs();
+  const rawLocal = (await loadVMs()).map(settleProvisioning);
   const local = [];
   let changed = false;
   for (const item of rawLocal.map(withLocalProvider)) {
@@ -250,18 +264,6 @@ async function ensureLocalVMs(count, templateId, prefix, owner) {
   }
 
   await saveVMs(vms);
-
-  setTimeout(async () => {
-    const current = await loadVMs();
-    let changed = false;
-    current.forEach((item) => {
-      if (created.some((c) => c.id === item.id) && item.status === "Provisioning") {
-        item.status = "Running";
-        changed = true;
-      }
-    });
-    if (changed) await saveVMs(current);
-  }, 3000);
 
   return created.map(withLocalProvider);
 }

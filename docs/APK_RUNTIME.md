@@ -57,10 +57,24 @@ faked). `const-wide` keeps both interpretations so long and double literals
 resolve at the use site.
 
 `framework.mjs` supplies the non-app side: `java.lang` (String, StringBuilder,
-Integer/Long/Float/Double, Math, System, Thread, exceptions), `java.util`
-(ArrayList, HashMap, HashSet, Arrays, Random, atomics), and the Android
-surface the interpreter drives — `Activity` lifecycle, views/layouts, canvas and
-paint, SurfaceView/holder, Toast, Log, Handler, Bundle, Intent, SharedPreferences.
+Integer/Long/Float/Double/Boolean/Number, Enum, Math, System, Thread,
+ThreadLocal, exceptions), `java.util` (ArrayList, LinkedList, ArrayDeque,
+HashMap/LinkedHashMap, HashSet/LinkedHashSet, Arrays, Random, atomics),
+`java.security.AccessController`, `java.io` stream metadata and `File`,
+`java.lang.reflect`/`Class`, the `java.util.concurrent` executor interfaces, and
+the Android surface the interpreter drives — `Activity` lifecycle,
+views/layouts, canvas and paint, SurfaceView/holder, Toast, Log, Handler,
+Bundle, Intent, SharedPreferences.
+
+Two Dalvik details the interpreter has to get exactly right, because real
+Kotlin code depends on them:
+
+- a reference register holding the `const/4 #0` bit pattern is `null`, not the
+  number zero, so it is normalised at `move-object`, invoke arguments, field
+  writes and `return-object`;
+- `12x` (two-address) instructions write the low-nibble register and read the
+  high-nibble one. Writing the source instead corrupts arguments and turns
+  finite loops into runaway ones.
 
 What runs: APKs whose logic is Java/Kotlin code plus that framework surface —
 programmatic UI, canvas apps and games. What does not run:
@@ -72,6 +86,12 @@ programmatic UI, canvas apps and games. What does not run:
   loaded, and the presence of `.so` files is logged.
 - Compiled XML layouts (`setContentView(R.layout.…)`) are not inflated, because
   the runtime does not read `resources.arsc`; build the view tree in code.
+- R8-merged classes (`$r8$classId` packed-switch dispatch) are a known wall. A
+  6.8 MB Aegis APK now boots through the AndroidX lifecycle, saved-state and
+  activity-result registries, then stops in a merged
+  `GeneratorSequence` body where the interpreter exhausts its instruction
+  budget instead of returning. Supporting that needs merged-class dispatch,
+  which is not implemented.
 
 ## Verification
 
@@ -79,5 +99,11 @@ programmatic UI, canvas apps and games. What does not run:
   — a static method (`const/16`, `const/4`, `mul-int`, `return`) and an
   `Activity` that instantiates a `TextView`, sets text and mounts it — then
   checks the interpreter result and the mounted DOM.
+- `node --test tests/apk-interpreter.test.mjs` pins the two `12x`/null rules
+  above plus the `Enum`, `HashMap` view, `ArrayDeque`, `ThreadLocal` and
+  `Boolean` shims.
+- `node --test tests/store-integrity.test.mjs` covers the catalogue and the
+  provider contracts the AI routes depend on.
 - A real F-Droid APK parses (3,839 + 566 classes) and executes its constructor
-  chain until it reaches an unimplemented framework dependency.
+  chain until it reaches an unimplemented framework dependency (see the R8
+  limitation above).

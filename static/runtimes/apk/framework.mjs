@@ -404,6 +404,9 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     staticFields: { TRUE: 1, FALSE: 0 },
     methods: {
       "booleanValue/0": (_vm, self) => (self.value ? 1 : 0),
+      "toString/0": (_vm, self) => (self.value ? "true" : "false"),
+      "hashCode/0": (_vm, self) => (self.value ? 1231 : 1237),
+      "equals/1": (_vm, self, args) => (args[1] && args[1].__fw === classes.get("java.lang.Boolean") && !!args[1].value === !!self.value ? 1 : 0),
     },
     staticMethods: {
       "parseBoolean/1": (_vm, _self, args) => (String(args[0]).toLowerCase() === "true" ? 1 : 0),
