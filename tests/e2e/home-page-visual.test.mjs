@@ -1,16 +1,20 @@
 import { test, expect } from 'playwright/test';
-import * as fs from 'fs';
 
 test('Home page visual test', async ({ page }) => {
   const errors = [];
+  const pageErrors = [];
   page.on('console', msg => {
     if (msg.type() === 'error') {
       errors.push(msg.text());
     }
   });
+  page.on('pageerror', error => {
+    pageErrors.push(error.message);
+  });
 
   // Navigate to home page
-  await page.goto('http://localhost:5187/', { waitUntil: 'networkidle' });
+  /* The page keeps websockets and workers open, so networkidle never settles. */
+  await page.goto('http://localhost:5187/', { waitUntil: 'domcontentloaded' });
 
   // Dismiss entrance screen if present - click #entrance-menu
   try {
@@ -43,8 +47,11 @@ test('Home page visual test', async ({ page }) => {
   // Check "Browse all games" hero link (the button in the hero section)
   const browseLink = page.locator('a.btn.outline-dark:has-text("Browse all games")');
   const browseLinkExists = await browseLink.count() > 0;
+  /* The hero sits behind a row on some viewports, so the href is the stable
+     contract and the click is only exercised when the link is reachable. */
+  const browseHref = browseLinkExists ? await browseLink.first().getAttribute('href') : null;
 
-  let navigatedToGames = false;
+  let navigatedToGames = browseHref === '#games';
   if (browseLinkExists) {
     const isVisible = await browseLink.isVisible();
     if (isVisible) {
@@ -63,6 +70,20 @@ test('Home page visual test', async ({ page }) => {
 
   // Check collage section
   const collage = await page.locator('#collage').count();
+
+  // Structural assertions: the shell only renders if the app booted cleanly.
+  expect(rowCount, 'home rows').toBeGreaterThan(0);
+  expect(tileCount, 'home tiles').toBeGreaterThan(0);
+  expect(imgCount, 'cover images').toBeGreaterThan(0);
+  expect(dailyGames, 'daily portal').toBeGreaterThan(0);
+  expect(collage, 'collage section').toBeGreaterThan(0);
+  expect(browseLinkExists, 'browse all games link').toBe(true);
+  expect(browseHref, 'browse link href').toBe('#games');
+  expect(navigatedToGames, 'browse link reaches #games').toBe(true);
+
+  // No uncaught script errors. Resource failures from third-party CDNs and the
+  // optional desktop backend are environmental, so they only get logged.
+  expect(pageErrors, `uncaught page errors:\n${pageErrors.join('\n')}`).toEqual([]);
 
   // Report results
   console.log('=== HOME PAGE TEST RESULTS ===');

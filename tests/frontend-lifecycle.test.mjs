@@ -50,20 +50,24 @@ test("profile essentials live in Settings and legacy profile links redirect ther
   assert.match(profile, /renderSettings: renderSettingsProfile/);
 });
 
-test("the settings-gated popup is the portal's only ad surface", async () => {
+test("the portal ships no advertising surface", async () => {
   const html = await readFile(new URL("../static/index.html", import.meta.url), "utf8");
   const home = html.match(/<section class="view" id="v-home">([\s\S]*?)<\/section>\s*<!-- Games/)?.[1];
   assert.ok(home);
   assert.doesNotMatch(home, /adsterra-banner/);
-  assert.ok(!html.includes("toggle-no-nsfw"), "the No Ads toggle must be gone");
-  assert.ok(!/adsterra|smartlink|araplhn/i.test(html), "no ad network may be referenced");
-  assert.ok(!html.includes("js/ads.js"), "the old ad manager must not be loaded");
-  // The deliberate popup module is the only ad surface and must stay behind abyss_no_ads.
-  const popup = await readFile(new URL("../static/shared/ad-popup.mjs", import.meta.url), "utf8");
-  assert.match(html, /shared\/ad-popup\.mjs/);
-  assert.match(popup, /abyss_no_ads/);
-  assert.match(popup, /AbyssAds/);
-  assert.ok(!/adsterra|smartlink/i.test(popup));
+  assert.doesNotMatch(html, /toggle-no-ads|ad-popup\.mjs/i);
+  assert.doesNotMatch(
+    html,
+    /adsterra|smartlink|araplhn|adsbygoogle|googlesyndication/i,
+  );
+  assert.doesNotMatch(html, /Ad-free experience/i);
+  // The popup module and its stored preference must be gone entirely.
+  await assert.rejects(
+    readFile(new URL("../static/shared/ad-popup.mjs", import.meta.url)),
+  );
+  const [app, core] = await Promise.all([source("app.js"), source("core.js")]);
+  assert.doesNotMatch(app, /AbyssAds|AbyssAdPopup|toggle-no-ads|noAds/);
+  assert.doesNotMatch(core, /noAds|abyss_no_ads/);
 });
 
 test("no swimming tardigrades drift behind the wallpaper", async () => {

@@ -107,7 +107,6 @@
     wallpaper: ls('stash_wallpaper', 'anime-gojo'),
     tabName: ls('stash_tab_name', 'Abyss'),
     tabIcon: ls('stash_tab_icon', 'img/logo.png'),
-    noAds: ls('abyss_no_ads', 'false') === 'true',
     effects: ls('stash_effects', 'false') === 'true',
   };
   if (settings.tabName === 'UBGForever' || settings.tabName === 'Slipstream' || settings.tabName === 'Abyss') {

@@ -27,6 +27,10 @@ const BLOCKED_HEADERS = new Set([
   "transfer-encoding",
   "upgrade",
   "content-length",
+  "accept-encoding",
+  "te",
+  "trailer",
+  "proxy-connection",
 ]);
 
 const DROP_RESPONSE_HEADERS = new Set([
@@ -99,7 +103,11 @@ function isBlockedIPv4(value) {
 }
 
 export function isBlockedHost(hostname) {
-  const host = String(hostname || "").trim().toLowerCase().replace(/\.$/, "");
+  let host = String(hostname || "").trim().toLowerCase();
+  /* WHATWG URL keeps the brackets on IPv6 hostnames, so "[::1]" would slip
+     past every range check below if we did not strip them first. */
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  host = host.replace(/\.$/, "");
   if (!host) return true;
   if (
     host === "localhost" ||
@@ -120,6 +128,13 @@ export function isBlockedHost(hostname) {
   if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) return true;
 
   if (host.includes(":")) {
+    /* Canonicalise shorthand/long-form IPv6 so every spelling is compared
+       against the same prefixes. Invalid literals are rejected outright. */
+    try {
+      host = new URL("http://[" + host + "]/").hostname.slice(1, -1);
+    } catch {
+      return true;
+    }
     if (host === "::" || host === "::1") return true;
     if (
       host.startsWith("fc") ||
@@ -136,6 +151,13 @@ export function isBlockedHost(hostname) {
       host.includes("::ffff:")
     )
       return true;
+    /* IPv4-compatible and IPv4-mapped forms such as ::7f00:1 or
+       ::ffff:7f00:1 embed an IPv4 address in the low 32 bits. */
+    const mapped = /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+    if (mapped)
+      return isBlockedIPv4(
+        parseInt(mapped[1], 16) * 0x10000 + parseInt(mapped[2], 16),
+      );
   }
   return false;
 }
@@ -204,7 +226,7 @@ export function proxyUrlFor(target, proxyBase = APP_PROXY_PATH) {
 }
 
 function skippable(value) {
-  return /^(?:#|data:|blob:|javascript:|mailto:|tel:|about:|chrome-extension:|moz-extension:)/i.test(
+  return /^(?:#|data:|blob:|javascript:|vbscript:|filesystem:|mailto:|tel:|about:|chrome-extension:|moz-extension:)/i.test(
     String(value || "").trim(),
   );
 }
@@ -221,23 +243,58 @@ function proxied(value, base, proxyBase = APP_PROXY_PATH) {
   }
 }
 
+/* Split a srcset into candidates without assuming every comma starts a new
+   candidate: data: URLs carry commas and must stay in one piece. */
+function splitSrcset(value) {
+  const text = String(value);
+  const candidates = [];
+  let index = 0;
+  while (index < text.length) {
+    while (index < text.length && (text[index] === "," || /\s/.test(text[index])))
+      index++;
+    if (index >= text.length) break;
+    const urlStart = index;
+    const isData = /^data:/i.test(text.slice(index, index + 5));
+    while (
+      index < text.length &&
+      !/\s/.test(text[index]) &&
+      (isData || text[index] !== ",")
+    )
+      index++;
+    const url = text.slice(urlStart, index);
+    const descriptorStart = index;
+    while (index < text.length && text[index] !== ",") index++;
+    const descriptor = text.slice(descriptorStart, index).trim();
+    candidates.push(descriptor ? url + " " + descriptor : url);
+    if (text[index] === ",") index++;
+  }
+  return candidates;
+}
+
 function rewriteSrcset(value, base, proxyBase) {
-  return String(value)
-    .split(",")
+  return splitSrcset(value)
     .map((candidate) => {
-      const bits = candidate.trim().split(/\s+/);
-      if (!bits[0]) return candidate;
-      bits[0] = proxied(bits[0], base, proxyBase);
-      return bits.join(" ");
+      const match = /^(\S+)([\s\S]*)$/.exec(candidate);
+      if (!match) return candidate;
+      return proxied(match[1], base, proxyBase) + match[2];
     })
     .join(", ");
 }
 
+/* Quoted url() values may legally contain a ")" (or escaped quote), so each
+   quoting style gets its own branch instead of one greedy character class. */
+const CSS_URL_PATTERN =
+  /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)'"\s]*))\s*\)/gi;
+
 export function rewriteCss(css, base, proxyBase = APP_PROXY_PATH) {
   return String(css)
-    .replace(/url\(\s*(['"]?)([^)'"]*)\1\s*\)/gi, (all, quote, value) => {
+    .replace(CSS_URL_PATTERN, (all, doubleQuoted, singleQuoted, bare) => {
+      const value = doubleQuoted ?? singleQuoted ?? bare ?? "";
       if (!value || skippable(value)) return all;
-      return "url(" + quote + proxied(value, base, proxyBase) + quote + ")";
+      const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : "";
+      const rewritten = proxied(value, base, proxyBase);
+      if (rewritten === value) return all;
+      return "url(" + quote + rewritten + quote + ")";
     })
     .replace(/@import\s+(['"])([^'"]+)\1/gi, (all, quote, value) => {
       if (!value || skippable(value)) return all;
@@ -269,8 +326,32 @@ function proxyShim(target, proxyBase) {
   );
 }
 
+/* Both <meta http-equiv="refresh"> and the Refresh response header use
+   `content="<seconds>; url=<target>"`, which the attribute rewriter does not
+   touch because the URL sits inside the content value. */
+function rewriteRefresh(value, base, proxyBase) {
+  return String(value).replace(
+    /(\burl\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^'";\s]+))/i,
+    (all, prefix, doubleQuoted, singleQuoted, bare) => {
+      const target = doubleQuoted ?? singleQuoted ?? bare ?? "";
+      if (!target || skippable(target)) return all;
+      const quote = doubleQuoted !== undefined ? '"' : singleQuoted !== undefined ? "'" : "";
+      return prefix + quote + proxied(target, base, proxyBase) + quote;
+    },
+  );
+}
+
 export function rewriteHtml(html, target, proxyBase = APP_PROXY_PATH) {
   let out = String(html)
+    .replace(
+      /<meta\b[^>]*http-equiv\s*=\s*(['"])refresh\1[^>]*>/gi,
+      (tag) =>
+        tag.replace(
+          /(content\s*=\s*)(['"])([\s\S]*?)\2/i,
+          (all, prefix, quote, value) =>
+            prefix + quote + rewriteRefresh(value, target, proxyBase) + quote,
+        ),
+    )
     .replace(/<base\b[^>]*>/gi, "")
     .replace(/<meta\b[^>]*http-equiv\s*=\s*(['"])content-security-policy(?:-report-only)?\1[^>]*>/gi, "")
     .replace(
@@ -283,8 +364,8 @@ export function rewriteHtml(html, target, proxyBase = APP_PROXY_PATH) {
         return name + '="' + String(rewritten).replace(/"/g, "&quot;") + '"';
       },
     )
-    .replace(/\bsrcset\s*=\s*("([^"]*)"|'([^']*)')/gi, (all, quoted, doubleQuoted, singleQuoted) => {
-      const value = doubleQuoted ?? singleQuoted ?? "";
+    .replace(/\bsrcset\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/gi, (all, quoted, doubleQuoted, singleQuoted, bare) => {
+      const value = doubleQuoted ?? singleQuoted ?? bare ?? "";
       return 'srcset="' + rewriteSrcset(value, target, proxyBase).replace(/"/g, "&quot;") + '"';
     })
     .replace(/\bstyle\s*=\s*("([^"]*)"|'([^']*)')/gi, (all, quoted, doubleQuoted, singleQuoted) => {
@@ -315,6 +396,10 @@ export function proxiedResponseHeaders(upstreamHeaders, target, proxyBase = APP_
       }
       continue;
     }
+    if (name.toLowerCase() === "refresh") {
+      headers[name] = rewriteRefresh(value, target, proxyBase);
+      continue;
+    }
     headers[name] = value;
   }
   headers["Access-Control-Allow-Origin"] = "*";
@@ -341,6 +426,51 @@ function safeRequestHeaders(headers) {
   return out;
 }
 
+async function readBodyWithinLimit(response, maxBytes) {
+  const stream = response.body;
+  /* Runtimes without streaming bodies still need the cap, just without the
+     early abort. */
+  if (!stream || typeof stream.getReader !== "function") {
+    const data = new Uint8Array(await response.arrayBuffer());
+    if (data.byteLength > maxBytes)
+      throw new AppProxyError("The proxied response is too large.", 413);
+    return data;
+  }
+
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      /* Stop pulling from a hostile or runaway upstream instead of buffering
+         an unbounded body and only then rejecting it. */
+      if (total > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {}
+        throw new AppProxyError("The proxied response is too large.", 413);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {}
+  }
+
+  const data = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    data.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return data;
+}
+
 export async function proxyAppRequest({
   target,
   method = "GET",
@@ -364,9 +494,7 @@ export async function proxyAppRequest({
     return { status: response.status, headers: outHeaders, body: new Uint8Array(0) };
   }
 
-  const data = new Uint8Array(await response.arrayBuffer());
-  if (data.byteLength > maxBytes)
-    throw new AppProxyError("The proxied response is too large.", 413);
+  const data = await readBodyWithinLimit(response, maxBytes);
 
   const contentType = String(response.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("text/html")) {

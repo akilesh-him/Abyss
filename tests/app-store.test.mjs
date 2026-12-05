@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
+import { createPinnedFetch } from "../src/app-proxy.mjs";
 import { MANIFEST_CATEGORIES, normalizeManifest } from "../static/os/os-app-runtime.mjs";
 import {
   APP_PROXY_PATH,
@@ -72,10 +75,25 @@ test("app proxy distinguishes public hosts from local and private targets", () =
     "metadata.google.internal",
     "0x7f000001",
     "2130706433",
+    // URL.hostname keeps IPv6 brackets; every one of these must still be caught.
+    "[::1]",
+    "[::]",
+    "[0:0:0:0:0:0:0:1]",
+    "[fd00::1]",
+    "[fe80::1]",
+    "[::ffff:127.0.0.1]",
+    "[::7f00:1]",
+    "[::ffff:7f00:1]",
   ]) {
     assert.equal(isBlockedHost(host), true, host);
   }
-  for (const host of ["example.com", "en.m.wikipedia.org", "8.8.8.8", "2606:4700:4700::1111"])
+  for (const host of [
+    "example.com",
+    "en.m.wikipedia.org",
+    "8.8.8.8",
+    "2606:4700:4700::1111",
+    "[2606:4700:4700::1111]",
+  ])
     assert.equal(isBlockedHost(host), false, host);
 });
 
@@ -97,7 +115,68 @@ test("app proxy paths round-trip and accept the query form", () => {
     () => assertProxyTarget("http://127.0.0.1/private"),
     /Private, local and link-local/,
   );
+  assert.throws(
+    () => assertProxyTarget("http://[::1]/private"),
+    /Private, local and link-local/,
+  );
   assert.throws(() => assertProxyTarget("file:///etc/passwd"), /Only http and https/);
+});
+
+test("app proxy aborts oversized upstream bodies while streaming", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array([1, 2, 3]));
+      controller.enqueue(new Uint8Array([4, 5, 6]));
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+  await assert.rejects(
+    () =>
+      proxyAppRequest({
+        target: "https://example.com/big",
+        maxBytes: 4,
+        fetchImpl: async () =>
+          new Response(stream, {
+            status: 200,
+            headers: { "content-type": "application/octet-stream" },
+          }),
+      }),
+    /too large/,
+  );
+  assert.equal(cancelled, true, "the upstream stream should be cancelled");
+});
+
+test("theme entries go through the same URL validation as app entries", () => {
+  const previousLocation = globalThis.location;
+  globalThis.location = { href: "https://abyss.test/" };
+  try {
+    assert.throws(
+      () =>
+        normalizeManifest({
+          id: "dev.test.theme",
+          name: "Theme",
+          type: "theme",
+          entry: "javascript:alert(1)",
+          theme: { variables: {} },
+        }),
+      /javascript: entries are not allowed/,
+    );
+    assert.equal(
+      normalizeManifest({
+        id: "dev.test.theme",
+        name: "Theme",
+        type: "theme",
+        entry: "themes/x.css",
+        theme: { variables: {} },
+      }).entry,
+      "themes/x.css",
+    );
+  } finally {
+    globalThis.location = previousLocation;
+  }
 });
 
 test("HTML and CSS rewriting keeps subresources on the proxy", () => {
@@ -121,6 +200,37 @@ test("HTML and CSS rewriting keeps subresources on the proxy", () => {
     rewriteCss('@import "theme.css"; .x{background:url(/a.png)}', target),
     new RegExp(APP_PROXY_PATH + "/[A-Za-z0-9_-]+/(?:dir/)?(theme\\.css|a\\.png)"),
   );
+
+  // Quoted CSS URLs may contain a closing paren; it must not end the match.
+  assert.match(
+    rewriteCss('.x{background:url("img/(1).png")}', target),
+    new RegExp(APP_PROXY_PATH + "/[A-Za-z0-9_-]+/dir/img/\\(1\\)\\.png"),
+  );
+
+  // meta refresh keeps its delay and only the URL is proxied.
+  assert.match(
+    rewriteHtml('<meta http-equiv="refresh" content="0; url=/next">', target),
+    /content="0; url=\/api\/app-proxy\/[A-Za-z0-9_-]+\/next"/,
+  );
+
+  // Unquoted srcset values are rewritten too.
+  assert.match(
+    rewriteHtml("<img srcset=bare.png>", target),
+    /srcset="\/api\/app-proxy\/[A-Za-z0-9_-]+\/dir\/bare\.png"/,
+  );
+
+  // Non-web schemes are left alone.
+  assert.match(
+    rewriteHtml('<a href="vbscript:msgbox(1)">x</a>', target),
+    /href="vbscript:msgbox\(1\)"/,
+  );
+
+  // Data URLs contain commas; splitting naively on "," would corrupt them.
+  const dataSrcset = rewriteHtml(
+    '<img srcset="data:image/png;base64,AAAA 1x, pic.png 2x">',
+    target,
+  );
+  assert.match(dataSrcset, /srcset="data:image\/png;base64,AAAA 1x, \/api\/app-proxy\//);
 });
 
 test("proxy responses strip frame blockers and rewrite redirects", async () => {
@@ -156,4 +266,125 @@ test("proxy responses strip frame blockers and rewrite redirects", async () => {
   });
   assert.equal(redirect.status, 302);
   assert.match(redirect.headers.Location, new RegExp("^" + APP_PROXY_PATH + "/"));
+
+  const refresh = await proxyAppRequest({
+    target: "https://example.com/",
+    fetchImpl: async () =>
+      new Response("plain", {
+        status: 200,
+        headers: { "content-type": "text/plain", refresh: "0; url=/next" },
+      }),
+  });
+  assert.match(refresh.headers["refresh"], new RegExp(APP_PROXY_PATH + "/"));
+
+  const quotedRefresh = await proxyAppRequest({
+    target: "https://example.com/",
+    fetchImpl: async () =>
+      new Response("plain", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain",
+          refresh: '0; url="https://example.com/a;b"',
+        },
+      }),
+  });
+  assert.match(quotedRefresh.headers["refresh"], /\/a;b"$/);
+});
+
+test("pinned proxy fetch only uses validated addresses and decompresses gzip", async () => {
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, {
+      "content-type": "text/html",
+      "content-encoding": "gzip",
+    });
+    response.end(gzipSync("<html><body>pinned</body></html>"));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  try {
+    const fetchImpl = createPinnedFetch(
+      [{ address: "127.0.0.1", family: 4 }],
+      "127.0.0.1",
+    );
+    const response = await fetchImpl(new URL("http://127.0.0.1:" + port + "/"), {
+      headers: new Headers(),
+      method: "GET",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "<html><body>pinned</body></html>");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("pinned proxy fetch unwinds stacked content encodings in reverse", async () => {
+  const payload = "<html><body>stacked</body></html>";
+  /* "gzip, br" means gzip first, then brotli, so decoding is br then gzip. */
+  const body = brotliCompressSync(gzipSync(payload));
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, {
+      "content-type": "text/html",
+      "content-encoding": "gzip, br",
+    });
+    response.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  try {
+    const fetchImpl = createPinnedFetch(
+      [{ address: "127.0.0.1", family: 4 }],
+      "127.0.0.1",
+    );
+    const response = await fetchImpl(new URL("http://127.0.0.1:" + port + "/"), {
+      headers: new Headers(),
+      method: "GET",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), payload);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("pinned proxy fetch leaves unknown encodings untouched", async () => {
+  const payload = "plain body";
+  const server = http.createServer((request, response) => {
+    response.writeHead(200, {
+      "content-type": "text/plain",
+      "content-encoding": "gzip, zstd",
+    });
+    response.end(gzipSync(payload));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  try {
+    const fetchImpl = createPinnedFetch(
+      [{ address: "127.0.0.1", family: 4 }],
+      "127.0.0.1",
+    );
+    const response = await fetchImpl(new URL("http://127.0.0.1:" + port + "/"), {
+      headers: new Headers(),
+      method: "GET",
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), gzipSync(payload));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("pinned proxy fetch refuses a hostname it did not validate", async () => {
+  const fetchImpl = createPinnedFetch(
+    [{ address: "127.0.0.1", family: 4 }],
+    "127.0.0.1",
+  );
+  await assert.rejects(
+    fetchImpl(new URL("http://not-validated.invalid/"), {
+      signal: AbortSignal.timeout(2000),
+    }),
+    /unexpected host/i,
+  );
 });

@@ -9,7 +9,8 @@ test('Inspect home page structure', async ({ page }) => {
     }
   });
 
-  await page.goto('http://localhost:5187/', { waitUntil: 'networkidle' });
+  /* The page keeps websockets and workers open, so networkidle never settles. */
+  await page.goto('http://localhost:5187/', { waitUntil: 'domcontentloaded' });
 
   // Dismiss entrance screen if present
   try {

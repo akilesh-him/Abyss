@@ -762,12 +762,30 @@ function buildIndex() {
     ["Desktops", "#desktops", "Linux desktop environments", "desktop_windows", "desktop environments"],
     ["Settings", "#settings", "Preferences", "tune", "settings preferences"],
     ["Billing", "#billing", "Plans and AI usage", "receipt_long", "billing plans usage"],
-    ["Android APK", "#apk", "Run Android packages", "phone_android", "apk android packages"],
     ["Abyss home", "#home", "Desktop", "home", "home desktop"],
   ];
   for (const [title, href, subtitle, glyph, keywords] of pages) {
     items.push({ category: "apps", title, href, subtitle, glyph, keywords });
   }
+
+  /* There is no #apk route: the runtime opens a picked package instead, so the
+     entry used to send the hash nowhere and look like a broken link. */
+  items.push({
+    category: "apps",
+    title: "Android APK",
+    subtitle: "Run an .apk package",
+    glyph: "phone_android",
+    keywords: "apk android packages run install",
+    run: () => {
+      if (window.ABYSSApk && typeof window.ABYSSApk.pick === "function") {
+        window.ABYSSApk.pick();
+        return;
+      }
+      if (window.UBGUI && typeof window.UBGUI.toast === "function") {
+        window.UBGUI.toast("The Android runtime is not available in this shell.");
+      }
+    },
+  });
 
   for (const game of games) {
     if (!game || !game.id) continue;

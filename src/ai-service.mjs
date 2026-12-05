@@ -623,6 +623,8 @@ export function validateMessages(input) {
   let length = 0;
   let images = 0;
   return input.map((message) => {
+    if (!message || typeof message !== "object" || Array.isArray(message))
+      throw new Error("Invalid message.");
     if (!["user", "assistant"].includes(message.role))
       throw new Error("Invalid message role.");
     let content = message.content;
@@ -630,6 +632,8 @@ export function validateMessages(input) {
       if (!content.length || content.length > aiPolicy.maxFiles + 1)
         throw new Error("Invalid attachments.");
       content = content.map((part) => {
+        if (!part || typeof part !== "object" || Array.isArray(part))
+          throw new Error("Invalid image or attachment.");
         if (
           part.type === "text" &&
           typeof part.text === "string" &&

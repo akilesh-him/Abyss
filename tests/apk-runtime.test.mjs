@@ -200,9 +200,47 @@ test("framework module exposes the classes the runtime depends on", () => {
     "android.graphics.Paint",
     "android.view.SurfaceView",
     "android.os.Handler",
+    "java.util.concurrent.atomic.AtomicReferenceFieldUpdater",
+    "java.util.concurrent.atomic.AtomicIntegerFieldUpdater",
+    "java.util.concurrent.atomic.AtomicLongFieldUpdater",
+    "java.util.concurrent.CopyOnWriteArraySet",
   ]) {
     assert.ok(framework.find(name), "missing framework class " + name);
   }
+});
+
+test("field updaters reach the instance field the updater was created for", () => {
+  const framework = createFramework({
+    host: { replaceChildren() {}, appendChild() {} },
+    packageName: "demo",
+    log: () => {},
+  });
+  const vm = { stringValue: (value) => (typeof value === "string" ? value : value && value.text) };
+  const desc = framework.find("java.util.concurrent.atomic.AtomicReferenceFieldUpdater");
+  const updater = desc.staticMethods["newUpdater/3"](vm, null, [{}, {}, "state"]);
+  const target = { __fields: new Map([["state:Ljava/lang/Object;", null]]) };
+
+  desc.methods["set/2"](vm, updater, [updater, target, "ready"]);
+  assert.equal(desc.methods["get/1"](vm, updater, [updater, target]), "ready");
+  assert.equal(desc.methods["compareAndSet/3"](vm, updater, [updater, target, "stale", "no"]), 0);
+  assert.equal(desc.methods["compareAndSet/3"](vm, updater, [updater, target, "ready", "done"]), 1);
+  assert.equal(target.__fields.get("state:Ljava/lang/Object;"), "done");
+});
+
+test("thrown framework exceptions expose their message in the log", () => {
+  const dex = new DexFile(buildDemoDex());
+  const framework = createFramework({
+    host: { replaceChildren() {}, appendChild() {} },
+    packageName: "demo",
+    log: () => {},
+  });
+  const vm = new DalvikVm({ dexes: [dex], framework, log: () => {} });
+  const error = framework.find("java.lang.IllegalStateException");
+  const thrown = { __fw: error, message: "getLifecycle() returned null" };
+  assert.equal(
+    vm.describeError(new VmThrow(thrown)),
+    "thrown java.lang.IllegalStateException: getLifecycle() returned null",
+  );
 });
 
 /* ------------------------------------------------------------------ UI flow */

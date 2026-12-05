@@ -12,7 +12,8 @@ test('Debug home page issues', async ({ page }) => {
     failedRequests.push(`${request.url()} - ${request.failure()?.errorText}`);
   });
 
-  await page.goto('http://localhost:5187/', { waitUntil: 'networkidle' });
+  /* The page keeps websockets and workers open, so networkidle never settles. */
+  await page.goto('http://localhost:5187/', { waitUntil: 'domcontentloaded' });
 
   // Dismiss entrance screen
   try {
@@ -41,10 +42,12 @@ test('Debug home page issues', async ({ page }) => {
   const isVisible = await browseLink.isVisible();
   console.log(`Browse link visible: ${isVisible}`);
 
-  // Try clicking and check navigation
+  // Try clicking and check navigation (the link may be hidden behind a row)
   const initialUrl = page.url();
-  await browseLink.click();
-  await page.waitForTimeout(1000);
+  if (await browseLink.isVisible()) {
+    await browseLink.click();
+    await page.waitForTimeout(1000);
+  }
   const newUrl = page.url();
   console.log(`URL before: ${initialUrl}`);
   console.log(`URL after: ${newUrl}`);

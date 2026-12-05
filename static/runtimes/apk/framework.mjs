@@ -1962,6 +1962,114 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
+  /* Kotlin coroutines (and most modern libraries) flip state through field
+     updaters rather than an AtomicReference, so their absence aborted every
+     real app with NoClassDefFoundError before its first screen. The VM keeps
+     instance fields in __fields keyed by "name:descriptor", so the updater
+     resolves its field once from the declared name. */
+  const updaterFieldName = (vm, value) => {
+    if (typeof value === "string") return value;
+    try {
+      const text = vm && typeof vm.stringValue === "function" ? vm.stringValue(value) : null;
+      if (typeof text === "string") return text;
+    } catch {}
+    return String(value == null ? "" : value);
+  };
+  const updaterFieldKey = (instance, name) => {
+    if (!instance || !instance.__fields) return null;
+    if (instance.__fields.has(name)) return name;
+    for (const key of instance.__fields.keys())
+      if (key === name || key.startsWith(name + ":")) return key;
+    return null;
+  };
+  const readUpdaterField = (instance, name) => {
+    const key = updaterFieldKey(instance, name);
+    if (key) return instance.__fields.get(key);
+    return Object.prototype.hasOwnProperty.call(instance || {}, name) ? instance[name] : null;
+  };
+  const writeUpdaterField = (instance, name, value) => {
+    const key = updaterFieldKey(instance, name);
+    if (key) instance.__fields.set(key, value);
+    else if (instance) instance[name] = value;
+  };
+
+  define({
+    name: "java.util.concurrent.atomic.AtomicReferenceFieldUpdater",
+    super: "java.lang.Object",
+    staticMethods: {
+      "newUpdater/3": (vm, _self, args) => ({ field: updaterFieldName(vm, args[2]) }),
+    },
+    methods: {
+      "get/1": (_vm, self, args) => readUpdaterField(args[1], self.field),
+      "set/2": (_vm, self, args) => writeUpdaterField(args[1], self.field, args[2]),
+      "lazySet/2": (_vm, self, args) => writeUpdaterField(args[1], self.field, args[2]),
+      "getAndSet/2": (_vm, self, args) => {
+        const previous = readUpdaterField(args[1], self.field);
+        writeUpdaterField(args[1], self.field, args[2]);
+        return previous;
+      },
+      "compareAndSet/3": (_vm, self, args) => {
+        if (readUpdaterField(args[1], self.field) !== args[2]) return 0;
+        writeUpdaterField(args[1], self.field, args[3]);
+        return 1;
+      },
+      "weakCompareAndSet/3": (_vm, self, args) => {
+        if (readUpdaterField(args[1], self.field) !== args[2]) return 0;
+        writeUpdaterField(args[1], self.field, args[3]);
+        return 1;
+      },
+    },
+  });
+
+  define({
+    name: "java.util.concurrent.atomic.AtomicIntegerFieldUpdater",
+    super: "java.lang.Object",
+    staticMethods: {
+      "newUpdater/3": (vm, _self, args) => ({ field: updaterFieldName(vm, args[2]) }),
+    },
+    methods: {
+      "get/1": (_vm, self, args) => toInt(readUpdaterField(args[1], self.field)),
+      "set/2": (_vm, self, args) => writeUpdaterField(args[1], self.field, toInt(args[2])),
+      "getAndSet/2": (_vm, self, args) => {
+        const previous = toInt(readUpdaterField(args[1], self.field));
+        writeUpdaterField(args[1], self.field, toInt(args[2]));
+        return previous;
+      },
+      "compareAndSet/3": (_vm, self, args) => {
+        if (toInt(readUpdaterField(args[1], self.field)) !== toInt(args[2])) return 0;
+        writeUpdaterField(args[1], self.field, toInt(args[3]));
+        return 1;
+      },
+      "incrementAndGet/1": (_vm, self, args) => {
+        const next = (toInt(readUpdaterField(args[1], self.field)) + 1) | 0;
+        writeUpdaterField(args[1], self.field, next);
+        return next;
+      },
+    },
+  });
+
+  define({
+    name: "java.util.concurrent.atomic.AtomicLongFieldUpdater",
+    super: "java.lang.Object",
+    staticMethods: {
+      "newUpdater/3": (vm, _self, args) => ({ field: updaterFieldName(vm, args[2]) }),
+    },
+    methods: {
+      "get/1": (_vm, self, args) => wideFromLong(toLong(readUpdaterField(args[1], self.field))),
+      "set/2": (_vm, self, args) => writeUpdaterField(args[1], self.field, toLong(args[2])),
+      "getAndSet/2": (_vm, self, args) => {
+        const previous = toLong(readUpdaterField(args[1], self.field));
+        writeUpdaterField(args[1], self.field, toLong(args[2]));
+        return wideFromLong(previous);
+      },
+      "compareAndSet/3": (_vm, self, args) => {
+        if (toLong(readUpdaterField(args[1], self.field)) !== toLong(args[2])) return 0;
+        writeUpdaterField(args[1], self.field, toLong(args[3]));
+        return 1;
+      },
+    },
+  });
+
   define({
     name: "java.util.concurrent.CountDownLatch",
     super: "java.lang.Object",
@@ -2137,6 +2245,43 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     name: "java.util.concurrent.CopyOnWriteArrayList",
     super: "java.util.ArrayList",
     methods: { "<init>/0": (_vm, self) => { self.items = []; } },
+  });
+  define({
+    name: "java.util.concurrent.CopyOnWriteArraySet",
+    super: "java.lang.Object",
+    methods: {
+      "<init>/0": (_vm, self) => { self.items = []; },
+      "<init>/1": (_vm, self, args) => {
+        self.items = args[1] && args[1].items ? args[1].items.slice() : [];
+      },
+      "add/1": (_vm, self, args) => {
+        if (self.items.includes(args[1])) return 0;
+        self.items.push(args[1]);
+        return 1;
+      },
+      "addAll/1": (_vm, self, args) => {
+        const incoming = args[1] && args[1].items ? args[1].items : [];
+        let changed = 0;
+        for (const item of incoming) if (!self.items.includes(item)) { self.items.push(item); changed = 1; }
+        return changed;
+      },
+      "contains/1": (_vm, self, args) => (self.items.includes(args[1]) ? 1 : 0),
+      "size/0": (_vm, self) => self.items.length,
+      "isEmpty/0": (_vm, self) => (self.items.length ? 0 : 1),
+      "remove/1": (_vm, self, args) => {
+        const at = self.items.indexOf(args[1]);
+        if (at < 0) return 0;
+        self.items.splice(at, 1);
+        return 1;
+      },
+      "clear/0": (_vm, self) => { self.items = []; },
+      "iterator/0": (_vm, self) => makeIterator(self.items.slice()),
+      "toArray/0": (_vm, self) => ({
+        __array: true,
+        descriptor: "[Ljava/lang/Object;",
+        items: self.items.slice(),
+      }),
+    },
   });
   define({ name: "java.util.Comparator", super: "java.lang.Object" });
 

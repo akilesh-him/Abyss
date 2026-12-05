@@ -108,10 +108,15 @@ export function normalizeManifest(input, source = "local") {
     throw new Error("A route must be a hash route such as #games.");
   /* A package listing has no window entry, only installer builds. */
   const downloads = cleanDownloads(raw.downloads ?? raw.download);
+  /* Themes can carry an entry stylesheet, but it goes through the same
+     http(s)/local-path check as app entries so a theme cannot smuggle a
+     javascript: or non-web URL in. */
   const entry =
-    type === "theme" || builtin || route || (downloads.length && !raw.entry)
+    builtin || route || (downloads.length && !raw.entry)
       ? String(raw.entry || "").trim()
-      : cleanEntry(raw.entry);
+      : raw.entry
+        ? cleanEntry(raw.entry)
+        : "";
   if ((builtin || route) && type !== "app" && type !== "shortcut")
     throw new Error("Only app and shortcut packages can target a built-in app or route.");
   if (!entry && !builtin && !route && !downloads.length && type !== "theme")
@@ -155,7 +160,10 @@ export function normalizeManifest(input, source = "local") {
     proxyOptions: {
       rewriteLinks: bool(asObject(raw.proxyOptions).rewriteLinks, true),
       injectSdk: bool(asObject(raw.proxyOptions).injectSdk, true),
-      customUserAgent: asObject(raw.proxyOptions).customUserAgent || null,
+      customUserAgent:
+        typeof asObject(raw.proxyOptions).customUserAgent === "string"
+          ? asObject(raw.proxyOptions).customUserAgent.trim().slice(0, 300) || null
+          : null,
     },
     window: {
       width: number(asObject(raw.window).width, 900, 340, 4096),

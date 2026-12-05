@@ -927,6 +927,14 @@ test("AI rejects injected roles, oversized content, and excess history", () => {
     [{ role: "user", content: "Hello" }],
   );
 });
+test("AI rejects malformed message entries with a descriptive error", () => {
+  assert.throws(() => validateMessages([null]), /Invalid message\.$/);
+  assert.throws(() => validateMessages(["hello"]), /Invalid message\.$/);
+  assert.throws(
+    () => validateMessages([{ role: "user", content: [null] }]),
+    /Invalid image or attachment\.$/,
+  );
+});
 test("AI forwards trusted tool results and returns sources with requested model", async () => {
   const original = globalThis.fetch;
   let calls = 0;

@@ -1,3 +1,7 @@
+import http from "node:http";
+import https from "node:https";
+import { Readable } from "node:stream";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { lookup } from "node:dns/promises";
 import {
   AppProxyError,
@@ -21,10 +25,15 @@ async function readBody(req) {
   return chunks.length ? Buffer.concat(chunks) : undefined;
 }
 
+/* Resolve once and return the addresses so the request can be pinned to them.
+   Without pinning, fetch() would resolve the name a second time and a
+   rebinding hostname could swap in 127.0.0.1 after the check. */
 async function validateDns(target) {
   let addresses;
+  /* URL.hostname keeps IPv6 brackets, which the resolver does not accept. */
+  const hostname = target.hostname.replace(/^\[|\]$/g, "");
   try {
-    addresses = await lookup(target.hostname, { all: true, verbatim: true });
+    addresses = await lookup(hostname, { all: true, verbatim: true });
   } catch {
     throw new AppProxyError("That host could not be resolved.", 502);
   }
@@ -32,6 +41,132 @@ async function validateDns(target) {
   for (const entry of addresses)
     if (isBlockedHost(entry.address))
       throw new AppProxyError("Private, local and link-local hosts are not allowed.", 403);
+  return addresses;
+}
+
+function decompressorFor(encoding) {
+  switch (encoding) {
+    case "gzip":
+    case "x-gzip":
+      return createGunzip;
+    case "deflate":
+      return createInflate;
+    case "br":
+      return createBrotliDecompress;
+    default:
+      return null;
+  }
+}
+
+/* Content-Encoding can stack (e.g. "gzip, br"): the body was encoded in the
+   listed order, so it has to be decoded last-first. */
+function decodedBody(response) {
+  const encodings = String(response.headers["content-encoding"] || "")
+    .toLowerCase()
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const chain = [];
+  for (let index = encodings.length - 1; index >= 0; index -= 1) {
+    const create = decompressorFor(encodings[index]);
+    /* An unknown encoding (or "identity") means the bytes are already plain. */
+    if (!create) return response;
+    chain.push(create());
+  }
+  if (!chain.length) return response;
+  let stream = response;
+  for (const decoder of chain) stream = stream.pipe(decoder);
+  return stream;
+}
+
+/* A fetch-compatible transport that only ever connects to the addresses that
+   were validated a moment ago. */
+export function createPinnedFetch(addresses, hostname) {
+  const expected = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+
+  return function pinnedFetch(url, options = {}) {
+    return new Promise((resolve, reject) => {
+      let target;
+      try {
+        target = new URL(url);
+      } catch (error) {
+        reject(error);
+        return;
+      }
+
+      const method = String(options.method || "GET").toUpperCase();
+      const headers = {};
+      if (options.headers) for (const [name, value] of options.headers) headers[name] = value;
+
+      const pinnedLookup = (requested, lookupOptions, callback) => {
+        if (String(requested).toLowerCase().replace(/^\[|\]$/g, "") !== expected) {
+          callback(new Error("The proxy refused an unexpected host."));
+          return;
+        }
+        const family = Number(lookupOptions?.family) || 0;
+        const pool = family
+          ? addresses.filter((entry) => Number(entry.family) === family)
+          : addresses;
+        if (!pool.length) {
+          callback(new Error("No validated address is available for that host."));
+          return;
+        }
+        if (lookupOptions?.all)
+          callback(
+            null,
+            pool.map((entry) => ({ address: entry.address, family: entry.family })),
+          );
+        else callback(null, pool[0].address, pool[0].family);
+      };
+
+      const transport = target.protocol === "https:" ? https : http;
+      let request;
+      try {
+        request = transport.request(
+          target,
+          {
+            method,
+            headers,
+            lookup: pinnedLookup,
+            signal: options.signal,
+            servername: target.hostname.startsWith("[") ? undefined : target.hostname,
+          },
+          (response) => {
+            const status = response.statusCode || 502;
+            const responseHeaders = new Headers();
+            for (const [name, value] of Object.entries(response.headers)) {
+              if (value === undefined) continue;
+              for (const item of Array.isArray(value) ? value : [value])
+                responseHeaders.append(name, String(item));
+            }
+            /* The core recomputes the body length and drops encoding headers,
+               so this decompressed stream is the right shape for it. */
+            const bodyless =
+              method === "HEAD" || [204, 205, 304].includes(status);
+            if (bodyless) {
+              response.resume();
+              resolve(new Response(null, { status, headers: responseHeaders }));
+              return;
+            }
+            resolve(
+              new Response(Readable.toWeb(decodedBody(response)), {
+                status,
+                headers: responseHeaders,
+              }),
+            );
+          },
+        );
+      } catch (error) {
+        reject(error);
+        return;
+      }
+
+      request.on("error", reject);
+      if (options.body && method !== "GET" && method !== "HEAD")
+        request.write(options.body);
+      request.end();
+    });
+  };
 }
 
 export async function serveAppProxy(req, res, url) {
@@ -48,13 +183,14 @@ export async function serveAppProxy(req, res, url) {
   try {
     const target = targetFromAppProxy(url);
     assertProxyTarget(target);
-    await validateDns(target);
+    const addresses = await validateDns(target);
     const body = await readBody(req);
     const result = await proxyAppRequest({
       target,
       method: req.method,
       headers: req.headers,
       body,
+      fetchImpl: createPinnedFetch(addresses, target.hostname),
     });
     const headers = { ...result.headers };
     if (req.method === "HEAD") delete headers["Content-Length"];

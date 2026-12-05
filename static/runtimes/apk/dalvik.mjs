@@ -224,6 +224,17 @@ export class DalvikVm {
     const cls = value.__cls ? value.__cls.name : value.__fw ? value.__fw.name : null;
     const text = value.__fields && value.__fields.get("text:java.lang.String");
     if (typeof text === "string") return text;
+    /* An exception thrown by the app itself used to print as
+       "IllegalStateException@1a2b3c", which hid the reason the launch failed.
+       Its detailMessage already lives on the instance. */
+    if (cls && /(Exception|Error|Throwable)$/.test(cls)) {
+      let message = typeof value.message === "string" ? value.message : "";
+      if (!message && value.__fields) {
+        const detail = value.__fields.get("detailMessage") || value.__fields.get("detailMessage:java.lang.String");
+        message = detail == null ? "" : this.stringValue(detail);
+      }
+      return cls + (message ? ": " + message : "");
+    }
     if (cls) return cls.slice(cls.lastIndexOf(".") + 1) + "@" + (value.__hash || (value.__hash = (Math.random() * 0xffffff) | 0)).toString(16);
     return String(value);
   }

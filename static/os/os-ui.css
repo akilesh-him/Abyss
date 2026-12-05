@@ -925,11 +925,24 @@ body[data-layout="os"].os-immersive .abyss-island {
   font-size: var(--os-spotlight-icon-size);
 }
 
+/* Installed store apps ship an <img> or a letter, and both used to escape the
+   mark box: the image filled all 34px while every glyph stayed at 22px, so a
+   mixed list read as two different icon sizes. */
 .os-spotlight__icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: var(--os-spotlight-icon-size);
+  height: var(--os-spotlight-icon-size);
+  object-fit: contain;
+  border-radius: 5px;
   display: block;
+}
+
+.os-spotlight__icon .os-store-icon-text {
+  display: grid;
+  place-items: center;
+  width: var(--os-spotlight-icon-size);
+  height: var(--os-spotlight-icon-size);
+  font-size: calc(var(--os-spotlight-icon-size) - 2px);
+  line-height: 1;
 }
 
 .os-spotlight__copy {

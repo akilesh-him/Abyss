@@ -45,12 +45,6 @@
       message: "The AI can now pull from 15+ built-in skills (terminal commands, writing CER, etc.) dynamically.",
     },
     {
-      id: "ad-free-plus",
-      date: "2026-11-08",
-      title: "AD Free",
-      message: "Plus members now enjoy an ad-free experience.",
-    },
-    {
       id: "staff-badges-profiles",
       date: "2026-11-08",
       title: "Staff & Discord Profile Cards",
@@ -97,12 +91,6 @@
       date: "2026-11-08",
       title: "Chat UI",
       message: "Make UI better.",
-    },
-    {
-      id: "no-nsfw-ads-setting",
-      date: "2026-11-08",
-      title: "No NSFW content setting",
-      message: "The No NSFW content setting keeps ad formats disabled across the site.",
     },
     {
       id: "browser-page-interaction",
