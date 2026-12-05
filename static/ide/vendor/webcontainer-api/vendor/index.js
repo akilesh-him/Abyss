@@ -4,7 +4,6 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// dist/vendor/comlink.js
 var comlink_exports = {};
 __export(comlink_exports, {
   createEndpoint: () => createEndpoint,
@@ -18,7 +17,6 @@ __export(comlink_exports, {
   wrap: () => wrap
 });
 
-// ../../node_modules/comlink/dist/esm/comlink.mjs
 var proxyMarker = Symbol("Comlink.proxy");
 var createEndpoint = Symbol("Comlink.endpoint");
 var releaseProxy = Symbol("Comlink.releaseProxy");
@@ -61,7 +59,7 @@ var throwTransferHandler = {
     throw serialized.value;
   }
 };
-var transferHandlers = /* @__PURE__ */ new Map([
+var transferHandlers =   new Map([
   ["proxy", proxyTransferHandler],
   ["throw", throwTransferHandler]
 ]);
@@ -220,7 +218,7 @@ function processArguments(argumentList) {
   const processed = argumentList.map(toWireValue);
   return [processed.map((v) => v[0]), myFlat(processed.map((v) => v[1]))];
 }
-var transferCache = /* @__PURE__ */ new WeakMap();
+var transferCache =   new WeakMap();
 function transfer(obj, transfers) {
   transferCache.set(obj, transfers);
   return obj;

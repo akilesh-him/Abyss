@@ -762,7 +762,6 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       return element;
     }
 
-    /* ---------- saved conversations ---------- */
     var CHAT_STORE_KEY = "stash_ai_chats";
     var MAX_CHATS = 20;
     var chatList = document.getElementById("ai-sidebar-chats");
@@ -787,9 +786,6 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       }
     }
 
-    // Message content can be a plain string or an array of parts (attachments,
-    // screen frames). Saving or titling an array with String() produced
-    // "[object Object]", so pull out the readable text instead.
     function contentToText(content) {
       if (typeof content === "string") return content;
       if (Array.isArray(content))
@@ -1194,8 +1190,7 @@ import { getAIAPIURL } from "./ai-api-config.mjs";
       startNewChat();
     };
   }
-  // A downloaded edition imports this module after the document has already
-  // finished parsing, so DOMContentLoaded would never reach the listener.
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bootAI);
   } else {

@@ -1,17 +1,4 @@
-/* File system for the desktop layout.
- *
- * Storage depends on who is using the desktop:
- *
- *   - Signed in: every entry is a row in the account table
- *     `slipstream_desktop_files` (see supabase-desktop-files.sql), so files
- *     follow the user to any device and survive a reload.
- *   - Signed out: entries live in memory for this tab only. Nothing is
- *     written to the browser or the network, so a reload starts fresh.
- *     Files saved locally by older builds (IndexedDB "abyss-os-fs") are
- *     adopted into the account the first time that browser signs in.
- *
- * Directories are implicit parents; creating a file creates missing ancestors.
- */
+
 const DB_NAME = "abyss-os-fs";
 const STORE = "nodes";
 const TABLE = "slipstream_desktop_files";
@@ -71,8 +58,6 @@ function openDb() {
   });
 }
 
-/* Entries from builds that kept everything in this browser. They are uploaded
-   to the account on first sign-in and then left untouched. */
 async function legacyNodes() {
   if (legacyLoaded) return legacyCache;
   legacyLoaded = true;
@@ -124,8 +109,6 @@ function parentOf(path) {
 function join(parent, name) {
   return parent === ROOT ? "/" + name : parent.replace(/\/$/, "") + "/" + name;
 }
-
-/* ---------- account rows ---------- */
 
 function fromRow(row) {
   const node = {
@@ -210,8 +193,6 @@ async function fetchRows(user) {
   return rows;
 }
 
-/* ---------- saving ---------- */
-
 function schedule() {
   clearTimeout(timer);
   timer = setTimeout(() => void flush(), 600);
@@ -289,8 +270,6 @@ export async function flush() {
   })();
   return flushing;
 }
-
-/* ---------- defaults + boot ---------- */
 
 function welcomeText() {
   return mode === "account"
@@ -469,8 +448,6 @@ export async function init() {
   })();
   return ready;
 }
-
-/* ---------- public API ---------- */
 
 export async function list(dir = ROOT) {
   await init();

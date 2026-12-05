@@ -1,27 +1,23 @@
-/**
- * Multiplayer Chat - Text & Voice chat sidebar for shared VM sessions
- * Uses WebRTC mesh for voice, signaling server for text
- */
+
 (function () {
   'use strict';
 
   class MultiplayerChat {
     constructor(options = {}) {
       this.multiplayerClient = options.multiplayerClient;
-      this.container = options.container; // Parent element to append chat sidebar
+      this.container = options.container;
       this.sidebar = null;
       this.messagesContainer = null;
       this.input = null;
       this.voiceEnabled = false;
       this.localStream = null;
-      this.peerConnections = new Map(); // participantId -> RTCPeerConnection
+      this.peerConnections = new Map();
       this.audioContext = null;
       this.analyser = null;
       this.speakingInterval = null;
       this.isMuted = false;
       this.isDeafened = false;
 
-      // WebRTC config
       this.rtcConfig = {
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
@@ -336,7 +332,6 @@
         </div>
       `;
 
-      // Toggle button
       this.toggleBtn = document.createElement('button');
       this.toggleBtn.className = 'vm-chat-toggle';
       this.toggleBtn.setAttribute('aria-label', 'Open multiplayer chat');
@@ -348,7 +343,6 @@
 
       this.container.appendChild(this.sidebar);
 
-      // Cache elements
       this.messagesContainer = this.sidebar.querySelector('#vm-chat-messages');
       this.input = this.sidebar.querySelector('#vm-chat-input');
       this.participantCountEl = this.sidebar.querySelector('#vm-chat-participant-count');
@@ -358,7 +352,7 @@
     }
 
     bindEvents() {
-      // Multiplayer events
+
       this.boundHandlers = {
         onChat: this.handleChat.bind(this),
         onParticipantJoined: this.updateParticipantCount.bind(this),
@@ -383,7 +377,6 @@
       this.multiplayerClient.on('connected', this.boundHandlers.onConnected);
       this.multiplayerClient.on('disconnected', this.boundHandlers.onDisconnected);
 
-      // UI events
       this.toggleBtn.onclick = () => this.toggleSidebar();
       this.sidebar.querySelector('#vm-chat-close').onclick = () => this.closeSidebar();
       this.input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.sendMessage(); } });
@@ -391,7 +384,6 @@
       this.muteBtn.onclick = () => this.toggleMute();
       this.deafenBtn.onclick = () => this.toggleDeafen();
 
-      // Participants dropdown
       const participantsBtn = this.sidebar.querySelector('#vm-chat-participants-btn');
       participantsBtn.onclick = (e) => {
         e.stopPropagation();
@@ -407,12 +399,10 @@
       this.updateParticipantCount();
     }
 
-    // Message handling
     handleChat(data) {
       const isOwn = data.participantId === this.multiplayerClient.getParticipantId();
       this.renderMessage(data, isOwn);
 
-      // Notification if sidebar closed
       if (!this.sidebar.classList.contains('open') && !isOwn) {
         this.toggleBtn.classList.add('has-unread');
       }
@@ -443,7 +433,6 @@
       this.messagesContainer.appendChild(div);
       this.scrollToBottom();
 
-      // Limit messages
       while (this.messagesContainer.children.length > 200) {
         this.messagesContainer.removeChild(this.messagesContainer.firstChild);
       }
@@ -456,7 +445,6 @@
       this.input.value = '';
     }
 
-    // Voice chat
     async toggleMute() {
       if (!this.voiceEnabled) {
         await this.enableVoice();
@@ -478,7 +466,6 @@
       this.multiplayerClient.setVoiceState(this.isMuted, this.isDeafened);
       this.updateVoiceStatus();
 
-      // Mute/unmute all remote audio
       for (const pc of this.peerConnections.values()) {
         pc.getReceivers().forEach(r => { if (r.track) r.track.enabled = !this.isDeafened; });
       }
@@ -497,10 +484,8 @@
         this.muteBtn.classList.add('active');
         this.updateVoiceStatus();
 
-        // Start voice activity detection
         this.startVoiceDetection();
 
-        // Create peer connections for existing participants
         const roster = this.multiplayerClient.getRoster();
         for (const p of roster) {
           if (p.id !== this.multiplayerClient.getParticipantId()) {
@@ -508,7 +493,6 @@
           }
         }
 
-        // Listen for new participants
         this.multiplayerClient.on('participant_joined', (p) => {
           if (p.id !== this.multiplayerClient.getParticipantId()) {
             this.createPeerConnection(p.id, true);
@@ -531,7 +515,7 @@
         if (!this.analyser || this.isMuted) return;
         this.analyser.getByteFrequencyData(dataArray);
         const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        const isSpeaking = avg > 15; // Threshold
+        const isSpeaking = avg > 15;
 
         if (isSpeaking !== wasSpeaking) {
           wasSpeaking = isSpeaking;
@@ -544,10 +528,8 @@
       const pc = new RTCPeerConnection(this.rtcConfig);
       this.peerConnections.set(participantId, pc);
 
-      // Add local tracks
       this.localStream.getTracks().forEach(track => pc.addTrack(track, this.localStream));
 
-      // Handle incoming tracks
       pc.ontrack = (event) => {
         const audio = new Audio();
         audio.srcObject = event.streams[0];
@@ -557,7 +539,6 @@
         document.body.appendChild(audio);
       };
 
-      // ICE candidates
       pc.onicecandidate = (event) => {
         if (event.candidate) {
           this.multiplayerClient.sendWebRTCSignal(participantId, {
@@ -567,7 +548,6 @@
         }
       };
 
-      // Connection state
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
           this.peerConnections.delete(participantId);
@@ -630,7 +610,7 @@
     }
 
     handleVoiceState(data) {
-      // Update participant mute/deafen state in UI
+
       const avatar = this.messagesContainer.querySelector(`[data-participant="${data.participantId}"]`);
       if (avatar) {
         avatar.style.opacity = data.muted ? '0.5' : '1';
@@ -644,7 +624,6 @@
       }
     }
 
-    // Sidebar UI
     toggleSidebar() {
       if (this.sidebar.classList.contains('open')) {
         this.closeSidebar();
@@ -684,7 +663,7 @@
     }
 
     handleControlChanged() {
-      // Add system message
+
       const controllerId = this.multiplayerClient.getActiveControllerId();
       const controller = this.multiplayerClient.getRoster().find(r => r.id === controllerId);
       if (controller) {
@@ -705,7 +684,6 @@
       this.voiceStatusEl.textContent = 'Disconnected';
     }
 
-    // Participants dropdown
     showParticipantsDropdown(anchor) {
       this.hideParticipantsDropdown();
       const roster = this.multiplayerClient.getRoster();
@@ -732,12 +710,10 @@
       }).join('');
       anchor.parentElement.appendChild(dropdown);
 
-      // Position
       const rect = anchor.getBoundingClientRect();
       dropdown.style.top = (rect.bottom + 8) + 'px';
       dropdown.style.right = '0';
 
-      // Close on outside click
       setTimeout(() => {
         const closeHandler = (e) => {
           if (!dropdown.contains(e.target) && e.target !== anchor) {
@@ -754,7 +730,6 @@
       if (dropdown) dropdown.remove();
     }
 
-    // Cleanup
     cleanupVoice() {
       if (this.speakingInterval) {
         clearInterval(this.speakingInterval);
@@ -780,14 +755,12 @@
     destroy() {
       this.cleanupVoice();
 
-      // Remove event listeners
       if (this.multiplayerClient) {
         Object.entries(this.boundHandlers).forEach(([event, handler]) => {
           this.multiplayerClient.off(event.replace('on', '').toLowerCase().replace(/([A-Z])/g, '_$1').toLowerCase(), handler);
         });
       }
 
-      // Remove DOM
       if (this.sidebar) this.sidebar.remove();
       if (this.toggleBtn) this.toggleBtn.remove();
       this.hideParticipantsDropdown();

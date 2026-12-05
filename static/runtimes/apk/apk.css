@@ -1,5 +1,4 @@
-/* APK window styling. Scoped under .apk-window so it cannot leak into the
-   rest of the site. */
+
 
 .apk-window {
   padding: 20px;
@@ -201,8 +200,6 @@
 .apk-btn:hover {
   background: rgba(255, 255, 255, 0.12);
 }
-
-/* ---------------------------------------------------------------- runtime UI */
 
 .apk-run {
   display: grid;

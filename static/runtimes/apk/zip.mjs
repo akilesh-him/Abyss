@@ -1,12 +1,4 @@
-/* Minimal ZIP reader for APK files.
- *
- * APKs are ZIP archives, so the only thing needed to inspect one in the
- * browser is a central-directory reader plus a decompressor. `deflate-raw` is
- * available through DecompressionStream in every current browser, which keeps
- * this dependency-free (no jszip in this repo).
- *
- * ZIP64 archives are rejected explicitly rather than silently mis-read.
- */
+
 
 const EOCD_SIG = 0x06054b50;
 const CENTRAL_SIG = 0x02014b50;

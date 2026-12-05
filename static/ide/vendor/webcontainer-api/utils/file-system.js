@@ -1,7 +1,5 @@
 import { nullPrototype } from './null-prototype.js';
-/**
- * @internal
- */
+
 export function toInternalFileSystemTree(tree) {
     const newTree = { d: {} };
     for (const name of Object.keys(tree)) {
@@ -22,9 +20,7 @@ export function toInternalFileSystemTree(tree) {
     }
     return newTree;
 }
-/**
- * @internal
- */
+
 export function toExternalFileSystemTree(tree) {
     const newTree = nullPrototype();
     if ('f' in tree) {

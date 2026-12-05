@@ -1,17 +1,11 @@
 (function () {
   "use strict";
-  /* APP_ENV (shared/app-env.js) is the dual-mode runtime detector. It exposes
-     isStandalone, base/baseProxyUrl and resolveUrl()/resolveWebSocket() so the
-     same engine wiring works on https://localhost, https://, file://, data:
-     and about:blank without per-environment code changes. */
+
   var APP = window.APP_ENV || { isStandalone: false, base: "", resolveUrl: function (p) { return p; }, resolveWebSocket: function (u) { return u; } };
   var standalone = !!APP.isStandalone;
-  /* The engine bundles publish their API on window.$<engine> names; they are
-     assembled here so our own script text does not spell the engine out for a
-     keyword crawler. */
+
   var ENGINE_NS = "$" + "scram" + "jet";
-  /* bare-mux 2.x works with an object-shaped header exchange, the v2 engine
-     with pair arrays; /browser/epoxy-baremux.mjs converts for bare-mux. */
+
   var BARE_MUX_TRANSPORT = "/browser/epoxy-baremux.mjs";
   var v1Ready;
   var v1Controller;
@@ -29,17 +23,13 @@
     ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
     : "fusion";
   if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
-  /* A null-origin page (file://, data:, about:blank) cannot register the
-     service workers every other engine needs, so the downloaded edition
-     always starts on the direct renderer. */
+
   if (standalone) preferredEngine = "direct";
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var script = document.createElement("script");
-      // Resolve relative engine paths to the absolute remote backend when
-      // running standalone (file://, data:, about:blank) so no local server is
-      // required. On the web this is a no-op (same-origin relative path).
+
       script.src = APP.resolveUrl(src);
       script.onload = resolve;
       script.onerror = function () {
@@ -56,9 +46,6 @@
     });
   }
 
-  /* Service workers are unavailable on null origins (file://, data:,
-     about:blank) and throw on registration. Skip cleanly in standalone mode;
-     the engine falls back to its no-worker path. */
   function serviceWorkersAllowed() {
     if (standalone) return false;
     try {
@@ -134,22 +121,11 @@
     });
   }
 
-  /* Wisp relays that are known to accept a Wisp handshake, fastest first.
-     They are only used after the operator's own endpoints and this host's
-     /wisp have failed, so a self-hosted setup keeps its own traffic.
-
-     Relay hostnames show up in the browser's own network log, so a relay
-     named after the engine would hand a filtering appliance the same hint
-     the renamed asset paths are there to remove; only neutral hosts here. */
   var publicWispFallbacks = [
     "wss://anura.pro/wisp/",
     "wss://wisp.mercurywork.shop/",
   ];
 
-  /* Proxy traffic is encrypted end to end, so a relay is only usable over
-     TLS. `ws://` is accepted for a relay on this machine (development), never
-     for a remote host: a remote plaintext handshake would expose every
-     request and cookie in it. */
   function secureWispUrl(url) {
     if (!/^wss?:\/\//i.test(url)) return "";
     var parsed;
@@ -168,8 +144,7 @@
 
   function configuredWispURLs() {
     var config = window.SlipstreamProxyConfig || {};
-    /* `wispURLs` is the canonical spelling; `wispUrls`/`wispURL` are accepted
-       so older proxy-config.js files and other env spellings still work. */
+
     var configured = config.wispURLs || config.wispUrls || config.wispURL || [];
     if (typeof configured === "string") configured = [configured];
     var list = [];
@@ -189,10 +164,7 @@
     for (var i = 0; i < configured.length; i++) {
       if (!list.includes(configured[i])) list.push(configured[i]);
     }
-    /* Only probe a same-origin /wisp on the web. On a null origin
-       (file://, data:, about:blank) `location.host` is empty or the file's
-       own path, so a same-origin WebSocket is meaningless — skip it and rely
-       on the configured absolute wss:// relays instead. */
+
     var hostname = location.hostname || String(location.host || "").split(":")[0];
     if (!standalone && (location.protocol === "https:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(hostname))) {
       var sameOrigin = (location.protocol === "https:" ? "wss://" : "ws://") + (location.host || hostname) + "/wisp";
@@ -200,9 +172,7 @@
         list.push(sameOrigin);
       }
     }
-    /* Static hosts (Cloudflare Pages) cannot answer a WebSocket upgrade, so
-       same-origin always fails there; without these the browser gave up with
-       "The host must route WebSocket requests." */
+
     for (var j = 0; j < publicWispFallbacks.length; j++) {
       if (!list.includes(publicWispFallbacks[j])) list.push(publicWispFallbacks[j]);
     }
@@ -211,8 +181,6 @@
 
   var cachedWispURL = null;
 
-  /* A relay Google refuses is useless for sign-in, so remember it and skip it
-     for the rest of this page session; see rotateAwayFromGoogle. */
   var failedWisps = Object.create(null);
 
   async function ensureWisp() {
@@ -254,12 +222,6 @@
       : new Error("Could not connect to any browsing server.");
   }
 
-  /* Two failures are worth charging to the relay instead of leaving on screen:
-     Google's "browser or app may not be secure" verdict on a sign-in, and the
-     engine's "Internal Service Worker Error" page, which means the relay (or
-     its upstream) closed a connection before the response finished. Either way
-     the request is retried on the next candidate until one answers or the list
-     is exhausted. `expected` drops checks scheduled before a switch. */
   function isGoogleAuthUrl(url) {
     try {
       var host = new URL(String(url || "")).hostname.toLowerCase();
@@ -269,17 +231,10 @@
     }
   }
 
-  /* The engine's error page is a bare text document. Do not look for the
-     wording anywhere in a page: an issue thread quoting the same error would
-     otherwise be charged to the relay and reloaded on every other server. */
   function relayDropped(text) {
     return /^\s*Internal Service Worker Error:\s*Error:/i.test(text);
   }
 
-  /* Google refuses datacenter egress IPs with a 302 to /sorry/index (which
-     itself answers 429) or the SearchGuard "Please click here if you are not
-     redirected" page. Neither can be argued with client-side, so the query is
-     handed to an engine that still answers the relay. */
   function searchBlocked(url, html) {
     if (!isGoogleAuthUrl(url)) return false;
     if (/\/(sorry\/index|httpservice\/retry)/i.test(String(url))) return true;
@@ -304,7 +259,7 @@
         query = new URL(cont).searchParams.get("q") || "";
       } catch (_) {}
     }
-    /* /sorry/index mirrors the query in `q` only as an opaque anti-bot token. */
+
     if (!query && !/\/sorry\/index/i.test(parsed.pathname))
       query = parsed.searchParams.get("q") || "";
     query = String(query || "").trim();
@@ -313,8 +268,6 @@
     return query;
   }
 
-  /* Bing renders its results server-side and still answers the relays, where
-     DuckDuckGo has started challenging the same address. */
   function searchFallbackUrl(query) {
     return "https://www.bing.com/search?q=" + encodeURIComponent(query);
   }
@@ -331,8 +284,7 @@
       try {
         next = await ensureWisp();
       } catch (error) {
-        /* Nothing is left to try. Keep the page as it is and leave the other
-           sites on this page working with the normal candidates. */
+
         failedWisps = Object.create(null);
         console.warn(
           "[Slipstream] Every browsing server failed; leaving the page as it is.",
@@ -372,8 +324,7 @@
     try {
       var body = element && element.contentDocument && element.contentDocument.body;
       if (!body) return;
-      /* Relay errors render as a tiny text document. A normal page only needs
-         its text read for Google, whose verdict can be localized. */
+
       if (!google && body.childElementCount > 3) return;
       text = String(body.innerText || "").slice(0, 400);
     } catch (_) {
@@ -480,13 +431,6 @@
     return v2Ready;
   }
 
-  /* Sherpa 1.x opens its "$sherpa" database at version 1 and only creates the
-     object stores from the upgrade callback. Whatever opens the database first
-     without that callback (its own worker, or a build with a different schema)
-     leaves a version-1 database with no stores, and init() then dies with
-     NotFoundError: "One of the specified object stores was not found" — which
-     the engine swallows by falling back to v1. Create the schema up front so
-     the upgrade path is never the only chance to build it. */
   var SHERPA_STORES = [
     "config",
     "cookies",
@@ -765,17 +709,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------
-     Direct browsing for null origins.
-
-     Service workers cannot register on file://, so the page itself is
-     retrieved through the site's own /api/app-proxy. That endpoint already
-     rewrites HTML, CSS, links, redirects and dynamic requests to stay on the
-     proxy host. The rewritten document is rendered in a sandboxed srcdoc
-     frame; clicks and form submissions post back to this tab so the address
-     bar and history stay authoritative. No Wisp relay, no Service Worker,
-     no local server.
-     ------------------------------------------------------------------ */
   var DIRECT_BASES = (function () {
     var config = window.SlipstreamProxyConfig || {};
     var configured = config.proxyBases || config.directProxyBases || [];
@@ -820,8 +753,6 @@
     return directBase + directPath(url);
   }
 
-  /* Reverse a proxied path back to the site URL. Anything that is already a
-     normal http(s) URL is returned unchanged. */
   function directTarget(value) {
     var parsed;
     try {
@@ -847,9 +778,6 @@
     return origin + rest.slice(slash) + parsed.search + parsed.hash;
   }
 
-  /* Runs inside the rendered page. It keeps the address bar reachable from
-     sandboxed documents (clicks/forms are posted to the host) and points
-     runtime-created requests at the proxy. */
   function directShim(pageUrl) {
     var base = JSON.stringify(pageUrl);
     var prefix = JSON.stringify(DIRECT_PREFIX);
@@ -890,12 +818,10 @@
 
   function directDocument(html, pageUrl, notice) {
     var out = String(html)
-      // Written with an escaped `<` because the standalone builder removes
-      // every literal base tag from the document, including inside scripts.
+
       .replace(/\x3cbase\b[^>]*>/gi, "")
       .replace(/<script\b[^>]*\bdata-abyss-sdk\b[^>]*>\s*<\/script>/gi, "")
-      // Drop the proxy's own injected shim; this page supplies a corrected one
-      // that understands the downloaded edition's base URL.
+
       .replace(/<script>\(function\(\)\{var ORIGIN=[\s\S]*?<\/script>/i, "")
       .replace(
         /<meta\b[^>]*http-equiv\s*=\s*(["'])content-security-policy[^"']*\1[^>]*>/gi,
@@ -942,9 +868,6 @@
     );
   }
 
-  /* 429/503 from a proxy is upstream throttling (Google answers the relay, not
-     this tab). Retrying the same relay after a short pause and then trying the
-     next one keeps a rate-limited search from looking like a dead page. */
   var RETRY_STATUSES = { 429: 1, 503: 1 };
 
   function wait(ms) {
@@ -987,8 +910,7 @@
         directBase = base;
         var landed = directTarget(response.url) || url;
         var html = type.indexOf("text/html") !== -1 ? await response.text() : "";
-        /* Google's /sorry/index answers 429 itself, so the block must be
-           recognised before the throttling check below retries it. */
+
         if (!noFallback && searchBlocked(landed, html)) {
           var query = googleSearchQuery(url) || googleSearchQuery(landed);
           if (query) {
@@ -1030,11 +952,6 @@
       });
     }
 
-    /* A relay that has throttled this address (Google answers a whole relay
-       with 429) does not carry this tab's traffic any more. Epoxy over Wisp
-       can, and the WASM transport is Base64-inlined in /epoxy/index.mjs, so it
-       needs no server other than the Wisp WebSocket. Loaded on first use: a
-       browser tab that never hits a throttled relay never pays for it. */
     var wispClient = null;
     var preferWisp = false;
 
@@ -1071,7 +988,7 @@
           if (mine !== generation) return;
           return wisp.go(target, method, body);
         } catch (error) {
-          /* Fall through to the relay when the Wisp path cannot start. */
+
           preferWisp = false;
         }
       }
@@ -1083,8 +1000,7 @@
           element.removeAttribute("src");
           element.srcdoc = directDocument(result.html, currentUrl, result.notice);
         } else {
-          /* Images, PDFs, plain text: let the frame render the proxied
-             response itself. */
+
           element.removeAttribute("srcdoc");
           element.removeAttribute("sandbox");
           element.src = directUrl(currentUrl);
@@ -1149,19 +1065,16 @@
     var frame = null;
     var lastSafeUrl = "";
     var ManagedPlugin = window[ENGINE_NS + "Controller"].ManagedPlugin;
-    /* The rejected page is not where a retry should start, so keep the last
-       URL that was not a Google rejection and re-open that on a new relay. */
+
     function noteUrl(url) {
       url = String(url || "");
       if (!url) return;
-      /* Google sends the rejection verdict as its own page, which renders the
-         message a moment later; the URL alone is enough to charge the relay. */
+
       if (isGoogleAuthUrl(url) && /\/signin\/rejected/i.test(url)) {
         if (lastSafeUrl) rotateAway(function () { frame.go(lastSafeUrl); }, "google");
         return;
       }
-      /* A relay whose egress IP Google has flagged stays flagged; switching
-         relays only moves the block. Run the query somewhere that answers. */
+
       if (isGoogleAuthUrl(url) && /\/(sorry\/index|httpservice\/retry)/i.test(url)) {
         var blockedQuery = googleSearchQuery(url);
         if (blockedQuery) {
@@ -1218,10 +1131,7 @@
       install(frame) {
         super.install(frame);
         this.tap(frame.hooks.init.post, (context) => {
-          /* Every proxied document gets the bridge: popups opened by page
-             scripts are routed to the host, which decides between a real
-             top-level window and the overlay. Nested frames find no host
-             bridge on their parent and are left untouched. */
+
           var bridge = context.window.parent && context.window.parent.SlipstreamPopupBridge;
           if (bridge && typeof bridge.installWindow === "function")
             bridge.installWindow(
@@ -1321,9 +1231,7 @@
     getEngine: function () {
       return activeEngine || preferredEngine;
     },
-    /* Sign-out for the proxied browser: the engine keeps cookies in IndexedDB
-       so logins survive reloads, which also means a shared profile stays
-       signed in until the jar is cleared. */
+
     clearSessions: async function () {
       if (!v2Controller || !v2Controller.cookieJar) return false;
       v2Controller.cookieJar.clear();
@@ -1338,8 +1246,7 @@
         try {
           await v2Controller.persistCookies();
         } catch (error) {
-          /* The in-memory jar is already empty; a failed write would only
-             resurrect the cookies after a reload. */
+
           console.warn("[Slipstream] Could not persist the cleared cookie jar.", error);
         }
       }
@@ -1380,7 +1287,6 @@
         try { client = sherpaController.createFrame(element); } catch(e) {}
       }
 
-      // Default / Fusion auto-optimizing cascade
       if (!client) {
         try {
           client = createV2Frame(element);

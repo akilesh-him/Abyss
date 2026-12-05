@@ -2,8 +2,7 @@
   "use strict";
 
   var mounted = false;
-  /* The downloaded single-file edition runs from an opaque origin, so only the
-     direct renderer is usable; the Service Worker engines would throw. */
+
   var standalone = !!(window.APP_ENV && window.APP_ENV.isStandalone);
   var tabs = [];
   var activeId = null;
@@ -167,9 +166,6 @@
     updateNavigation();
   }
 
-  /* The v2 client keeps a short relay-check interval on its iframe; a tab that
-     is closed or moved to another engine must stop it or it keeps reloading a
-     detached frame and can still trigger a Wisp switch. */
   function stopFrameChecks(tab) {
     var timer = tab && tab.element && tab.element.__slipstreamWispCheck;
     if (timer) clearInterval(timer);
@@ -192,9 +188,6 @@
     return element;
   }
 
-  // getEngine() reports the transport that actually served the last request
-  // (v1/v2 for the Fusion cascade), which is not always one of the labelled
-  // choices. Leave the picker on its current label instead of blanking it.
   function syncEngineSelect(engine) {
     var select = $("browser-engine-select");
     if (!select || !engine) return;
@@ -207,7 +200,6 @@
       syncEngineSelect(window.SlipstreamProxy.getEngine());
   }
 
-  /* Labels describe the mode, not the engine package behind it. */
   function proxyEngineLabel(engine) {
     if (engine === "direct") return "Direct";
     if (engine === "firefox") return "Firefox";
@@ -267,8 +259,7 @@
       renderTabs();
     }
     var generation = tab.generation;
-    // The hash change below re-runs UBGBrowserInit through the router; flag the
-    // navigation so that handler does not create another tab behind it.
+
     navigating = true;
     if (!onBrowserRoute()) location.hash = "browser";
     try {
@@ -534,8 +525,7 @@
     $("browser-new-tab").onclick = function () {
       newTab();
     };
-    /* Proxied logins are kept in the engine's cookie jar on purpose, so leaving
-       a shared profile signed in needs a deliberate exit. */
+
     $("browser-signout").onclick = async function () {
       if (!window.confirm(
         "Sign out of every site opened through Abyss? This clears the saved cookies, including Google sign-ins.",
@@ -628,8 +618,7 @@
         engineSelect.title = "The downloaded edition browses directly.";
       }
     } else {
-      /* Direct is the null-origin fallback only; hosted editions keep the
-         Service Worker engines they already offer. */
+
       var directOption = $("browser-engine-select")?.querySelector('option[value="direct"]');
       if (directOption) directOption.remove();
     }
@@ -644,7 +633,7 @@
     setChromeVisible(false);
     var query = pendingDestination;
     pendingDestination = null;
-    // Re-entering the route while a tab is already loading must not reset it.
+
     if (navigating) return Promise.resolve();
     if (query) {
       if (!activeTab()) {

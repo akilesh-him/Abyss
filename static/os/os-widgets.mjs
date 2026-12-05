@@ -1,6 +1,4 @@
-/* Desktop widgets installed from the App Store. Each widget is a small
- * sandboxed iframe on a layer below normal windows; it can use the same SDK.
- */
+
 import { resolveAppUrl, widgetSandbox } from "./os-app-runtime.mjs";
 import { createHostBridge } from "./os-sdk-host.mjs";
 

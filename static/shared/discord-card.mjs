@@ -1,9 +1,4 @@
-/* Live Discord presence card in the Settings view.
- *
- * Lanyard exposes a user's presence as plain JSON, so the card needs no bot,
- * no gateway socket and no server of our own: one fetch, then a slow poll
- * while the tab is visible.
- */
+
 
 const USER_ID = "1386449446459412511";
 const API = `https://api.lanyard.rest/v1/users/${USER_ID}`;
@@ -11,9 +6,6 @@ const POLL_MS = 30000;
 const REQUEST_MS = 8000;
 const COPIED_MS = 1600;
 
-/* Nitro display-name fonts that are also on Google Fonts, keyed by Discord's
-   display_name_styles.font_id. Anything not listed (gg Sans, Néo-Castel,
-   Sinistre, …) is not freely available and falls back to the site display font. */
 const FONTS = {
   1: "Bangers",
   2: "BioRhyme",
@@ -51,7 +43,7 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
   let copyTimer = 0;
 
   function defaultAvatar() {
-    /* Discord derives the fallback avatar from the snowflake. */
+
     let index = 0;
     try {
       index = Number((BigInt(USER_ID) >> 22n) % 6n);
@@ -68,8 +60,6 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
     return `https://cdn.discordapp.com/avatars/${USER_ID}/${hash}.${ext}?size=128`;
   }
 
-  /* Nitro avatar decoration: Discord serves presets from its CDN by asset id, and
-     "passthrough" keeps the animated ones animating. */
   function decorationUrl(hash) {
     return `https://cdn.discordapp.com/avatar-decoration-presets/${hash}.png?size=96&passthrough=true`;
   }
@@ -83,8 +73,6 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
     document.head.append(link);
   }
 
-  /* Nitro display-name style: a font and a list of RGB integers turned into
-     gradient text. */
   function nameStyle(styles) {
     const family = styles && FONTS[styles.font_id];
     if (family) {
@@ -110,7 +98,6 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
   function activityOf(data) {
     const activities = Array.isArray(data.activities) ? data.activities : [];
 
-    /* 1. Spotify, which Lanyard reports both as an activity and on its own. */
     const spotify = data.spotify && data.spotify.song ? data.spotify : null;
     if (spotify) return { text: `Listening to ${spotify.song}`, kind: "spotify" };
     const spotifyActivity = activities.find((item) => item && item.type === 2);
@@ -119,16 +106,13 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
       if (song) return { text: `Listening to ${song}`, kind: "spotify" };
     }
 
-    /* 2. A game: activity type 0 is "playing". */
     const game = activities.find((item) => item && item.type === 0 && item.name);
     if (game) return { text: `Playing ${game.name}`, kind: "playing" };
 
-    /* 3. Custom status text: activity type 4, text in "state". */
     const custom = activities.find((item) => item && item.type === 4);
     const text = custom && typeof custom.state === "string" ? custom.state.trim() : "";
     if (text) return { text, kind: "custom" };
 
-    /* 4. Nothing set: say what the status dot already says. */
     const status = STATUS[data.discord_status] || STATUS.offline;
     return { text: status.label, kind: "status" };
   }
@@ -144,8 +128,7 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
     name.textContent = display || "Discord";
     handle.textContent = username ? `@${username}` : "";
     handle.hidden = !username;
-    /* The status pill already states the presence, so the activity line only
-       appears when there is something else to say. */
+
     activity.textContent = current.text;
     activity.hidden = current.kind === "status";
     card.dataset.activity = current.kind;
@@ -177,8 +160,7 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
   }
 
   function fail(message) {
-    /* Stale presence is still better than an error flash: only the very first
-       load has nothing to show. */
+
     if (loaded) {
       card.dataset.state = "stale";
       return;
@@ -257,8 +239,7 @@ if (card && avatar && decoration && dot && statusLabel && name && handle && acti
       await navigator.clipboard.writeText(username);
       flashCopy("Copied!");
     } catch (error) {
-      /* Clipboard API needs a secure context and permission; the old
-         selection trick still works when it is refused. */
+
       try {
         const field = document.createElement("textarea");
         field.value = username;

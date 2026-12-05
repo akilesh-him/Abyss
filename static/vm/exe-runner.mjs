@@ -1,10 +1,4 @@
-/* Abyss Executable & Multi-Format File Runner Hub.
- *
- * Runs what a browser can genuinely run (JavaScript, in a throwaway worker) and
- * says plainly what it cannot. Native binaries need an emulator whose runtime
- * is not shipped in this build, so an .exe here links to the Windows runtime
- * page (win32.html) instead of pretending the file executed.
- */
+
 (function () {
   'use strict';
   var React = window.React, ReactDOM = window.ReactDOM;

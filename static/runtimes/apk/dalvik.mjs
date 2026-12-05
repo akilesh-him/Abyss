@@ -1,17 +1,4 @@
-/* Dalvik bytecode interpreter.
- *
- * This executes real classes.dex code. Values follow the Dalvik register model,
- * with one deliberate simplification: a 64-bit value lives in a single tagged
- * box (the second half of the register pair is never read by valid code), so
- * long/double ambiguity at `const-wide` is resolved lazily by each operation.
- *
- * Frames are JavaScript generators. That lets `Thread.sleep`, `Handler.post` and
- * animation loops yield back to the browser instead of freezing the page: the
- * scheduler resumes them with requestAnimationFrame-ish timing.
- *
- * Android classes are not implemented here; the VM asks `framework.find(name)`
- * for them and calls the bound JavaScript functions.
- */
+
 
 import { OPCODES, FORMAT_FORM, descriptorToClassName } from "./dex-reader.mjs";
 
@@ -84,9 +71,7 @@ function defaultForType(descriptor) {
     case "V":
       return undefined;
     default:
-      /* An object/array field that was never assigned is null, not 0. Using 0
-         made framework maps return a Number where the app cast an object and
-         crashed on a ClassCastException. */
+
       return descriptor && (descriptor[0] === "L" || descriptor[0] === "[") ? null : 0;
   }
 }
@@ -130,8 +115,6 @@ export class DalvikVm {
     this.diagnostics.push(message);
     this.log("warn", message);
   }
-
-  /* ---------------------------------------------------------------- classes */
 
   findDexClass(name) {
     if (this.classCache.has(name)) return this.classCache.get(name);
@@ -210,8 +193,6 @@ export class DalvikVm {
     return value;
   }
 
-  /* ----------------------------------------------------------------- values */
-
   stringValue(value) {
     if (value == null) return "null";
     if (typeof value === "string") return value;
@@ -227,9 +208,7 @@ export class DalvikVm {
     const cls = value.__cls ? value.__cls.name : value.__fw ? value.__fw.name : null;
     const text = value.__fields && value.__fields.get("text:java.lang.String");
     if (typeof text === "string") return text;
-    /* An exception thrown by the app itself used to print as
-       "IllegalStateException@1a2b3c", which hid the reason the launch failed.
-       Its detailMessage already lives on the instance. */
+
     if (cls && /(Exception|Error|Throwable)$/.test(cls)) {
       let message = typeof value.message === "string" ? value.message : "";
       if (!message && value.__fields) {
@@ -278,8 +257,6 @@ export class DalvikVm {
     return this.superNames(own).includes(target) || this.interfaceNames(own).includes(target);
   }
 
-  /* superNames() only walks extends; a cast to a collection or listener
-     interface needs the interfaces each class declares. */
   interfaceNames(name) {
     const found = new Set();
     const visit = (current, depth) => {
@@ -320,8 +297,6 @@ export class DalvikVm {
     if (error instanceof VmError) return error.message;
     return error && error.message ? error.message : String(error);
   }
-
-  /* ------------------------------------------------------------------ calls */
 
   *exec(method, args) {
     const code = method.code;
@@ -391,17 +366,17 @@ export class DalvikVm {
 
         switch (op) {
           case 0x00: {
-            // nop, or a data payload that was reached by falling through (skip it).
+
             if (instruction === 0x0100) pc = at + 4 + insns[at + 1] * 2;
             else if (instruction === 0x0200) pc = at + 2 + insns[at + 1] * 4;
             else if (instruction === 0x0300) pc = at + 4 + (((insns[at + 2] | (insns[at + 3] << 16)) >>> 0) * insns[at + 1]);
             break;
           }
 
-          case 0x01: case 0x04: // move, move-wide
+          case 0x01: case 0x04:
             regs[a4] = regs[b4];
             break;
-          case 0x07: // move-object: a const/4 #0 holds null for a reference
+          case 0x07:
             regs[a4] = regs[b4] === 0 ? null : regs[b4];
             break;
           case 0x02: case 0x05:
@@ -432,31 +407,31 @@ export class DalvikVm {
             this.result = op === 0x11 && regs[aa] === 0 ? null : regs[aa];
             return this.result;
 
-          case 0x12: // const/4
+          case 0x12:
             regs[a4] = (b4 << 28) >> 28;
             break;
-          case 0x13: // const/16
+          case 0x13:
             regs[aa] = s1;
             break;
-          case 0x14: // const
+          case 0x14:
             regs[aa] = (insns[at + 1] | (insns[at + 2] << 16)) | 0;
             break;
-          case 0x15: // const/high16
+          case 0x15:
             regs[aa] = (s1 << 16) | 0;
             break;
-          case 0x16: // const-wide/16
+          case 0x16:
             regs[aa] = wideFromLong(BigInt(s1));
             break;
-          case 0x17: // const-wide/32
+          case 0x17:
             regs[aa] = wideFromLong(BigInt((insns[at + 1] | (insns[at + 2] << 16)) | 0));
             break;
-          case 0x18: { // const-wide (raw bits)
+          case 0x18: {
             const lo = insns[at + 1] | (insns[at + 2] << 16);
             const hi = insns[at + 3] | (insns[at + 4] << 16);
             regs[aa] = wideFromBits((BigInt(hi >>> 0) << 32n) | BigInt(lo >>> 0));
             break;
           }
-          case 0x19: // const-wide/high16 (raw bits)
+          case 0x19:
             regs[aa] = wideFromBits(BigInt.asUintN(64, BigInt(s1) * 0x1000000000000n));
             break;
 
@@ -475,7 +450,7 @@ export class DalvikVm {
           case 0x1d: case 0x1e:
             break;
 
-          case 0x1f: { // check-cast
+          case 0x1f: {
             const descriptor = method.file.type(b1);
             const value = regs[aa];
             if (value != null && !this.isInstance(value, descriptor)) {
@@ -485,26 +460,26 @@ export class DalvikVm {
             break;
           }
 
-          case 0x20: { // instance-of
+          case 0x20: {
             const descriptor = method.file.type(b1);
             regs[a4] = this.isInstance(regs[b4], descriptor) ? 1 : 0;
             break;
           }
 
-          case 0x21: { // array-length
+          case 0x21: {
             const array = regs[b4];
             if (array == null) this.throwJava("java.lang.NullPointerException", "array-length on null");
             regs[a4] = array.items ? array.items.length : 0;
             break;
           }
 
-          case 0x22: { // new-instance
+          case 0x22: {
             const descriptor = method.file.type(b1);
             regs[aa] = yield* this.instantiate(descriptor);
             break;
           }
 
-          case 0x23: { // new-array
+          case 0x23: {
             const descriptor = method.file.type(b1);
             const size = toInt(regs[b4]);
             if (size < 0) this.throwJava("java.lang.NegativeArraySizeException", String(size));
@@ -512,7 +487,7 @@ export class DalvikVm {
             break;
           }
 
-          case 0x24: case 0x25: { // filled-new-array
+          case 0x24: case 0x25: {
             const descriptor = method.file.type(b1);
             const argRegs = this.invokeRegisters(instruction, insns, at, op === 0x25);
             const items = argRegs.map((index) => regs[index]);
@@ -520,7 +495,7 @@ export class DalvikVm {
             break;
           }
 
-          case 0x26: { // fill-array-data
+          case 0x26: {
             const array = regs[aa];
             if (!array) this.throwJava("java.lang.NullPointerException", "fill-array-data on null");
             let payload = at + ((insns[at + 1] | (insns[at + 2] << 16)) | 0);
@@ -541,7 +516,7 @@ export class DalvikVm {
             break;
           }
 
-          case 0x27: { // throw
+          case 0x27: {
             throw new VmThrow(regs[aa]);
           }
 
@@ -555,7 +530,7 @@ export class DalvikVm {
             branch = at + ((insns[at + 1] | (insns[at + 2] << 16)) | 0);
             break;
 
-          case 0x2b: { // packed-switch
+          case 0x2b: {
             const payload = at + ((insns[at + 1] | (insns[at + 2] << 16)) | 0);
             const size = insns[payload + 1];
             const firstKey = (insns[payload + 2] | (insns[payload + 3] << 16)) | 0;
@@ -567,7 +542,7 @@ export class DalvikVm {
             }
             break;
           }
-          case 0x2c: { // sparse-switch
+          case 0x2c: {
             const payload = at + ((insns[at + 1] | (insns[at + 2] << 16)) | 0);
             const size = insns[payload + 1];
             const key = toInt(regs[aa]);
@@ -583,7 +558,7 @@ export class DalvikVm {
             break;
           }
 
-          case 0x2d: case 0x2e: case 0x2f: case 0x30: { // cmp float/double
+          case 0x2d: case 0x2e: case 0x2f: case 0x30: {
             const left = toDouble(regs[b1 & 0xff]);
             const right = toDouble(regs[(b1 >> 8) & 0xff]);
             let result;
@@ -592,7 +567,7 @@ export class DalvikVm {
             regs[aa] = result;
             break;
           }
-          case 0x31: { // cmp-long
+          case 0x31: {
             const left = toLong(regs[b1 & 0xff]);
             const right = toLong(regs[(b1 >> 8) & 0xff]);
             regs[aa] = left < right ? -1 : left > right ? 1 : 0;
@@ -619,9 +594,7 @@ export class DalvikVm {
           case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57: case 0x58:
           case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5d: case 0x5e: case 0x5f: {
             const ref = method.file.fieldRef(b1);
-            /* 0x52–0x58 read and 0x59–0x5f write, but the put half is not
-               parity-aligned: iput-wide (0x5a) and iput-boolean (0x5c) are
-               even, so `op & 1` sent reads to the write path. */
+
             const isPut = op >= 0x59;
             const kind = this.fieldKind(op);
             if (isPut) {
@@ -635,8 +608,7 @@ export class DalvikVm {
           case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x65: case 0x66:
           case 0x67: case 0x68: case 0x69: case 0x6a: case 0x6b: case 0x6c: case 0x6d: {
             const ref = method.file.fieldRef(b1);
-            /* sget* run 0x60–0x66 and sput* 0x67–0x6d; sput-boolean (0x6a)
-               and sput-char (0x6c) are even, so parity is not the split. */
+
             const isPut = op >= 0x67;
             const kind = this.fieldKind(op);
             if (isPut) {
@@ -683,9 +655,7 @@ export class DalvikVm {
           case 0xbe: case 0xbf: case 0xc0: case 0xc1: case 0xc2: case 0xc3: case 0xc4:
           case 0xc5: case 0xc6: case 0xc7: case 0xc8: case 0xc9: case 0xca: case 0xcb:
           case 0xcc: case 0xcd: case 0xce: case 0xcf:
-            /* 12x: vA (low nibble) op= vB (high nibble). Writing to B instead
-               of A clobbered the source register, which turned finite Kotlin
-               loops into runaway ones (String.replace being the first). */
+
             regs[a4] = this.binop(op - 0x20, regs[a4], regs[b4]);
             break;
 
@@ -727,10 +697,8 @@ export class DalvikVm {
     return undefined;
   }
 
-  /* -------------------------------------------------------------- operators */
-
   compare(condition, left, right) {
-    // condition: 0 eq, 1 ne, 2 lt, 3 ge, 4 gt, 5 le
+
     let a;
     let b;
     if (isWide(left) || isWide(right)) {
@@ -803,7 +771,7 @@ export class DalvikVm {
   binop(op, left, right) {
     const group = op <= 0x9a ? 0 : op <= 0xa5 ? 1 : op <= 0xaa ? 2 : 3;
     switch (group) {
-      case 0: { // int
+      case 0: {
         const a = toInt(left);
         const b = toInt(right);
         switch (op - 0x90) {
@@ -821,7 +789,7 @@ export class DalvikVm {
           default: return 0;
         }
       }
-      case 1: { // long
+      case 1: {
         const a = toLong(left);
         const b = toLong(right);
         switch (op - 0x9b) {
@@ -839,7 +807,7 @@ export class DalvikVm {
           default: return wideFromLong(0n);
         }
       }
-      case 2: { // float
+      case 2: {
         const a = toDouble(left);
         const b = toDouble(right);
         switch (op - 0xa6) {
@@ -851,7 +819,7 @@ export class DalvikVm {
           default: return 0;
         }
       }
-      default: { // double
+      default: {
         const a = toDouble(left);
         const b = toDouble(right);
         switch (op - 0xab) {
@@ -867,16 +835,13 @@ export class DalvikVm {
   }
 
   binopLit(op, left, literal) {
-    if (op === 0xd1 || op === 0xd9) return (literal - toInt(left)) | 0; // rsub-int[/lit8]
+    if (op === 0xd1 || op === 0xd9) return (literal - toInt(left)) | 0;
     const base = op >= 0xd8 ? 0x90 + (op - 0xd8) : 0x90 + (op - 0xd0);
     return this.binop(base, left, literal);
   }
 
   fieldKind(op) {
-    /* Both halves share one layout: plain, wide, object, boolean, byte, char,
-       short, then the same seven operations as writes. The old table was
-       shifted by one, so object reads were widened and narrow reads were
-       truncated as the wrong primitive. */
+
     const offset = op >= 0x60 ? op - 0x60 : op - 0x52;
     const slot = offset >= 7 ? offset - 7 : offset;
     if (slot === 1) return "wide";
@@ -986,8 +951,6 @@ export class DalvikVm {
     }
   }
 
-  /* --------------------------------------------------------------- dispatch */
-
   findHandler(code, pc, value) {
     for (const item of code.tries) {
       if (pc < item.start || pc >= item.end) continue;
@@ -1030,8 +993,7 @@ export class DalvikVm {
         if (fn) return { kind: "framework", desc: info.desc, fn };
       }
     }
-    // The declared class may not be in the receiver's chain (interface default
-    // methods); fall back to the statically named class.
+
     if (start !== className) {
       for (const info of this.classChain(className)) {
         if (info.kind === "dex") {
@@ -1075,8 +1037,7 @@ export class DalvikVm {
       this.throwJava("java.lang.NullPointerException",
         "invoke " + className + "." + name + " on a null reference");
     }
-    /* Dalvik nulls are the zero bit pattern; a const/4 #0 passed straight to a
-       reference parameter has to arrive as null, not as the number zero. */
+
     const paramOffset = mode === "static" ? 0 : 1;
     for (let i = 0; i < args.length; i += 1) {
       if (args[i] !== 0) continue;
@@ -1143,7 +1104,7 @@ export class DalvikVm {
     }
 
     if (ref && args.length && (ref.name === "<init>" || ref.name === "<clinit>")) {
-      // Framework constructors receive the instance as `self`.
+
     }
     const self = target.isStatic ? null : args.length ? args[0] : null;
     const result = target.fn.call(target.desc, this, self, args);
@@ -1151,7 +1112,6 @@ export class DalvikVm {
     return result;
   }
 
-  /** Public helper: invoke a method on an object from framework code. */
   *callMethod(receiver, name, arity, args) {
     const className = this.classNameOf(receiver);
     const target = this.resolveTarget(className, name, "", arity, "virtual", receiver);
@@ -1169,15 +1129,13 @@ export class DalvikVm {
       for (let i = 0; i < count; i++) registers.push(first + i);
       return registers;
     }
-    // 35c: [op | G<<8 | A<<12] [BBBB index] [F|E|D|C] — A is the argument count.
+
     const count = (instruction >> 12) & 0xf;
     const word = insns[at + 2];
     const g = (instruction >> 8) & 0xf;
     const registers = [word & 0xf, (word >> 4) & 0xf, (word >> 8) & 0xf, (word >> 12) & 0xf, g];
     return registers.slice(0, count);
   }
-
-  /* ------------------------------------------------------------ entrypoints */
 
   *runActivityClass(activityName) {
     const info = this.classInfo(activityName);
@@ -1201,7 +1159,6 @@ export class DalvikVm {
     return instance;
   }
 
-  /** Runs a static dex method directly (used by tests and the runtime probe). */
   *callStatic(className, name, args = []) {
     const target = this.resolveTarget(className, name, "", args.length, "static");
     if (!target) {

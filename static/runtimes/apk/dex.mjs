@@ -1,9 +1,4 @@
-/* classes.dex inspection.
- *
- * This does not execute bytecode. It reads the DEX header, the string/type
- * tables and the class definitions so the launch window can show what the app
- * contains and what a real runtime would have to support.
- */
+
 
 const DEX_MAGIC = /^dex\n0(3[5-9]|4[0-9])\0/;
 

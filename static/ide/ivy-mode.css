@@ -1,4 +1,4 @@
-/* Ivy-inspired alternate shell. Original Abyss styling remains untouched outside body.ivy-mode. */
+
 .ivy-sidebar, .ivy-online { display:none; }
 .ivy-mode-settings { display:flex;gap:10px;flex-wrap:wrap;margin-top:14px; }
 .ivy-mode-settings button { border:1px solid rgba(120,140,130,.3);border-radius:10px;padding:10px 14px;color:inherit;background:rgba(120,140,130,.08);font:600 13px Inter,sans-serif;cursor:pointer; }
@@ -82,8 +82,6 @@ body.ivy-mode .ivy-mode-settings button[aria-pressed="true"] { background:#0d684
   body.ivy-mode .ivy-online { top:10px;right:10px; }
 }
 
-
-/* Ivy refinements: consistent type, an actual Browser destination, and an integrated AI workspace. */
 body.ivy-mode .ivy-side-brand { font-family:Inter,system-ui,sans-serif;font-size:14px;letter-spacing:-.025em; }
 body.ivy-mode .ivy-side-nav a,
 body.ivy-mode .ivy-side-bottom a,

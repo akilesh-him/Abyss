@@ -1,17 +1,4 @@
-/* Dev Workspace — StackBlitz WebContainers.
- *
- * WebContainers need SharedArrayBuffer, which needs the page to be
- * cross-origin isolated:
- *   Cross-Origin-Opener-Policy: same-origin
- *   Cross-Origin-Embedder-Policy: require-corp
- * server.mjs sends those for /ide.html, and _headers does the same on static
- * hosts. On a host that cannot set headers the page explains the fix instead
- * of booting a broken container.
- *
- * Optional commercial API key: put it in the meta tag
- * `<meta name="webcontainer-api-key" content="...">` (or set
- * window.WEBCONTAINER_API_KEY before this module loads).
- */
+
 import { WebContainer } from "/ide/vendor/webcontainer-api/index.js";
 
 const $ = (id) => document.getElementById(id);
@@ -71,7 +58,7 @@ createServer(async (req, res) => {
 const PACKAGE_JSON = JSON.stringify({ name: "abyss-workspace", private: true, type: "module", scripts: { start: "node server.js" } }, null, 2);
 
 function write(line) {
-  // npm and node colour their output; the terminal here is plain text.
+
   terminal.textContent += line.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "").replace(/\u001b\][^\u0007]*\u0007/g, "") + "\n";
   terminal.scrollTop = terminal.scrollHeight;
 }

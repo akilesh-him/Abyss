@@ -1,6 +1,4 @@
-/* Desktops: Linux desktop-environment picker page (#desktops).
-   Scope: everything is prefixed with #v-desktops so it cannot leak into the
-   rest of the portal. Palette follows the app's dark slate-teal theme. */
+
 
 #v-desktops {
   --dp-bg: #132229;
@@ -26,8 +24,6 @@
   background: var(--dp-bg);
   overflow: hidden;
 }
-
-/* ---------------------------------------------------------------- rail */
 
 #v-desktops .dp-rail {
   display: flex;
@@ -96,8 +92,6 @@
   background: var(--dp-mint);
   color: #b7ecd4;
 }
-
-/* ---------------------------------------------------------------- main */
 
 #v-desktops .dp-main {
   position: relative;
@@ -241,8 +235,6 @@
 }
 #v-desktops .dp-scroll::-webkit-scrollbar-thumb:hover { background: #3a5d6c; background-clip: content-box; }
 
-/* ---------------------------------------------------------------- grid */
-
 #v-desktops .dp-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
@@ -377,8 +369,6 @@
 }
 #v-desktops .dp-pill svg { width: 12px; height: 12px; }
 
-/* ---------------------------------------------------------------- review */
-
 #v-desktops .dp-review { display: grid; gap: 14px; max-width: 900px; }
 
 #v-desktops .dp-system {
@@ -462,8 +452,6 @@
   font-size: 13px;
 }
 
-/* ---------------------------------------------------------------- console */
-
 #v-desktops .dp-console {
   display: flex;
   height: 100%;
@@ -507,8 +495,6 @@
 #v-desktops .dp-log .fail { color: #f0a48f; }
 #v-desktops .dp-log .done { margin-top: 8px; color: #8ee6b8; }
 
-/* ---------------------------------------------------------------- done */
-
 #v-desktops .dp-done {
   display: grid;
   max-width: 620px;
@@ -547,8 +533,6 @@
   font-size: 12px;
   color: var(--dp-dim);
 }
-
-/* ---------------------------------------------------------------- dock */
 
 #v-desktops .dp-dock {
   position: relative;
@@ -598,8 +582,6 @@
 }
 #v-desktops .dp-btn.ghost:hover { border-color: rgba(86, 156, 214, 0.5); color: #e6f0f5; filter: none; }
 
-/* ---------------------------------------------------------------- motion */
-
 @keyframes dp-rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -609,8 +591,6 @@
 @media (prefers-reduced-motion: reduce) {
   #v-desktops .dp-rise { animation: none; }
 }
-
-/* ---------------------------------------------------------------- small */
 
 @media (max-width: 860px) {
   #v-desktops .dp-page {

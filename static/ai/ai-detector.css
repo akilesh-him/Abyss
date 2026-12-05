@@ -1,4 +1,4 @@
-/* Abyss AI Detector + code workspace refinements */
+
 #v-ai .ai-detector-panel[hidden] { display:none !important; }
 #v-ai .ai-detector-panel:not([hidden]) { display:block !important; width:min(100%,1120px) !important; margin:0 auto !important; padding:34px clamp(18px,3vw,38px) 56px !important; }
 #v-ai .ai-detector-heading { margin:0 0 24px !important; }
@@ -62,8 +62,6 @@
 @media(max-width:900px) { #v-ai.ai-code-mode .ai-workspace { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(280px,1fr) minmax(230px,.8fr) minmax(150px,24vh) !important; overflow:auto !important; } #v-ai.ai-code-mode .ai-code-editor-main { grid-column:1; grid-row:1; } #v-ai.ai-code-mode .ai-code-assistant { grid-column:1; grid-row:2; border-left:0; border-top:1px solid #292e39; } #v-ai.ai-code-mode .ai-terminal { grid-column:1; grid-row:3; } }
 @media(max-width:620px) { #v-ai .ai-detector-provider-heading,#v-ai .ai-detector-card-top { align-items:flex-start; flex-direction:column; } #v-ai .ai-detector-actions { align-items:stretch !important; flex-direction:column !important; } #v-ai #ai-detector-run { width:100%; } #v-ai.ai-code-mode .ai-code-explorer { font-size:10px; } #v-ai.ai-code-mode #ai-code-source { padding:12px; font-size:11px !important; } }
 
-
-/* Compact provider-first model picker */
 #v-ai .ai-detector-provider-picker { padding:15px !important; }
 #v-ai .ai-detector-provider-heading { margin-bottom:11px !important; }
 #v-ai .ai-detector-models { display:grid !important; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)) !important; gap:8px !important; align-items:start; }
@@ -85,9 +83,6 @@
 #v-ai .ai-detector-provider-model-list .ai-detector-model-option input { width:13px; height:13px; }
 @media(max-width:620px) { #v-ai .ai-detector-models { grid-template-columns:1fr !important; } #v-ai .ai-detector-provider-summary { min-height:51px; } }
 
-
-/* The AI toolbar box is owned by ai/ai.css. Only neutralise the decorative
-   pseudo-elements this file used to draw behind it. */
 #v-ai .ai-main > .ai-page-head::before,
 #v-ai .ai-main > .ai-page-head::after {
   content: none !important;

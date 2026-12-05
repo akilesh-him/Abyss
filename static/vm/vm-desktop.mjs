@@ -1,20 +1,7 @@
-/* Full-screen cloud desktop view with multiplayer support.
- *
- * Primary path: the platform console (HTTPS + WebSocket) streams the guest
- * desktop straight into the browser, so the visitor gets the real machine.
- *
- * Fallback path: the bundled v86 emulator boots a real Linux inside the tab, so
- * a visitor always gets a working full-screen machine even while the remote
- * VM is asleep (the free tier auto-stops after a few idle minutes).
- *
- * Multiplayer: Shared cursors, control arbitration, text/voice chat via
- * WebSocket signaling and WebRTC mesh.
- */
+
 (function () {
   'use strict';
 
-  // Route /api/* calls through the remote backend in standalone mode (null
-  // origin) so the VM console works from file://, data: and about:blank.
   var apiFetch = function (path, opts) {
     var E = window.AbyssEnv;
     return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
@@ -23,9 +10,7 @@
   var VIEW_ID = 'v-vm';
   var CONNECT_TIMEOUT_MS = 12000;
   var GRACE_MS = 1500;
-  /* The local desktop takes about a minute to boot, so it starts while the
-     console is still connecting instead of after it gives up. A visitor then
-     waits for the boot alone rather than for the boot plus the timeout. */
+
   var WARMUP_MS = 3000;
 
   var view = null;
@@ -43,7 +28,6 @@
   var active = false;
   var generation = 0;
 
-  // Multiplayer
   var multiplayerClient = null;
   var cursorOverlay = null;
   var chat = null;
@@ -77,10 +61,6 @@
     if (warmupTimer) { clearTimeout(warmupTimer); warmupTimer = null; }
   }
 
-  /* ---------- fallback: in-browser Linux ---------- */
-
-  /* Reveal the local machine. Used both for a chosen fallback and for the
-     warm-up boot that was already running behind the connecting frame. */
   function showLocal(message) {
     localShown = true;
     if (frame) frame.hidden = true;
@@ -99,11 +79,10 @@
     }
     if (!silent) {
       showLocal(message);
-      // A silent warm-up may have finished while the remote console was still
-      // connecting, in which case there is nothing left to wait for.
+
       if (localReady) hideOverlay();
     }
-    // A warm-up boot may already be running; show it rather than starting over.
+
     if (localWarming) return;
     localWarming = true;
     localReady = false;
@@ -111,7 +90,7 @@
       setStatus(text, state);
       if (state === 'ready') localReady = true;
       if (state === 'error') {
-        // Allow a later retry instead of staying stuck on a failed boot.
+
         localWarming = false;
         localReady = false;
       }
@@ -126,8 +105,6 @@
     if (local && local.destroy) local.destroy();
   }
 
-  /* ---------- primary path: platform console ---------- */
-
   function startRemote(url) {
     if (!frame) return;
     frame.hidden = false;
@@ -141,7 +118,7 @@
       if (token !== generation) return;
       clearTimer();
       clearWarmup();
-      // The real desktop arrived, so the warm-up machine is no longer needed.
+
       stopLocal();
       setTimeout(function () {
         if (token !== generation) return;
@@ -164,9 +141,6 @@
     frame.src = url;
   }
 
-  /* The VM API is authenticated. Visitors browsing through the sign-in proxy
-     already carry a session cookie; visitors signed in with a Abyss
-     account send their Supabase access token. */
   async function authHeaders() {
     var headers = { accept: 'application/json' };
     try {
@@ -177,7 +151,7 @@
         if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
       }
     } catch (error) {
-      /* Fall back to the cookie session. */
+
     }
     return headers;
   }
@@ -191,9 +165,6 @@
     setStatus('Waking the cloud desktop…', 'loading');
     overlayTitle('Waking the cloud desktop', 'Starting the remote machine if it is idle.', 'loading');
 
-    // Boot the in-browser machine in the background while the remote console is
-    // still negotiating. If the cloud desktop answers first the warm-up is torn
-    // down unused; if it does not, the fallback is already most of the way up.
     clearWarmup();
     warmupTimer = setTimeout(function () {
       if (token !== generation) return;
@@ -218,19 +189,16 @@
     }
   }
 
-  /* ---------- Multiplayer ---------- */
-
   var currentVmData = null;
 
   function getRoomId() {
-    // Room ID is based on the VM ID from the URL hash or API
-    // Format: #vm/:vmId or from the connected VM data
+
     var hash = location.hash.slice(1);
     var parts = hash.split('/');
     if (parts[0] === 'vm' && parts[1]) {
       return 'vm-' + parts[1];
     }
-    // Fallback: try to get from the VM data
+
     if (currentVmData && currentVmData.id) {
       return 'vm-' + currentVmData.id;
     }
@@ -252,7 +220,6 @@
 
     currentRoomId = roomId;
 
-    // Dynamic import to ensure modules are loaded
     if (!window.MultiplayerClient || !window.VMMultiplayerOverlay || !window.MultiplayerChat) {
       console.warn('Multiplayer modules not loaded yet');
       return;
@@ -263,7 +230,6 @@
       console.error('Multiplayer connection failed:', err);
     });
 
-    // Initialize cursor overlay
     var viewport = frame || localWrap;
     var container = view.querySelector('.vm-stage');
     if (viewport && container) {
@@ -275,7 +241,6 @@
       cursorOverlay.init();
     }
 
-    // Initialize chat sidebar
     chat = new window.MultiplayerChat({
       multiplayerClient: multiplayerClient,
       container: document.body,
@@ -284,8 +249,7 @@
   }
 
   function cleanupMultiplayer() {
-    // Never let a missing teardown method throw: callers rely on this
-    // returning so they can unlock body scrolling when leaving the view.
+
     if (cursorOverlay) {
       try { if (typeof cursorOverlay.destroy === 'function') cursorOverlay.destroy(); } catch (e) {}
       cursorOverlay = null;
@@ -304,8 +268,6 @@
     currentRoomId = null;
   }
 
-  /* ---------- lifecycle ---------- */
-
   function onNavigate(event) {
     var id = event && event.detail ? event.detail.view : '';
     if (id === VIEW_ID) {
@@ -314,18 +276,16 @@
         document.body.classList.add('vm-desktop-active');
         connect();
 
-        // Initialize multiplayer after connection
         var roomId = getRoomId();
         if (roomId && window.MultiplayerClient) {
-          // Small delay to ensure DOM is ready
+
           setTimeout(function () { initMultiplayer(roomId); }, 100);
         }
       }
     } else if (active) {
       active = false;
       generation++;
-      // Unlock page scrolling first so a teardown failure cannot trap the
-      // visitor on a page that refuses to scroll.
+
       document.body.classList.remove('vm-desktop-active');
       clearTimer();
       clearWarmup();
@@ -337,8 +297,6 @@
     }
   }
 
-  /* The control bar fades out so the desktop stays unobstructed, and returns
-     as soon as the visitor moves the pointer. */
   function bindBar() {
     var bar = el('vm-desktop-bar');
     if (!bar) return;
@@ -371,7 +329,7 @@
     });
     var exit = el('vm-desktop-exit');
     if (exit) exit.addEventListener('click', function () {
-      // Explicit cleanup when exiting via button
+
       if (active) {
         active = false;
         generation++;

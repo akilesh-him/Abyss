@@ -1,4 +1,4 @@
-/* UBGForever app controller: routing, home, apps, search, app pages, player, settings. */
+
 (function () {
   'use strict';
   var U = window.UBGUI, $ = U.$, $$ = U.$$, esc = U.escapeHtml, G = function () { return window.UBGGames; };
@@ -16,23 +16,14 @@
     });
   }
 
-  /* ---------- views ---------- */
   function showView(id) {
     id = LEGACY[id] || id;
     if (id === 'v-player') { $('#v-player').hidden = false; document.body.style.overflow = 'hidden'; return; }
     $('#v-player').hidden = true; document.body.style.overflow = '';
-    // A view hosted inside a desktop window keeps showing there; only the
-    // views in the main app column follow the route.
-    //
-    // On the desktop #v-home is the wallpaper, so it stays mounted behind open
-    // windows: opening Games or Browser used to hide it and take the desktop
-    // icons with it. Page routes (Settings, Apps…) still replace it, and can
-    // never stack underneath it.
+
     var target = document.getElementById(id);
     var targetInWindow = !!(target && target.closest('.os-window-body'));
-    // The full-screen browser chrome belongs to the page-level browser only.
-    // When the browser is in a desktop window its own titlebar and geometry own
-    // the frame, and this class would pin the view to the viewport instead.
+
     document.body.classList.toggle('browser-active', id === 'v-browser' && !targetInWindow);
     document.body.classList.toggle('ai-active', id === 'v-ai');
     $$('.view').forEach(function (v) {
@@ -49,16 +40,13 @@
     if (id === 'v-runner' && window.AbyssExeRunner) window.AbyssExeRunner.mount();
     if (id === 'v-firefox' && window.AbyssFirefoxWasm) window.AbyssFirefoxWasm.mount();
     if (id === 'v-browser' && window.UBGBrowserInit) window.UBGBrowserInit();
-    // Settings renders its theme and wallpaper pickers on demand, so it needs
-    // the same mount when a desktop window opens it directly.
+
     if (id === 'v-settings') renderSettings();
   }
   window.showView = showView;
 
   function route() {
-    // A hand-edited or truncated hash (a lone "%", "%E0%A4") makes
-    // decodeURIComponent throw, which would kill routing for every later
-    // navigation. Fall back to the raw hash so the route still resolves.
+
     var raw = (location.hash || '#home').slice(1), h;
     try { h = decodeURIComponent(raw); } catch (badHash) { h = raw; }
     var p = h.split('/'), a = p[0], rest = p.slice(1).join('/');
@@ -149,7 +137,6 @@
     renderHome(); showView('v-home');
   }
 
-  /* ---------- data ---------- */
   function byId(id) { return apps.filter(function (a) { return String(a.id) === String(id); })[0]; }
   function plain(html) { return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
   function loadApps() {
@@ -169,7 +156,6 @@
     sorted.sort(by[sortKey] || by.alphabetical);
   }
 
-  /* ---------- tiles ---------- */
   function appIcon(a, cls) {
     var fb = window.UBG && window.UBG.iconFallback ? window.UBG.iconFallback() : '';
     return a.img ? '<img class="' + cls + '" src="' + esc(a.img) + '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' + esc(fb) + '\'">' : '<div class="' + cls + '"></div>';
@@ -178,7 +164,6 @@
     return '<a class="app-tile" href="#app/' + esc(a.id) + '">' + appIcon(a, 'app-ico') + '<div><b>' + esc(a.name) + '</b><small>' + esc(a.category || 'App') + '</small><p>' + esc(plain(a.description)) + '</p></div></a>';
   }
 
-  /* ---------- home ---------- */
   function renderCollage() {
     var el = $('#collage'), g = G(); if (!el || !g) return;
     var picks = g.featured(6);
@@ -220,7 +205,6 @@
     button.textContent = U.ls('abyss_daily_portal_completed', '') === today ? 'Portal visited today' : "Open today's portal";
   }
 
-  /* ---------- apps page ---------- */
   function showApps(cat) {
     category = cat || 'all'; shown = 24; sortApps(); renderApps(); showView('v-apps');
   }
@@ -235,7 +219,6 @@
     $('#apps-more').hidden = shown >= sorted.length;
   }
 
-  /* ---------- search ---------- */
   function score(a, q) {
     var n = (a.name || '').toLowerCase(), c = (a.category || '').toLowerCase(), d = plain(a.description).toLowerCase(), dev = (a.developer || '').toLowerCase(), s = 0;
     if (n === q) s += 100; else if (n.indexOf(q) === 0) s += 60; else if (n.indexOf(q) !== -1) s += 40;
@@ -271,15 +254,12 @@
     s.innerHTML = items.join(''); s.hidden = false; sel = -1;
   }
 
-  /* ---------- app details ---------- */
   function openApp(id, push) {
     var a = byId(id);
     if (!a) { if (!appsLoaded) { current = null; return; } return showView('v-home'); }
     current = a;
     if (push !== false) location.hash = 'app/' + a.id;
-    // An empty src resolves to this page, so the browser would fetch the
-    // HTML as an image and flash a broken thumbnail before the onerror
-    // fallback ran. Start on the fallback and swap in the real icon.
+
     $('#detail-app-img').src = a.img || (window.UBG && window.UBG.iconFallback ? window.UBG.iconFallback() : '');
     $('#detail-app-title').textContent = a.name || '';
     $('#detail-cat').textContent = a.category || 'App';
@@ -291,9 +271,7 @@
     $('#detail-stat-downloads').textContent = a.downloads !== undefined ? Number(a.downloads).toLocaleString() : '—';
     $('#detail-stat-filesize').textContent = a.file_size || '—'; $('#detail-stat-category').textContent = a.category || '—';
     $('#detail-stat-developer').textContent = a.developer || '—'; $('#detail-stat-submittedby').textContent = a.submitted_by || '—';
-    // hideEmpty only ever hides. Without this reset a row dropped for one app
-    // stayed hidden for every app opened afterwards, so a later app that does
-    // have a size or download count never showed it.
+
     $$('#detail-stats > div').forEach(function (row) { row.hidden = false; });
     function hideEmpty(id) { var dd = $(id); if (dd && (dd.textContent === '—' || !dd.textContent)) { var row = dd.parentElement; if (row) row.hidden = true; } }
     hideEmpty('#detail-stat-downloads'); hideEmpty('#detail-stat-filesize'); hideEmpty('#detail-stat-category'); hideEmpty('#detail-stat-developer'); hideEmpty('#detail-stat-submittedby');
@@ -317,11 +295,9 @@
     $('#related-apps-grid').innerHTML = rel.length ? rel.map(appTile).join('') : '<p class="muted">No related apps yet.</p>';
   }
 
-  /* ---------- app player ---------- */
   function launchPlayer(push) {
     var a = current; if (!a) return;
-    /* Some catalog entries are shortcuts into a built-in view (e.g. the Roblox
-       launcher) rather than something that can run inside the player iframe. */
+
     if (a.view) { location.hash = a.view; return; }
     if (push !== false) {
       location.hash = 'play/' + a.id;
@@ -334,7 +310,6 @@
     window.SlipstreamAppPlayer.close();
   }
 
-  /* ---------- settings ---------- */
   function renderSettings() {
     var S = window.UBG.settings, T = window.UBG.themes;
     $('#theme-grid').innerHTML = Object.keys(T).map(function (k) { var t = T[k]; return '<button type="button" class="theme-card' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('');
@@ -353,7 +328,6 @@
     if (sheetThemes) sheetThemes.innerHTML = Object.keys(T).map(function (k) { return '<button type="button" class="' + (S.theme === k ? 'on' : '') + '" data-theme-key="' + k + '" aria-label="' + T[k].name + '" style="background:linear-gradient(135deg,' + T[k].accent + ',' + T[k].accent2 + ')"></button>'; }).join('');
   }
 
-  /* ---------- events ---------- */
   function bind() {
     on(window, 'hashchange', function () {
       if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash) && window.enterUBGMain) {
@@ -364,9 +338,7 @@
     });
     on(window, 'ubgenter', function () {
       if (!/^#account(?:\/|$)/.test(location.hash)) {
-        // Replace the hash without adding a history entry. Using the
-        // AbyssEnv helper keeps this working on null origins (file://, data:,
-        // about:blank) where history.replaceState can throw a SecurityError.
+
         var E = window.AbyssEnv;
         if (E && E.route) E.route.replace('home');
         else history.replaceState(null, '', '#home');
@@ -377,7 +349,6 @@
     on(window, 'ubggames', function () { renderHome(); });
     on(window, 'ubgstatechange', function () { if (!$('#v-home').hidden) { var eb = $('#hero-eyebrow'); var name = window.UBGStore.get().profile.name; if (eb) eb.textContent = name && name !== 'Player' ? 'Welcome back, ' + name : ''; } });
 
-    // top search
     var input = $('#search-input');
     on($('#top-search'), 'submit', function (e) { e.preventDefault(); var b = $('#suggest .sel'); if (b) return b.click(); goSearch(input.value); });
     on(input, 'input', function () { showSuggest(input.value); });
@@ -399,7 +370,6 @@
       if (e.key === 'Escape' && !$('#v-player').hidden && !document.fullscreenElement) closePlayer();
     });
 
-    // hero
     on($('#hero-form'), 'submit', function (e) { e.preventDefault(); window.SlipstreamBrowser.open($('#hero-input').value); });
     on($('#hero-surprise'), 'click', function () { G().surprise(); });
     on($('#hero-shuffle'), 'click', renderCollage);
@@ -411,12 +381,10 @@
       this.textContent = 'Portal visited today';
     });
 
-    // apps page
     on($('#cat-chips'), 'click', function (e) { var b = e.target.closest('.chip'); if (!b) return; var c = b.getAttribute('data-cat'); location.hash = c === 'all' ? 'apps' : 'category/' + encodeURIComponent(c); });
     on($('#sort-select'), 'change', function (e) { sortKey = e.target.value; shown = 24; sortApps(); renderApps(); });
     on($('#apps-more'), 'click', function () { shown += 24; renderApps(); });
 
-    // details + player
     on($('#app-back'), 'click', function () { location.hash = 'apps'; });
     on($('#detail-play'), 'click', function () { launchPlayer(true); });
     on($('#detail-download'), 'click', function () {
@@ -426,7 +394,6 @@
     on($('#detail-desc-btn'), 'click', function () { var w = $('#detail-desc-wrapper'), open = w.classList.toggle('clamp'); this.textContent = open ? 'Read more' : 'Show less'; });
     on($('#versions-timeline-container'), 'click', function (e) { var b = e.target.closest('[data-ver]'); if (!b) return; var n = $('#vn-' + b.getAttribute('data-ver')); if (n) n.hidden = !n.hidden; });
 
-    // settings
     var settingsEl = $('#v-settings');
     on(settingsEl, 'click', function (e) {
       var th = e.target.closest('[data-theme-key]'); if (th) return window.UBG.setSiteTheme(th.getAttribute('data-theme-key'));
@@ -438,7 +405,6 @@
     on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
     on($('#toggle-effects'), 'change', function (e) { window.UBG.settings.effects = e.target.checked; U.lsSet('stash_effects', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); document.documentElement.classList.toggle('reduce-motion', e.target.checked); });
 
-    // theme popover + mobile sheet
     function positionThemePopover() {
       var popover = $('#theme-pop');
       if (!popover || popover.hidden) return;
@@ -471,8 +437,7 @@
       var op = e.target.closest('[data-open]');
       if (op) { if (op.getAttribute('data-open') === 'chat') window.openCommunityChat && window.openCommunityChat(); else $('#sheet').hidden = false; }
     });
-    // Escape closes the mobile sheet and the theme popover, and hands focus
-    // back to the control that opened them so keyboard users are never stranded.
+
     on(document, 'keydown', function (e) {
       if (e.key !== 'Escape') return;
       var sheet = $('#sheet');
@@ -507,8 +472,7 @@
 
   function init() {
     buildThemeMenus(); bind(); applyFeatureGates(); renderHome(); renderApps();
-    // Direct account links must bypass the opening screen; otherwise the shell stays hidden
-    // and route() is intentionally skipped while body.landing is active.
+
     if (document.body.classList.contains('landing') && /^#account(?:\/|$)/.test(location.hash)) {
       if (window.enterUBGMain) window.enterUBGMain();
       else {

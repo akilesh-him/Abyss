@@ -1,24 +1,10 @@
-/* Wisp fallback engine for the browser's standalone (null-origin) edition.
- *
- * The downloaded build cannot register a Service Worker, so its normal path is
- * the site's /api/app-proxy relay. When that relay is throttled (Google answers
- * a whole relay with HTTP 429, which is what a rate-limited search looked like)
- * there is still a working transport: Epoxy's libcurl WASM over a Wisp
- * WebSocket. This module fetches the page and every visible asset through it,
- * then renders the rewritten document in a sandboxed srcdoc frame.
- *
- * No Service Worker, no local server, no /api/app-proxy. Epoxy's WASM is
- * Base64-inlined inside /epoxy/index.mjs, so the only network it needs is the
- * Wisp WebSocket itself.
- */
+
 
 const APP = window.APP_ENV || {
   resolveUrl: function (path) {
     return path;
   },
 };
-
-/* ---------------------------------------------------------------- utilities */
 
 const MIME_BY_EXT = {
   html: "text/html", htm: "text/html", xhtml: "application/xhtml+xml",
@@ -85,10 +71,6 @@ function decodeText(bytes) {
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 
-/* Google answers datacenter egress IPs with /sorry/index or the SearchGuard
-   "Please click here if you are not redirected" page. That verdict is IP-based,
-   so no transport change helps; the query is handed to DuckDuckGo Lite, which
-   serves plain HTML the tunnelling shim already handles. */
 function isGoogleHost(url) {
   try {
     return /(^|\.)google\.[a-z]{2,}(\.[a-z]{2,})?$/.test(
@@ -102,8 +84,7 @@ function isGoogleHost(url) {
 function searchBlocked(url, html) {
   if (!isGoogleHost(url)) return false;
   if (/\/(sorry\/index|httpservice\/retry)/i.test(String(url))) return true;
-  /* The interstitial carries a /httpservice/retry/enablejs link whatever its
-     wording, which is more reliable than matching the localized sentence. */
+
   return /httpservice\/retry|emsg=SG_REL|Please click here if you are not redirected/i.test(
     String(html || "").slice(0, 40000),
   );
@@ -133,14 +114,10 @@ function googleSearchQuery(url) {
   return query;
 }
 
-/* Bing renders results server-side and still answers the relays, where
-   DuckDuckGo has started challenging the same address. */
 function searchFallbackUrl(query) {
   return "https://www.bing.com/search?q=" + encodeURIComponent(query);
 }
 
-/* The frame is a unique opaque origin, so it cannot read blob: URLs created
-   here. Initial assets therefore travel as data: URLs. */
 const MAX_DATA_BYTES = 2.5 * 1024 * 1024;
 
 function bytesToDataUrl(bytes, mime) {
@@ -173,9 +150,6 @@ function acceptFor(kind) {
   return "*/*";
 }
 
-/* One global limit for every Wisp stream. CSS rewriting recurses, so a
-   per-stage pool alone can still fan out into dozens of simultaneous TLS
-   streams and stall the WASM socket. */
 const NET_LIMIT = 4;
 let activeNet = 0;
 const netQueue = [];
@@ -198,13 +172,6 @@ function withNetSlot(task) {
   });
 }
 
-/* --------------------------------------------------------------- transport */
-
-/* Epoxy is a 1.7 MB module (the libcurl WASM is Base64-inlined inside it). On
-   the web it is the same-origin /epoxy/index.mjs. The standalone build cannot
-   carry it: standalone.html is already close to the 25 MiB per-asset limit of
-   the host that serves the download. There it is fetched as text from a
-   CORS-enabled copy of the site and imported from a blob URL instead. */
 const EPOXY_SOURCES = [
   "https://abyss-cc.pages.dev/epoxy/index.mjs",
   "https://tardigrade-fr.pages.dev/epoxy/index.mjs",
@@ -294,8 +261,6 @@ function headerValue(headers, name) {
   return "";
 }
 
-/* ------------------------------------------------------------------ cookies */
-
 function cookieHosts(hostname) {
   const parts = String(hostname).split(".");
   const hosts = [];
@@ -344,12 +309,6 @@ function storeCookies(jar, url, headers) {
   }
 }
 
-/* ------------------------------------------------------------- frame shim */
-
-/* Serialized with toString() and injected at the top of the rendered document.
- * It runs inside the sandboxed srcdoc frame, keeps navigation inside the
- * browser, and routes runtime requests and dynamic assets back to the tab,
- * which owns the Wisp transport. */
 function frameShim(PAGE) {
   var seq = 0;
   var pending = new Map();
@@ -716,7 +675,6 @@ function frameShim(PAGE) {
     true,
   );
 
-  /* Dynamic assets: fetch through the tab and swap in the returned data URL. */
   function fetchAsset(url) {
     if (assetCache.has(url)) return assetCache.get(url);
     if (assetCache.size >= MAX_ASSET_CACHE) assetCache.clear();
@@ -740,16 +698,6 @@ function frameShim(PAGE) {
 
   var ASSET_ATTRS = ["src", "href", "poster", "data-src", "data-original", "data-background"];
 
-  /* Setting an element's source starts the browser's own request before the
-     MutationObserver below could rewrite it, so a page rendering a loader or an
-     advertisement would reach the site directly from the user's address. The
-     property setters therefore wait for the tunnelled data URL first. The CSP
-     in the document is the backstop for anything that slips past (setAttribute,
-     CSSOM-only APIs, constructs we do not model).
-
-     A failed tunnel must leave the element untouched: the document CSP forbids
-     https: subresources anyway, so the direct URL could never render — it would
-     only tell the site the user's address, defeating the proxy. */
   function hookSource(proto, name) {
     var desc = Object.getOwnPropertyDescriptor(proto, name);
     if (!desc || !desc.set || !desc.get) return;
@@ -787,10 +735,6 @@ function frameShim(PAGE) {
     hookSource(HTMLInputElement.prototype, "src");
   } catch (e) {}
 
-  /* Script-driven navigation must stay inside the proxied frame. `assign` and
-     `replace` are writable on Location.prototype even though `location` itself
-     is an exotic object; `location.href = ...` cannot be intercepted, which is
-     why the frame never gets a same-origin document that could act on it. */
   try {
     ["assign", "replace"].forEach(function (name) {
       Object.defineProperty(Location.prototype, name, {
@@ -939,8 +883,6 @@ function errorDocument(url, message) {
   );
 }
 
-/* ------------------------------------------------------------- frame client */
-
 export function createWispFrame(element, initialUrl, options) {
   options = options || {};
   const listeners = [];
@@ -969,8 +911,6 @@ export function createWispFrame(element, initialUrl, options) {
       } catch (_) {}
     });
   }
-
-  /* --------------------------------------------------------------- requests */
 
   async function request(url, opts) {
     opts = opts || {};
@@ -1065,13 +1005,10 @@ export function createWispFrame(element, initialUrl, options) {
     }
   }
 
-  /* ----------------------------------------------------------------- assets */
-
   function asset(url, kind) {
     if (assets.has(url)) return assets.get(url);
     const promise = (async function () {
-      /* Video/audio would download a whole stream into JS memory; leave those
-         pointing at the real URL and let the media element try. */
+
       if (/\.(?:mp4|webm|ogv|mov|m4v|mp3|m4a|aac|ogg|oga|wav|flac)(?:$|[?#])/i.test(url)) return url;
       if (assets.size > 260 || assetCount > 400) return url;
       if (cssStack.has(url)) return url;
@@ -1152,8 +1089,6 @@ export function createWispFrame(element, initialUrl, options) {
     });
   }
 
-  /* ------------------------------------------------------------ page render */
-
   function rewriteSrcset(element, attribute, kind, page) {
     const value = element.getAttribute(attribute);
     if (!value) return null;
@@ -1196,7 +1131,6 @@ export function createWispFrame(element, initialUrl, options) {
     }
     if (!doc.body) doc.documentElement.append(doc.createElement("body"));
 
-    /* A page-controlled CSP or refresh would fight the tunnelled resources. */
     for (const meta of [...doc.querySelectorAll("meta[http-equiv]")]) {
       const equiv = String(meta.getAttribute("http-equiv") || "").toLowerCase();
       if (
@@ -1210,10 +1144,6 @@ export function createWispFrame(element, initialUrl, options) {
     }
     for (const base of doc.querySelectorAll("base")) base.remove();
 
-    /* Every subresource is already a data: URL; anything the page adds later
-       must come back through the shim as well. Without this, one missed
-       rewrite (a lazy loader, an ad script, a picture element) would connect
-       to the site straight from the user's address. */
     const csp = doc.createElement("meta");
     csp.setAttribute("http-equiv", "Content-Security-Policy");
     csp.setAttribute(
@@ -1339,9 +1269,6 @@ export function createWispFrame(element, initialUrl, options) {
       });
     }
 
-    /* A framed page cannot be tunnelled as a document of its own, and letting
-       it load directly would leak the request; CSP blocks it, and removing the
-       source keeps the console quiet. */
     for (const node of doc.querySelectorAll("iframe[src], frame[src], object[data], embed[src]")) {
       node.removeAttribute("src");
       node.removeAttribute("data");
@@ -1458,8 +1385,6 @@ export function createWispFrame(element, initialUrl, options) {
       notify(currentUrl);
     }
   }
-
-  /* ------------------------------------------------------ frame RPC replies */
 
   function reply(message, transfer) {
     if (!element.isConnected) return;

@@ -1,13 +1,4 @@
-/* Desktops: the browser page behind #desktops.
- *
- * This is the pick-and-review UI from the standalone Tauri app in `desktops/`,
- * running on sample data. A page cannot read /etc/os-release or run pacman, so
- * the detector and the executor only exist in the native app; here every
- * command is printed instead of executed, and the "dry run" switch is honest
- * about it instead of pretending.
- *
- * Mounted by index.html: <section id="v-desktops"><div id="desktops-root"></div>.
- */
+
 
 const ICONS = {
   check:
@@ -22,8 +13,6 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>',
 };
 
-/* Same catalog and Arch package names as src-tauri/src/catalog.rs and the
-   browser demo in the app (desktops/src/lib/demo.ts). */
 const DESKTOPS = [
   ["kde", "KDE Plasma", "Modern, flexible and familiar. Works like Windows out of the box.", ["plasma-meta"]],
   ["gnome", "GNOME", "Clean and focused, with a workflow built around activities.", ["gnome"]],
@@ -61,8 +50,6 @@ const SHELLS = [
   ["jakoolit", "JaKooLit", "https://github.com/JaKooLit/Hyprland-Dots"],
 ];
 
-/* ---------- tiny DOM helper (same shape as os/os-apps.mjs) ---------- */
-
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   if (attrs) {
@@ -85,8 +72,6 @@ function el(tag, attrs, ...children) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/* ---------- sample system ---------- */
 
 const INSTALLED = new Set(["kde", "hyprland"]);
 const IN_USE = "kde";
@@ -121,11 +106,7 @@ const SYSTEM = {
   currentSession: "Plasma",
 };
 
-/* Set once the server hands over a real cloud sandbox. While it is null the
-   page is the read-only Arch preview it has always been. */
 let live = null;
-
-/* ---------- state ---------- */
 
 const state = {
   step: "pick",
@@ -144,8 +125,6 @@ const state = {
 const refs = {};
 
 const itemById = (id) => ITEMS.find((entry) => entry.id === id);
-
-/* ---------- plan ---------- */
 
 function buildPlan() {
   const selected = state.selected;
@@ -219,8 +198,6 @@ function buildPlan() {
 
   return { steps, notes };
 }
-
-/* ---------- painting ---------- */
 
 const STEPS = [
   ["pick", "pick"],
@@ -342,8 +319,6 @@ function paintHead() {
   refs.actions.append(dry);
 }
 
-/* The picker is a page, not a window, so closing it means going back to the
-   desktop (which is the wallpaper on the os layout). */
 function closePage() {
   if (!routeIsDesktops()) return;
   location.hash = "home";
@@ -373,8 +348,6 @@ function paintGrid(scroll) {
   const skins = window.OSDesktopSkins;
   const worn = skins && typeof skins.currentDesktop === "function" ? skins.currentDesktop() : null;
 
-  /* Always offered first, so a picked desktop can be dropped without having
-     to remember which one the shell shipped with. */
   const onDefault = !worn;
   grid.append(
     el(
@@ -685,7 +658,7 @@ function paintDock() {
             state.logs = [];
             state.result = null;
             paint();
-            // Pick up whatever the sandbox now has installed.
+
             if (live) void syncEnvironment();
           },
         },
@@ -697,8 +670,6 @@ function paintDock() {
 
   refs.dock.append(actions);
 }
-
-/* ---------- actions ---------- */
 
 async function requestPlan() {
   try {
@@ -788,8 +759,6 @@ async function runApply() {
   paint();
 }
 
-/* The real thing: the server runs the same plan inside the visitor's
-   CodeSandbox microVM and we stream its log back into this console. */
 async function runCloudApply(push) {
   let jobId = null;
   try {
@@ -854,8 +823,6 @@ async function runCloudApply(push) {
   paint();
 }
 
-/* The commands changed the machine, so the shell wears that desktop now:
-   accent, window frame and titlebar (os/os-desktop-skins.css). */
 function wearAppliedDesktop() {
   const skins = window.OSDesktopSkins;
   if (!skins) return;
@@ -865,14 +832,12 @@ function wearAppliedDesktop() {
     if (typeof skins.applyDesktop === "function") skins.applyDesktop(id);
     return;
   }
-  // Removing the desktop the shell was wearing puts the default look back.
+
   const worn = typeof skins.currentDesktop === "function" ? skins.currentDesktop() : null;
   if (worn && (state.pendingRemovals || []).includes(worn) && typeof skins.resetDesktop === "function") {
     skins.resetDesktop();
   }
 }
-
-/* ---------- live environment ---------- */
 
 async function loadEnvironment() {
   try {
@@ -889,7 +854,6 @@ async function loadEnvironment() {
   }
 }
 
-/* Swap the sample Arch machine for the real cloud sandbox that answered. */
 function adoptEnvironment(env) {
   live = env;
   SYSTEM.distro.name = env.distro.name || "Linux";
@@ -919,8 +883,6 @@ async function syncEnvironment() {
   paint();
 }
 
-/* ---------- events + mount ---------- */
-
 function onKey(event) {
   if (event.key !== " " && event.key !== "Enter") return;
   const card = event.target.closest && event.target.closest(".dp-card");
@@ -942,8 +904,7 @@ function toggleItem(id) {
   const item = itemById(id);
   if (!item || !item.available) return;
   if (state.selected.has(id)) {
-    /* The live session cannot be removed, but clicking it should still switch
-       the shell to it rather than doing nothing. */
+
     if (item.inUse) {
       wearSelectedDesktop(id);
       paint();
@@ -964,10 +925,6 @@ function toggleItem(id) {
   paint();
 }
 
-/* Picking a desktop is also a preview: the shell immediately wears that
-   desktop's look (os/os-desktop-skins.css), whether or not a cloud install
-   job ever runs. Unticking the desktop being worn falls back to the default
-   login or another tick, and an empty pick restores the default shell. */
 function wearSelectedDesktop(id) {
   const skins = window.OSDesktopSkins;
   if (!skins) return;
@@ -1006,8 +963,6 @@ function mount(root) {
   );
   root.append(el("div", { class: "dp-page" }, refs.rail, main));
 
-  // Click delegation: only the card body toggles, the shell and default-login
-  // pills keep their own handlers.
   refs.body.addEventListener("click", (event) => {
     const shell = event.target.closest("[data-shell]");
     if (shell) return;
@@ -1028,9 +983,6 @@ function mount(root) {
   paint();
 }
 
-/* The page owns its own route as well as relying on shared/app.js, so a
-   cached copy of app.js without the #desktops branch cannot bounce the hash
-   back to the home page. */
 function routeIsDesktops() {
   return /^#\/?desktops(?:\/|$)/.test(location.hash || "");
 }
@@ -1043,8 +995,6 @@ function syncRoute() {
   }
 }
 
-/* Run after the router's own hashchange handler has painted the view it
-   picked, so this page wins the frame instead of being hidden by it. */
 const syncRouteSoon = () => setTimeout(syncRoute, 0);
 
 function boot() {

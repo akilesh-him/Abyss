@@ -1,6 +1,4 @@
-/**
- * @internal
- */
+
 export function resettablePromise() {
     let resolve;
     let promise;

@@ -1,9 +1,4 @@
-/* ==========================================================================
-   Browser chrome
-   The tab strip, address bar and start page use the same pill shapes, panel
-   surfaces and accent tokens as the rest of the site so the browser window
-   reads as part of the shell rather than an embedded widget.
-   ========================================================================== */
+
 
 .ubgb-win {
   position: relative;
@@ -369,9 +364,6 @@
     color-mix(in srgb, var(--bg) 92%, var(--panel));
 }
 
-/* The page-level browser keeps the wallpaper behind its chrome; a glass scrim
-   keeps the start page readable instead of showing the artwork straight
-   through the searching field. */
 body.browser-active .browser-welcome {
   background:
     radial-gradient(

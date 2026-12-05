@@ -1,9 +1,4 @@
-/* Desktop applications shared by the "Windows desktop" layout.
- *
- * Everything is plain DOM and works on the file system in os-fs.mjs, so the
- * apps keep working with no network access. `window.OSApps.open(id, opts)`
- * is the entry point used by the desktop, the Start menu and the Run dialog.
- */
+
 import fs from "./os-fs.mjs";
 import { VM_CONFIG } from "../vm/vm-hub.mjs";
 
@@ -69,8 +64,6 @@ function formatSize(bytes) {
   return (bytes / 1048576).toFixed(1) + " MB";
 }
 
-/* ---------- shared context menu ---------- */
-
 let openMenu = null;
 function closeMenu() {
   if (openMenu) openMenu.remove();
@@ -113,8 +106,6 @@ export function showMenu(x, y, items) {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeMenu();
 });
-
-/* ---------- Files ---------- */
 
 function buildFiles(body, api, options) {
   let cwd = fs.normalize(options.path || "/");
@@ -279,8 +270,6 @@ function buildFiles(body, api, options) {
   render();
 }
 
-/* ---------- Notepad ---------- */
-
 function buildNotepad(body, api, options) {
   let path = options.path || "";
   body.classList.add("os-app", "os-app-notepad");
@@ -335,8 +324,6 @@ function buildNotepad(body, api, options) {
   if (path) openFile();
   else setTimeout(() => textarea.focus(), 0);
 }
-
-/* ---------- Calculator ---------- */
 
 function buildCalculator(body) {
   body.classList.add("os-app", "os-app-calc");
@@ -413,8 +400,6 @@ function buildCalculator(body) {
   setTimeout(() => display.focus(), 0);
 }
 
-/* ---------- Terminal ---------- */
-
 const TERM_BANNER = [
   "   ___    __                     ",
   "  /   |  / /_  __  ____________ ",
@@ -424,9 +409,6 @@ const TERM_BANNER = [
   "             /____/              ",
 ].join("\n").replace(/\s+$/gm, "");
 
-/* The machines the terminal can boot. They come straight from the VM hub so a
-   machine is described once: the same asset paths, notes and URLs the Virtual
-   Machines page uses are what this window mounts. */
 const TERM_MACHINES = [
   { id: "cloud", label: "Cloud VM", note: "Real Linux and Windows terminals from cli.h2.nexus, proxied" },
   { id: "linux", label: "Linux", note: VM_CONFIG.v86.note },
@@ -435,10 +417,6 @@ const TERM_MACHINES = [
   { id: "webvm", label: "WebVM", note: VM_CONFIG.webvm.note },
 ];
 
-/* The cloud machine is the one machine whose terminal is not emulated here: it
-   runs on someone else's hardware behind cli.h2.nexus. It is loaded through
-   Scramjet like the Browser, so it keeps working when the service refuses to
-   be framed directly. */
 const CLOUD_VM_URL = "https://cli.h2.nexus/";
 
 let v86Runtime = null;
@@ -475,9 +453,6 @@ function loadV86Image() {
   return v86Image;
 }
 
-/* One window, several sessions: the local shell and every machine from the VM
-   hub. Only one machine runs at a time; switching away unloads it, exactly like
-   the Virtual Machines page, so a guest never competes with the next one. */
 function buildTerminal(body, api) {
   body.classList.add("os-app", "os-app-terminal");
 
@@ -520,8 +495,6 @@ function buildTerminal(body, api) {
   }
 
   print("Abyss terminal · `help` for commands · `vm linux` boots a Linux machine here");
-
-  /* ---------- machines ---------- */
 
   function ensurePanel(id) {
     let panel = panels.get(id);
@@ -686,8 +659,7 @@ function buildTerminal(body, api) {
       client.go(CLOUD_VM_URL);
     } catch (error) {
       if (token !== bootToken) return;
-      // The site allows framing, so the machine is still reachable without the
-      // proxy when the browsing engine cannot start.
+
       frame.src = CLOUD_VM_URL;
       setStatus("Cloud VM opened directly (proxy unavailable)");
     }
@@ -737,8 +709,6 @@ function buildTerminal(body, api) {
     startMachine(id);
     return true;
   }
-
-  /* ---------- shell ---------- */
 
   async function run(raw) {
     const command = raw.trim();
@@ -851,8 +821,6 @@ function buildTerminal(body, api) {
   });
   line.addEventListener("click", () => input.focus());
 
-  /* ---------- tabs ---------- */
-
   for (const session of [{ id: "shell", label: "Shell" }, ...TERM_MACHINES]) {
     const tab = h("button", {
       class: "os-term-tab",
@@ -875,8 +843,6 @@ function buildTerminal(body, api) {
   setTimeout(() => input.focus(), 0);
 }
 
-/* ---------- Photos ---------- */
-
 function buildPhotos(body, api, options) {
   body.classList.add("os-app", "os-app-photos");
   const image = h("img", { class: "os-photos-image", alt: fs.baseName(options.path || "") });
@@ -891,8 +857,6 @@ function buildPhotos(body, api, options) {
     image.src = url;
   });
 }
-
-/* ---------- Nimbus (Hyperbeam cloud computers) ---------- */
 
 const NIMBUS_START_URL_KEY = "os_nimbus_url";
 
@@ -910,9 +874,6 @@ function saveNimbusUrl(value) {
   } catch {}
 }
 
-/* Fortnite-class titles cannot run in a Hyperbeam computer (Chromium only, no
-   Windows/GPU) and the services that host them send X-Frame-Options: DENY, so
-   they open in their own window instead of being embedded here. */
 const NIMBUS_STREAM_SERVICES = [
   {
     name: "Fortnite",
@@ -931,8 +892,6 @@ const NIMBUS_STREAM_SERVICES = [
   },
 ];
 
-/* The game runs in a Hyperbeam cloud computer. The API key stays on the server:
-   this window only asks /api/nimbus/session for a session URL and embeds it. */
 function buildNimbus(body, api) {
   body.classList.add("os-app", "os-app-nimbus");
 
@@ -1093,8 +1052,6 @@ function buildNimbus(body, api) {
     }, { once: true });
 }
 
-/* ---------- Personalization ---------- */
-
 function accentFromStorage() {
   try {
     return localStorage.getItem("os_accent") || "";
@@ -1147,8 +1104,6 @@ function buildSettings(body, api) {
     location.reload();
   } }, "Reset window positions");
 
-  /* Desktop files are account-backed: signed-in users save to their profile,
-     signed-out visitors only get a session in this tab. */
   const storageNote = h("p", { class: "os-settings-note" });
   const storageActions = h("div", { class: "os-settings-actions" });
   function signOut() {
@@ -1206,8 +1161,6 @@ function buildSettings(body, api) {
     h("p", { class: "os-settings-note" }, "Backgrounds, accent and installed themes are remembered on this device."),
   );
 }
-
-/* ---------- Studio (code editor + runner) ---------- */
 
 const STUDIO_EXT = /\.(html?|css|m?js|jsx|tsx?|json|md|txt|svg|xml|ya?ml)$/i;
 const WIN32_EXT = /\.(exe|com|zip)$/i;
@@ -1426,8 +1379,6 @@ function buildStudio(body, api, options) {
   });
 }
 
-/* ---------- Windows (.exe) apps ---------- */
-
 function buildWin32(body, api, options) {
   body.classList.add("os-app", "os-app-win32");
   const status = h("p", { class: "os-empty" }, "Choose a Windows .exe (or a .zip holding one) and it opens in the BoxedWine runtime.");
@@ -1436,9 +1387,6 @@ function buildWin32(body, api, options) {
   const open = h("button", { type: "button", class: "os-btn", onclick: () => input.click() }, "Choose executable");
   const runtime = h("a", { class: "os-btn", href: "win32.html", target: "_blank", rel: "noopener" }, "Open runtime");
 
-  /* The runtime is a separate document, so the picked file is handed over
-     through IndexedDB: a File cannot travel in a URL, and Wine needs the bytes
-     in its own filesystem before it can launch the program. */
   function stash(file) {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open("abyss-win32", 1);
@@ -1505,8 +1453,6 @@ function buildWin32(body, api, options) {
       h("button", { type: "button", onclick: () => openApp("studio") }, "Studio")));
   }
 }
-
-/* ---------- registry ---------- */
 
 const APPS = [
   { id: "files", name: "Files", icon: ICONS.files, aliases: ["explorer", "file explorer", "files"], build: buildFiles, size: [980, 620] },

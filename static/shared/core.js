@@ -1,4 +1,4 @@
-/* UBGForever core: shared helpers, theme + settings, backend client, tab disguise. */
+
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -23,8 +23,7 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
   function ls(key, fallback) {
-    // Route through the dual-mode safe storage (AbyssEnv) so file://, data:
-    // and about:blank fall back to memory instead of throwing SecurityError.
+
     var E = window.AbyssEnv;
     var v = E ? E.storage.getItem(key) : (function () { try { return localStorage.getItem(key); } catch (e) { return null; } })();
     return v === null || v === undefined ? fallback : v;
@@ -38,7 +37,6 @@
   window.UBGUI = { $: $, $$: $$, toast: toast, escapeHtml: escapeHtml, formatTime: formatTime, ls: ls, lsSet: lsSet,
     findGameName: function (el) { return (el && (el.getAttribute('data-game-name') || (el.textContent || '').trim())) || ''; } };
 
-  /* ---------- standardized fetch with timeout (AbortController) ---------- */
   function fetchWithTimeout(input, init, timeoutMs) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, timeoutMs == null ? 5000 : timeoutMs);
@@ -53,19 +51,16 @@
     });
   }
 
-  /* ---------- fallback thumbnail SVG (never show broken images) ---------- */
   function iconFallback() {
     return 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="%23221d2c"/><circle cx="24" cy="20" r="7" fill="none" stroke="%23a68369" stroke-width="2"/><path d="M24 28v8" fill="none" stroke="%23a68369" stroke-width="2" stroke-linecap="round"/></svg>';
   }
 
-  /* ---------- backend (apps catalogue) ---------- */
   var SUPABASE_URL = 'https://belwkmissywvtefueyxj.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_VY3fx5JdleQ0Tr9dTbY9Jw_FeWEM9yx';
   var client = null;
   try { if (window.supabase && window.supabase.createClient) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { console.warn('Backend unavailable', e); }
   window.UBG_SUPABASE = client;
 
-  /* ---------- themes ---------- */
   var THEMES = {
     default: { name: 'Zen', bg: '#101010', bg2: '#181818', panel: '#202020', panel2: '#2b2b2b', text: '#e2e2e2', muted: '#a0a0a6', accent: '#0a84ff', accent2: '#c8c8ce' },
     ocean: { name: 'Zen Slate', bg: '#0d1013', bg2: '#15191d', panel: '#1c2126', panel2: '#262c32', text: '#e2e5e8', muted: '#9aa1a8', accent: '#0a84ff', accent2: '#c8ced4' },
@@ -76,10 +71,7 @@
     rose: { name: 'Zen Smoke', bg: '#111112', bg2: '#18181a', panel: '#202022', panel2: '#2a2a2d', text: '#e3e3e5', muted: '#a0a0a4', accent: '#0a84ff', accent2: '#c9c9cd' },
     mono: { name: 'Zen Mono', bg: '#121215', bg2: '#1a1a1e', panel: '#25252a', panel2: '#323238', text: '#fafafa', muted: '#a1a1aa', accent: '#0a84ff', accent2: '#d4d4d8' }
   };
-  /* One photo, the anime stills and three moving scenes. Entries with an `image`
-     load that file through --custom-bg-image; see img/wallpapers/SOURCES.md for
-     the artwork credits. `motion-gojo` plays a video loop; the other `motion-*`
-     entries have no file: shared/app.css draws and animates them with gradients. */
+
   var WALLPAPERS = {
     alpine: { name: 'Alpine valley' },
     'anime-gojo': { name: 'Gojo Satoru', image: 'img/wallpapers/anime-gojo.jpg' },
@@ -139,8 +131,7 @@
     if (save !== false) lsSet('stash_wallpaper', key);
     var src = WALLPAPERS[key].image;
     if (src) {
-      /* The variable is consumed by shared/app.css, so a relative url() in it would
-         resolve against /css/ rather than the page. Absolutise it first. */
+
       var abs = src;
       try { abs = new URL(src, document.baseURI).href; } catch (e) {}
       document.body.style.setProperty('--custom-bg-image', 'url("' + abs.replace(/"/g, '\\"') + '")');
@@ -149,8 +140,7 @@
     }
     document.body.classList.toggle('wallpaper-photo', !!src);
     document.body.setAttribute('data-wallpaper', key);
-    /* The Gojo motion wallpaper is a muted video loop. Only attach its source
-       while it is selected so the file is not downloaded for every visitor. */
+
     var video = document.querySelector('.app-bg-video');
     if (video) {
       var videoSrc = WALLPAPERS[key].video;
@@ -180,7 +170,6 @@
     window.dispatchEvent(new CustomEvent('ubgwallpaper', { detail: key }));
   }
 
-  /* ---------- time on site ---------- */
   var playSeconds = parseInt(ls('stash_playtime_seconds', '0'), 10) || 0;
   function paintPlaytime() {
     var el = document.getElementById('total-playtime-counter');
@@ -188,7 +177,6 @@
   }
   setInterval(function () { playSeconds++; lsSet('stash_playtime_seconds', String(playSeconds)); paintPlaytime(); }, 1000);
 
-  /* ---------- clock ---------- */
   function tick() {
     var el = document.getElementById('clock'); if (!el) return;
     el.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -199,8 +187,7 @@
 
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);
-  /* data-layout="os" is fixed in the HTML: the desktop is the only layout.
-     The event remains for the desktop modules that repaint on it. */
+
   document.body.setAttribute('data-layout', 'os');
   window.dispatchEvent(new CustomEvent('ubglayout', { detail: 'os' }));
   if (settings.tabName) { document.title = settings.tabName; }

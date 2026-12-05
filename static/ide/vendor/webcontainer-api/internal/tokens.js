@@ -3,9 +3,7 @@ import { TypedEventTarget } from './TypedEventTarget.js';
 const IGNORED_ERROR = new Error();
 IGNORED_ERROR.stack = '';
 const accessTokenChangedListeners = new TypedEventTarget();
-/**
- * @internal
- */
+
 export class Tokens {
     origin;
     refresh;
@@ -13,13 +11,13 @@ export class Tokens {
     expires;
     _revoked = new AbortController();
     constructor(
-    // editor origin that those tokens are bound to, mostly used for development
-    origin, 
-    // token to use to get a new access token
-    refresh, 
-    // token to provide to webcontainer
-    access, 
-    // time in UTC when the token expires
+
+    origin,
+
+    refresh,
+
+    access,
+
     expires) {
         this.origin = origin;
         this.refresh = refresh;
@@ -30,7 +28,7 @@ export class Tokens {
         if (this._revoked.signal.aborted) {
             throw new Error('Token revoked');
         }
-        // if the access token expired we fetch a new one
+
         if (this.expires < Date.now()) {
             if (!(await this._fetchNewAccessToken())) {
                 return false;
@@ -143,15 +141,11 @@ export class Tokens {
         }
     }
 }
-/**
- * @internal
- */
+
 export function clearTokensInStorage() {
     localStorage.removeItem(STORAGE_TOKENS_NAME);
 }
-/**
- * @internal
- */
+
 export function addAccessTokenChangedListener(listener) {
     return accessTokenChangedListeners.listen(listener);
 }

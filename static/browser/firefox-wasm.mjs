@@ -1,4 +1,4 @@
-/* Abyss Firefox WASM Integration (Running Firefox inside WebAssembly) */
+
 (function () {
   'use strict';
   var React = window.React, ReactDOM = window.ReactDOM;

@@ -1,4 +1,4 @@
-/* App Store, proxy runtime, widgets, themes and installed shortcuts. */
+
 .os-store-app-body {
   position: relative;
   display: flex;
@@ -317,7 +317,6 @@
 .os-store-form { display: grid; }
 .os-store-form .os-store-detail-actions { margin-top: 16px; }
 
-/* Proxy runtime */
 .os-store-app-body { background: #0b0f17; }
 .os-store-app-frame { display: block; width: 100%; height: 100%; flex: 1; border: 0; background: transparent; }
 .os-store-recovery {
@@ -348,7 +347,6 @@
 .os-window.is-interacting .os-store-widget-frame,
 .os-window.is-interacting iframe { pointer-events: none; }
 
-/* Widgets */
 .os-store-widgets {
   position: fixed;
   z-index: 2;
@@ -402,7 +400,6 @@ body:not([data-layout="os"]) .os-store-widgets { display: none; }
 .os-store-widget.is-collapsed .os-store-widget-frame { display: none; }
 .os-store-widget.is-expanded { inset: 70px 24px 24px 90px !important; width: auto !important; height: auto !important; }
 
-/* Themes */
 .os-store-theme-picker { margin-top: 10px; }
 .os-theme-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .os-theme-card {
@@ -433,7 +430,6 @@ body:not([data-layout="os"]) .os-store-widgets { display: none; }
 .os-theme-card b { font-size: 10px; }
 .os-theme-card small { color: #83a895; font-size: 9px; }
 
-/* Installed shortcut surfaces */
 .os-start-app-icon .os-store-icon-text,
 .os-start-app-icon .os-store-icon-img { width: 18px; height: 18px; font-size: 15px; }
 .os-start-app-icon .os-store-icon { width: 18px; height: 18px; border: 0; background: transparent; }
@@ -442,7 +438,6 @@ body:not([data-layout="os"]) .os-store-widgets { display: none; }
 .os-icon-glyph .os-store-icon-img { border-radius: 7px; }
 .os-store-desktop-icon { min-width: 82px; }
 
-/* Post-install prompt for Android packages: the launcher row lives on Games. */
 .os-store-prompt {
   position: fixed;
   inset: 0;

@@ -10,9 +10,7 @@
   const PRESENCE_MS = 20000;
   const STORAGE_NAME = 'ubg_chat_name';
   const STORAGE_ID = 'ubg_chat_user_id';
-  // Route all chat storage through AbyssEnv's safe store so file://, data: and
-  // about:blank fall back to memory instead of throwing a SecurityError. The
-  // later fallbacks keep non-browser harnesses (and older embeds) working.
+
   const store = () => (window.AbyssEnv && window.AbyssEnv.storage) || window.localStorage || (typeof localStorage !== "undefined" ? localStorage : null) || { getItem: () => null, setItem() {} };
   const $ = id => {
     let el = document.getElementById(id);
@@ -361,8 +359,7 @@
 
   const addMessage = message => {
     if (!message || typeof message.id !== 'string' || seen.has(message.id)) return;
-    // A message with no text used to render a bare avatar with no name or body —
-    // the orphaned circle under the welcome banner. Skip it entirely.
+
     if (!String(message.text || '').trim()) return;
     seen.add(message.id);
     if (seen.size > 600) seen.delete(seen.values().next().value);
@@ -718,8 +715,6 @@
     const modal = document.getElementById('discord-call-modal');
     if (modal) modal.hidden = true;
   }
-
-  /* ------------------------------------------------------- voice lounge */
 
   let lounge = null;
 
@@ -1226,9 +1221,7 @@
         p_body: message.text,
       });
       if (error) throw error;
-      // Clear the composer as soon as the message is stored. Anything that runs
-      // after this point is a side effect and must not be able to leave the sent
-      // text sitting in the box.
+
       input.value = '';
       const logChat = window.AbyssEnv && window.AbyssEnv.net
         ? window.AbyssEnv.net.fetch
@@ -1275,15 +1268,13 @@
   }
 
   window.openCommunityChat = () => {
-    // Navigation is owned by app.js; the chat view starts from its navigation event.
+
     if (location.hash !== '#chat') location.hash = 'chat';
     else if (window.UBGApp && typeof window.UBGApp.route === 'function') window.UBGApp.route();
   };
   window.closeCommunityChat = () => { location.hash = 'home'; };
   window.sendCommunityMessage = send;
   window.UBGChat = { start, stop, refreshMessages, refreshPresence, showUserProfileModal, setRoom: name => applyRoom(name) };
-
-  /* ------------------------------------------------------------ Zen shell */
 
   const ROOM_CHANNELS = ['general', 'introductions', 'gaming'];
   const roomNodes = selector => (typeof document.querySelectorAll === 'function'
@@ -1473,8 +1464,6 @@
     applyChatLayout(savedLayout || 'zen-browser');
     applyRoom(savedRoom || 'general');
   };
-
-  /* ------------------------------------------------- Friends, DMs & menus */
 
   function setChatStage(mode) {
     const friends = $('chat-friends-stage');
@@ -1771,7 +1760,6 @@
     setChatStage('room');
   };
 
-  // The Zen-Desktop rail asks the chat to switch rooms through this event.
   window.addEventListener('abysschatroom', event => {
     applyRoom(event.detail || 'general');
   });

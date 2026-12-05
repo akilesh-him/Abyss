@@ -1,18 +1,4 @@
-/* Browser virtual machines, mounted inside the site's Virtual Machines page.
- *
- * Four machines share one stage and only one of them may run at a time:
- * stopping the previous machine before the next starts keeps a single-threaded
- * emulator from competing with an iframe for the same CPU.
- *
- *   v86      bundled Buildroot image in /vm/ (5.4 MiB), boots in the tab
- *   JSLinux  Bellard's hosted console, an iframe that only exists while shown
- *   Ubuntu   Ubuntu 22.04 on TinyEMU (RISC-V), a console machine in /vm/
- *   WebVM    Debian in CheerpX, a multi-hundred-MB download, so it waits for
- *            an explicit Launch click
- *
- * Nothing boots on page open: v86 emulates on the main thread, so it starts
- * when the visitor asks for it.
- */
+
 
 const MiB = 1024 * 1024;
 
@@ -22,7 +8,7 @@ export const VM_CONFIG = {
     wasm: "/vm/v86.wasm",
     bios: "/vm/seabios.bin",
     vgabios: "/vm/vgabios.bin",
-    images: ["/vm/linux.iso"], // tried in order; .partN chunks are supported
+    images: ["/vm/linux.iso"],
     memoryMB: 128,
     vgaMemoryMB: 8,
     bootTimeoutMs: 30000,
@@ -31,7 +17,7 @@ export const VM_CONFIG = {
   },
   jslinux: {
     remote: "https://bellard.org/jslinux/vm.html?url=https://bellard.org/jslinux/buildroot-x86.cfg&mem=128",
-    local: "", // set to a self-hosted vm.html to stop depending on bellard.org
+    local: "",
     link: "https://bellard.org/jslinux/",
     fallbackAfterMs: 6000,
     label: "JSLinux",
@@ -54,9 +40,6 @@ export const VM_CONFIG = {
 const MACHINES = ["v86", "jslinux", "ubuntu", "webvm"];
 const VIEW_ID = "v-vms";
 
-/* A downloaded edition inlines the emulator, BIOS and disc image as blob URLs
- * under window.__ABYSS_VM_ASSETS__; the hosted site leaves the map empty so
- * these paths stay ordinary same-origin requests. */
 function assetUrl(path) {
   try {
     const map = typeof window !== "undefined" ? window.__ABYSS_VM_ASSETS__ : null;
@@ -65,9 +48,6 @@ function assetUrl(path) {
     return path;
   }
 }
-
-
-/* ---------------- tiny DOM helper ---------------- */
 
 function el(tag, props, ...children) {
   const node = document.createElement(tag);
@@ -92,8 +72,6 @@ function mib(bytes) {
   return (bytes / MiB).toFixed(bytes < 10 * MiB ? 1 : 0) + " MiB";
 }
 
-/* ---------------- markup ---------------- */
-
 function buildShell(root) {
   const chips = el("div", { class: "chips vmhub-chips", role: "tablist", "aria-label": "Virtual machines" });
   for (const name of MACHINES) {
@@ -114,7 +92,6 @@ function buildShell(root) {
     );
   }
 
-  // Fullscreen is always available: the idle card can be watched full screen too.
   const btn = (label, act, primary, enabled) =>
     el("button", { type: "button", class: "btn " + (primary ? "accent" : "outline") + " vmhub-btn", "data-act": act, disabled: !enabled }, label);
 
@@ -141,8 +118,6 @@ function buildShell(root) {
 
   const stage = el("div", { class: "vmhub-stage" });
 
-  // Only painted while a machine owns the whole screen, so the visitor always
-  // has a way back that does not depend on knowing the Esc key.
   const exitPill = () =>
     el(
       "button",
@@ -151,7 +126,6 @@ function buildShell(root) {
       el("span", null, "Exit"),
     );
 
-  // v86: text-mode guests paint into a <div>, graphics guests into <canvas>.
   const v86screen = el("div", { class: "vmhub-screen", "data-screen": "v86" });
   const v86overlay = el(
     "div",
@@ -171,7 +145,7 @@ function buildShell(root) {
       { class: "vmhub-panel", "data-panel": "jslinux", role: "tabpanel", hidden: true },
       exitPill(),
       el("div", { class: "vmhub-frame-host", "data-frame-host": "jslinux" }),
-      // Covers the white flash of the remote page while it loads.
+
       el(
         "div",
         { class: "vmhub-overlay", "data-overlay": "jslinux" },
@@ -242,8 +216,6 @@ function buildShell(root) {
   );
 }
 
-/* ---------------- mount ---------------- */
-
 export function mountBrowserVMs(root) {
   const host = root || document.getElementById(VIEW_ID);
   if (!host) return null;
@@ -273,8 +245,6 @@ export function mountBrowserVMs(root) {
     if (tone) node.dataset.tone = tone;
     else delete node.dataset.tone;
   }
-
-  /* ---------- host meters ---------- */
 
   let framesSeen = 0;
   let windowStart = performance.now();
@@ -307,8 +277,6 @@ export function mountBrowserVMs(root) {
     hub.fpsRunning = false;
     cancelAnimationFrame(hub.fpsLoop);
   }
-
-  /* ---------- v86 ---------- */
 
   const v86 = {
     emulator: null,
@@ -372,7 +340,6 @@ export function mountBrowserVMs(root) {
     return response.ok && !type.includes("text/html") && !type.includes("application/json");
   }
 
-  /* Reads a URL (or its .partN chunks) with real byte progress. */
   async function readImage(url, report) {
     const direct = await fetch(url, { cache: "force-cache" }).catch(() => null);
     if (direct && isBinary(direct)) {
@@ -402,7 +369,6 @@ export function mountBrowserVMs(root) {
       } catch (error) {}
     }
 
-    // Hosts that cap asset size ship big images as .partN chunks.
     const chunks = [];
     let got = 0;
     for (let index = 1; index <= 64; index += 1) {
@@ -429,13 +395,12 @@ export function mountBrowserVMs(root) {
         const image = await readImage(assetUrl(url), report);
         if (image && image.byteLength) return image;
       } catch (error) {
-        /* try the next candidate */
+
       }
     }
     throw new Error("No disc image could be loaded from " + VM_CONFIG.v86.images.join(", ") + ". Run npm run check:vm.");
   }
 
-  /* Text-mode guests paint into a <div>, graphics guests into the canvas. */
   function guestPainted(container) {
     const text = container.querySelector("div");
     if (text) {
@@ -582,8 +547,6 @@ export function mountBrowserVMs(root) {
     v86.screen.focus({ preventScroll: true });
   }
 
-  /* byUser separates the Pause button (stay paused when the visitor returns)
-     from a suspension caused by leaving the page. */
   function setV86Paused(paused, byUser) {
     if (!v86.emulator) return;
     v86.paused = paused;
@@ -603,8 +566,6 @@ export function mountBrowserVMs(root) {
     btnPause.disabled = false;
     btnUnload.disabled = false;
   }
-
-  /* ---------- iframes ---------- */
 
   const frames = { jslinux: null, ubuntu: null, webvm: null };
 
@@ -636,7 +597,7 @@ export function mountBrowserVMs(root) {
         T('[data-overlay="jslinux"]').hidden = true;
         badge(stateEl, "JSLinux · running", "ok");
       };
-      // A refusal still fires load, so this only catches "no navigation at all".
+
       frames.jslinuxFallback = setTimeout(() => {
         if (frames.jslinuxLoaded) return;
         T('[data-overlay="jslinux"]').hidden = true;
@@ -645,8 +606,7 @@ export function mountBrowserVMs(root) {
     }
 
     if (name === "ubuntu") {
-      // Same-origin frame: watch its own terminal instead of guessing from
-      // onload, which fires long before the guest finishes booting.
+
       clearInterval(frames.ubuntuPoll);
       frames.ubuntuDeadline = Date.now() + 90000;
       frame.onload = () => {
@@ -689,14 +649,12 @@ export function mountBrowserVMs(root) {
     if (!frame) return;
     clearTimeout(frames.jslinuxFallback);
     clearInterval(frames.ubuntuPoll);
-    frame.removeAttribute("src"); // about:blank: the remote emulator stops
+    frame.removeAttribute("src");
     frame.remove();
     delete frames[name];
     if (name === "jslinux") T('[data-overlay="jslinux"]').hidden = false;
     badge(stateEl, VM_CONFIG[name].label + " · unloaded");
   }
-
-  /* ---------- switching ---------- */
 
   function suspend(name) {
     if (!name) return;
@@ -748,7 +706,7 @@ export function mountBrowserVMs(root) {
         if (v86.paused && !v86.userPaused) setV86Paused(false, false);
         else paintV86Toolbar();
       } else if (!v86.booting) {
-        // Re-entering the idle tab leaves the start card in place.
+
         badge(stateEl, "v86 · idle");
       }
     } else if (name === "jslinux") {
@@ -774,11 +732,7 @@ export function mountBrowserVMs(root) {
     });
   }
 
-  /* ---------- toolbar ---------- */
-
   btnStart.addEventListener("click", () => bootV86());
-
-  /* ---------- fullscreen ---------- */
 
   const btnFullscreen = T('[data-act="fullscreen"]');
 
@@ -790,10 +744,6 @@ export function mountBrowserVMs(root) {
     btnFullscreen.setAttribute("aria-pressed", String(on));
   }
 
-  /* The card sits inside a window that is its own stacking context, so a
-     fixed child cannot rise above the page's floating chrome. Lifting the card
-     to <body> while it fills the viewport keeps every query and handler valid
-     and puts the guest above the rest of the page. */
   function liftCard() {
     if (hub.cardHome) return;
     hub.cardHome = { parent: shell.parentNode, next: shell.nextSibling };
@@ -807,8 +757,6 @@ export function mountBrowserVMs(root) {
     home.parent.insertBefore(shell, home.next);
   }
 
-  /* Leaving native fullscreen first, then the layout class, so Esc and the
-     pill end in the same state. */
   function leaveFullscreen() {
     if (!hub.fullscreen) return;
     hub.fullscreen = false;
@@ -828,7 +776,7 @@ export function mountBrowserVMs(root) {
         await panel.requestFullscreen({ navigationUI: "hide" });
         native = !!document.fullscreenElement;
       } catch (error) {
-        // Refused (permissions, embedded frame): fall through to the overlay.
+
       }
     }
     if (!native && hub.fullscreen) liftCard();
@@ -841,7 +789,6 @@ export function mountBrowserVMs(root) {
 
   for (const pill of shell.querySelectorAll('[data-act="exit-fs"]')) pill.addEventListener("click", leaveFullscreen);
 
-  // Esc leaves the browser's fullscreen without touching our button.
   document.addEventListener("fullscreenchange", () => {
     if (!document.fullscreenElement && hub.fullscreen) {
       hub.fullscreen = false;
@@ -901,9 +848,6 @@ export function mountBrowserVMs(root) {
     mountFrame("ubuntu");
   });
 
-  /* ---------- leaving the page or the tab ---------- */
-
-
   function suspendAll(reason) {
     hub.hiddenSuspension = {
       tab: hub.active,
@@ -945,12 +889,12 @@ export function mountBrowserVMs(root) {
       return;
     }
     if (previous.tab === "ubuntu") {
-      // The frame was removed with the page, so the boot card comes back.
+
       T('[data-overlay="ubuntu"]').hidden = false;
       badge(stateEl, "Ubuntu · idle");
       return;
     }
-    // WebVM costs a full disk download to start, so it waits for the button again.
+
     T('[data-overlay="webvm"]').hidden = false;
     badge(stateEl, "WebVM · idle");
   }
@@ -973,9 +917,9 @@ export function mountBrowserVMs(root) {
       return;
     }
     if (!hub.mounted) return;
-    // A full-screen guest would otherwise keep covering the page it left.
+
     leaveFullscreen();
-    // Another page is on screen: nothing should keep emulating behind it.
+
     if (hub.active === "v86" ? !!v86.emulator : !!frames[hub.active]) suspendAll("suspended");
     else stopMeters();
   };
@@ -988,8 +932,6 @@ export function mountBrowserVMs(root) {
     unmountFrame("webvm");
   });
 
-  /* ---------- start ---------- */
-
   shell.__vmhubApi = {
     suspend: () => suspendAll("suspended"),
     resume: resumeAll,
@@ -998,8 +940,7 @@ export function mountBrowserVMs(root) {
     get active() { return hub.active; },
     get fullscreen() { return hub.fullscreen; },
   };
-  // Ahead of the fleet manager: the machines that run here need no backend,
-  // so they are the first thing on the page.
+
   host.prepend(shell);
   hub.mounted = true;
   startMeters();

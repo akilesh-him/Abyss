@@ -1,12 +1,4 @@
-/* Caelestia-inspired desktop shell for body[data-layout="os"].
- *
- * The structure follows the Caelestia Quickshell modules kept under
- * reference-ui/shell-qml: a floating bar (logo, workspaces, active window,
- * clock, status cluster), a tabbed dashboard over the bar, and rounded
- * surface-container cards with generous radii instead of hard borders.
- *
- * Everything here is opt-in: the bar and dashboard only render for the
- * "Windows desktop" layout, so the default site chrome is untouched. */
+
 
 :root {
   --cs-surface: rgba(16, 19, 28, 0.72);
@@ -20,8 +12,6 @@
   --cs-radius-lg: 28px;
   --cs-blur: blur(34px) saturate(170%);
 }
-
-/* ---------- top bar ---------- */
 
 .cs-topbar {
   display: none;
@@ -99,7 +89,6 @@ body.vm-desktop-active .cs-dashboard {
   object-fit: contain;
 }
 
-/* Workspaces: one dot per open window. */
 .cs-workspaces {
   display: flex;
   align-items: center;
@@ -188,8 +177,6 @@ body.vm-desktop-active .cs-dashboard {
   width: 15px;
   height: 15px;
 }
-
-/* ---------- dashboard ---------- */
 
 .cs-dashboard {
   display: none;
@@ -348,7 +335,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   grid-column: 1 / -1;
 }
 
-/* Month grid */
 .cs-calendar-head {
   display: flex;
   align-items: baseline;
@@ -396,7 +382,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   background: var(--accent2, #c8c8ce);
 }
 
-/* Quick actions */
 .cs-actions {
   display: grid;
   gap: 6px;
@@ -428,7 +413,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   color: var(--cs-muted);
 }
 
-/* Media panel */
 .cs-media {
   display: flex;
   align-items: center;
@@ -511,7 +495,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   background: rgba(255, 255, 255, 0.2);
 }
 
-/* Resource meters */
 .cs-meters {
   display: grid;
   gap: 10px;
@@ -554,8 +537,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   background: linear-gradient(90deg, var(--accent, #0a84ff), var(--accent2, #c8c8ce));
   transition: width 0.3s ease;
 }
-
-/* ---------- app windows ---------- */
 
 .os-window {
   position: fixed;
@@ -617,7 +598,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   transition: background 0.15s ease;
 }
 
-
 .os-window-title {
   flex: 1;
   overflow: hidden;
@@ -640,8 +620,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   overflow: auto;
   padding: 18px;
 }
-
-/* ---------- launcher (start menu) restyle ---------- */
 
 body[data-layout="os"] .os-start-menu {
   border-radius: 26px;
@@ -675,21 +653,9 @@ body[data-layout="os"] .os-start-footer {
   border-radius: 0 0 18px 18px;
 }
 
-/* Keep the desktop widgets clear of the new bar. */
 body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   top: 76px;
 }
-
-/* ==========================================================================
- * v2 — "Abyss slate" restyle
- *
- * The first pass read like a rounded template: everything was a pill on the
- * same flat glass. This pass gives the desktop shell its own identity:
- *   - one deep slate palette with an aurora edge instead of neutral grey
- *   - rounded rectangles (18-24px) for chrome, pills only for controls
- *   - a saturated accent cap on the focused surface, quiet everywhere else
- *   - a real desktop surface: app icons on the left, widgets on the right
- * ========================================================================== */
 
 :root {
   --cs-surface: rgba(15, 18, 28, 0.68);
@@ -707,8 +673,6 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   --cs-accent: var(--accent2, #c8c8ce);
 }
 
-/* Shared glass edge: a 1px gradient ring drawn with a mask so it follows the
- * element's own radius. */
 .cs-topbar,
 .cs-dashboard,
 .os-window,
@@ -738,7 +702,6 @@ body[data-layout="os"] .os-start-menu::before {
   opacity: 0.7;
 }
 
-/* A single aurora bloom sits behind the bar and tints every surface below. */
 body[data-layout="os"]::before {
   content: "";
   position: fixed;
@@ -752,7 +715,6 @@ body[data-layout="os"]::before {
   pointer-events: none;
 }
 
-/* The home view is the desktop surface in this layout. */
 body[data-layout="os"] #v-home {
   position: relative;
   isolation: isolate;
@@ -768,8 +730,6 @@ body[data-layout="os"] #v-home::after {
     linear-gradient(180deg, rgba(6, 8, 14, 0.25), rgba(6, 8, 14, 0.6));
   pointer-events: none;
 }
-
-/* ---------- bar v2 ---------- */
 
 .cs-topbar {
   top: 14px;
@@ -877,8 +837,6 @@ body[data-layout="os"] #v-home::after {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
 }
 
-/* ---------- dashboard v2 ---------- */
-
 .cs-dashboard {
   top: 78px;
   width: min(940px, calc(100vw - 24px));
@@ -950,8 +908,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   transform: translateX(3px);
 }
 
-/* ---------- windows v2 ---------- */
-
 .os-window {
   border-radius: 22px;
   background: linear-gradient(170deg, rgba(20, 24, 36, 0.94), rgba(9, 11, 18, 0.96));
@@ -979,10 +935,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   gap: 7px;
 }
 
-/* Traffic lights: a 12px dot centred over a 22px hit target. The dot is
- * absolutely positioned so the glyph sits on top of it instead of becoming a
- * second grid row, which pushed the row height around and looked broken on
- * hover. The button itself never paints a background. */
 .os-window-controls {
   gap: 8px;
 }
@@ -1064,9 +1016,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   padding: 20px;
 }
 
-/* The browser sizes itself against the viewport, which made it taller than the
-   window and pushed its toolbar under the window titlebar. In a window it
-   fills the window body instead, edge to edge. */
 .os-window-body > .view#v-browser {
   display: flex;
   flex-direction: column;
@@ -1089,12 +1038,9 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   border-radius: 0;
 }
 
-/* Maximised windows still leave the floating rail its safe area. */
 .os-window.maximized .os-window-body > .view#v-browser {
   padding-left: 78px;
 }
-
-/* ---------- dock v2 ---------- */
 
 body[data-layout="os"] .os-taskbar {
   bottom: 18px;
@@ -1198,8 +1144,6 @@ body[data-layout="os"] .os-clock {
   color: rgba(255, 255, 255, 0.72);
 }
 
-/* ---------- start menu v2 ---------- */
-
 body[data-layout="os"] .os-start-menu {
   bottom: 96px;
   width: min(620px, calc(100vw - 28px));
@@ -1277,15 +1221,10 @@ body[data-layout="os"] .os-start-footer {
   border-radius: 0 0 24px 24px;
 }
 
-/* ---------- desktop surface ---------- */
-
-/* Only the Windows desktop layout owns the shortcut grid. */
 .os-icons {
   display: none;
 }
 
-/* slipstream.css hides every #v-home child except .hero for the search-first
- * home; the desktop surface is exactly what should remain visible here. */
 body[data-layout="os"] #v-home > .os-icons {
   display: grid !important;
 }
@@ -1372,8 +1311,6 @@ body[data-layout="os"] .os-icon img {
   height: 30px;
   object-fit: contain;
 }
-
-/* ---------- widgets v2 ---------- */
 
 body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   top: 84px;
@@ -1580,15 +1517,6 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   }
 }
 
-/* ==========================================================================
- * v3 — aura
- *
- * The desktop should feel alive before anything is open: drifting colour,
- * a light that follows the pointer, colour-coded apps and motion that
- * settles instead of popping. All motion is CSS-only, transform/opacity,
- * and disabled under prefers-reduced-motion.
- * ========================================================================== */
-
 @keyframes cs-aurora {
   0%   { transform: translate3d(-3%, -2%, 0) scale(1); opacity: 0.85; }
   50%  { transform: translate3d(2%, 3%, 0) scale(1.1); opacity: 1; }
@@ -1630,8 +1558,6 @@ body[data-layout="os"] #v-home:not([hidden]) .os-desktop-widgets {
   to   { transform: translateX(240%) skewX(-18deg); }
 }
 
-/* ---- ambient wallpaper ---- */
-
 body[data-layout="os"]::before {
   animation: cs-aurora 26s ease-in-out infinite alternate;
   transform-origin: 40% 0%;
@@ -1642,11 +1568,6 @@ body[data-layout="os"]::before {
     radial-gradient(30% 40% at 52% 2%, rgba(56, 200, 214, 0.2), transparent 70%);
 }
 
-/* Pointer light. A fixed-size layer that is only moved (transform, written as
-   an inline style by os-shell.mjs), never re-styled through a root CSS
-   variable: a custom property on :root invalidated styles for the whole
-   document on every mouse move, which halved the frame rate while the pointer
-   was in motion. Hidden outside the desktop layout. */
 .cs-pointer-light {
   display: none;
 }
@@ -1691,8 +1612,6 @@ body[data-layout="os"] .os-desktop-widgets .os-widget:nth-child(3) {
   animation-delay: 0.16s;
 }
 
-/* A soft top highlight sells the glass. No overflow clipping here: the dock
- * tooltips and hovered tiles need to escape the surface. */
 .cs-topbar::after,
 body[data-layout="os"] .os-taskbar::after {
   content: "";
@@ -1704,8 +1623,6 @@ body[data-layout="os"] .os-taskbar::after {
   pointer-events: none;
   z-index: -1;
 }
-
-/* ---- brand watermark ---- */
 
 body[data-layout="os"] .os-brand {
   position: absolute;
@@ -1739,8 +1656,6 @@ body[data-layout="os"] .os-brand span {
   color: color-mix(in srgb, var(--cs-accent) 62%, transparent);
 }
 
-/* ---- colour-coded icons ---- */
-
 body[data-layout="os"] .os-icon {
   animation: cs-icon-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
   animation-delay: calc(var(--i, 0) * 55ms + 120ms);
@@ -1753,9 +1668,6 @@ body[data-layout="os"] .os-icon-glyph {
   transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.18s ease;
 }
 
-/* A soft corner sheen + floor shade. The old version was a hard-edged band
- * across the top half, which cut straight through the glyph and made every
- * icon look unfinished. This sits behind the art instead. */
 body[data-layout="os"] .os-icon-glyph::after {
   content: "";
   position: absolute;
@@ -1826,8 +1738,6 @@ body[data-layout="os"] .os-icon:hover {
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* ---- dock personality ---- */
-
 body[data-layout="os"] .os-taskbar-app:hover,
 body[data-layout="os"] .os-taskbar-tray:hover {
   transform: translateY(-9px) scale(1.14);
@@ -1865,8 +1775,6 @@ body[data-layout="os"] .os-start-button[aria-expanded="true"]::after {
   opacity: 1;
 }
 
-/* ---- bar / dashboard accents ---- */
-
 body[data-layout="os"] .cs-logo {
   background: linear-gradient(155deg, color-mix(in srgb, var(--cs-accent) 34%, rgba(255, 255, 255, 0.08)), rgba(255, 255, 255, 0.04));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--cs-accent) 34%, transparent) inset, 0 0 18px color-mix(in srgb, var(--cs-accent) 22%, transparent);
@@ -1891,8 +1799,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
     0 0 0 1px color-mix(in srgb, var(--cs-accent) 24%, transparent),
     0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
-
-/* ---- windows ---- */
 
 body[data-layout="os"] .os-window {
   animation: cs-window-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -1924,8 +1830,6 @@ body[data-layout="os"] .os-window:hover .os-window-titlebar::after {
   opacity: 1;
   animation: cs-sheen 1.4s ease-in-out;
 }
-
-/* ---- widgets ---- */
 
 body[data-layout="os"] .os-widget {
   position: relative;
@@ -1960,8 +1864,6 @@ body[data-layout="os"] .cs-meter-bar i {
   box-shadow: 0 0 12px color-mix(in srgb, var(--cs-accent) 45%, transparent);
 }
 
-/* ---- accessibility & small screens ---- */
-
 @media (prefers-reduced-motion: reduce) {
   body[data-layout="os"]::before,
   body[data-layout="os"] .cs-topbar,
@@ -1983,15 +1885,6 @@ body[data-layout="os"] .cs-meter-bar i {
     background: radial-gradient(340px circle at 70% 18%, color-mix(in srgb, var(--cs-accent) 12%, transparent), transparent 66%);
   }
 }
-
-/* ==========================================================================
- * v4 — floating islands
- *
- * The single full-width capsule read as a website header. The bar keeps its
- * position and behaviour but becomes three separate glass islands: identity
- * and open windows on the left, a clock as the focal point, system + controls
- * on the right. Nothing inside them is boxed twice.
- * ========================================================================== */
 
 body[data-layout="os"] .cs-topbar {
   top: 12px;
@@ -2055,7 +1948,6 @@ body[data-layout="os"] .cs-group-right {
   gap: 3px;
 }
 
-/* The clock island is the one piece that gets to be loud. */
 body[data-layout="os"] .cs-group-center {
   height: 50px;
   padding: 0 20px;
@@ -2112,7 +2004,6 @@ body[data-layout="os"] .cs-clock-date::before {
   box-shadow: 0 0 8px color-mix(in srgb, var(--cs-accent) 60%, transparent);
 }
 
-/* Inside islands the controls are flat: one glass surface, not two. */
 body[data-layout="os"] .cs-topbar .cs-logo,
 body[data-layout="os"] .cs-topbar .cs-icon-btn,
 body[data-layout="os"] .cs-topbar .cs-tray {
@@ -2187,9 +2078,6 @@ body[data-layout="os"] .cs-topbar .cs-active-window::before {
   }
 }
 
-/* ---------- quick settings: brightness + volume ---------- */
-
-/* The desktop dimmer: a black veil above every surface, never clickable. */
 .cs-dimmer {
   position: fixed;
   inset: 0;
@@ -2325,16 +2213,6 @@ body[data-layout="os"] .cs-quick[data-cs-open="true"] {
   color: rgba(255, 255, 255, 0.42);
 }
 
-/* ==========================================================================
- * v5 — left rail desktop
- *
- * The floating top bar, the shortcut grid and the widget cards all competed
- * with the wallpaper, so the desktop is a single vertical rail on the left
- * with the clock in the bottom-right corner and a keyboard hint in the
- * bottom-left. Every element the shell and the window manager talk to keeps
- * its id and classes — only the placement changed.
- * ========================================================================== */
-
 body[data-layout="os"] .cs-topbar,
 body[data-layout="os"] #v-home > .os-desktop-widgets,
 body[data-layout="os"] #v-home > .os-brand,
@@ -2342,18 +2220,11 @@ body[data-layout="os"] #v-home > .os-icons {
   display: none !important;
 }
 
-/* The dashboard used to drop down from the bar; with the bar gone it opens
- * from the top edge instead. */
 body[data-layout="os"] .cs-dashboard {
   top: 18px;
   max-height: calc(100vh - 110px);
 }
 
-/* ---- the rail ---- */
-
-/* Views opened by URL (Games, Apps, VMs, …) paint on the wallpaper instead of
- * inside a window, so they start clear of the rail. Views moved into a window
- * keep the window's own padding and are unaffected. */
 body[data-layout="os"] #app {
   padding-left: clamp(74px, 6.6vw, 90px);
 }
@@ -2398,9 +2269,6 @@ body[data-layout="os"] .os-rail-bottom {
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Only when the window is too short to hold every entry (under 776px, when
-   the 737px of content no longer fits) does the rail scroll; taller windows
-   keep overflow visible so the hover labels beside it are not clipped. */
 @media (max-height: 776px), (max-width: 620px) {
   body[data-layout="os"] .os-taskbar {
     overflow-y: auto;
@@ -2412,8 +2280,6 @@ body[data-layout="os"] .os-rail-bottom {
     height: 0;
   }
 }
-
-/* ---- rail buttons ---- */
 
 body[data-layout="os"] .os-start-button,
 body[data-layout="os"] .os-taskbar-app,
@@ -2463,7 +2329,6 @@ body[data-layout="os"] .os-taskbar-app[data-running="true"] {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
 }
 
-/* A running app keeps the indicator dot, but on the rail's edge. */
 body[data-layout="os"] .os-taskbar-app[data-running="true"]::after {
   top: 50%;
   bottom: auto;
@@ -2474,7 +2339,6 @@ body[data-layout="os"] .os-taskbar-app[data-running="true"]::after {
   box-shadow: none;
 }
 
-/* Tooltips now open to the right of the rail instead of above the dock. */
 body[data-layout="os"] .os-taskbar-app::before,
 body[data-layout="os"] .os-taskbar-tray::before,
 body[data-layout="os"] .os-rail-app::before {
@@ -2508,20 +2372,10 @@ body[data-layout="os"] .os-rail-app:hover::before {
   transition-delay: 0.2s;
 }
 
-/* ---- open windows ----
- *
- * The old dock listed every window; the rail is too narrow for a chip strip,
- * and anything drawn beside it sits underneath an open window (the shell's
- * layer is below the window layer). Re-opening an app from the rail or the
- * launcher focuses and un-minimises its window, so the chips are dropped.
- */
-
 body[data-layout="os"] .os-running,
 body[data-layout="os"] .os-running[hidden] {
   display: none;
 }
-
-/* ---- the clock ---- */
 
 body[data-layout="os"] .os-clock {
   position: fixed;
@@ -2560,27 +2414,17 @@ body[data-layout="os"] .os-clock-date {
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 
-/* The rail floats over a maximised window, so the app's own content keeps the
-   rail's safe area (the same 74px the page uses); only the window surface and
-   its titlebar run underneath the glass. */
 .os-window.maximized .os-window-body > .view,
 .os-window.maximized .os-window-body.os-app {
   padding-left: 78px;
 }
 
-/* The chat skin sizes itself against the viewport (100dvh) and forces its own
-   padding, so inside a window it was taller than the window and its sidebar
-   slid under the floating rail. In a window it fills the window instead. */
 .os-window .os-window-body > #v-chat[data-chat-layout="zen-browser"].community-chat-page {
   height: 100% !important;
   min-height: 0 !important;
   padding: 0 !important;
 }
 
-/* The window already has a titlebar and traffic lights, so the skin's fake
-   browser bar and its abyss.chat address pill are a second, empty frame. The
-   sidebar keeps its back/forward/refresh buttons; the frame drops away and the
-   panels meet the window's edges instead of floating as cards inside it. */
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] .zen-dots,
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] .zen-url-pill,
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] .zen-url-find {
@@ -2612,7 +2456,6 @@ body[data-layout="os"] .os-clock-date {
   border-right: 0 !important;
 }
 
-/* "MEMBERS — 0 / Loading members…" sat there forever while signed out. */
 .os-window-body > #v-chat[data-chat-layout="zen-browser"]:not(.zen-members-open) .community-chat-members:has(.chat-member-empty) {
   display: none !important;
 }
@@ -2621,11 +2464,6 @@ body[data-layout="os"] .os-clock-date {
   padding-left: 88px !important;
 }
 
-/* The skin pins the channel header to 54px and stacks the title, the status
-   pill and the sign-in link inside it, so the last one spilled into the
-   message list, and at window widths the header actions ran into the pill.
-   In a window the heading's wrappers flatten into the header row, which then
-   wraps: one line for the channel, one for the actions when it gets narrow. */
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] .community-chat-header {
   height: auto !important;
   min-height: 54px !important;
@@ -2645,14 +2483,10 @@ body[data-layout="os"] .os-clock-date {
   flex: 0 0 auto !important;
 }
 
-/* The pill repeats what the sign-in button says, and it is what squeezed the
-   header out at window widths. Inside a window the button carries the message. */
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] #community-chat-status {
   display: none !important;
 }
 
-/* The layout switch and the "back to Abyss home" link are page chrome; in a
-   window they point at the desktop behind the window. */
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] #zen-layout-toggle,
 .os-window-body > #v-chat[data-chat-layout="zen-browser"] .chat-header-actions > a[href="#home"] {
   display: none !important;
@@ -2674,9 +2508,6 @@ body[data-layout="os"] .os-clock-date {
   margin-left: auto !important;
 }
 
-/* Immersive: a maximised window covers the viewport, so the desktop's fixed
-   widgets would be painted over its content. They step aside; the rail is
-   chrome and stays on top, glass, over the window. */
 body[data-layout="os"].os-immersive .os-clock,
 body[data-layout="os"].os-immersive .os-desktop-brand,
 body[data-layout="os"].os-immersive .os-hint,
@@ -2684,13 +2515,6 @@ body[data-layout="os"].os-immersive .whats-new {
   display: none;
 }
 
-/* Autohide for the wallpaper furniture. The clock, the DESKTOP corner label and
-   the Ctrl+K pill describe an empty desktop; while something is in front of it
-   (an app window, the full-screen app player, or a page view such as Apps,
-   Games or Settings) they would sit on top of its content at z-index 311. They
-   fade out instead of disappearing abruptly and return as soon as the desktop
-   is clear again. Shell skins keep their clock inside the bar, so only the
-   floating default shell is affected. */
 body[data-layout="os"]:not([data-desktop-shell]) .os-clock,
 body[data-layout="os"]:not([data-desktop-shell]) .os-desktop-brand {
   transition: opacity 0.22s ease, visibility 0s linear 0s;
@@ -2729,10 +2553,6 @@ body[data-layout="os"]:not([data-desktop-shell]):has(#app > .view:not(#v-home):n
   transition: opacity 0.22s ease, visibility 0s linear 0.22s, background 0.16s ease, color 0.16s ease;
 }
 
-/* The page-level Browser is already a full-screen view; while it is open the
-   desktop gives it the whole canvas and keeps only the rail. The browser's own
-   tab strip and address bar follow the same rule, but come back when the
-   pointer reaches the top edge or Ctrl+L is pressed, so navigation is not lost. */
 body[data-layout="os"].browser-active .os-clock,
 body[data-layout="os"].browser-active .os-desktop-brand,
 body[data-layout="os"].browser-active .os-hint,
@@ -2776,8 +2596,6 @@ body[data-layout="os"].browser-active .browser-chrome-sensor {
 body[data-layout="os"].browser-active .ubgb-win.browser-chrome-visible .browser-chrome-sensor {
   pointer-events: none;
 }
-
-/* ---- corner labels ---- */
 
 body[data-layout="os"] .os-desktop-brand {
   position: fixed;
@@ -2837,19 +2655,12 @@ body[data-layout="os"] .os-hint kbd {
   font-weight: 700;
 }
 
-/* Outside the desktop layout the clock and the rail have no place in the
- * document flow, so their holders stay hidden. */
 body:not([data-layout="os"]) .os-hint,
 body:not([data-layout="os"]) .os-desktop-brand,
 body:not([data-layout="os"]) .os-dock-extras {
   display: none;
 }
 
-/* ---- panels that used to hang off the bar ---- */
-
-/* Caelestia's launcher is a sheet pinned to the bottom edge that slides up
- * (launcher/Wrapper.qml animates bottomMargin), with the search bar as its
- * last row (launcher/Content.qml anchors SearchBar to the bottom). */
 body[data-layout="os"] .os-start-menu {
   left: 50%;
   top: auto;
@@ -2865,8 +2676,6 @@ body[data-layout="os"] .os-start-menu {
   animation: os-launcher-up var(--anim-spatial) var(--curve-spatial) both;
 }
 
-/* Launcher Wrapper.qml: offsetScale 1 -> 0 with Anim {} (500ms, spatial).
- * The travel is implicitHeight + 5 and opacity tracks 1 - offsetScale. */
 @keyframes os-launcher-up {
   from { transform: translate(-50%, calc(100% + 5px)); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
@@ -2892,7 +2701,6 @@ body[data-layout="os"] .os-launcher-body {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 
-/* ContentList.qml swaps its state with a 200ms fade out, swap, 200ms fade in. */
 body[data-layout="os"] .os-launcher-body.is-switching {
   opacity: 0;
   pointer-events: none;
@@ -2904,8 +2712,6 @@ body[data-layout="os"] .os-start-search {
   box-shadow: 0 -6px 16px rgba(8, 10, 14, 0.35);
 }
 
-/* The footer is a row inside the scrolling body now, not a bar welded to the
- * old panel edge. */
 body[data-layout="os"] .os-start-footer {
   margin: 16px 0 0;
   padding: 12px 0;
@@ -2944,8 +2750,6 @@ body[data-layout="os"] .whats-new-panel {
   bottom: auto;
 }
 
-/* ---- smaller screens ---- */
-
 @media (max-width: 860px) {
   body[data-layout="os"] .os-hint,
   body[data-layout="os"] .os-running {
@@ -2962,7 +2766,7 @@ body[data-layout="os"] .whats-new-panel {
   body[data-layout="os"] .os-taskbar {
     left: 8px;
     width: 54px;
-    /* Use the height the screen has: a flat 620px cap cut the last entries off. */
+
     height: calc(100dvh - 32px);
     max-height: 760px;
     padding: 10px 6px;
@@ -2985,10 +2789,6 @@ body[data-layout="os"] .whats-new-panel {
     font-size: clamp(36px, 11vw, 54px);
   }
 
-
-  /* The launcher is a bottom sheet: keep the -50% centring its slide-up
-   * animation expects, and just let it span the phone. Overriding only `left`
-   * shifted the sheet half its own width off the left edge. */
   body[data-layout="os"] .os-start-menu {
     left: 50%;
     width: calc(100vw - 16px);
@@ -2996,7 +2796,7 @@ body[data-layout="os"] .whats-new-panel {
 }
 
 @media (max-width: 400px) {
-  /* The watermark runs under the island on the narrowest phones. */
+
   body[data-layout="os"] .os-desktop-brand {
     display: none;
   }
@@ -3018,22 +2818,6 @@ body[data-layout="os"] .whats-new-panel {
   }
 }
 
-/* ==========================================================================
- * v6 — Caelestia
- *
- * The shell under reference-ui/shell-qml is Caelestia: a Material 3 desktop
- * whose bar is a vertical column of entries (logo, workspaces, active-window
- * title, tray, status, power), with a desktop clock painted on the wallpaper,
- * an on-screen display for volume changes and a session screen. This section
- * brings that language to the web shell:
- *
- *   - material colour roles, taken from a dark scheme with a cyan tertiary;
- *   - Material Symbols instead of hand-drawn glyphs;
- *   - the bar's workspace dots and the rotated active-window title;
- *   - the desktop clock as HH:MM | MONTH / day / weekday;
- *   - bar popouts, the OSD and the lock surface.
- * ========================================================================== */
-
 body[data-layout="os"] {
   --m3-surface: #0b0e13;
   --m3-surface-container: rgba(20, 23, 30, 0.86);
@@ -3048,9 +2832,6 @@ body[data-layout="os"] {
   --m3-radius: 22px;
   --m3-blur: blur(24px) saturate(150%);
 
-  /* Anim tokens from Caelestia's plugin/src/Caelestia/Config/tokens.hpp.
-   * Every surface (launcher, popouts, OSD, dashboard) is driven by the same
-   * `Behavior on offsetScale { Anim {} }`, which is DefaultSpatial. */
   --anim-small: 200ms;
   --anim-normal: 400ms;
   --anim-large: 600ms;
@@ -3083,15 +2864,12 @@ body[data-layout="os"] {
   user-select: none;
 }
 
-/* ---- the bar ---- */
-
 body[data-layout="os"] .os-taskbar {
   width: 52px;
   padding: 14px 7px;
   border: 1px solid rgba(255, 255, 255, 0.13);
   border-radius: var(--m3-radius);
-  /* Glass rather than a solid bar: a maximised window sits underneath it, and
-     the blur keeps the rail's own icons readable over whatever is behind. */
+
   background: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(10, 13, 19, 0.34) 55%, rgba(10, 13, 19, 0.46));
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(30px) saturate(175%);
@@ -3155,8 +2933,6 @@ body[data-layout="os"] .os-rail-power:hover {
   background: rgba(255, 180, 171, 0.16);
 }
 
-/* ---- workspaces: one dot per open window ---- */
-
 body[data-layout="os"] .os-rail-workspaces {
   display: flex;
   flex: 0 1 auto;
@@ -3191,8 +2967,6 @@ body[data-layout="os"] .os-rail-ws[aria-current="true"] {
   background: var(--m3-primary);
 }
 
-/* ---- active window title, set along the bar like Caelestia's ActiveWindow ---- */
-
 body[data-layout="os"] .os-rail-active {
   display: flex;
   flex: 0 1 auto;
@@ -3223,8 +2997,6 @@ body[data-layout="os"] .os-rail-active-title {
   color: var(--m3-primary);
   opacity: 0.85;
 }
-
-/* ---- the desktop clock: HH:MM with the date set beside it ---- */
 
 body[data-layout="os"] .os-clock {
   right: 44px;
@@ -3291,14 +3063,10 @@ body[data-layout="os"] .os-clock-weekday {
   color: var(--m3-secondary);
 }
 
-/* the old single date line is gone; keep the row from wrapping */
 body[data-layout="os"] .os-clock-date {
   display: none;
 }
 
-/* Dashboard Wrapper.qml is the same offsetScale sheet as the launcher, only
- * dropping from the top edge instead of the bottom (topMargin = -(height+5)).
- * It stays mounted and slides, so both directions animate. */
 body[data-layout="os"] .cs-dashboard {
   display: block;
   opacity: 0;
@@ -3313,8 +3081,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   pointer-events: auto;
   transform: translateX(-50%) translateY(0);
 }
-
-/* ---- bar popouts ---- */
 
 .os-popout {
   position: fixed;
@@ -3339,7 +3105,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   display: none;
 }
 
-/* Popouts share the launcher's offsetScale motion: Anim {} => 500ms. */
 @keyframes os-popout-in {
   from { opacity: 0; transform: translateX(-6px); }
   to { opacity: 1; transform: none; }
@@ -3511,8 +3276,6 @@ body[data-layout="os"] .cs-dashboard[data-cs-open="true"] {
   display: none;
 }
 
-/* Audio and network share one rail entry: the speaker glyph with the network
-   state as a small corner indicator, opening a single popout for both. */
 body[data-layout="os"] .os-rail-app .os-rail-av-net {
   position: absolute;
   right: 2px;
@@ -3527,8 +3290,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
   color: var(--m3-error);
 }
 
-/* ---- audio visualiser, painted under the clock like Visualiser.qml ---- */
-
 .os-visualiser {
   position: fixed;
   left: 50%;
@@ -3541,8 +3302,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
   opacity: 0;
   transition: opacity var(--anim-effects) var(--curve-effects);
 }
-
-/* ---- on-screen display ---- */
 
 .os-osd {
   position: fixed;
@@ -3563,7 +3322,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
   animation: os-osd-in var(--anim-spatial) var(--curve-spatial) both;
 }
 
-/* OSD Wrapper.qml: same offsetScale slide (implicitWidth + 5), Anim {} . */
 @keyframes os-osd-in {
   from { transform: translate(-50%, calc(100% + 5px)); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
@@ -3602,8 +3360,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
   color: var(--m3-secondary);
 }
 
-/* ---- session / lock ---- */
-
 .os-lock {
   position: fixed;
   inset: 0;
@@ -3623,8 +3379,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
   display: none;
 }
 
-/* LockSurface.qml fades the background out with Anim.StandardLarge (600ms) on
- * unlock, after the content has already scaled away. */
 .os-lock.is-unlocking {
   animation: os-lock-out var(--anim-large) var(--curve-standard) both;
   pointer-events: none;
@@ -3668,8 +3422,6 @@ body[data-layout="os"] .os-rail-app .os-rail-av-net.is-off {
 .os-lock-hint .msr {
   font-size: 16px;
 }
-
-/* ---- launcher tabs ---- */
 
 body[data-layout="os"] .os-start-tabs {
   display: flex;
@@ -3742,7 +3494,6 @@ body[data-layout="os"] .os-launcher-panel[hidden] {
   box-shadow: 0 0 0 2px var(--m3-primary) inset;
 }
 
-/* keep the apps tab's own sections out of the way while a picker is open */
 body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] .os-start-heading,
 body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] .os-pinned,
 body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] .os-workspace-actions,
@@ -3752,8 +3503,6 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] .os-workspace-actio
 body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
   display: none;
 }
-
-/* ---- smaller screens ---- */
 
 @media (max-width: 900px) {
   body[data-layout="os"] .os-rail-active-title {
@@ -3782,26 +3531,17 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
   }
 }
 
-/* Phones: the island and the notification bell float over the top of every
- * page, so the pages need the same clearance the desktop gives its bar. The
- * clock and windows are also sized against the viewport, not the rail, so a
- * window used to hang 66px past the right edge. */
 @media (max-width: 820px) {
   body[data-layout="os"] #app {
     padding-top: 72px;
     padding-bottom: 20px;
   }
 
-  /* Chat sizes itself against 100dvh and would start under the island and run
-   * past the bottom padding once the content is pushed down. */
   body[data-layout="os"] #app > #v-chat:not([hidden]) {
     height: calc(100dvh - 96px) !important;
     max-height: calc(100dvh - 96px) !important;
   }
 
-  /* The profile row (avatar + the display-name field) has a 234px min-content
-   * width, which pushed the settings card's grid track wider than a 320px
-   * phone and made the whole page pan sideways. */
   body[data-layout="os"] .settings,
   body[data-layout="os"] .settings > .card {
     min-width: 0;
@@ -3817,8 +3557,6 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
   }
 }
 
-/* A short screen is a phone in landscape: wide, but the island still sits in
- * the middle of the top edge, over the top of a full-width page. */
 @media (max-height: 500px) and (min-width: 821px) {
   body[data-layout="os"] #app {
     padding-top: 58px;
@@ -3831,10 +3569,8 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
   }
 }
 
-/* Short screens have no room for a desktop-sized window. */
 @media (max-width: 820px), (max-height: 500px) {
-  /* A phone window is a sheet in the space the rail leaves. Inline left/top
-   * are written by the window manager for the desktop, so they have to yield. */
+
   body[data-layout="os"] .os-window,
   body[data-layout="os"] .os-window.maximized {
     left: 68px !important;
@@ -3861,8 +3597,6 @@ body[data-layout="os"] .os-start-menu[data-tab="wallpapers"] #os-start-apps {
   }
 }
 
-/* The launcher paints icon-only tiles from the shared shell index; a tile is a
-   link for a route and a button when it opens an app. */
 body[data-layout="os"] .os-pinned button {
   gap: 9px;
   padding: 14px 6px;

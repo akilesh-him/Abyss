@@ -1,6 +1,4 @@
-/* Installed App Store themes. Only custom properties are accepted, so a theme
- * cannot inject selectors, URLs or executable CSS into the desktop.
- */
+
 import { resolveAppUrl } from "./os-app-runtime.mjs";
 
 const KEY = "abyss_store_theme";

@@ -1,4 +1,4 @@
-/* Alasis Chat - scoped port of main/css/chat.css. All selectors stay under #v-chat. */
+
 @keyframes bot-thinking-dot {
     0%,60%,to {
         opacity: .25;
@@ -472,7 +472,6 @@
   visibility: visible !important;
   transform: none !important;
 }
-
 
 }
 
@@ -1191,7 +1190,6 @@
   opacity: .6 !important;
 }
 
-
 }
 
 #v-chat .meta {
@@ -1373,7 +1371,6 @@
   transition: none !important;
   transform: none !important;
 }
-
 
 }
 
@@ -2297,7 +2294,6 @@
 #v-chat .profile-effect-layer {
   width: 100% !important;
 }
-
 
 }
 
@@ -6023,7 +6019,6 @@
   opacity: .5 !important;
 }
 
-
 }
 
 #v-chat .community-chat-main.voice-room .community-chat-messages,
@@ -6339,7 +6334,6 @@
 #v-chat .dm-call {
   display: flex !important;
 }
-
 
 }
 
@@ -7319,7 +7313,6 @@
   overflow: visible !important;
 }
 
-
 }
 
 #v-chat .giveaway-card {
@@ -7727,8 +7720,7 @@
   position: relative !important;
 }
 
-#v-chat /* Alasis adjustments: retain the supplied chat layout,
-#v-chat using the Alasis accent. */
+#v-chat  
 html {
   background: transparent !important;
   background-color: transparent !important;
@@ -7755,7 +7747,6 @@ html {
 #v-chat .community-chat-members {
   display: none !important;
 }
-
 
 }
 
@@ -7786,7 +7777,6 @@ html {
   display: none !important;
 }
 
-
 }
 
 @media (max-width: 420px) {
@@ -7812,10 +7802,9 @@ html {
   margin-right: -5px !important;
 }
 
-
 }
 
-#v-chat /* Alasis composer controls */
+#v-chat  
 .community-chat-compose {
   position: relative !important;
 }
@@ -7853,7 +7842,7 @@ html {
   background: #ffffff18 !important;
 }
 
-#v-chat /* Alasis chat adaptation */
+#v-chat  
 .chat-auth-mark {
   width: 48px !important;
   height: 48px !important;
@@ -8072,7 +8061,6 @@ html {
   pointer-events: auto !important;
 }
 
-
 }
 
 @media (max-width: 480px) {
@@ -8086,7 +8074,6 @@ html {
   width: calc(100% - 20px) !important;
 }
 
-
 }
 
 #v-chat .meta {
@@ -8097,7 +8084,7 @@ html {
   cursor: default !important;
 }
 
-#v-chat /* Achroma-style chat refinements */
+#v-chat  
 .chat-heading-main {
   gap: 9px !important;
 }
@@ -8222,7 +8209,6 @@ html {
   display: none !important;
 }
 
-
 }
 
 #v-chat .chat-member:has(.chat-member-indicator.offline) {
@@ -8248,7 +8234,7 @@ html {
   max-width: min(520px, 100%) !important;
 }
 
-#v-chat /* Chat user profile cards */
+#v-chat  
 .md-mention {
   display: inline !important;
   border: 0 !important;
@@ -8403,7 +8389,7 @@ html {
   height: 16px !important;
 }
 
-#v-chat /* Chat mention and reply notifications */
+#v-chat  
 .chat-notifications {
   position: fixed !important;
   z-index: 900 !important;
@@ -8533,10 +8519,9 @@ html {
   width: calc(100vw - 20px) !important;
 }
 
-
 }
 
-#v-chat /* Markdown message formatting */
+#v-chat  
 .body > p {
   margin: 0 !important;
 }
@@ -8648,10 +8633,10 @@ html {
   padding-left: 14px !important;
   padding-right: 14px !important;
 }
- 
+
 }
 
-#v-chat /* Per-message translation */
+#v-chat  
 .msg-translate {
   display: inline-flex !important;
   align-items: center !important;
@@ -8689,7 +8674,7 @@ html {
   display: none !important;
 }
 
-#v-chat /* Message editing */
+#v-chat  
 .msg-edit-wrap {
   display: flex !important;
   flex-direction: column !important;
@@ -8756,7 +8741,7 @@ html {
   display: none !important;
 }
 
-#v-chat /* Discord-style live typing indicator */
+#v-chat  
 .chat-typing-indicator {
   display: flex !important;
   align-items: center !important;
@@ -8793,11 +8778,9 @@ html {
   padding-right: 14px !important;
 }
 
-
 }
 
-
-#v-chat /* Alasis-native moderation panel */
+#v-chat  
 .chat-moderation-panel {
   position: absolute !important;
   z-index: 50 !important;
@@ -8987,10 +8970,9 @@ html {
   max-height: calc(100vh - 68px) !important;
 }
 
-
 }
 
-#v-chat /* Staff-only INFORMATION channels */
+#v-chat  
 .information-channel-group {
   margin-top: 14px !important;
 }
@@ -9044,11 +9026,9 @@ html {
   margin-right: 14px !important;
 }
 
-
 }
 
-#v-chat /* Staff-only channel indicator lives in the composer,
-#v-chat not beside channel names. */
+#v-chat  
 .chat-composer-lock {
   display: inline-flex !important;
   align-items: center !important;
@@ -9066,7 +9046,7 @@ html {
   height: 14px !important;
 }
 
-#v-chat /* Direct messages */
+#v-chat  
 .dm-group .chat-section-heading {
   display: flex !important;
   align-items: center !important;
@@ -9331,7 +9311,7 @@ html {
   background: #ffffff25 !important;
 }
 
-#v-chat /* Group DM picker */
+#v-chat  
 .dm-group-controls {
   display: flex !important;
   align-items: center !important;
@@ -9415,7 +9395,7 @@ html {
   margin-top: 12px !important;
 }
 
-#v-chat /* Compact DM controls and per-conversation close actions */
+#v-chat  
 .dm-group .chat-section-heading {
   gap: 5px !important;
 }
@@ -9474,10 +9454,10 @@ html {
 #v-chat .dm-close {
   opacity: .75 !important;
 }
- 
+
 }
 
-#v-chat /* Group DM details */
+#v-chat  
 .dm-group-settings-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -9565,9 +9545,7 @@ html {
   overflow: hidden !important;
 }
 
-#v-chat /* Chat attachments,
-#v-chat GIF library,
-#v-chat and collapsible DM section */
+#v-chat  
 .dm-group .chat-section-heading {
   gap: 8px !important;
 }
@@ -9745,7 +9723,7 @@ html {
   border-radius: 8px !important;
 }
 
-#v-chat /* Keep the Direct messages heading on one line beside its action icons. */
+#v-chat  
 .dm-group .chat-section-heading {
   display: flex !important;
   align-items: center !important;
@@ -9766,15 +9744,13 @@ html {
   margin-left: auto !important;
 }
 
-#v-chat /* Keep unread and ping badges visible on DM rows,
-#v-chat including hover. */
+#v-chat  
 .chat-dm-item:hover .channel-badge,
 #v-chat .chat-dm-item:focus-within .channel-badge {
   display: inline-flex !important;
 }
 
-#v-chat /* Render uploaded images and GIFs as inline media,
-#v-chat not file cards. */
+#v-chat  
 .msg-attachment.msg-image-attachment {
   display: block !important;
   width: fit-content !important;
@@ -9808,7 +9784,7 @@ html {
   object-fit: contain !important;
 }
 
-#v-chat /* Mobile chat layout: scoped to phones so desktop rendering stays unchanged. */
+#v-chat  
 @media (max-width: 640px) {
   .chat-room {
     width: 100% !important;
@@ -10067,11 +10043,9 @@ html {
   padding-right: 7px !important;
 }
 
-
 }
 
-#v-chat /* Phone layout: move channel navigation above the conversation instead of
-   squeezing the desktop two-column sidebar beside the message pane. */
+#v-chat  
 @media screen and (max-width: 640px) {
   .chat-room {
     display: flex !important;
@@ -10283,7 +10257,6 @@ html {
   padding-left: 8px !important;
   padding-right: 8px !important;
 }
-
 
 }
 
@@ -10517,9 +10490,7 @@ html {
   grid-template-columns: repeat(5,minmax(0,1fr)) !important;
 }
 
-
 }
-
 
 #v-chat .community-chat-header h1 { font-size:16px !important; line-height:1.25 !important; margin:0 !important; }
 #v-chat #community-chat-status { font-size:12px !important; line-height:1.4 !important; color:#ffffff8c !important; margin:2px 0 0 !important; overflow-wrap:anywhere; }

@@ -1,7 +1,4 @@
-/**
- * Multiplayer Client - Frontend signaling connection for shared VM sessions
- * Handles WebSocket connection, event dispatching, reconnection
- */
+
 (function () {
   'use strict';
 
@@ -15,9 +12,9 @@
       this.connected = false;
       this.reconnectAttempts = 0;
       this.reconnectTimer = null;
-      this.pendingRequests = new Map(); // requestId -> { resolve, reject, timeout }
+      this.pendingRequests = new Map();
       this.requestIdCounter = 0;
-      this.listeners = new Map(); // eventType -> Set(callback)
+      this.listeners = new Map();
       this.participantId = null;
       this.participantName = null;
       this.participantColor = null;
@@ -29,7 +26,6 @@
       this.chatHistory = [];
     }
 
-    // Event emitter methods
     on(event, callback) {
       if (!this.listeners.has(event)) this.listeners.set(event, new Set());
       this.listeners.get(event).add(callback);
@@ -44,12 +40,11 @@
     emit(event, data) {
       const set = this.listeners.get(event);
       if (set) set.forEach(cb => { try { cb(data); } catch (e) { console.error(`Multiplayer event error (${event}):`, e); } });
-      // Also emit on wildcard
+
       const allSet = this.listeners.get('*');
       if (allSet) allSet.forEach(cb => { try { cb(event, data); } catch (e) { console.error(`Multiplayer wildcard error:`, e); } });
     }
 
-    // Connection management
     connect() {
       if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
         return Promise.resolve();
@@ -109,7 +104,7 @@
       this.reconnectAttempts++;
       this.reconnectTimer = setTimeout(() => {
         this.reconnectTimer = null;
-        this.connect().catch(() => {}); // Errors handled in onclose
+        this.connect().catch(() => {});
       }, delay);
     }
 
@@ -126,7 +121,6 @@
       this.reconnectAttempts = 0;
     }
 
-    // Message handling
     handleMessage(event) {
       let data;
       try {
@@ -175,7 +169,7 @@
         case 'control_changed':
           this.activeControllerId = data.controllerId;
           this.hasControl = (this.participantId === data.controllerId);
-          // Update roster
+
           this.roster.forEach(r => { r.hasControl = (r.id === data.controllerId); });
           this.emit('control_changed', data);
           break;
@@ -209,7 +203,7 @@
           break;
 
         case 'pong':
-          // Heartbeat response
+
           break;
 
         default:
@@ -217,7 +211,6 @@
       }
     }
 
-    // Send helpers
     send(data) {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(JSON.stringify(data));
@@ -226,7 +219,6 @@
       return false;
     }
 
-    // Public API methods
     sendCursor(x, y, containerWidth, containerHeight) {
       return this.send({
         type: 'cursor',
@@ -274,7 +266,6 @@
       return this.send({ type: 'ping' });
     }
 
-    // Getters
     getParticipantId() { return this.participantId; }
     getParticipantName() { return this.participantName; }
     getParticipantColor() { return this.participantColor; }
@@ -287,6 +278,5 @@
     getIsConnected() { return this.connected; }
   }
 
-  // Expose globally
   window.MultiplayerClient = MultiplayerClient;
 })();

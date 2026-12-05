@@ -1,7 +1,4 @@
-/* bare-mux 2.x and epoxy-transport 3.x disagree about header shapes; see
-   /browser/header-shapes.mjs for the conversion and why it is needed.
-   Scramjet v2 keeps importing /epoxy/index.mjs directly and gets the native
-   pair protocol. */
+
 import EpoxyTransport from "/epoxy/index.mjs";
 import { requestPairs, responseHeaders } from "./header-shapes.mjs";
 

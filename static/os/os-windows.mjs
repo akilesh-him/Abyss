@@ -1,9 +1,4 @@
-/* Desktop window manager for the "Windows desktop" layout.
- *
- * Windows are draggable, resizable from every edge, snap to the screen halves
- * when dragged to a side, remember their geometry per app, and get a button in
- * the taskbar that can focus, minimize or restore them.
- */
+
 (function () {
   "use strict";
 
@@ -31,8 +26,6 @@
     } catch {}
   }
 
-  /* The desktop bar renders one workspace dot per window and shows the focused
-     window's title, so every structural change is announced once. */
   function announce() {
     document.dispatchEvent(new CustomEvent("oswindowschange", { detail: { windows: list(), active: activeId } }));
     renderTasks();
@@ -46,8 +39,7 @@
 
   function ensureTaskList() {
     if (taskList && document.body.contains(taskList)) return taskList;
-    // The rail is a filtered surface, which would trap position:fixed children,
-    // so the desktop layout keeps a plain holder beside it for window chips.
+
     var extras = document.getElementById("os-dock-extras");
     var bar = document.getElementById("os-taskbar");
     var host = extras || bar;
@@ -125,11 +117,6 @@
     if (typeof saved.height === "number") el.style.height = saved.height + "px";
   }
 
-  /* A maximised window now covers the whole viewport, so the desktop's corner
-     widgets (clock, brand, shortcut hint, updates bell) would sit on top of it.
-     Flag the body while any window is maximised and let os/os-desktop.css hide
-     them; the rail is chrome, stays, and is glass so the window can sit under
-     it. */
   function syncImmersive() {
     var immersive = Object.keys(windows).some(function (key) {
       var win = windows[key];
@@ -270,7 +257,6 @@
       if (activeId !== id) focusWindow(id);
     });
 
-    /* Edge/corner resizing. */
     win.querySelectorAll(".os-resize").forEach(function (handle) {
       handle.addEventListener("mousedown", function (e) {
         e.preventDefault();
@@ -423,10 +409,6 @@
     }
   });
 
-  /* Every route the site links to that also has a view: on the desktop layout
-     these open as windows, so the top nav, the taskbar, the desktop shortcuts
-     and the Start menu all behave the same way instead of half of them
-     swapping the whole page out from under the wallpaper. */
   var VIEW_WINDOWS = {
     "#games": { id: "games", title: "Games Arcade", viewId: "v-games" },
     "#apps": { id: "apps", title: "Web Apps", viewId: "v-apps" },
@@ -442,8 +424,6 @@
     "#vm": { id: "vm", title: "Desktop", viewId: "v-vm" },
   };
 
-  /* The link surfaces that are part of the desktop chrome: site top nav, the
-     taskbar and its tray, the shell bar's gear, desktop shortcuts, Start menu. */
   var DESKTOP_LINKS =
     ".os-taskbar-app, .os-taskbar-tray, .os-pinned a, .os-start-menu a, .os-icon, .cs-tray, " +
     ".os-spotlight a[href^='#'], " +
@@ -453,9 +433,6 @@
     list().forEach(function (entry) { minimizeWindow(entry.id); });
   }
 
-  /* App cards inside a window navigate to the app's page, which lives on the
-     wallpaper behind the windows. Minimise the window that hosted the card so
-     that page is in view: otherwise the card looks like a dead click. */
   document.addEventListener("click", function (e) {
     if (!isOS()) return;
     var card = e.target.closest(".os-window-body a[href^='#app/']");
@@ -473,7 +450,7 @@
     e.preventDefault();
     var startMenu = document.getElementById("os-start-menu");
     if (startMenu) startMenu.hidden = true;
-    // Home is the wallpaper itself, so it clears the screen like "Show desktop".
+
     if (href === "#home") {
       showDesktop();
       return;

@@ -1,15 +1,11 @@
 export function mountVMDashboard(document) {
   const container = document.getElementById("v-vms");
   if (!container) return;
-  // Fleet provisioning talks to the hosted VM service. A downloaded edition
-  // has no backend, so let the browser machines (which run locally) own the
-  // page instead of painting a fleet form that can only fail.
+
   try {
     if (location.protocol === "file:" || window.origin === "null") return;
   } catch (error) {}
 
-  // Route /api/* calls through the remote backend in standalone mode (null
-  // origin) so the VM dashboard works from file://, data: and about:blank.
   const apiFetch = (path, opts) => {
     const E = window.AbyssEnv;
     return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
@@ -237,13 +233,13 @@ export function mountVMDashboard(document) {
             clearReconnect(vmId);
           }
         } catch {
-          /* Plain text frames are shown as-is. */
+
         }
         writeConsole(vmId, text);
       };
 
       ws.onerror = () => {
-        /* Close handler will schedule reconnect if needed. */
+
       };
 
       ws.onclose = () => {

@@ -1,4 +1,4 @@
-/* UBGForever profile and account settings. */
+
 (function () {
   'use strict';
   var U = window.UBGUI, store = window.UBGStore, esc = U.escapeHtml, toast = U.toast, fmt = U.formatTime;
@@ -9,9 +9,7 @@
     typeof accountClient.auth.signInWithPassword === 'function' &&
     typeof accountClient.auth.signUp === 'function';
   var accountSnapshot = { status: accountClient ? 'Checking account session…' : 'Account sign-in is unavailable.', user: null };
-  // Resolve from this script's own URL. A plain './account/account-sync.mjs' is
-  // ambiguous: it means /account/account-sync.mjs when resolved against the
-  // document, but /account/account-sync.mjs when resolved against profile.js.
+
   var accountSyncUrl = (function () {
     var own = document.currentScript && document.currentScript.src;
     if (own && /^https?:/i.test(own)) return new URL('account-sync.mjs', own).href;
@@ -127,8 +125,6 @@
     slot.textContent = ((profile && profile.name) || 'P').charAt(0).toUpperCase();
   }
 
-  /* The same studio the profile hub used, rendered inside Settings now that
-     Settings is the only profile surface. */
   function avatarStudioHtml() {
     return '<div class="p-avatar-preview-wrap"><img class="p-avatar-preview" id="p-avatar-preview" alt="Live avatar preview"><p class="muted" id="p-avatar-status" role="status">Your changes stay on this browser until saved.</p></div>' +
       '<div class="p-avatar-controls"><label class="p-label">Portrait source<select class="input" id="p-avatar-source"><option value="built-in">Built-in portrait</option><option value="upload">Your picture</option></select></label>' +
@@ -282,9 +278,6 @@
     if (signout) signout.hidden = !signedIn;
   }
 
-  // The session check is reported asynchronously. If it never reports back the
-  // panel would sit on "Checking account session…" forever, so fall back to the
-  // signed-out state after a few seconds.
   if (accountClient) {
     setTimeout(function () {
       if (String(accountSnapshot.status || '').indexOf('Checking') !== 0) return;
@@ -381,9 +374,6 @@
     }
   };
 
-  // A dynamic import resolves its specifier against this script's URL, not the
-  // document, so a document-relative specifier became the doubled
-  // /account/account/... path. Resolve against profile.js itself.
   var avatarToolsUrl = (function () {
     var own = document.currentScript && document.currentScript.src;
     if (own && /^https?:/i.test(own)) return new URL('profile-picture.mjs', own).href;
@@ -392,8 +382,7 @@
     return 'profile-picture.mjs';
   })();
   var avatarToolsPromise = import(avatarToolsUrl).catch(function (error) {
-    // Resolve to a null-tools sentinel instead of leaving an unhandled
-    // rejection when the module can't be fetched (e.g. data: origin).
+
     console.warn('Avatar tools unavailable:', error && error.message);
     return null;
   });
@@ -497,7 +486,7 @@
         save.disabled = false;
       }
     };
-    // Show the current avatar immediately instead of an empty preview frame.
+
     updatePreview();
   }
   function wireAvatarShop(el, tools) {

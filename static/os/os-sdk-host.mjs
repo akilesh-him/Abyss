@@ -1,9 +1,4 @@
-/* Host side of the App Store SDK bridge. One bridge exists per app window.
- *
- * The bridge trusts only messages whose `source` is the iframe it created.
- * Proxied iframes are sandboxed into an opaque origin, so `origin` is "null";
- * direct iframes must come from their own target origin (or this host).
- */
+
 const STORAGE_PREFIX = "abyss-app-data:";
 
 function themeSnapshot() {

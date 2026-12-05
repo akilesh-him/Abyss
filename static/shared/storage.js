@@ -14,8 +14,7 @@
   };
   function clone(v){ return JSON.parse(JSON.stringify(v)); }
   function store() {
-    // AbyssEnv (shared/app-env.js) provides a Storage-compatible wrapper that
-    // silently falls back to an in-memory store on file:// / data: URLs.
+
     return (window.AbyssEnv && window.AbyssEnv.storage) || null;
   }
   function load(){ try { var s = store(); var raw = s ? s.getItem(KEY) : localStorage.getItem(KEY); return raw ? Object.assign(clone(defaults), JSON.parse(raw)) : clone(defaults); } catch(e){ return clone(defaults); } }

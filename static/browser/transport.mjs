@@ -1,7 +1,7 @@
 import EpoxyTransport from "/epoxy/index.mjs";
 const pairs = (headers) =>
   headers?.[Symbol.iterator] ? headers : Object.entries(headers || {});
-// The v1 engine sends header objects.
+
 export default class SlipstreamTransport extends EpoxyTransport {
   async request(url, method, body, headers, signal) {
     const response = await super.request(

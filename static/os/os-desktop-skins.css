@@ -1,12 +1,4 @@
-/* Desktop skins for the Abyss shell.
- *
- * Desktops-page writes `body[data-desktop="<id>"]` after an apply succeeds
- * (os/os-desktop-skins.mjs). Each block re-tunes the accent, the window frame
- * and the titlebar so the shell reads like the desktop the visitor installed.
- *
- * Only paint is touched. The rail, the brand, the clock, the hint pill and the
- * wallpaper keep their positions, and windows keep their geometry.
- */
+
 
 body[data-layout="os"][data-desktop] {
   --skin-radius: 14px;
@@ -44,8 +36,6 @@ body[data-layout="os"][data-desktop] .os-window-body {
   border-radius: 0 0 calc(var(--skin-radius) - 1px) calc(var(--skin-radius) - 1px);
 }
 
-/* ---------- KDE Plasma ---------- */
-
 body[data-layout="os"][data-desktop="kde"] {
   --skin-accent: #3daee9;
   --skin-radius: 8px;
@@ -54,8 +44,6 @@ body[data-layout="os"][data-desktop="kde"] {
   --skin-title-color: #dbe7f0;
   --skin-font: "Noto Sans", "Segoe UI", system-ui, sans-serif;
 }
-
-/* ---------- GNOME ---------- */
 
 body[data-layout="os"][data-desktop="gnome"] {
   --skin-accent: #3584e4;
@@ -69,8 +57,6 @@ body[data-layout="os"][data-desktop="gnome"] {
   --skin-font: "Cantarell", "Noto Sans", system-ui, sans-serif;
 }
 
-/* ---------- COSMIC ---------- */
-
 body[data-layout="os"][data-desktop="cosmic"] {
   --skin-accent: #4a86e8;
   --skin-radius: 12px;
@@ -78,8 +64,6 @@ body[data-layout="os"][data-desktop="cosmic"] {
   --skin-title-bg: #1f232b;
   --skin-title-color: #e9edf5;
 }
-
-/* ---------- Xfce ---------- */
 
 body[data-layout="os"][data-desktop="xfce"] {
   --skin-accent: #2c7fb8;
@@ -91,8 +75,6 @@ body[data-layout="os"][data-desktop="xfce"] {
   --skin-font: "DejaVu Sans", "Noto Sans", system-ui, sans-serif;
 }
 
-/* ---------- Cinnamon ---------- */
-
 body[data-layout="os"][data-desktop="cinnamon"] {
   --skin-accent: #86c73f;
   --skin-radius: 6px;
@@ -100,8 +82,6 @@ body[data-layout="os"][data-desktop="cinnamon"] {
   --skin-title-bg: #2f3438;
   --skin-title-color: #e8f2e2;
 }
-
-/* ---------- Budgie ---------- */
 
 body[data-layout="os"][data-desktop="budgie"] {
   --skin-accent: #5294e2;
@@ -111,8 +91,6 @@ body[data-layout="os"][data-desktop="budgie"] {
   --skin-title-color: #eef2f6;
 }
 
-/* ---------- MATE ---------- */
-
 body[data-layout="os"][data-desktop="mate"] {
   --skin-accent: #6f9d4b;
   --skin-radius: 4px;
@@ -120,8 +98,6 @@ body[data-layout="os"][data-desktop="mate"] {
   --skin-title-bg: linear-gradient(180deg, #3c4137, #2a2e27);
   --skin-title-color: #e9eee2;
 }
-
-/* ---------- LXQt / LXDE ---------- */
 
 body[data-layout="os"][data-desktop="lxqt"] {
   --skin-accent: #2b7fc4;
@@ -137,8 +113,6 @@ body[data-layout="os"][data-desktop="lxde"] {
   --skin-title-color: #edf2f5;
 }
 
-/* ---------- Deepin ---------- */
-
 body[data-layout="os"][data-desktop="deepin"] {
   --skin-accent: #2c74d9;
   --skin-radius: 12px;
@@ -148,16 +122,12 @@ body[data-layout="os"][data-desktop="deepin"] {
   --skin-title-color: #f0f4fa;
 }
 
-/* ---------- Enlightenment ---------- */
-
 body[data-layout="os"][data-desktop="enlightenment"] {
   --skin-accent: #7fbf3f;
   --skin-radius: 2px;
   --skin-title-bg: linear-gradient(180deg, #26301f, #161c13);
   --skin-title-color: #e8f3da;
 }
-
-/* ---------- Hyprland ---------- */
 
 body[data-layout="os"][data-desktop="hyprland"] {
   --skin-accent: #cba6f7;
@@ -169,8 +139,6 @@ body[data-layout="os"][data-desktop="hyprland"] {
   --skin-title-spacing: 0.04em;
   --skin-font: "JetBrainsMono Nerd Font", "Noto Sans", system-ui, sans-serif;
 }
-
-/* ---------- Tiling window managers ---------- */
 
 body[data-layout="os"][data-desktop="niri"],
 body[data-layout="os"][data-desktop="sway"],
@@ -189,13 +157,6 @@ body[data-layout="os"][data-desktop="xmonad"] {
   --skin-title-spacing: 0.06em;
   --skin-font: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
 }
-
-/* ---------- shell UI: one look per desktop ----------
- * Body carries data-desktop-bar="bottom" | "top" | "pill" (chosen in
- * os/os-desktop-skins.mjs) and data-desktop="<id>"; the bar keeps every
- * button, while each desktop sets its own edge, height, surface, radius and
- * icon density so the shell reads as that desktop rather than a recolour.
- */
 
 body[data-layout="os"][data-desktop-bar] #app {
   padding-left: clamp(24px, 4vw, 46px);
@@ -271,8 +232,6 @@ body[data-layout="os"][data-desktop-bar] .os-desktop-brand {
   display: none;
 }
 
-/* The Ctrl+K hint belongs to the default rail; other desktops launch from
-   their bar and the pill would sit on the bar's tooltips. */
 body[data-layout="os"][data-desktop-bar] .os-hint {
   display: none;
 }
@@ -284,9 +243,6 @@ body[data-layout="os"][data-desktop-bar] .os-clock {
 body[data-layout="os"][data-desktop-bar="top"] .os-clock {
   bottom: 40px;
 }
-
-/* A top edge and a floating pill sit away from the bottom, so the island
-   becomes the top bar's centre widget; a pill already owns that spot. */
 
 body[data-layout="os"][data-desktop-bar="top"],
 body[data-layout="os"][data-desktop-bar="pill"] {
@@ -316,9 +272,6 @@ body[data-layout="os"][data-desktop-bar="pill"] .whats-new {
   top: 68px;
 }
 
-/* Tooltips hang off the rail to the right; in a horizontal bar they point
-   away from the edge the bar sits on. */
-
 body[data-layout="os"][data-desktop-bar] .os-taskbar-app::before,
 body[data-layout="os"][data-desktop-bar] .os-taskbar-tray::before,
 body[data-layout="os"][data-desktop-bar] .os-rail-app::before {
@@ -339,8 +292,6 @@ body[data-layout="os"][data-desktop-bar="pill"] .os-rail-app::before {
   bottom: auto;
 }
 
-/* ---------- KDE Plasma: full bottom panel, blue top hairline ---------- */
-
 body[data-layout="os"][data-desktop="kde"] {
   --bar-height: 46px;
   --bar-pad: 4px 14px;
@@ -349,8 +300,6 @@ body[data-layout="os"][data-desktop="kde"] {
   --bar-shadow: inset 0 1px 0 rgba(61, 174, 233, 0.5), 0 -10px 30px rgba(0, 0, 0, 0.45);
   --bar-icon: 30px;
 }
-
-/* ---------- GNOME: flat black top bar, tight icons ---------- */
 
 body[data-layout="os"][data-desktop="gnome"] {
   --bar-height: 40px;
@@ -363,8 +312,6 @@ body[data-layout="os"][data-desktop="gnome"] {
   --bar-icon-radius: 8px;
 }
 
-/* ---------- COSMIC: slim top bar with a lower edge line ---------- */
-
 body[data-layout="os"][data-desktop="cosmic"] {
   --bar-height: 42px;
   --bar-pad: 2px 14px;
@@ -373,8 +320,6 @@ body[data-layout="os"][data-desktop="cosmic"] {
   --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
   --bar-icon: 28px;
 }
-
-/* ---------- Xfce: thin grey top panel ---------- */
 
 body[data-layout="os"][data-desktop="xfce"] {
   --bar-height: 30px;
@@ -387,8 +332,6 @@ body[data-layout="os"][data-desktop="xfce"] {
   --bar-icon-radius: 4px;
 }
 
-/* ---------- Cinnamon: solid bottom panel ---------- */
-
 body[data-layout="os"][data-desktop="cinnamon"] {
   --bar-height: 42px;
   --bar-pad: 4px 14px;
@@ -398,8 +341,6 @@ body[data-layout="os"][data-desktop="cinnamon"] {
   --bar-icon: 30px;
 }
 
-/* ---------- Budgie: translucent dark top bar ---------- */
-
 body[data-layout="os"][data-desktop="budgie"] {
   --bar-height: 38px;
   --bar-pad: 2px 12px;
@@ -408,8 +349,6 @@ body[data-layout="os"][data-desktop="budgie"] {
   --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
   --bar-icon: 28px;
 }
-
-/* ---------- MATE: very thin classic top panel ---------- */
 
 body[data-layout="os"][data-desktop="mate"] {
   --bar-height: 26px;
@@ -422,8 +361,6 @@ body[data-layout="os"][data-desktop="mate"] {
   --bar-icon-radius: 3px;
 }
 
-/* ---------- LXQt: compact bottom panel ---------- */
-
 body[data-layout="os"][data-desktop="lxqt"] {
   --bar-height: 36px;
   --bar-pad: 2px 10px;
@@ -432,8 +369,6 @@ body[data-layout="os"][data-desktop="lxqt"] {
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --bar-icon: 26px;
 }
-
-/* ---------- Deepin: floating centred dock ---------- */
 
 body[data-layout="os"][data-desktop="deepin"] {
   --bar-inset: auto auto 14px 50%;
@@ -453,8 +388,6 @@ body[data-layout="os"][data-desktop="deepin"] .os-rail-bottom {
   padding-left: 4px;
 }
 
-/* ---------- Enlightenment: tall bottom shelf ---------- */
-
 body[data-layout="os"][data-desktop="enlightenment"] {
   --bar-height: 50px;
   --bar-pad: 4px 12px;
@@ -464,8 +397,6 @@ body[data-layout="os"][data-desktop="enlightenment"] {
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --bar-icon: 30px;
 }
-
-/* ---------- LXDE: small grey bottom bar ---------- */
 
 body[data-layout="os"][data-desktop="lxde"] {
   --bar-height: 30px;
@@ -477,7 +408,6 @@ body[data-layout="os"][data-desktop="lxde"] {
   --bar-icon: 24px;
   --bar-icon-radius: 3px;
 }
-/* ---------- Hyprland: floating lavender-edged pill ---------- */
 
 body[data-layout="os"][data-desktop="hyprland"] {
   --bar-height: 42px;
@@ -488,8 +418,6 @@ body[data-layout="os"][data-desktop="hyprland"] {
   --bar-icon: 28px;
 }
 
-/* ---------- niri: small rounded pill ---------- */
-
 body[data-layout="os"][data-desktop="niri"] {
   --bar-height: 36px;
   --bar-pad: 2px 12px;
@@ -499,8 +427,6 @@ body[data-layout="os"][data-desktop="niri"] {
   --bar-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   --bar-icon: 26px;
 }
-
-/* ---------- Sway: bare top strip ---------- */
 
 body[data-layout="os"][data-desktop="sway"] {
   --bar-height: 26px;
@@ -513,8 +439,6 @@ body[data-layout="os"][data-desktop="sway"] {
   --bar-icon-radius: 3px;
 }
 
-/* ---------- labwc: thin dark top bar ---------- */
-
 body[data-layout="os"][data-desktop="labwc"] {
   --bar-height: 30px;
   --bar-pad: 2px 10px;
@@ -523,8 +447,6 @@ body[data-layout="os"][data-desktop="labwc"] {
   --bar-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.07);
   --bar-icon: 24px;
 }
-
-/* ---------- i3: i3bar along the bottom ---------- */
 
 body[data-layout="os"][data-desktop="i3"] {
   --bar-height: 26px;
@@ -537,8 +459,6 @@ body[data-layout="os"][data-desktop="i3"] {
   --bar-icon-radius: 2px;
 }
 
-/* ---------- bspwm: hairline top strip ---------- */
-
 body[data-layout="os"][data-desktop="bspwm"] {
   --bar-height: 22px;
   --bar-pad: 0 6px;
@@ -550,8 +470,6 @@ body[data-layout="os"][data-desktop="bspwm"] {
   --bar-icon-radius: 2px;
 }
 
-/* ---------- awesome: gradient top bar ---------- */
-
 body[data-layout="os"][data-desktop="awesome"] {
   --bar-height: 32px;
   --bar-pad: 2px 10px;
@@ -561,8 +479,6 @@ body[data-layout="os"][data-desktop="awesome"] {
   --bar-icon: 26px;
 }
 
-/* ---------- Qtile: low bottom bar ---------- */
-
 body[data-layout="os"][data-desktop="qtile"] {
   --bar-height: 30px;
   --bar-pad: 2px 10px;
@@ -571,8 +487,6 @@ body[data-layout="os"][data-desktop="qtile"] {
   --bar-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --bar-icon: 24px;
 }
-
-/* ---------- xmonad: minimal top bar ---------- */
 
 body[data-layout="os"][data-desktop="xmonad"] {
   --bar-height: 24px;
@@ -585,8 +499,6 @@ body[data-layout="os"][data-desktop="xmonad"] {
   --bar-icon-radius: 2px;
 }
 
-/* ---------- narrow screens: the bar scrolls instead of overflowing ---------- */
-
 @media (max-width: 900px) {
   body[data-layout="os"][data-desktop-bar] .os-taskbar {
     overflow-x: auto;
@@ -596,8 +508,6 @@ body[data-layout="os"][data-desktop="xmonad"] {
     scrollbar-width: none;
   }
 
-  /* Floating docks and pills shrink to the viewport instead of hanging off
-     both edges; their contents scroll. */
   body[data-layout="os"][data-desktop-bar="pill"] .os-taskbar,
   body[data-layout="os"][data-desktop="deepin"] .os-taskbar {
     max-width: calc(100vw - 12px);
@@ -620,8 +530,6 @@ body[data-layout="os"][data-desktop="xmonad"] {
   }
 }
 
-/* Thin top bars are shorter than the island, so the island steps aside. */
-
 body[data-layout="os"][data-desktop="mate"] .abyss-island,
 body[data-layout="os"][data-desktop="bspwm"] .abyss-island,
 body[data-layout="os"][data-desktop="xmonad"] .abyss-island,
@@ -631,11 +539,6 @@ body[data-layout="os"][data-desktop="labwc"] .abyss-island,
 body[data-layout="os"][data-desktop="awesome"] .abyss-island {
   display: none;
 }
-/* ---------- shell archetypes: not just a moved bar ----------
- * Caelestia (no data-desktop-shell) keeps its floating clock and island.
- * Every other shell moves the clock into its bar, drops the island, and
- * changes what the bar contains, so Niri does not read as Caelestia.
- */
 
 body[data-layout="os"][data-desktop-shell] .os-dock-extras {
   position: static;
@@ -682,20 +585,10 @@ body[data-layout="os"][data-desktop-shell] .abyss-island {
   display: none;
 }
 
-/* ---- status bar shells (GNOME, COSMIC, Budgie): status only, no pins ---- */
-
 body[data-layout="os"][data-desktop-shell="bar"] .os-rail-top .os-taskbar-app,
 body[data-layout="os"][data-desktop-shell="bar"] .os-rail-top .os-rail-app {
   display: none;
 }
-
-/* ---- panel shells (KDE, Xfce, Cinnamon, MATE, LXQt, LXDE, Enlightenment):
- * a taskbar with the launcher, pins and tray along the bottom ---- */
-
-/* ---- dock shell (Deepin): nothing but the floating dock ---- */
-
-/* ---- tiling shells (Hyprland, niri, Sway, labwc, i3, bspwm, awesome,
- * Qtile, xmonad): monospace strip, numbered workspaces, tiled windows ---- */
 
 body[data-layout="os"][data-desktop-shell="tiling"] .os-taskbar {
   font-family: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
@@ -738,8 +631,6 @@ body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws[aria-current="tr
 body[data-layout="os"][data-desktop-shell="tiling"] .os-rail-ws[data-minimized="true"] {
   color: rgba(255, 255, 255, 0.22);
 }
-
-/* tiled windows: thin bordered frames, monospace title strips, flat buttons */
 
 body[data-layout="os"][data-desktop-shell="tiling"] .os-window {
   border-radius: 8px;
@@ -798,9 +689,6 @@ body[data-layout="os"][data-desktop-shell="tiling"] .os-window-body {
 body[data-layout="os"][data-desktop-shell="tiling"] .os-clock-time {
   font: 600 11px/1 "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
 }
-
-/* Window chips read as task buttons: panels keep them, but a status bar, a
-   dock and a tiling strip do not carry a task list. */
 
 body[data-layout="os"][data-desktop-shell="bar"] .os-running,
 body[data-layout="os"][data-desktop-shell="tiling"] .os-running,

@@ -1,14 +1,12 @@
 const $ = (id) => document.getElementById(id);
-// Route /api/* calls through the remote backend in standalone mode (null
-// origin) and force credentials:'omit' so CORS * responses succeed there.
+
 const apiFetch = (path, opts) => {
   const E = window.AbyssEnv;
   return E && E.net && E.net.fetch ? E.net.fetch(path, opts) : fetch(path, opts);
 };
 const detector = $("ai-mode-detector"), chat = $("ai-mode-chat"), code = $("ai-mode-code");
 const workspace = document.querySelector(".ai-workspace"), panel = $("ai-detector-panel");
-// The AI Detector is behind a feature flag; hide it entirely when disabled so
-// users never reach a non-working detector screen.
+
 if (window.AbyssFeatures && window.AbyssFeatures.aiDetector === false) {
   if (detector) detector.hidden = true;
   if (panel) panel.hidden = true;

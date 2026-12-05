@@ -1,17 +1,4 @@
-/* Caelestia-inspired desktop shell for the "Windows desktop" layout.
- *
- * Adds the two surfaces the reference shell under reference-ui/shell-qml is
- * built around but this site was missing:
- *
- *   - a floating bar with the logo, one workspace dot per open app window,
- *     the focused window title, a clock and a small status cluster;
- *   - a tabbed dashboard (overview / media / performance) that drops down
- *     from the bar, mirroring Caelestia's dashboard modules.
- *
- * Only browser APIs are used, and every reading is feature-detected: when a
- * browser does not expose device memory, a battery or media metadata the card
- * says so instead of inventing a number.
- */
+
 (function () {
   "use strict";
 
@@ -72,8 +59,7 @@
 
   var CAL_ICON =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>';
-  /* Quick-settings glyphs: a sun for the screen dimmer, a speaker for the
-     page's media volume and sliders for the bar button. */
+
   var SUN_ICON =
     '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"/></svg>';
   var VOLUME_ICON =
@@ -89,8 +75,6 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>';
   var MUSIC_ICON =
     '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
-
-  /* ---------- desktop surface ---------- */
 
   var DESKTOP_ICONS = [
     {
@@ -176,8 +160,6 @@
     buildMediaWidget();
   }
 
-  /* Dock links mirror the window state: a dot for a running app, an accent
-     tile for the route the shell is currently on. */
   function syncDock() {
     var running = {};
     var api = window.OSWindows;
@@ -249,8 +231,6 @@
     toggle.disabled = !track.controllable;
   }
 
-  /* ---------- markup ---------- */
-
   function build() {
     if (bar) return;
 
@@ -282,8 +262,7 @@
     dashboard.className = "cs-dashboard";
     dashboard.id = "cs-dashboard";
     dashboard.setAttribute("aria-label", "Desktop dashboard");
-    // Note: not `data-open`, which the site-wide click delegation uses to open
-    // the mobile sheet.
+
     dashboard.setAttribute("data-cs-open", "false");
     dashboard.innerHTML =
       '<header class="cs-dash-header">' +
@@ -387,9 +366,7 @@
         closeDashboard();
         return;
       }
-      // The rail's calendar button and the corner clock both toggle the
-      // dashboard; without them a click there would open it and instantly
-      // close it again through this outside-click handler.
+
       if (event.target.closest("#cs-dashboard, #cs-topbar, [data-rail-command='dashboard'], .os-clock")) return;
       closeDashboard();
     });
@@ -415,8 +392,6 @@
     syncDock();
     syncMediaWidget(true);
   }
-
-  /* ---------- dashboard state ---------- */
 
   function isDashboardOpen() {
     return !!dashboard && dashboard.getAttribute("data-cs-open") === "true";
@@ -455,8 +430,6 @@
     if (name === "performance") renderMeters();
   }
 
-  /* ---------- clock ---------- */
-
   function renderClock() {
     var now = new Date();
     var time = formatTime(now);
@@ -470,12 +443,10 @@
     if (calendarEl) {
       var today = String(now.getDate());
       var marked = calendarEl.querySelector("[data-today=\"true\"]");
-      // Roll the calendar over at midnight without rebuilding it every second.
+
       if (!marked || marked.textContent !== today) renderCalendar();
     }
   }
-
-  /* ---------- calendar (Monday-first, like the reference shell) ---------- */
 
   function renderCalendar() {
     if (!calendarEl) return;
@@ -491,7 +462,7 @@
       .map(function (day) { return '<span data-weekday="true">' + day + "</span>"; })
       .join("");
 
-    var firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7; // Monday = 0
+    var firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
     for (var i = 0; i < firstWeekday; i++) markup += "<span></span>";
 
     var daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -504,8 +475,6 @@
     var count = $("cs-cal-count");
     if (count) count.textContent = daysInMonth + " days";
   }
-
-  /* ---------- workspaces ---------- */
 
   function renderWorkspaces() {
     if (!workspacesEl) return;
@@ -540,8 +509,6 @@
     if (api && typeof api.focus === "function") api.focus(dot.getAttribute("data-window"));
   });
 
-  /* ---------- status cluster ---------- */
-
   function renderBattery() {
     if (!statusEl) return;
     if (!battery) {
@@ -561,10 +528,8 @@
       renderMeters();
       manager.addEventListener("levelchange", renderBattery);
       manager.addEventListener("chargingchange", renderBattery);
-    }).catch(function () { /* Battery reporting is optional. */ });
+    }).catch(function () {   });
   }
-
-  /* ---------- media (from the browser's media session) ---------- */
 
   function readMedia() {
     var session = navigator.mediaSession;
@@ -583,7 +548,6 @@
       };
     }
 
-    // Media Session is optional; fall back to the Music player's own state.
     var player = window.AbyssMusicPlayer;
     var track = player && typeof player.current === "function" ? player.current() : null;
     if (!track) return null;
@@ -616,7 +580,7 @@
     var signature = track
       ? [track.title, track.artist, track.album, track.artwork, track.playing, track.controllable].join("|")
       : "empty";
-    // Repaint only on change so the card does not flicker while open.
+
     if (signature === mediaSignature) return;
     mediaSignature = signature;
 
@@ -648,8 +612,6 @@
         controls +
       "</div>";
   }
-
-  /* ---------- performance ---------- */
 
   function meter(label, value, percent) {
     return (
@@ -706,16 +668,10 @@
     metersEl.innerHTML = signature;
   }
 
-  /* ---------- lifecycle ---------- */
-
   function renderAll() { renderClock(); renderWorkspaces(); }
 
   var tickCount = 0;
 
-  /* A soft accent light follows the pointer across the desktop surface. It is
-     one composited layer moved with an inline transform, batched to one frame:
-     writing the position as a :root custom property instead re-evaluated the
-     styles of the whole document on every mouse move. */
   var pointerBound = false;
   var pointerLight = null;
 
@@ -744,14 +700,12 @@
     }, { passive: true });
   }
 
-  /* ---------- quick settings: brightness + volume ---------- */
-
   function storedNumber(key, fallback) {
     try {
       var value = parseInt(window.localStorage.getItem(key), 10);
       if (Number.isFinite(value)) return Math.min(100, Math.max(0, value));
     } catch (error) {
-      /* storage can be blocked (private mode); the slider still works */
+
     }
     return fallback;
   }
@@ -760,12 +714,10 @@
     try {
       window.localStorage.setItem(key, String(value));
     } catch (error) {
-      /* nothing to do: the setting just will not survive a reload */
+
     }
   }
 
-  /* Brightness is a black veil over the desktop rather than a CSS filter, so the
-     fixed bar, windows and dashboard keep their own stacking and blur. */
   function applyBrightness() {
     var dimmer = $("cs-dimmer");
     if (!dimmer) return;
@@ -778,12 +730,12 @@
     try {
       media.volume = quick.volume / 100;
     } catch (error) {
-      /* media that refuses a volume change simply stays as it is */
+
     }
   }
 
   function applyVolume(force) {
-    // At 100% leave the players alone: music and movies set their own level.
+
     if (!force && quick.volume >= 100) return;
     Array.prototype.forEach.call(document.querySelectorAll("audio, video"), applyVolumeTo);
   }
@@ -892,7 +844,7 @@
       if (event.target.closest("#cs-quick, #cs-quick-btn")) return;
       closeQuick();
     });
-    // Capture phase: the desktop shortcuts stop Escape before it bubbles.
+
     document.addEventListener(
       "keydown",
       function (event) {
@@ -904,7 +856,7 @@
     window.addEventListener("resize", function () {
       if (isQuickOpen()) positionQuick();
     });
-    // Media that starts after the slider moved still obeys the desktop level.
+
     document.addEventListener(
       "play",
       function (event) {
@@ -931,8 +883,7 @@
       syncMediaWidget(false);
       if (!isDashboardOpen()) return;
       syncMedia();
-      // Readings move slowly and repainting resets the panel's scroll, so the
-      // meters refresh on a slower cadence than the clock.
+
       if (currentTab === "performance" && tickCount % 5 === 0) renderMeters();
     }, 1000);
     renderClock();
@@ -940,8 +891,6 @@
     renderWorkspaces();
   }
 
-  /* Notes and tasks live in the dashboard, which is the surface this layout
-   * keeps visible (the old widget cards are hidden by the single-rail design). */
   function mountNotes() {
     var note = $("cs-note");
     var list = $("cs-todo-list");

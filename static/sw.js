@@ -1,15 +1,13 @@
-// Import both proxy background scripts
+
 importScripts('/rt/engine.js');
 importScripts('/uv/uv.bundle.js');
 importScripts('/uv/uv.config.js');
 importScripts('/uv/uv.sw.js');
 
-// Initialize Scramjet
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 const proxy = new ScramjetServiceWorker();
 let flight, configured = false, version = 0;
 
-// Initialize Ultraviolet
 const uv = typeof UVServiceWorker !== 'undefined' ? new UVServiceWorker() : null;
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
@@ -38,13 +36,11 @@ async function prepare() {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
-  // 1. Intercept Ultraviolet Requests First
   if (uv && uv.route(event)) {
     event.respondWith(uv.fetch(event));
     return;
   }
 
-  // 2. Intercept Scramjet Requests Second
   if (url.origin === self.location.origin && (url.pathname.startsWith('/proxy/') || url.pathname === '/rt/core.wasm')) {
     event.respondWith((async () => {
       try { 

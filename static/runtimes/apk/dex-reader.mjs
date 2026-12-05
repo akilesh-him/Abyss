@@ -1,13 +1,4 @@
-/* Full classes.dex reader.
- *
- * Unlike dex.mjs (which only summarises the header for the inspector), this
- * module decodes everything an interpreter needs: string/type/proto/field and
- * method tables, class definitions, class data, code items with their try/catch
- * tables, static field values and instruction payloads.
- *
- * Checksums are not verified: the bytes come from an archive the user already
- * opened, and a bad checksum is not a reason to refuse to run code.
- */
+
 
 const NO_INDEX = 0xffffffff;
 
@@ -105,7 +96,6 @@ function readableType(descriptor) {
   return descriptorToClassName(descriptor);
 }
 
-/** Parses an encoded_value at `offset`. */
 function readEncodedValue(bytes, offset) {
   const header = bytes[offset];
   const type = header & 0x1f;
@@ -129,15 +119,15 @@ function readEncodedValue(bytes, offset) {
   }
 
   switch (type) {
-    case 0x00: // byte
+    case 0x00:
       return { value: (signed() << 24) >> 24, next: cursor + size };
-    case 0x02: // short
+    case 0x02:
       return { value: (signed() << 16) >> 16, next: cursor + size };
-    case 0x03: // char
+    case 0x03:
       return { value: unsigned(), next: cursor + size };
-    case 0x04: // int
+    case 0x04:
       return { value: signed(), next: cursor + size };
-    case 0x06: { // long
+    case 0x06: {
       let value = 0n;
       for (let i = size - 1; i >= 0; i--) value = (value << 8n) | BigInt(bytes[cursor + i] & 0xff);
       const bits = BigInt(size * 8);
@@ -147,23 +137,23 @@ function readEncodedValue(bytes, offset) {
       }
       return { value: { __wide: true, long: BigInt.asIntN(64, value) }, next: cursor + size };
     }
-    case 0x10: { // float
+    case 0x10: {
       const buffer = new DataView(new ArrayBuffer(4));
       buffer.setUint32(0, unsigned(), true);
       return { value: buffer.getFloat32(0, true), next: cursor + size };
     }
-    case 0x11: { // double
+    case 0x11: {
       let bits = 0n;
       for (let i = size - 1; i >= 0; i--) bits = (bits << 8n) | BigInt(bytes[cursor + i] & 0xff);
       const buffer = new DataView(new ArrayBuffer(8));
       buffer.setBigUint64(0, BigInt.asUintN(64, bits), true);
       return { value: buffer.getFloat64(0, true), next: cursor + size };
     }
-    case 0x17: // string
+    case 0x17:
       return { value: { __stringIndex: unsigned() }, next: cursor + size };
-    case 0x18: // type
+    case 0x18:
       return { value: { __typeIndex: unsigned() }, next: cursor + size };
-    case 0x1c: { // encoded array
+    case 0x1c: {
       const { value: count, next } = readUleb(bytes, cursor);
       const items = [];
       let at = next;
@@ -212,7 +202,6 @@ const FORMAT_FORM = {
   "51l": [5, 1],
 };
 
-/** Opcode table: [code, name, format]. Shared with the interpreter. */
 export const OPCODES = (() => {
   const table = new Array(256);
   const add = (code, name, format) => {
@@ -348,10 +337,10 @@ export class DexClass {
     this.superDescriptor = definition.superDescriptor;
     this.superName = definition.superDescriptor ? descriptorToClassName(definition.superDescriptor) : null;
     this.interfaceDescriptors = definition.interfaceDescriptors || [];
-    this.fields = new Map(); // "name:type" -> field
+    this.fields = new Map();
     this.staticFields = new Map();
-    this.methods = new Map(); // "name(proto)" -> method
-    this.methodsByArity = new Map(); // "name/arity" -> [method]
+    this.methods = new Map();
+    this.methodsByArity = new Map();
     this.statics = new Map();
     this.initialized = false;
     this.initializing = false;
@@ -502,7 +491,6 @@ export class DexFile {
     return definition;
   }
 
-  /** Builds a DexClass (fields + methods), caching it by name. */
   loadClass(nameOrDescriptor) {
     const descriptor = nameOrDescriptor.startsWith("L") && nameOrDescriptor.endsWith(";")
       ? nameOrDescriptor
@@ -603,7 +591,7 @@ export class DexFile {
 
     const tries = [];
     if (triesSize) {
-      // Catch handler offsets are relative to the start of the handler list.
+
       const handlerListStart = handlersBase;
       for (let i = 0; i < triesSize; i++) {
         const base = triesBase + i * 8;
@@ -634,7 +622,7 @@ export class DexFile {
     if (debugInfoOff) {
       try {
         let at = debugInfoOff;
-        readUleb(bytes, at); // line_start
+        readUleb(bytes, at);
         const params = readUleb(bytes, at + 1);
         at = params.next + params.value * 4;
         const readDebug = readUleb(bytes, at);
@@ -650,7 +638,7 @@ export class DexFile {
           lineNumbers.push([address, line.value]);
         }
       } catch {
-        // Debug info is optional; a malformed table only costs line numbers.
+
       }
     }
 

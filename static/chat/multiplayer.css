@@ -1,7 +1,4 @@
-/**
- * Abyss Multiplayer & Alasis Chat Styles
- * Shared cursor overlay, control badges, Alasis chat design with Abyss dark glassmorphism and accents.
- */
+
 
 :root {
   --abyss-bg: #0b1020;
@@ -13,10 +10,6 @@
   --text: #ffffffeb;
   --muted: #94a3b8;
 }
-
-/* ==========================================================================
-   Cursor Overlay & Control Badges (Multiplayer)
-   ========================================================================== */
 
 #vm-multiplayer-cursor-overlay {
   position: absolute;
@@ -172,10 +165,6 @@
   pointer-events: none;
   z-index: 999;
 }
-
-/* ==========================================================================
-   Alasis Chat Layout & Components (Infused with Abyss Features)
-   ========================================================================== */
 
 * {
     box-sizing: border-box;

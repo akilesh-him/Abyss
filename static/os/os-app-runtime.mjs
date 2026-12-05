@@ -47,10 +47,6 @@ function cleanEntry(entry) {
   }
 }
 
-/* Packages the store can hand to the device rather than open in a window.
-   `downloads` is an array so one listing can carry a build per platform, like
-   a store listing with several APKs/installers. Only http(s) targets are
-   accepted, and the file name is reduced to something a filesystem accepts. */
 function cleanDownloads(value) {
   const list = Array.isArray(value) ? value : value ? [value] : [];
   const out = [];
@@ -106,11 +102,9 @@ export function normalizeManifest(input, source = "local") {
     throw new Error("A built-in app id is not valid.");
   if (route && !/^#[a-z0-9-]{1,40}$/.test(route))
     throw new Error("A route must be a hash route such as #games.");
-  /* A package listing has no window entry, only installer builds. */
+
   const downloads = cleanDownloads(raw.downloads ?? raw.download);
-  /* Themes can carry an entry stylesheet, but it goes through the same
-     http(s)/local-path check as app entries so a theme cannot smuggle a
-     javascript: or non-web URL in. */
+
   const entry =
     builtin || route || (downloads.length && !raw.entry)
       ? String(raw.entry || "").trim()
@@ -191,10 +185,6 @@ export function normalizeManifest(input, source = "local") {
 
 let resolvedProxyBase = null;
 
-/* Static-only hosts (Wasmer Edge, Surge, Firebase) cannot run the Node
-   handler, so /api/app-proxy answers 404 there and every external store app
-   fails to open. This is the Cloudflare Pages deployment, which ships
-   functions/api/app-proxy with the same core. */
 export const HOSTED_APP_PROXY = "https://tardigrade-fr.pages.dev/api/app-proxy";
 
 export function proxyBase() {
@@ -206,9 +196,6 @@ export function proxyBase() {
   }
 }
 
-/* Pick the proxy endpoint once per session: an explicitly configured base
-   always wins, otherwise probe the same-origin handler and fall back to the
-   hosted one when it does not answer like the app proxy. */
 export async function ensureAppProxyBase() {
   let configured = "";
   try {

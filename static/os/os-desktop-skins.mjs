@@ -1,14 +1,4 @@
-/* Desktop skins: after the picker installs a desktop in the cloud sandbox, the
- * Abyss shell wears that desktop's look.
- *
- * The skin is pure CSS: `body[data-desktop="kde"]` restyles the accent, the
- * window chrome and the title bars (os/os-desktop-skins.css). Nothing here
- * moves the rail, the brand, the clock or the wallpaper; the layout contract
- * with the rest of the shell is unchanged.
- *
- * The choice is remembered in localStorage, so a reload (or the next visit)
- * keeps the desktop the visitor applied.
- */
+
 
 const STORAGE_KEY = "abyss.desktop";
 const ROOT = document.body;
@@ -36,9 +26,6 @@ export const SKINS = {
   xmonad: "xmonad",
 };
 
-/* Where each desktop puts its shell bar. The shell is one surface, so the bar
- * keeps its contents and only its edge changes: a panel along the bottom, a
- * full-width top bar, or a floating pill on the top edge. */
 const BARS = {
   kde: "bottom",
   gnome: "top",
@@ -62,13 +49,6 @@ const BARS = {
   xmonad: "top",
 };
 
-/* Each desktop is a different shell, not a recoloured rail:
- *   bar    - status bar on the top edge (GNOME, COSMIC, Budgie)
- *   panel  - taskbar along the bottom (KDE, Xfce, Cinnamon, MATE, LXQt, LXDE, Enlightenment)
- *   dock   - floating app dock (Deepin)
- *   tiling - monospace strip with numbered workspaces and tiled windows
- *            (Hyprland, niri, Sway, labwc, i3, bspwm, awesome, Qtile, xmonad)
- */
 const SHELLS_UI = {
   gnome: "bar",
   cosmic: "bar",
@@ -92,8 +72,6 @@ const SHELLS_UI = {
   xmonad: "tiling",
 };
 
-/* The Caelestia desktop keeps its clock floating on the wallpaper; every other
- * shell carries a small clock inside its bar, so the element moves with it. */
 function placeClock(shell) {
   const extras = document.getElementById("os-dock-extras");
   const bar = document.getElementById("os-taskbar");
@@ -131,7 +109,7 @@ export function applyDesktop(id, { remember = true, announce = true } = {}) {
       if (skin) localStorage.setItem(STORAGE_KEY, skin);
       else localStorage.removeItem(STORAGE_KEY);
     } catch {
-      /* Storage can be off (private mode, file://). The skin still applies. */
+
     }
   }
 

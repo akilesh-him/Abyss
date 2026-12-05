@@ -1,9 +1,4 @@
-/* Launcher icon selection.
- *
- * Resolving `android:icon` properly needs resources.arsc. Rather than ship a
- * half-correct table parser, this picks the best launcher-looking bitmap that
- * is actually in the archive and reports the reference it could not resolve.
- */
+
 
 const BITMAP = /\.(png|webp|jpe?g)$/i;
 const LAUNCHER_NAME = /(ic_launcher|ic_app|app_icon|icon|logo)/i;

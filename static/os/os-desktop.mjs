@@ -1,9 +1,4 @@
-/* Desktop surface for body[data-layout="os"].
- *
- * Adds the pieces the shell was missing next to the existing floating bar:
- * a shortcut grid, a desktop context menu, a Start-menu app list, a Run dialog
- * and Windows-style keyboard shortcuts. All apps come from os-apps.mjs.
- */
+
 import fs from "./os-fs.mjs";
 import { showMenu, WIN32_EXT } from "./os-apps.mjs";
 
@@ -19,8 +14,6 @@ const ICONS = {
   store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1 11H5z"/><path d="M8 9V7a4 4 0 0 1 8 0v2M9 13v3m6-3v3"/></svg>',
 };
 
-/* The shell already renders Games/Browser/Movies/Community/AI/Settings in its
-   own .os-icons grid, so only the apps that grid is missing are added here. */
 const SHORTCUTS = [
   { id: "files", label: "Files", icon: "files", tone: "amber" },
   { id: "notepad", label: "Notepad", icon: "notepad", tone: "cyan" },
@@ -42,8 +35,6 @@ function open(target) {
   }
   window.OSApps.open(target);
 }
-
-/* ---------- shortcut grid ---------- */
 
 function mountIcons() {
   const grid = document.querySelector(".os-icons");
@@ -69,8 +60,6 @@ function mountIcons() {
     grid.append(button);
   }
 }
-
-/* ---------- desktop context menu ---------- */
 
 async function newFolder() {
   const name = prompt("Folder name", "New folder");
@@ -112,12 +101,6 @@ function showDesktop() {
   for (const entry of window.OSWindows.list()) window.OSWindows.minimize(entry.id);
 }
 
-/* ---------- Start menu + Run ---------- */
-
-/* The launcher and Ctrl+K paint from the same index (window.OSSpotlight.items),
-   so the application button can never offer a different set of destinations
-   than the panel does. Tiles are icon-only; the name is the accessible label
-   and the hover title. */
 function launcherTiles() {
   const items = window.OSSpotlight && typeof window.OSSpotlight.items === "function"
     ? window.OSSpotlight.items()
@@ -129,8 +112,7 @@ function paintPinned(menu) {
   const pinned = menu.querySelector(".os-pinned");
   if (!pinned) return;
   const tiles = launcherTiles();
-  // The shell index always carries the page routes; leave the grid as-is only
-  // if the spotlight module has not loaded yet.
+
   if (!tiles.length) return;
   const signature = tiles.map((item) => item.title).join("|");
   if (pinned.dataset.signature === signature) return;
@@ -156,7 +138,7 @@ function paintPinned(menu) {
     const holder = document.createElement("span");
     holder.className = "os-pin-icon";
     if (item.icon) {
-      holder.innerHTML = item.icon; // OS apps ship ready-made SVG markup
+      holder.innerHTML = item.icon;
     } else {
       const glyph = document.createElement("span");
       glyph.className = "msr";
@@ -175,8 +157,6 @@ function mountStartApps() {
   if (!menu || menu.dataset.wired) return;
   menu.dataset.wired = "1";
 
-  // Repaint whenever the panel opens: apps and routes register after this
-  // module runs, and the index is cached on first use.
   const start = document.getElementById("os-start-button");
   if (start) start.addEventListener("click", () => setTimeout(() => paintPinned(menu), 0));
   setTimeout(() => paintPinned(menu), 0);
@@ -220,8 +200,6 @@ function runDialog() {
   });
 }
 
-/* ---------- dropped files ---------- */
-
 const STUDIO_FILE = /\.(html?|css|m?js|jsx|tsx?|json|md|txt|svg|xml|ya?ml)$/i;
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 
@@ -239,7 +217,7 @@ function mountDropZone() {
   });
   document.addEventListener("drop", async (event) => {
     if (!isOS() || !event.dataTransfer || !event.dataTransfer.files.length) return;
-    // Dropping onto the browser would otherwise navigate away from the desktop.
+
     event.preventDefault();
     for (const file of event.dataTransfer.files) {
       const safe = file.name.replace(/[\\/:*?"<>|]/g, "");
@@ -248,8 +226,6 @@ function mountDropZone() {
     }
   });
 }
-
-/* ---------- left rail ---------- */
 
 function toggleStart() {
   const start = document.getElementById("os-start-button");
@@ -278,8 +254,7 @@ function mountRail() {
       ]);
     });
   });
-  // Spotlight (os/os-ui.mjs) takes the hint pill and Ctrl+K; the Start menu
-  // keeps its own button and Shift+Escape, so neither surface is removed.
+
   const hint = document.getElementById("os-hint");
   if (hint) {
     hint.addEventListener("click", () => {
@@ -289,11 +264,8 @@ function mountRail() {
   }
 }
 
-/* ---------- shortcuts ---------- */
-
 function mountShortcuts() {
-  // Escape closes the launcher sheet before anything else sees the key (the
-  // site binds Escape to the stealth overlay while the sheet is open).
+
   document.addEventListener("keydown", (event) => {
     if (!isOS() || event.key !== "Escape") return;
     if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;

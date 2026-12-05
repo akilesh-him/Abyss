@@ -1,12 +1,4 @@
-/* Java + Android framework binding for the APK runtime.
- *
- * The interpreter calls these JavaScript functions for every class it cannot
- * find in classes.dex. Each entry is `methods`/`staticMethods` keyed by
- * "name/arity", matching the VM's dispatch table.
- *
- * Convention: every function receives (vm, self, args). For instance methods
- * `self` is args[0]; real parameters start at args[1].
- */
+
 
 import { toInt, toDouble, toLong, wideFromLong, isWide } from "./dalvik.mjs";
 
@@ -98,8 +90,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   function dropped(what) {
     log("warn", "Ignored unsupported Android call: " + what);
   }
-
-  /* ------------------------------------------------------------ primitives */
 
   define({
     name: "java.lang.Object",
@@ -521,8 +511,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* --------------------------------------------------------------- android */
-
   const Log = {
     name: "android.util.Log",
     super: "java.lang.Object",
@@ -628,8 +616,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       },
     },
   });
-
-  /* ------------------------------------------------------------------ views */
 
   const View = define({
     name: "android.view.View",
@@ -1025,8 +1011,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* ----------------------------------------------------------------- canvas */
-
   define({
     name: "android.graphics.Color",
     super: "java.lang.Object",
@@ -1364,8 +1348,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* --------------------------------------------------------------- activity */
-
   const Context = define({
     name: "android.content.Context",
     super: "java.lang.Object",
@@ -1485,8 +1467,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     super: "java.lang.Object",
     staticFields: { FEATURE_NO_TITLE: 1, FLAG_FULLSCREEN: 1024, FLAG_KEEP_SCREEN_ON: 128 },
   });
-
-  /* ------------------------------------------------------------------- misc */
 
   function makePreferences() {
     return {
@@ -1706,10 +1686,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* ------------------------------------------------------------------ thread */
-
-  /* One instance stands for the UI thread, so identity checks such as
-     Looper.getMainLooper().getThread() == Thread.currentThread() hold. */
   const mainThread = { __fw: null, __name: "main", __started: true };
 
   const Thread = define({
@@ -1785,8 +1761,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   define({ name: "java.lang.Runnable", super: "java.lang.Object" });
   define({ name: "java.lang.Comparable", super: "java.lang.Object" });
 
-  /* -------------------------------------------------------------- java.security */
-
   define({ name: "java.security.PrivilegedAction", super: "java.lang.Object" });
   define({ name: "java.security.PrivilegedExceptionAction", super: "java.lang.Object" });
 
@@ -1801,8 +1775,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       })(),
     },
   });
-
-  /* ------------------------------------------------------------------ java.io */
 
   define({ name: "java.io.Serializable", super: "java.lang.Object" });
   define({ name: "java.io.Closeable", super: "java.lang.Object" });
@@ -1879,8 +1851,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* -------------------------------------------------------------- exceptions */
-
   const exceptions = [
     ["java.lang.Throwable", "java.lang.Object"],
     ["java.lang.Exception", "java.lang.Throwable"],
@@ -1921,8 +1891,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       },
     });
   }
-
-  /* ------------------------------------------------------------- collections */
 
   define({
     name: "java.util.ArrayList",
@@ -2071,8 +2039,7 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       "size/0": (_vm, self) => self.map.size,
       "isEmpty/0": (_vm, self) => (self.map.size ? 0 : 1),
       "clear/0": (_vm, self) => { self.map.clear(); },
-      /* Map views are collection objects, not raw arrays: callers chain
-         .iterator(), .size() and .toArray() on them (SavedStateRegistry did). */
+
       "keySet/0": (_vm, self) => ({ __fw: classes.get("java.util.HashSet"), items: [...self.map.keys()] }),
       "values/0": (_vm, self) => ({ __fw: classes.get("java.util.ArrayList"), items: [...self.map.values()] }),
       "entrySet/0": (_vm, self) => ({
@@ -2174,8 +2141,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* ---------------------------------------------------- jdk odds and ends */
-
   define({
     name: "java.util.concurrent.atomic.AtomicReference",
     super: "java.lang.Object",
@@ -2264,11 +2229,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* Kotlin coroutines (and most modern libraries) flip state through field
-     updaters rather than an AtomicReference, so their absence aborted every
-     real app with NoClassDefFoundError before its first screen. The VM keeps
-     instance fields in __fields keyed by "name:descriptor", so the updater
-     resolves its field once from the declared name. */
   const updaterFieldName = (vm, value) => {
     if (typeof value === "string") return value;
     try {
@@ -2384,12 +2344,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
-  /* ----------------------------------------------------------- executors
-   * AndroidX schedules lifecycle and result callbacks through Executors even
-   * on the UI thread, so a package fails immediately without these classes.
-   * The interpreter is single-threaded: a task runs in its own turn of the
-   * existing task pump, which keeps ordering deterministic. */
-
   const Future = define({
     name: "java.util.concurrent.Future",
     super: "java.lang.Object",
@@ -2420,7 +2374,7 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   function runTask(vm, task) {
     return (function* () {
       if (!task) return undefined;
-      /* submit() accepts a Callable as well as a Runnable. */
+
       return yield* vm.callMethod(task, implementsCallable(task) ? "call" : "run", 0, []);
     })();
   }
@@ -2793,8 +2747,6 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       "toString/0": (_vm, self) => self.value || "",
     },
   });
-
-  /* ---------------------------------------------------------------- assembly */
 
   framework.context = { __fw: Context };
   framework.onTitle = null;

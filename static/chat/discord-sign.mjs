@@ -1,21 +1,9 @@
-/* "Join Discord" menu in the Community chat sidebar.
- *
- * It lives above the signed-in user's row and unfolds three routes into the
- * same server:
- *   Open direct     -> the plain invite, opened in a new tab;
- *   Open via Proxy  -> the invite inside the built-in proxied browser, which
- *                      keeps its own session; without that browser the link
- *                      falls back to /api/app-proxy in a new tab;
- *   Open via WidgetApp -> WidgetBot's <widgetbot> embed in an in-page overlay,
- *                      so the server can be read without leaving Abyss.
- */
+
 
 const INVITE = "https://discord.gg/GQksj9GhpK";
 const SERVER_ID = "1567268990802329632";
 const WIDGET_SRC = "https://cdn.jsdelivr.net/npm/@widgetbot/html-embed";
 
-/* Same encoding as src/app-proxy-core.mjs: the path form carries the origin
- * base64url-encoded, so relative links inside the proxied page keep working. */
 function base64Url(text) {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
@@ -41,8 +29,6 @@ let widgetScript = null;
 let widgetMounted = false;
 let previousFocus = null;
 
-/* ---- the Join Discord dropdown ---- */
-
 const invite = document.getElementById("chat-discord-invite");
 const inviteToggle = document.getElementById("discord-invite-toggle");
 const inviteMenu = document.getElementById("discord-invite-menu");
@@ -61,8 +47,7 @@ function setInviteMenu(open, restoreFocus = false) {
 
 if (inviteToggle && inviteMenu) {
   inviteToggle.addEventListener("click", () => setInviteMenu(inviteMenu.hidden));
-  /* Choosing an option (including the widget, which opens its own overlay)
-     closes the menu. */
+
   inviteMenu.addEventListener("click", (event) => {
     if (event.target.closest(".chat-discord-option")) setInviteMenu(false);
   });
@@ -82,8 +67,7 @@ if (proxyLink) {
   proxyLink.href = proxyHref(INVITE);
   proxyLink.target = "_blank";
   proxyLink.rel = "noopener noreferrer";
-  /* The request belongs in the app's own browser, not a native tab: that is
-     where the proxied session, relay failover and sign-out live. */
+
   proxyLink.addEventListener("click", (event) => {
     const browser = window.SlipstreamBrowser;
     if (!browser || typeof browser.open !== "function") return;
@@ -116,8 +100,7 @@ async function openWidget() {
   if (closeButton) closeButton.focus({ preventScroll: true });
   if (widgetMounted) return;
   if (note) note.textContent = "Loading the Discord widget…";
-  /* WidgetBot's html-embed mounts the <widgetbot> tags that exist when its
-     script runs, so the tag goes in first and the script is fetched after it. */
+
   const widget = document.createElement("widgetbot");
   widget.setAttribute("server", SERVER_ID);
   widget.setAttribute("width", "800");

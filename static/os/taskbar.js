@@ -4,8 +4,6 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
 (function () {
   "use strict";
 
-  // Route taskbar persistence through AbyssEnv's safe store so file://, data:
-  // and about:blank fall back to memory instead of throwing a SecurityError.
   var store = function () { return (window.AbyssEnv && window.AbyssEnv.storage) || window.localStorage; };
   var U = window.UBGUI;
 
@@ -118,8 +116,7 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
     }
     startButton.setAttribute("aria-expanded", "false");
     if (startMenu.hidden) return;
-    // launcher/Wrapper.qml animates offsetScale back to 1 (Anim {}, 500ms)
-    // before the sheet stops being visible.
+
     startMenu.classList.add("is-closing");
     startMenuCloseTimer = setTimeout(finishStartMenuClose, 540);
   }
@@ -139,8 +136,7 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
   }
 
   startButton.addEventListener("click", function () {
-    // While the sheet is sliding out it is still visible, so a second press
-    // should not re-open it from halfway.
+
     if (startMenu.classList.contains("is-closing")) return;
     setStartMenu(startMenu.hidden);
   });
@@ -210,9 +206,7 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
     var now = new Date();
     var clockEl = document.getElementById("os-clock");
     if (!clockEl) return;
-    // The desktop clock is painted by os-caelestia.mjs (hour, colon, minute and
-    // the month/day column are separate nodes), so this only fills the old
-    // single-line clock on the other layouts.
+
     if (document.getElementById("os-clock-hour")) return;
     var time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
     var date = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });

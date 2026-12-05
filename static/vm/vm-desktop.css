@@ -1,15 +1,9 @@
-/* Full-screen cloud desktop.
- *
- * The visitor gets the machine edge to edge: no site chrome, no scrollbars,
- * and the guest desktop scaled to the exact browser viewport. The view is
- * pinned with `position: fixed; inset: 0` so it always measures 100vw x 100vh
- * regardless of what the surrounding app shell is doing. */
+
 
 body.vm-desktop-active {
   overflow: hidden !important;
 }
 
-/* Hide the site chrome so nothing competes with the desktop. */
 body.vm-desktop-active #shell > .topbar,
 body.vm-desktop-active .os-taskbar,
 body.vm-desktop-active .whats-new {
@@ -32,7 +26,6 @@ body.vm-desktop-active .whats-new {
   display: none !important;
 }
 
-/* Stage holds whichever surface is currently live. */
 .vm-stage {
   position: absolute;
   inset: 0;
@@ -42,7 +35,6 @@ body.vm-desktop-active .whats-new {
   background: #05070f;
 }
 
-/* Remote console (platform WebSocket stream). */
 .vm-frame {
   display: block;
   width: 100vw;
@@ -57,7 +49,6 @@ body.vm-desktop-active .whats-new {
   display: none !important;
 }
 
-/* Fallback: v86 Linux scaled into the viewport. */
 .vm-local {
   position: absolute;
   inset: 0;
@@ -87,8 +78,6 @@ body.vm-desktop-active .whats-new {
   white-space: pre;
 }
 
-/* The guest desktop draws into the canvas. v86 hides it in text mode by
-   setting display: none inline, so this block is only the graphics-mode look. */
 .vm-local #screen_container canvas {
   display: block;
   width: 100% !important;
@@ -99,7 +88,6 @@ body.vm-desktop-active .whats-new {
   image-rendering: pixelated;
 }
 
-/* Loading / status veil. */
 .vm-overlay {
   position: absolute;
   inset: 0;
@@ -188,7 +176,6 @@ body.vm-desktop-active .whats-new {
   background: #4a7cec;
 }
 
-/* Compact control bar that fades away so the desktop stays unobstructed. */
 .vm-bar {
   position: absolute;
   top: 0;

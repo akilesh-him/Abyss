@@ -1,14 +1,4 @@
-/* APK runtime entry point for ABYSS.
- *
- * Flow: pick/drop an .apk (or open an installed store package) -> unpack it ->
- * parse the binary manifest -> load classes.dex -> start the launcher activity
- * on the in-page Dalvik interpreter built here.
- *
- * The app runs inside a sandboxed "device" surface in the window, with its log
- * streamed next to it. Anything the bundled framework layer cannot provide is
- * reported as a runtime error with the exact missing class/method instead of
- * being silently ignored.
- */
+
 
 import { ZipArchive } from "./zip.mjs";
 import { parseAndroidManifest } from "./axml.mjs";
@@ -62,8 +52,6 @@ function toast(message) {
   if (window.UBGUI && typeof window.UBGUI.toast === "function") window.UBGUI.toast(String(message));
   else logToConsole(null, "info", message);
 }
-
-/* ------------------------------------------------------------------ reading */
 
 async function inspectApk(file) {
   const archive = await ZipArchive.fromBlob(file);
@@ -135,7 +123,6 @@ function resolveActivity(report) {
   const declared = qualify(manifest.launcherActivity);
   if (declared) return declared;
 
-  // No launcher in the manifest: pick the first class that looks like an Activity.
   for (const dex of report.dexFiles) {
     for (const name of dex.classNames()) {
       if (/Activity$/.test(name)) return name;
@@ -148,8 +135,6 @@ function resolveActivity(report) {
   }
   return null;
 }
-
-/* ----------------------------------------------------------------- shell UI */
 
 function openWindow(title, viewId) {
   const view = document.createElement("section");
@@ -261,8 +246,6 @@ function renderError(container, error) {
       "</section>" +
     "</div>";
 }
-
-/* ---------------------------------------------------------------- execution */
 
 function runApp(container, report, win) {
   const packageName = (report.manifest && report.manifest.packageName) || "app";
@@ -397,8 +380,6 @@ async function startInto(container, report, win) {
   runApp(container, report, win);
 }
 
-/* -------------------------------------------------------------- entrypoints */
-
 async function launchApk(file) {
   if (!file) throw new Error("No file selected");
   if (!/\.apk$/i.test(file.name || "")) throw new Error("Expected an .apk file");
@@ -444,9 +425,6 @@ function renderDownloadError(container, error, downloadUrl) {
   container.querySelector("[data-apk-pick]").onclick = pickApk;
 }
 
-/* Opens an installed store package. The APK bytes are fetched through the
- * same-origin app proxy (which passes non-HTML bodies through) so the browser
- * is not blocked by the vendor's missing CORS headers. */
 async function openPackage(options) {
   const config = typeof options === "string" ? { url: options } : options || {};
   const name = String(config.name || "Android app");

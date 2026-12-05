@@ -1,10 +1,4 @@
-/* Abyss App Store.
- *
- * Installed manifests live in localStorage, dynamically register with the
- * desktop app registry, and sync to the desktop grid and Start menu. Widgets
- * and themes hand off to their own engines; app windows use the sandboxed
- * proxy runtime.
- */
+
 import { showMenu } from "./os-apps.mjs";
 import {
   MANIFEST_CATEGORIES,
@@ -120,8 +114,6 @@ function registryId(id) {
   return "installed:" + id;
 }
 
-/* Downloaded installers are files on the user's device, not windows the shell
-   can mount, so they never register a desktop icon or Start-menu entry. */
 function isDownloadPackage(manifest) {
   return Array.isArray(manifest.downloads) && manifest.downloads.length > 0;
 }
@@ -283,9 +275,6 @@ function openDirect(manifest) {
   }
 }
 
-/* Hands the package to the browser as a real file download: the anchor points
-   at the vendor's installer, so the browser's own download manager owns the
-   transfer and the bytes never pass through Abyss. */
 function downloadPackage(manifest, pkg) {
   const target = pkg || manifest.downloads[0];
   if (!target) return false;
@@ -307,8 +296,6 @@ function downloadPackage(manifest, pkg) {
   return true;
 }
 
-/* Android packages get one extra step: the row that launches them lives on the
-   Games page, so offer to take the user there as soon as they install one. */
 let androidPrompt = null;
 
 function goToGames() {
@@ -362,8 +349,6 @@ function showAndroidPrompt(manifest) {
   actions.lastChild.focus();
 }
 
-/* The APK runtime is client-side and cannot read cross-origin APKs itself, so
-   the same-origin app proxy streams the package (subject to its 15 MiB cap). */
 async function openAndroid(id) {
   const entry = installed[id];
   if (!entry) return null;
@@ -378,7 +363,7 @@ async function openAndroid(id) {
     toast("The Android runtime is not available in this shell.");
     return null;
   }
-  /* The app proxy may still be probing whether this host serves /api/app-proxy. */
+
   try { await ensureAppProxyBase(); } catch {}
   let proxiedUrl = "";
   try { proxiedUrl = resolveAppUrl(pkg.url); } catch {}
@@ -655,8 +640,7 @@ function paintDetail(host) {
     link.rel = "noopener noreferrer";
     host.append(link);
   }
-  /* A downloaded installer has no window to launch, so the launch-mode picker
-     only shows for packages the shell actually mounts. */
+
   if (!downloadable) {
     const modeLabel = el("label", "os-store-field");
     modeLabel.append(el("span", "", "Launch mode"));
@@ -1014,8 +998,7 @@ async function loadCatalog() {
   loading = true;
   catalogError = "";
   if (bodyRef) paintStore();
-  // Standalone editions bake the catalog into the page; a null-origin fetch
-  // of store/catalog.json cannot succeed without a server.
+
   const baked = typeof window !== "undefined" ? window.__ABYSS_STORE_CATALOG__ : null;
   if (baked) {
     catalog = (Array.isArray(baked) ? baked : baked.apps || [])

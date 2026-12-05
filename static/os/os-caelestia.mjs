@@ -1,21 +1,4 @@
-/* Caelestia-style bar, clock, popouts, OSD and lock.
- *
- * The reference shell under reference-ui/shell-qml is Caelestia: a Material 3
- * desktop whose bar is a column of entries (logo, workspaces, the active
- * window title, tray, status icons, power), with the clock painted on the
- * wallpaper. This module owns the parts of that shell the desktop surface
- * needs at runtime and that have no equivalent in os-shell.mjs:
- *
- *   - the desktop clock (HH:MM | MONTH / day / weekday);
- *   - workspace dots, one per open window, that focus that window;
- *   - the rotated active-window title and its category icon;
- *   - bar popouts for audio, battery and notifications;
- *   - the on-screen display used for volume and brightness;
- *   - the lock surface.
- *
- * Everything is feature-detected: battery falls back to a note when the API is
- * missing, and audio falls back to the page's media elements.
- */
+
 
 const $ = (id) => document.getElementById(id);
 const isOS = () => document.body.getAttribute("data-layout") === "os";
@@ -30,8 +13,6 @@ const APP_ICONS = {
   "app:win32": "window",
   "app:personalize": "palette",
 };
-
-/* ---------- clock ---------- */
 
 const pad = (value) => String(value).padStart(2, "0");
 
@@ -53,8 +34,6 @@ function paintClock() {
   if (lockTime) lockTime.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
   if (lockDate) lockDate.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 }
-
-/* ---------- workspaces + active window ---------- */
 
 function windowsApi() {
   return window.OSWindows && typeof window.OSWindows.list === "function" ? window.OSWindows : null;
@@ -94,8 +73,6 @@ function paintBar() {
   }
 }
 
-/* ---------- on-screen display ---------- */
-
 let osdTimer = null;
 
 function showOSD(icon, value, label) {
@@ -112,8 +89,6 @@ function showOSD(icon, value, label) {
   clearTimeout(osdTimer);
   osdTimer = setTimeout(() => { osd.hidden = true; }, 2000);
 }
-
-/* ---------- audio ---------- */
 
 const AUDIO_KEY = "stash_desktop_volume";
 
@@ -132,14 +107,12 @@ function applyVolume(level) {
   localStorage.setItem(AUDIO_KEY, String(safe));
   for (const media of mediaElements()) {
     if (!media.dataset.abyssVolume) media.dataset.abyssVolume = String(media.volume);
-    try { media.volume = Math.min(1, safe / 100); } catch { /* some streams refuse a volume */ }
+    try { media.volume = Math.min(1, safe / 100); } catch {   }
   }
   const icon = $("os-rail-volume-icon");
   if (icon) icon.textContent = safe === 0 ? "volume_off" : safe < 45 ? "volume_down" : "volume_up";
   return safe;
 }
-
-/* ---------- popouts ---------- */
 
 let popoutAnchor = null;
 
@@ -297,8 +270,6 @@ function openPopout(name, anchor) {
   }
 }
 
-/* ---------- unread badge ---------- */
-
 function refreshBadge() {
   const unread = $("whats-new-unread");
   const badge = $("os-rail-badge");
@@ -311,8 +282,6 @@ function refreshBadge() {
     bell.title = bell.getAttribute("aria-label");
   }
 }
-
-/* ---------- audio visualiser ---------- */
 
 function mountVisualiser() {
   const audio = document.getElementById("abyss-music-audio") || document.querySelector("audio");
@@ -332,8 +301,6 @@ function mountVisualiser() {
   let bins = null;
   let attached = false;
 
-  // A media element can only be routed once; when another part of the page got
-  // there first this quietly stays off rather than breaking playback.
   function attach() {
     if (attached) return true;
     try {
@@ -368,8 +335,7 @@ function mountVisualiser() {
     analyser.getByteFrequencyData(bins);
     let energy = 0;
     for (const value of bins) energy += value;
-    // Silence, or a cross-origin stream the analyser cannot read: stay hidden
-    // instead of drawing bars that mean nothing.
+
     if (energy < 40 * bins.length * 0.06) {
       canvas.style.opacity = "0";
       return;
@@ -406,8 +372,6 @@ function mountVisualiser() {
   document.addEventListener("keydown", arm);
 }
 
-/* ---------- lock ---------- */
-
 function lock() {
   const lockEl = $("os-lock");
   if (!lockEl) return;
@@ -420,8 +384,7 @@ function lock() {
 function unlock() {
   const lockEl = $("os-lock");
   if (!lockEl || lockEl.hidden || lockEl.classList.contains("is-unlocking")) return;
-  // LockSurface.qml runs its unlock animation before the surface goes away
-  // (background fades out over Anim.StandardLarge, 600ms).
+
   lockEl.classList.add("is-unlocking");
   let done = false;
   const finish = () => {
@@ -433,8 +396,6 @@ function unlock() {
   lockEl.addEventListener("animationend", finish, { once: true });
   setTimeout(finish, 700);
 }
-
-/* ---------- launcher tabs ---------- */
 
 function tabTo(name) {
   const menu = $("os-start-menu");
@@ -453,7 +414,7 @@ function tabTo(name) {
     apply();
     return;
   }
-  // ContentList.qml fades out (Anim.DefaultEffects, 200ms), swaps, fades in.
+
   body.classList.add("is-switching");
   setTimeout(() => {
     apply();
@@ -491,13 +452,8 @@ function paintLauncherPickers() {
   }
 }
 
-/* ---------- wiring ---------- */
-
 function start() {
-  // #shell is its own stacking context (z-index 10) while windows are appended
-  // to <body> at z-index 200+, so the bar would disappear under any window that
-  // covers it. Caelestia's bar is a layer-shell surface, so the equivalent here
-  // is to lift the desktop chrome out of #shell and onto the body.
+
   for (const id of ["os-taskbar", "os-dock-extras", "os-hint", "os-popout", "os-osd", "os-lock", "os-launcher-scrim", "os-start-menu"]) {
     const node = $(id);
     if (node && node.parentElement !== document.body) document.body.append(node);
@@ -546,7 +502,6 @@ function start() {
     });
   }
 
-  // the shell's own brightness/volume sliders raise the same OSD
   document.addEventListener("input", (event) => {
     const input = event.target;
     if (!input || input.type !== "range" || !input.closest("#cs-quick")) return;
@@ -554,7 +509,6 @@ function start() {
     showOSD(brightness ? "brightness_6" : "volume_up", Number(input.value));
   });
 
-  // launcher scrim follows the menu's hidden attribute
   const menu = $("os-start-menu");
   const scrim = $("os-launcher-scrim");
   if (menu && scrim) {

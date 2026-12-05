@@ -1,35 +1,30 @@
-/**
- * VM Multiplayer Overlay - Shared cursors, control arbitration, input interception
- * Attaches to the VM viewport and manages multiplayer visual layer
- */
+
 (function () {
   'use strict';
 
-  const CURSOR_SEND_INTERVAL = 50; // 20fps for sending own cursor
-  const CURSOR_LERP_FACTOR = 0.3; // Smooth interpolation for remote cursors
-  const CURSOR_NAME_TIMEOUT = 2000; // Hide name badge after idle
+  const CURSOR_SEND_INTERVAL = 50;
+  const CURSOR_LERP_FACTOR = 0.3;
+  const CURSOR_NAME_TIMEOUT = 2000;
 
   class VMMultiplayerOverlay {
     constructor(options = {}) {
       this.multiplayerClient = options.multiplayerClient;
-      this.viewport = options.viewport; // The element containing the VM (iframe or canvas)
-      this.container = options.container; // Parent container for overlay
+      this.viewport = options.viewport;
+      this.container = options.container;
 
       this.canvas = null;
       this.ctx = null;
-      this.remoteCursors = new Map(); // participantId -> { x, y, targetX, targetY, name, color, lastUpdate, nameTimer }
+      this.remoteCursors = new Map();
       this.localCursor = { x: 0, y: 0 };
       this.animationFrame = null;
       this.cursorSendTimer = null;
       this.resizeObserver = null;
       this.boundHandlers = {};
 
-      // Control arbitration state
       this.hasControl = false;
       this.isSpectator = false;
       this.controlRequestPopup = null;
 
-      // Input interception
       this.inputInterceptActive = false;
       this.originalPointerEvents = null;
     }
@@ -47,7 +42,7 @@
     }
 
     createOverlay() {
-      // Create canvas overlay
+
       this.canvas = document.createElement('canvas');
       this.canvas.id = 'vm-multiplayer-cursor-overlay';
       this.canvas.style.cssText = `
@@ -62,7 +57,6 @@
       this.ctx = this.canvas.getContext('2d');
       this.container.appendChild(this.canvas);
 
-      // Create control indicator badge
       this.controlBadge = document.createElement('div');
       this.controlBadge.id = 'vm-control-badge';
       this.controlBadge.style.cssText = `
@@ -104,7 +98,7 @@
     }
 
     bindEvents() {
-      // Multiplayer client events
+
       this.boundHandlers.onCursor = this.handleRemoteCursor.bind(this);
       this.boundHandlers.onControlChanged = this.handleControlChanged.bind(this);
       this.boundHandlers.onControlRequest = this.handleControlRequest.bind(this);
@@ -121,21 +115,17 @@
       this.multiplayerClient.on('connected', this.boundHandlers.onConnected);
       this.multiplayerClient.on('disconnected', this.boundHandlers.onDisconnected);
 
-      // Viewport events for local cursor tracking
       this.boundHandlers.onMouseMove = this.handleLocalMouseMove.bind(this);
       this.boundHandlers.onMouseLeave = this.handleLocalMouseLeave.bind(this);
       this.viewport.addEventListener('mousemove', this.boundHandlers.onMouseMove, { passive: true });
       this.viewport.addEventListener('mouseleave', this.boundHandlers.onMouseLeave, { passive: true });
 
-      // Resize handling
       this.resizeObserver = new ResizeObserver(() => this.updateCanvasSize());
       this.resizeObserver.observe(this.container);
 
-      // Initial control state
       this.updateControlState(this.multiplayerClient.getHasControl());
     }
 
-    // Multiplayer event handlers
     handleConnected() {
       this.updateControlState(this.multiplayerClient.getHasControl());
     }
@@ -146,14 +136,14 @@
     }
 
     handleRemoteCursor(data) {
-      // Skip own cursor
+
       if (data.participantId === this.multiplayerClient.getParticipantId()) return;
 
       const existing = this.remoteCursors.get(data.participantId);
       const now = Date.now();
 
       if (existing) {
-        // Smooth interpolation target
+
         existing.targetX = data.x;
         existing.targetY = data.y;
         existing.name = data.participantName;
@@ -172,7 +162,6 @@
         });
       }
 
-      // Show name badge temporarily
       this.showCursorName(data.participantId);
     }
 
@@ -182,14 +171,14 @@
     }
 
     handleControlRequest(data) {
-      // Show approval popup
+
       this.showControlRequestPopup(data.requesterId, data.requesterName);
     }
 
     handleControlRequestResponse(data) {
       this.hideControlRequestPopup();
       if (!data.approved) {
-        // Show denied toast
+
         if (window.UBGUI && window.UBGUI.toast) {
           window.UBGUI.toast('Control request denied');
         }
@@ -199,12 +188,11 @@
     handleParticipantLeft(data) {
       this.remoteCursors.delete(data.participantId);
       if (data.participantId === this.multiplayerClient.getActiveControllerId()) {
-        // Controller left, control transferred automatically
+
         this.updateControlState(this.multiplayerClient.getHasControl());
       }
     }
 
-    // Local cursor tracking
     handleLocalMouseMove(event) {
       if (!this.containerRect) return;
 
@@ -215,19 +203,16 @@
       this.localCursor.x = x;
       this.localCursor.y = y;
 
-      // Normalize to 0-1
       const normX = Math.max(0, Math.min(1, x / rect.width));
       const normY = Math.max(0, Math.min(1, y / rect.height));
 
-      // Send to server (throttled by client)
       this.multiplayerClient.sendCursor(x, y, rect.width, rect.height);
     }
 
     handleLocalMouseLeave() {
-      // Don't send cursor when mouse leaves
+
     }
 
-    // Control arbitration UI
     updateControlState(hasControl) {
       this.hasControl = hasControl;
       this.isSpectator = !hasControl && this.multiplayerClient.getIsConnected();
@@ -270,7 +255,6 @@
         }
       }
 
-      // Enable/disable input interception
       this.setInputInterception(!hasControl && this.isSpectator);
     }
 
@@ -278,7 +262,6 @@
       const roster = this.multiplayerClient.getRoster().filter(r => r.id !== this.multiplayerClient.getParticipantId());
       if (!roster.length) return;
 
-      // Create dropdown menu
       const menu = document.createElement('div');
       menu.id = 'vm-pass-control-menu';
       menu.style.cssText = `
@@ -326,7 +309,6 @@
         btn.onmouseleave = () => btn.style.background = 'transparent';
       });
 
-      // Close on outside click
       setTimeout(() => {
         const closeHandler = (e) => {
           if (!menu.contains(e.target) && e.target !== this.controlBadge.querySelector('#vm-relinquish-btn')) {
@@ -388,7 +370,6 @@
         this.hideControlRequestPopup();
       };
 
-      // Auto-deny after 30 seconds
       setTimeout(() => {
         if (this.controlRequestPopup) {
           this.multiplayerClient.respondToControlRequest(requesterId, false);
@@ -409,15 +390,14 @@
       return p ? p.color : '#888';
     }
 
-    // Input interception for spectators
     setInputInterception(enable) {
       if (enable === this.inputInterceptActive) return;
       this.inputInterceptActive = enable;
 
       if (enable) {
-        // Block pointer events on viewport for spectators
+
         this.viewport.style.pointerEvents = 'none';
-        // Add visual indicator
+
         if (!this.spectatorOverlay) {
           this.spectatorOverlay = document.createElement('div');
           this.spectatorOverlay.style.cssText = `
@@ -438,7 +418,6 @@
       }
     }
 
-    // Cursor rendering
     startRenderLoop() {
       const render = () => {
         this.renderCursors();
@@ -454,15 +433,13 @@
       this.ctx.clearRect(0, 0, width, height);
       const now = Date.now();
 
-      // Render remote cursors with interpolation
       for (const [id, cursor] of this.remoteCursors) {
-        // Remove stale cursors (no update for 5 seconds)
+
         if (now - cursor.lastUpdate > 5000) {
           this.remoteCursors.delete(id);
           continue;
         }
 
-        // Lerp towards target
         cursor.x += (cursor.targetX - cursor.x) * CURSOR_LERP_FACTOR;
         cursor.y += (cursor.targetY - cursor.y) * CURSOR_LERP_FACTOR;
 
@@ -477,19 +454,16 @@
       const ctx = this.ctx;
       const size = 24;
 
-      // Cursor shadow
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(-Math.PI / 4);
 
-      // Outer glow
       const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size);
       gradient.addColorStop(0, color + 'CC');
       gradient.addColorStop(1, color + '00');
       ctx.fillStyle = gradient;
       ctx.fillRect(-size, -size, size * 2, size * 2);
 
-      // Cursor body
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(size * 0.7, size * 0.3);
@@ -507,7 +481,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Inner highlight
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(size * 0.4, size * 0.15);
@@ -520,7 +493,6 @@
 
       ctx.restore();
 
-      // Name badge
       if (showName && name) {
         ctx.font = '500 11px Inter, system-ui';
         const metrics = ctx.measureText(name);
@@ -529,13 +501,11 @@
         const badgeX = x + size * 0.5;
         const badgeY = y - badgeHeight - 4;
 
-        // Badge background
         ctx.fillStyle = 'rgba(10, 14, 28, 0.95)';
         ctx.strokeStyle = color;
         ctx.lineWidth = 1;
         this.roundRect(ctx, badgeX, badgeY, badgeWidth, badgeHeight, 10, true, true);
 
-        // Name text
         ctx.fillStyle = '#e8eaf2';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -573,11 +543,9 @@
     }
 
     startCursorSender() {
-      // Cursor sending is handled by mousemove event directly (throttled by client)
-      // This is just a placeholder for any periodic updates needed
+
     }
 
-    // Cleanup
     destroy() {
       if (this.animationFrame) {
         cancelAnimationFrame(this.animationFrame);
@@ -592,7 +560,6 @@
         this.resizeObserver = null;
       }
 
-      // Remove event listeners
       if (this.multiplayerClient) {
         this.multiplayerClient.off('cursor', this.boundHandlers.onCursor);
         this.multiplayerClient.off('control_changed', this.boundHandlers.onControlChanged);
@@ -608,7 +575,6 @@
         this.viewport.removeEventListener('mouseleave', this.boundHandlers.onMouseLeave);
       }
 
-      // Remove DOM elements
       if (this.canvas) this.canvas.remove();
       if (this.controlBadge) this.controlBadge.remove();
       if (this.spectatorOverlay) this.spectatorOverlay.remove();

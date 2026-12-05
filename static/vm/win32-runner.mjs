@@ -1,12 +1,4 @@
-/* Windows (.exe) runner entry page.
- *
- * The runtime itself is a BoxedWine build vendored under win32/ (engine plus a
- * Wine 1.7.55 filesystem in boxedwine/fs). This page checks that the runtime is
- * present and hands the browser over to it, keeping the query string so
- * ?file= / ?handoff= survive. If the runtime is missing (a partial deploy, or a
- * checkout without the vendored build) it explains how to add it instead of
- * showing a broken iframe.
- */
+
 const state = document.getElementById("state");
 const main = document.getElementById("main");
 const RUNTIME = "win32/index.html";

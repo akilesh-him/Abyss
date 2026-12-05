@@ -1,20 +1,4 @@
-/* Web OS UI upgrade.
- *
- * Three surfaces, all additive: the desktop shell under os/ keeps its layout,
- * ids and window handling, and nothing here moves the workspace label, the
- * left rail, the bell, the hint pill, the clock or the wallpaper.
- *
- *   1. Dynamic Island — a top-centre status/music pill (compact + expanded)
- *      that drives the existing Music module and the wallpaper picker.
- *   2. Spotlight — the Ctrl+K launcher, replacing the Start-menu sheet for
- *      that shortcut only. Every card launches through an existing handler
- *      (os-windows' desktop link delegation or OSApps.open), never a new one.
- *   3. Notification quick controls — Tab Cloak, UI sounds, Performance mode
- *      and Hide Desktop Widgets, rendered inside the existing updates panel.
- *
- * Preferences are localStorage values read defensively: a blocked or corrupt
- * store leaves the desktop working with defaults.
- */
+
 import { VM_CONFIG } from "../vm/vm-hub.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -39,8 +23,6 @@ const DRIVE_ICON =
 
 const WALLPAPER_ORDER = ["alpine", "anime-gojo", "anime-naruto", "motion-naruto", "motion-gojo"];
 
-/* The island accent is derived from the wallpaper so the two choices stay in
-   step: setWallpaper() owns the image, this table owns the accent it implies. */
 const WALLPAPER_ACCENTS = {
   alpine: "#60a5fa",
   "anime-gojo": "#8b7bff",
@@ -53,7 +35,6 @@ const WALLPAPER_ACCENTS = {
   "motion-jarona": "#5ee6a3",
 };
 
-/* Display names describe the mode, never the engine package behind it. */
 const ENGINE_LABELS = {
   fusion: "Hybrid",
   v2: "Hybrid",
@@ -66,15 +47,13 @@ const ENGINE_LABELS = {
   direct: "Direct",
 };
 
-/* ---------- storage ---------- */
-
 function readFlag(key, fallback) {
   try {
     const value = window.localStorage.getItem(key);
     if (value === "true") return true;
     if (value === "false") return false;
   } catch {
-    /* storage can be blocked (private mode); the default is used */
+
   }
   return fallback;
 }
@@ -83,7 +62,7 @@ function writeFlag(key, value) {
   try {
     window.localStorage.setItem(key, value ? "true" : "false");
   } catch {
-    /* the setting simply will not survive a reload */
+
   }
 }
 
@@ -111,8 +90,6 @@ const state = {
   volume: readNumber(KEYS.volume, 100),
 };
 
-/* ---------- small helpers ---------- */
-
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -132,8 +109,6 @@ function icon(name) {
 
 const clock = () => (window.UBG && window.UBG.settings ? window.UBG.settings : null);
 
-/* ---------- UI sounds ---------- */
-
 let audioContext = null;
 let soundArmed = false;
 
@@ -149,8 +124,6 @@ function armAudio() {
   return audioContext;
 }
 
-/* A short, quiet triangle blip. Created only after a gesture and only when the
-   setting is on, so a page that autoplays sound never surprises anyone. */
 function blip(frequency, duration = 0.055, gain = 0.028) {
   if (!state.sounds) return;
   const ctx = armAudio();
@@ -167,7 +140,7 @@ function blip(frequency, duration = 0.055, gain = 0.028) {
     osc.start();
     osc.stop(ctx.currentTime + duration + 0.01);
   } catch {
-    /* an unsupported Web Audio graph must never break the click */
+
   }
 }
 
@@ -177,8 +150,6 @@ function armSoundOnGesture() {
   document.addEventListener("pointerdown", () => armAudio(), { once: true, capture: true });
   document.addEventListener("keydown", () => armAudio(), { once: true, capture: true });
 }
-
-/* ---------- performance mode + widgets ---------- */
 
 function syncPerformanceControls() {
   const quick = $("wu-perf");
@@ -201,8 +172,6 @@ function setWidgetsHidden(hidden, persist = true) {
   const button = $("wu-widgets");
   if (button) button.setAttribute("aria-checked", String(state.widgets));
 }
-
-/* ---------- tab cloak ---------- */
 
 let cloakRestore = null;
 
@@ -228,8 +197,6 @@ function setCloak(on, persist = true) {
   const button = $("wu-tab-cloak");
   if (button) button.setAttribute("aria-checked", String(state.cloak));
 }
-
-/* ---------- media ---------- */
 
 function musicAudio() {
   return $("abyss-music-audio");
@@ -274,8 +241,6 @@ function applyStoredVolume() {
   });
 }
 
-/* ---------- island: status ---------- */
-
 function visible(node) {
   return !!node && node.offsetParent !== null;
 }
@@ -303,8 +268,6 @@ function statusText() {
   }
   return "Abyss Ready";
 }
-
-/* ---------- island: markup ---------- */
 
 let island = null;
 let islandToggle = null;
@@ -418,9 +381,7 @@ function buildIsland() {
     } catch {}
     syncIsland();
   });
-  /* The Music hub exposes one track at a time (toggle/current/playing) and no
-     queue, so there is nothing honest to skip to. The button stays visible but
-     disabled instead of pretending to work. */
+
   islandNext.disabled = true;
   islandNext.title = "The Music hub has no next-track action; pick a track there.";
 
@@ -452,7 +413,7 @@ function buildWallpaperSwatches() {
   const wallpapers = (window.UBG && window.UBG.wallpapers) || {};
   for (const key of WALLPAPER_ORDER) {
     const entry = wallpapers[key];
-    if (!entry) continue; // never render a wallpaper the site does not have
+    if (!entry) continue;
     const button = el("button", "abyss-swatch");
     button.type = "button";
     button.dataset.wallpaperKey = key;
@@ -514,8 +475,7 @@ function expandIsland(pin) {
   blip(620, 0.05);
   syncIsland();
   if (window.innerWidth < 700) {
-    // On a phone the panel is taller than the space above the clock; keep the
-    // top of it reachable.
+
     islandPanel.scrollTop = 0;
   }
 }
@@ -533,8 +493,6 @@ function isIslandExpanded() {
   return !!island && state.expanded;
 }
 
-/* One repaint per second plus on demand. Repainting only on change keeps the
-   pill from flickering while a scrubber is being dragged. */
 let islandSignature = "";
 
 function syncIsland() {
@@ -545,14 +503,11 @@ function syncIsland() {
   const playing = track ? track.playing : false;
 
   island.dataset.playing = String(playing);
-  // The compact pill only shows the media block when there is a track, so a
-  // quiet desktop reads like the rest of the shell instead of filler text.
+
   island.dataset.media = String(!!track);
   if (islandStatusLabel) islandStatusLabel.textContent = status;
   if (islandTrackLabel) islandTrackLabel.textContent = track ? track.title : "No Media Playing";
 
-  // Only the text/artwork drives a repaint; the scrubber below updates every
-  // tick without rebuilding the pill (and without re-measuring its width).
   const signature = [
     status,
     track ? track.title : "",
@@ -607,8 +562,6 @@ function syncIsland() {
   }
 }
 
-/* ---------- Spotlight ---------- */
-
 let spotlight = null;
 let spotlightInput = null;
 let spotlightCats = null;
@@ -635,7 +588,6 @@ const CATEGORIES = [
 const CATEGORY_ORDER = ["actions", "apps", "games", "movies", "vms", "modes", "ai"];
 const CATEGORY_LABELS = { actions: "Actions", apps: "Apps", games: "Games", movies: "Movies", vms: "Virtual machines", modes: "Modes", ai: "AI" };
 
-/* Type ">" in the launcher to run one of these instead of opening a page. */
 function buildActions() {
   const nextKey = (collection, current) => {
     const keys = Object.keys(collection || {});
@@ -702,8 +654,7 @@ function buildActions() {
       subtitle: "Sticky note and to-do list",
       glyph: "checklist",
       keywords: "notes note sticky todo tasks list dashboard",
-      // Defer: the launching click would otherwise bubble to the dashboard's
-      // own outside-click handler and close it in the same event.
+
       run: () => setTimeout(() => window.OSDashboard?.open(), 0),
     },
     {
@@ -723,18 +674,10 @@ function buildActions() {
   ];
 }
 
-/* Every entry below is something the site already ships: a desktop app from
- * os-apps.mjs, a route that has a view, a game from the loaded library, a
- * machine in vm/vm-hub.mjs, an engine from the Browser's selector, or an AI
- * mode that exists in index.html. Movies list the hub rather than inventing
- * titles: the catalogue is fetched at runtime and is not exposed to this
- * module. */
 function buildIndex() {
   const osApps = (window.OSApps && typeof window.OSApps.list === "function" && window.OSApps.list()) || [];
   const games = (window.UBGGames && typeof window.UBGGames.allGames === "function" && window.UBGGames.allGames()) || [];
-  /* The launcher and the panel share this index, and either can be painted
-     first — so a cache built before the apps or the game library registered
-     must not stick and hide those results from the other surface. */
+
   const signature = osApps.length + ":" + games.length;
   if (spotlightIndex && spotlightIndexSignature === signature) return spotlightIndex;
   spotlightIndexSignature = signature;
@@ -768,8 +711,6 @@ function buildIndex() {
     items.push({ category: "apps", title, href, subtitle, glyph, keywords });
   }
 
-  /* There is no #apk route: the runtime opens a picked package instead, so the
-     entry used to send the hash nowhere and look like a broken link. */
   items.push({
     category: "apps",
     title: "Android APK",
@@ -810,7 +751,6 @@ function buildIndex() {
     badge: "Hub",
   });
 
-  /* One mark per machine: four identical chip icons told a reader nothing. */
   const VM_GLYPHS = { v86: "developer_board", jslinux: "terminal", ubuntu: "computer", webvm: "cloud" };
   for (const [id, machine] of Object.entries(VM_CONFIG)) {
     items.push({
@@ -824,7 +764,6 @@ function buildIndex() {
     });
   }
 
-  /* Mode names stay descriptive rather than naming the engine behind them. */
   const engines = [
     ["Hybrid", "fusion", "Automatic mode", "auto_mode"],
     ["Standard", "ultraviolet", "Default mode", "public"],
@@ -938,9 +877,7 @@ function buildSpotlight() {
     if (!event.target.closest("[data-spotlight-close]")) return;
     closeSpotlight();
   });
-  // One delegated click handler: a run-handler card launches here, a link card
-  // is left to os-windows' desktop link delegation (which opens its route in a
-  // window) and this only closes the launcher.
+
   spotlightResults.addEventListener("click", (event) => {
     const card = event.target.closest(".os-spotlight__card");
     if (!card) return;
@@ -1020,7 +957,6 @@ function renderSpotlight(options = {}) {
     matches.push(item);
   }
 
-  // An empty query on "All" shows the shell's own surfaces, not 5,000 games.
   const filtered = [];
   const perCategory = { games: query ? 18 : 18 };
   for (const item of matches) {
@@ -1097,13 +1033,11 @@ function cardFor(item, query) {
     });
     glyph.append(img);
   } else if (item.icon) {
-    glyph.innerHTML = item.icon; // OSApps ships ready-made SVG markup
+    glyph.innerHTML = item.icon;
   } else {
     glyph.append(icon(item.glyph || "apps"));
   }
 
-  /* The name is printed next to the icon; whatever the query matched inside it
-     is accented so the reason a card is showing reads at a glance. */
   const copy = el("span", "os-spotlight__copy");
   const name = el("b");
   paintSpotlightName(name, item.title, query);
@@ -1198,14 +1132,11 @@ function launchCard(card) {
   if (item.run) {
     item.run();
   } else {
-    // Enter on a link card re-uses the same click a pinned desktop tile makes;
-    // os-windows' delegation is what opens the route in a window.
+
     card.click();
   }
   if (item.after) setTimeout(item.after, 500);
 }
-
-/* ---------- notification quick controls ---------- */
 
 function syncSoundsControl() {
   const button = $("wu-ui-sounds");
@@ -1245,8 +1176,6 @@ function mountQuickControls() {
   });
 }
 
-/* ---------- wiring ---------- */
-
 function onPointerOver(event) {
   if (!state.sounds) return;
   if (!event.target.closest("#os-taskbar")) return;
@@ -1263,7 +1192,7 @@ function onEscape(event) {
     closeSpotlight();
     return;
   }
-  // The updates panel closes itself on Escape; leave that key to its handler.
+
   const panel = $("whats-new-panel");
   if (panel && !panel.hidden) return;
   if (isIslandExpanded()) {
@@ -1280,8 +1209,7 @@ function onDocumentClick(event) {
 }
 
 function start() {
-  // One module evaluation per page is the normal case; the guard keeps a hot
-  // re-import from registering a second set of global listeners.
+
   if (window.__abyssUIStarted) return;
   window.__abyssUIStarted = true;
 
@@ -1320,9 +1248,7 @@ function start() {
   window.addEventListener("hashchange", closeSpotlight);
   document.addEventListener("pointerover", onPointerOver, { passive: true });
   document.addEventListener("click", onDocumentClick);
-  // Window capture: runs before the document handlers that close the Start
-  // menu, the dashboard and the updates panel, so Escape unwinds overlays in
-  // the intended order and the window manager never sees the key.
+
   window.addEventListener("keydown", onEscape, true);
   armSoundOnGesture();
 }
@@ -1336,8 +1262,7 @@ window.OSSpotlight = {
   close: closeSpotlight,
   toggle: toggleSpotlight,
   isOpen: isSpotlightOpen,
-  // The launcher paints from the same index, so the application button and
-  // Ctrl+K can never drift apart again.
+
   items: buildIndex,
 };
 

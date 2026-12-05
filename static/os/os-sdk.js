@@ -1,12 +1,4 @@
-/* Abyss OS app SDK.
- *
- * Apps can include this file directly or rely on the app proxy injecting it:
- *   <script src="/os/os-sdk.js"></script>
- *   const os = window.OSSDK;
- *
- * Every call is a postMessage request validated by the host bridge. The SDK
- * never receives provider keys or another app's storage.
- */
+
 (function () {
   "use strict";
   if (window.OSSDK) return;

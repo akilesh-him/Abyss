@@ -1,14 +1,4 @@
-/* Binary AndroidManifest.xml (AXML) parser.
- *
- * AndroidManifest.xml inside an APK is not text: it is a chunked binary format
- * (string pool, resource map, elements, attributes). This reads just enough of
- * it to describe an app: package, versions, label, icon, launcher activity,
- * permissions and the minimum SDK.
- *
- * Values that are resource references (e.g. "@0x7f0f0001") are returned as-is;
- * callers fall back to the file name or package, because resolving them needs
- * the resources.arsc table.
- */
+
 
 const CHUNK_XML = 0x0003;
 const CHUNK_STRING_POOL = 0x0001;
@@ -53,7 +43,7 @@ function readStringPool(bytes, offset) {
       continue;
     }
     if (utf8) {
-      // utf16 length (1-2 bytes), byte length (1-2 bytes), bytes, NUL
+
       if (bytes[cursor] & 0x80) cursor += 2;
       else cursor += 1;
       let length = bytes[cursor];
@@ -129,7 +119,7 @@ export function parseXmlChunks(buffer) {
     if (type === CHUNK_STRING_POOL) {
       pool = readStringPool(bytes, offset);
     } else if (type === CHUNK_RESOURCE_MAP) {
-      // Not needed: attribute names are read from the string pool.
+
     } else if (type === CHUNK_START_ELEMENT) {
       const headerSize = u16(bytes, offset + 2);
       const ext = offset + headerSize;

@@ -1,7 +1,4 @@
-/**
- * Function to call in a `/webcontainer/connect` path to connect a preview running in a separate tab
- * with webcontainer.
- */
+
 export function setupConnect(options = {}) {
     const currentURL = new URL(window.location.href);
     if (!currentURL.pathname.startsWith('/webcontainer/connect/')) {
@@ -14,7 +11,7 @@ export function setupConnect(options = {}) {
     editorOrigin.pathname = currentURL.pathname;
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
-    // passthrough
+
     window.addEventListener('message', (event) => {
         if (event.data === 'close') {
             window.close();

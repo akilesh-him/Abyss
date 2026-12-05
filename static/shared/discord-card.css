@@ -1,6 +1,4 @@
-/* Live Discord presence card in Settings (shared/discord-card.mjs).
-   It is a normal .card in the Settings grid, so it keeps the shared padding,
-   radius and panel colour; only a faint blurple tint marks it as Discord. */
+
 
 #v-settings .discord-card {
   display: grid;
@@ -8,7 +6,6 @@
   background: linear-gradient(145deg, color-mix(in srgb, var(--panel) 93%, #5865f2 7%), var(--panel));
 }
 
-/* Title on the left, presence pill on the right. */
 #v-settings .discord-card-head {
   display: flex;
   align-items: center;
@@ -54,7 +51,6 @@
 #v-settings .discord-card-dot[data-status="dnd"] { background: #f23f43; }
 #v-settings .discord-card-dot[data-status="offline"] { background: #80848e; }
 
-/* Avatar + names on the left, actions pushed to the end of the row. */
 #v-settings .discord-card-member {
   display: flex;
   align-items: center;
@@ -80,8 +76,6 @@
   transition: opacity 0.18s ease;
 }
 
-/* Nitro avatar decoration: a preset PNG centred on and larger than the avatar,
-   so it reads as a ring the same way Discord draws it. */
 #v-settings .discord-card-decoration {
   position: absolute;
   top: 50%;
@@ -116,7 +110,6 @@
   white-space: nowrap;
 }
 
-/* Nitro display-name gradient (display_name_styles.colors). */
 #v-settings .discord-card-names strong.is-gradient {
   color: transparent;
   -webkit-background-clip: text;

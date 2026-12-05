@@ -17,8 +17,6 @@
     config: { presence: { key: presenceKey } },
   });
 
-  // A socket that never subscribes would otherwise leave the placeholder on
-  // screen forever, so give up after a few seconds and say so.
   let watchdog;
 
   const renderCount = () => {

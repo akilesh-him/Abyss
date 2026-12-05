@@ -3,12 +3,6 @@
   var root, stage, popupFrame, popupClient, popupUrl = "", drag = null, generation = 0;
   function $(id) { return document.getElementById(id); }
 
-  /* Identity providers refuse to complete a sign-in inside an embedded frame
-     (the sign-in page checks its browsing context), and OAuth popups need a
-     real opener. Auth destinations therefore open as a top-level window at the
-     engine's own proxied URL, which keeps the proxy, its cookie jar and the
-     opener relationship. Anything else keeps the in-page overlay, and a popup
-     blocked by the browser falls back to the overlay too. */
   var AUTH_HOSTS = [
     "accounts.google.com",
     "oauth2.googleapis.com",
@@ -23,9 +17,6 @@
   var AUTH_PATH = /(?:^|\/)(?:oauth2?|o\/oauth2|openid|sso|saml2?|authorize|signin|login|auth)(?:\/|$)/i;
   var AUTH_PARAMS = ["redirect_uri", "response_type", "client_id", "openid"];
 
-  /* Extend the built-in list with window.SlipstreamPopupConfig.authHosts (or
-     the same key on SlipstreamProxyConfig); authPopupPaths: false limits the
-     popup path to known identity-provider hosts only. */
   function authHosts() {
     var config = window.SlipstreamPopupConfig || window.SlipstreamProxyConfig || {};
     var extra = config.authPopupHosts || config.authHosts || [];
@@ -54,12 +45,6 @@
     return false;
   }
 
-  /* The engine's proxied URL is the frame's own src: everything before the
-     final segment is the engine prefix, and the result decodes to the page that
-     frame is showing. That prefix is reused for the new destination, so the
-     popup is served by the same service worker and controller. */
-  /* Proxied documents report a null window.frameElement, so the frame element
-     is handed in by the bridge that installed this window. */
   function proxiedPopupUrl(destination, sourceWindow, sourceFrame) {
     var frame = sourceFrame || null;
     if (!frame) try { frame = sourceWindow && sourceWindow.frameElement; } catch (_) {}
@@ -81,13 +66,6 @@
     return "popup=yes,width=" + width + ",height=" + height;
   }
 
-  /* Assignment to window.opener only touches the popup's current document, so
-     the link to the initiating frame is lost as soon as the provider navigates
-     on to the app's redirect_uri (the callback is normally a new document). The
-     popup's native opener is this shell, so anything the popup posts to its
-     opener is forwarded to the frame that started the flow. Scramjet envelopes
-     postMessage payloads with the sender's emulated origin; the envelope is
-     forwarded untouched so the app still sees the provider's origin. */
   var popupRelays = [];
   function relayPopupMessages(popup, target) {
     if (!popup || !target) return;
@@ -99,15 +77,9 @@
     }
     popupRelays.push({ popup: popup, target: target });
   }
-  /* The engine has already rewritten the popup's postMessage into an envelope
-     carrying the sender's emulated origin ($scramjet$origin/$scramjet$data).
-     Re-posting that envelope would wrap it a second time and attribute it to
-     the app's own origin, so a MessageEvent is built in the frame's realm and
-     dispatched directly; the app's MessageEvent.origin trap then unwraps it
-     exactly as it would a message posted by the popup itself. */
+
   function emulatedOrigin(popup) {
-    /* The popup's address is the engine's proxied form of the page it shows;
-       decode it so the app sees the provider's origin, not this host. */
+
     try {
       var href = String(popup.location.href || "").split("?")[0];
       var cut = href.lastIndexOf("/");
@@ -154,9 +126,7 @@
     try {
       var opened = window.open(proxied, "_blank", popupFeatures()) || null;
       if (opened && sourceWindow && sourceWindow !== window) {
-        /* OAuth pages call window.opener.postMessage; point it at the proxied
-           page that started the flow rather than at the shell, and keep
-           delivering to that page once the popup navigates. */
+
         try { opened.opener = sourceWindow; } catch (_) {}
         relayPopupMessages(opened, sourceWindow);
       }
@@ -166,10 +136,6 @@
     }
   }
 
-  /* Page scripts inside a proxied frame reach window.open through Scramjet's
-     membrane, which forwards it to the top-level shell with the real URL. The
-     shell never sees which frame initiated it, so the bridge records the frame
-     on every click and submit it forwards. */
   var recentFrame = null, recentFrameTimer = 0;
   function rememberFrame(frame) {
     if (!frame) return;
@@ -274,8 +240,7 @@
       var candidate = "";
       try { candidate = new URL(String(raw || ""), base || targetWindow.location.href).href; } catch (_) { return null; }
       try {
-        /* Only URLs served by this engine can be unrewritten; handing it a
-           plain third-party URL makes the engine log "unexpected url". */
+
         if (typeof unrewriteUrl === "function" && candidate.indexOf(location.origin + "/") === 0)
           candidate = unrewriteUrl(candidate) || candidate;
       } catch (_) {}

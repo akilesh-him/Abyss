@@ -287,8 +287,6 @@
 }
 #v-ai .ai-billing-link:hover { color: #e1ffed; text-decoration: underline; }
 
-
-/* Billing follows the active Abyss theme instead of a separate green skin. */
 #v-billing .billing-shell {
   border-color: var(--edge, var(--line));
   background:

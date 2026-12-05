@@ -1,4 +1,4 @@
-/* Client-side Linux desktop powered by v86 (WebAssembly x86 emulator). */
+
 
 const BASE = "/vm/";
 const SCRIPT_ID = "v86-runtime-script";
@@ -96,7 +96,7 @@ function isAsset(response) {
 }
 
 async function loadCdrom(report) {
-  // Try loading single local iso first
+
   try {
     const single = await fetch(BASE + "dsl.iso");
     if (isAsset(single)) {
@@ -105,7 +105,6 @@ async function loadCdrom(report) {
     }
   } catch (e) {}
 
-  // Try loading parts
   const chunks = [];
   let loaded = 0;
   const MiB = 1048576;
@@ -133,7 +132,6 @@ async function loadCdrom(report) {
     return image;
   }
 
-  // Fallback to external reliable Linux ISO mirror if local parts are missing
   try {
     report("Downloading Linux disk image from mirror...", "loading");
     const fallback = await fetch("https://cdn.jsdelivr.net/gh/copy/v86@master/images/linux3.iso");

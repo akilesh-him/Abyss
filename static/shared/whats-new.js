@@ -130,9 +130,7 @@
   var unread = document.getElementById("whats-new-unread");
   var clearButton = document.getElementById("whats-new-clear");
   var storageKey = "abyss_whats_new_seen";
-  // "Clear all" hides everything up to (and including) the newest update at
-  // the moment it was pressed. Storing that id instead of a timestamp means an
-  // update added afterwards still shows up as new.
+
   var clearKey = "abyss_whats_new_cleared";
   var ui = window.UBGUI;
 

@@ -14,8 +14,7 @@ export function mountFlowchart(document) {
   flowchartPanel.dataset.mounted = "true";
 
   const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("abyss_flowchart_sync") : null;
-  // Node exposes BroadcastChannel too; an open channel keeps the process alive
-  // in tests and non-browser runtimes. `unref` is a no-op where it is absent.
+
   channel?.unref?.();
   let currentSteps = [];
 
@@ -27,7 +26,7 @@ export function mountFlowchart(document) {
   }
 
   function showFlowchartMode() {
-    // `ai-code-mode` is toggled on the AI view, not on the document element.
+
     const aiView = $("v-ai");
     if (aiView) aiView.classList.remove("ai-code-mode");
     globalThis.window?.dispatchEvent(new Event("aicodemodechange"));
@@ -49,9 +48,7 @@ export function mountFlowchart(document) {
   }
 
   flowchartBtn.addEventListener("click", showFlowchartMode);
-  // Chat is the only mode this panel can hand back to. Code and Detector own
-  // their own visibility; listening here made the workspace visible again
-  // right after those handlers hid it.
+
   chatBtn?.addEventListener("click", returnToWorkspace);
   const closeBtn = $("ai-flowchart-close");
   closeBtn?.addEventListener("click", returnToWorkspace);

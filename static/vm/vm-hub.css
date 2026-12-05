@@ -1,13 +1,5 @@
-/* Browser machines card on the Virtual Machines page.
- *
- * Built from the site's own tokens (--panel, --line, --accent, --r/--r2) and
- * controls (.card, .chips/.chip, .btn) so it belongs to the same UI as the
- * launcher and the settings page: chips pick the machine, outline buttons drive
- * it, and the guest gets a black slab with the site's radius.
- */
 
-/* In the desktop layout the dock rail floats over the page edges, so the view
-   keeps clear of it instead of letting headings run underneath. */
+
 @media (min-width: 900px) {
   body[data-layout="os"] #v-vms {
     padding: 0 12px 0 72px;
@@ -56,8 +48,6 @@
   flex-wrap: wrap;
 }
 
-/* Site buttons are 46px tall for page actions; toolbars need the compact size
-   while keeping the same radius, weight and colours. */
 .btn.vmhub-btn {
   height: 34px;
   padding: 0 14px;
@@ -129,15 +119,12 @@
   background: #000;
 }
 
-/* v86 writes text-mode output into this node, so the pre spacing is what turns
-   its newlines into lines instead of literal \n. */
 .vmhub-screen > div {
   margin: auto;
   color: #d8d8d8;
   background: #000;
   text-align: left;
-  /* The guest is an 80-column console: keep its lines intact and let the slab
-     scroll sideways on narrow screens instead of wrapping commands. */
+
   white-space: pre;
 }
 
@@ -158,8 +145,6 @@
   background: #000;
 }
 
-/* Bellard's console is about 640px wide; cap it instead of letting its page
-   background stretch across the whole stage. */
 .vmhub-frame-host[data-frame-host="jslinux"] .vmhub-frame {
   flex: 0 1 655px;
 }
@@ -258,12 +243,6 @@
   to { transform: rotate(360deg); }
 }
 
-/* ---------------- fullscreen ----------------
-   The panel is the native fullscreen element, so the browser hides the page
-   and its own chrome. The .vmhub-fs class paints the same state for browsers
-   that refuse the request (embedded frames, restrictive kiosks): the stage is
-   lifted over the page and everything but the guest is dropped. */
-
 .vmhub-exit {
   position: absolute;
   top: 10px;
@@ -299,7 +278,6 @@
   display: inline-flex;
 }
 
-/* Fullscreen hides the page around it: rail, top bar, clock, tabs, updates. */
 body.vmhub-fs-lock .topbar,
 body.vmhub-fs-lock .tabbar,
 body.vmhub-fs-lock .os-taskbar,
@@ -314,7 +292,6 @@ body.vmhub-fs-lock .whats-new {
   visibility: hidden !important;
 }
 
-/* Whatever the page chrome is doing, the machine alone fills the viewport. */
 .vmhub-fs {
   position: fixed;
   inset: 0;

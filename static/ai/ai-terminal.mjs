@@ -14,8 +14,7 @@ function notifyListeners(data) {
 function initLocalBridge() {
   if (localWs) return localWs;
   try {
-    // The bridge binds 127.0.0.1:3000 (see src/local-terminal-server.mjs), so
-    // the page's own host/port must not be reused here.
+
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + '127.0.0.1:3000');
     ws.onopen = () => {
       localConnected = true;
@@ -40,8 +39,7 @@ function initLocalBridge() {
       }
     };
     ws.onclose = () => {
-      // Drop the handle even when the connection never opened, otherwise a
-      // failed bridge would be reused forever and never retried.
+
       localWs = null;
       if (localConnected) {
         localConnected = false;
@@ -64,7 +62,7 @@ export function subscribe(listener) {
   listeners.add(listener);
   listener({ type: 'status', text: status });
   if (transcript) listener({ type: 'serial', text: transcript });
-  // Try connecting local bridge on subscribe if not connected
+
   if (!localConnected) initLocalBridge();
   return () => listeners.delete(listener);
 }
@@ -73,7 +71,7 @@ function getWorker() {
   if (worker) return worker;
   worker = new Worker('/terminal/v1/terminal-worker.js', { name: 'Abyss Linux sandbox' });
   worker.onmessage = ({ data }) => {
-    if (localConnected) return; // Ignore worker if local shell is active
+    if (localConnected) return;
     if (data.type === 'serial') transcript = (transcript + data.text).slice(-64000);
     if (data.type === 'status') status = data.text;
     if (data.type === 'ready') status = 'Ready';

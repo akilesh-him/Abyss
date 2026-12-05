@@ -1,6 +1,4 @@
-/* "Join Discord" entry in the chat sidebar's user panel, plus the WidgetBot
-   overlay it can open. The button sits above the signed-in user's row and
-   unfolds a menu with the three ways into the community server. */
+
 
 #v-chat .chat-discord-invite {
   position: relative;
@@ -143,8 +141,6 @@
     animation: none;
   }
 }
-
-/* ---- WidgetBot overlay ---- */
 
 .discord-widget {
   position: fixed;
