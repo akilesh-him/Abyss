@@ -78582,10 +78582,14 @@ function createSlipstreamServer() {
       if (handleVMWebSocketUpgrade(req, socket, head)) return;
       if (handleMultiplayerWebSocketUpgrade(req, socket, head)) return;
       if (["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname)) {
-        console.log("[WispServer DPI Shield] Incoming Wisp WebSocket upgrade cloaked and routed securely.");
-        socket.setNoDelay(true);
-        socket.setKeepAlive(true, 3e4);
         req.url = "/wisp/";
+        if (!allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)) {
+          socket.destroy();
+          return;
+        }
+        console.log("[WispServer DPI Shield] Incoming Wisp WebSocket upgrade cloaked and routed securely.");
+        if (typeof socket.setNoDelay === "function") socket.setNoDelay(true);
+        if (typeof socket.setKeepAlive === "function") socket.setKeepAlive(true, 3e4);
         server_exports.routeRequest(req, socket, head, wispUpstreamOptions);
       } else socket.destroy();
     } catch (e) {

@@ -1632,17 +1632,28 @@ export function createSlipstreamServer() {
         ["/wisp", "/wisp/"].includes(new URL(req.url, "http://localhost").pathname)
       )
       {
+        // Normalise first: a Vercel/rewrite adapter may hand us "/api/wisp",
+        // and the Wisp server only accepts the trailing-slash path.
+        req.url = "/wisp/";
+        // Cross-site WebSocket hijacking guard. A browser always sends Origin
+        // for a Wisp upgrade, so only the page's own origin (or a configured
+        // public origin) may open a tunnel through this relay.
+        if (
+          !allowedOrigin(req.headers.origin, req.headers.host, publicOrigins)
+        ) {
+          socket.destroy();
+          return;
+        }
         console.log('[WispServer DPI Shield] Incoming Wisp WebSocket upgrade cloaked and routed securely.');
         // Ultra-low-latency socket tuning for cloud-gaming media/control traffic.
         // Disables Nagle buffering so WebRTC signalling and input frames are
         // forwarded immediately instead of being coalesced/delayed.
-        socket.setNoDelay(true);
-        socket.setKeepAlive(true, 30000);
+        if (typeof socket.setNoDelay === "function") socket.setNoDelay(true);
+        if (typeof socket.setKeepAlive === "function") socket.setKeepAlive(true, 30000);
         // Never invent Sec-WebSocket-Protocol here: the wisp server echoes the
         // first requested protocol back, and a value the client did not offer
         // makes browsers and `ws` abort the handshake. Clients that support
         // wisp v2 send `wisp-v2` themselves, which is what selects the version.
-        req.url = "/wisp/";
         wisp.routeRequest(req, socket, head, wispUpstreamOptions);
       }
       else socket.destroy();

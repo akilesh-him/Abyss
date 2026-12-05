@@ -1039,6 +1039,37 @@ test("HTTP serves proxy runtime and denies private paths and traversal", async (
     await new Promise((resolve) => server.close(resolve));
   }
 });
+test("Wisp upgrades reject cross-site origins but accept the serving origin", async () => {
+  const { default: WebSocket } = await import("ws");
+  const server = createSlipstreamServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const origin = "http://127.0.0.1:" + server.address().port;
+  const target = "ws://127.0.0.1:" + server.address().port + "/wisp/";
+  const connect = (from) =>
+    new Promise((resolve) => {
+      const socket = new WebSocket(target, { headers: from ? { origin: from } : {} });
+      const timer = setTimeout(() => {
+        socket.terminate();
+        resolve(["timeout"]);
+      }, 4000);
+      socket.once("message", (data) => {
+        clearTimeout(timer);
+        socket.close();
+        resolve(["open", data[0]]);
+      });
+      socket.once("error", (error) => {
+        clearTimeout(timer);
+        resolve(["error", error.message]);
+      });
+    });
+  try {
+    assert.deepEqual(await connect(origin), ["open", 3]);
+    const crossSite = await connect("https://attacker.example");
+    assert.equal(crossSite[0], "error");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 test("Browser defaults to Google and encodes search without allowing script URLs", async () => {
   const context = { window: {}, document: {}, URL };
   vm.runInNewContext(
