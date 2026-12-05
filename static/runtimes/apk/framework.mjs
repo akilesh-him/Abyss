@@ -120,6 +120,78 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     staticMethods: {},
   });
 
+  const Constructor = define({
+    name: "java.lang.reflect.Constructor",
+    super: "java.lang.Object",
+    methods: {
+      "setAccessible/1": () => undefined,
+      "isAccessible/0": () => 1,
+      "getModifiers/0": () => 1,
+      "getParameterTypes/0": () => ({ __array: true, items: [], descriptor: "[Ljava/lang/Class;" }),
+      "getDeclaringClass/0": (vm, self) => ({ __classObject: true, name: self.className }),
+      "newInstance/0": (vm, self) => (function* () {
+        const instance = yield* vm.instantiate("L" + String(self.className).replace(/\./g, "/") + ";");
+        yield* vm.callMethod(instance, "<init>", 0, []);
+        return instance;
+      })(),
+      "newInstance/1": (vm, self, args) => (function* () {
+        const params = args[1] && args[1].items ? args[1].items : [];
+        const instance = yield* vm.instantiate("L" + String(self.className).replace(/\./g, "/") + ";");
+        yield* vm.callMethod(instance, "<init>", params.length, params);
+        return instance;
+      })(),
+    },
+  });
+
+  const emptyClassArray = () => ({ __array: true, items: [], descriptor: "[Ljava/lang/Class;" });
+
+  define({
+    name: "java.lang.Class",
+    super: "java.lang.Object",
+    methods: {
+      "getName/0": (_vm, self) => self.name || "java.lang.Object",
+      "getCanonicalName/0": (_vm, self) => self.name || "java.lang.Object",
+      "getSimpleName/0": (_vm, self) => String(self.name || "Object").split(".").pop(),
+      "getTypeName/0": (_vm, self) => self.name || "java.lang.Object",
+      "toString/0": (_vm, self) => "class " + (self.name || "java.lang.Object"),
+      "isInstance/1": (vm, self, args) => {
+        const descriptor = self.name ? "L" + String(self.name).replace(/\./g, "/") + ";" : null;
+        return descriptor && vm.isInstance(args[1], descriptor) ? 1 : 0;
+      },
+      "isAssignableFrom/1": () => 1,
+      "getSuperclass/0": () => null,
+      "getInterfaces/0": () => ({ __array: true, items: [], descriptor: "[Ljava/lang/Class;" }),
+      "getEnumConstants/0": () => null,
+      "isEnum/0": () => 0,
+      "getClassLoader/0": () => null,
+      "getPackage/0": () => ({ __fw: classes.get("java.lang.Package") }),
+      "getDeclaredConstructor/1": (_vm, self) => ({ __fw: Constructor, className: self.name }),
+      "getConstructor/1": (_vm, self) => ({ __fw: Constructor, className: self.name }),
+      "getDeclaredConstructors/0": (_vm, self) => ({ __array: true, items: [{ __fw: Constructor, className: self.name }], descriptor: "[Ljava/lang/reflect/Constructor;" }),
+      "getDeclaredClasses/0": () => emptyClassArray(),
+      "getClasses/0": () => emptyClassArray(),
+      "getDeclaredFields/0": () => ({ __array: true, items: [], descriptor: "[Ljava/lang/reflect/Field;" }),
+      "getDeclaredMethods/0": () => ({ __array: true, items: [], descriptor: "[Ljava/lang/reflect/Method;" }),
+      "getModifiers/0": () => 1,
+      "getEnclosingClass/0": () => null,
+      "getDeclaringClass/0": () => null,
+    },
+    staticMethods: {
+      "forName/1": (vm, _self, args) => ({ __classObject: true, name: vm.stringValue(args[0]) }),
+      "forName/2": (vm, _self, args) => ({ __classObject: true, name: vm.stringValue(args[0]) }),
+      "forName/3": (vm, _self, args) => ({ __classObject: true, name: vm.stringValue(args[0]) }),
+    },
+  });
+
+  define({
+    name: "java.lang.Package",
+    super: "java.lang.Object",
+    methods: {
+      "getName/0": () => "",
+      "getImplementationVersion/0": () => null,
+    },
+  });
+
   define({
     name: "java.lang.String",
     super: "java.lang.Object",
@@ -199,6 +271,7 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   define({
     name: "java.lang.StringBuilder",
     super: "java.lang.Object",
+    interfaces: ["java.lang.CharSequence", "java.lang.Appendable", "java.io.Serializable"],
     methods: {
       "<init>/0": (_vm, self) => { self.chars = []; },
       "<init>/1": (_vm, self) => { self.chars = []; },
@@ -211,6 +284,11 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
         if (!self.chars) self.chars = [];
         const value = vm.stringValue(args[1]);
         self.chars.push(value.slice(toInt(args[2])));
+        return self;
+      },
+      "append/3": (vm, self, args) => {
+        if (!self.chars) self.chars = [];
+        self.chars.push(vm.stringValue(args[1]).slice(toInt(args[2]), toInt(args[3])));
         return self;
       },
       "toString/0": (_vm, self) => (self.chars || []).join(""),
@@ -334,14 +412,29 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     name: "java.lang.Boolean",
     super: "java.lang.Object",
     staticFields: { TRUE: 1, FALSE: 0 },
+    methods: {
+      "booleanValue/0": (_vm, self) => (self.value ? 1 : 0),
+    },
     staticMethods: {
       "parseBoolean/1": (_vm, _self, args) => (String(args[0]).toLowerCase() === "true" ? 1 : 0),
-      "valueOf/1": (_vm, _self, args) => (args[0] ? 1 : 0),
+      "getBoolean/1": () => 0,
+      "valueOf/1": (_vm, _self, args) => ({ __fw: classes.get("java.lang.Boolean"), value: !!args[0] }),
       "toString/1": (_vm, _self, args) => (args[0] ? "true" : "false"),
     },
   });
 
-  define({ name: "java.lang.Number", super: "java.lang.Object" });
+  define({
+    name: "java.lang.Number",
+    super: "java.lang.Object",
+    methods: {
+      "intValue/0": (_vm, self) => toInt(self.value),
+      "longValue/0": (_vm, self) => wideFromLong(BigInt(Math.trunc(Number(self.value ?? 0)))),
+      "floatValue/0": (_vm, self) => Number(self.value ?? 0),
+      "doubleValue/0": (_vm, self) => Number(self.value ?? 0),
+      "byteValue/0": (_vm, self) => Number(BigInt.asIntN(8, BigInt(Math.trunc(Number(self.value ?? 0))))),
+      "shortValue/0": (_vm, self) => Number(BigInt.asIntN(16, BigInt(Math.trunc(Number(self.value ?? 0))))),
+    },
+  });
 
   define({
     name: "java.lang.Math",
@@ -1546,6 +1639,13 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       "prepare/0": () => undefined,
       "loop/0": function* () { yield { ms: 0 }; },
     },
+    methods: {
+      "getThread/0": () => mainThread,
+      "isCurrentThread/0": () => 1,
+      "getQueue/0": () => null,
+      "quit/0": () => undefined,
+      "quitSafely/0": () => undefined,
+    },
   });
 
   define({
@@ -1608,7 +1708,11 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
 
   /* ------------------------------------------------------------------ thread */
 
-  define({
+  /* One instance stands for the UI thread, so identity checks such as
+     Looper.getMainLooper().getThread() == Thread.currentThread() hold. */
+  const mainThread = { __fw: null, __name: "main", __started: true };
+
+  const Thread = define({
     name: "java.lang.Thread",
     super: "java.lang.Object",
     methods: {
@@ -1643,13 +1747,137 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
         yield { ms: toInt(args[0]) };
       },
       "yield/0": function* () { yield { ms: 0 }; },
-      "currentThread/0": () => ({ __fw: classes.get("java.lang.Thread"), __started: true }),
+      "currentThread/0": () => mainThread,
       "interrupted/0": () => 0,
+    },
+  });
+
+  mainThread.__fw = Thread;
+
+  define({
+    name: "java.lang.ThreadLocal",
+    super: "java.lang.Object",
+    methods: {
+      "get/0": (vm, self) => (function* () {
+        if (self.value === undefined) self.value = yield* vm.callMethod(self, "initialValue", 0, []);
+        return self.value === undefined ? null : self.value;
+      })(),
+      "set/1": (_vm, self, args) => { self.value = args[1]; },
+      "remove/0": (_vm, self) => { self.value = null; },
+      "initialValue/0": () => null,
+    },
+    staticMethods: {
+      "withInitial/1": (_vm, _self, args) => ({
+        __fw: classes.get("java.lang.ThreadLocal"),
+        supplier: args[0],
+        __methods: {
+          "get/0": (vm, self) => (function* () {
+            if (self.value === undefined) {
+              self.value = self.supplier ? yield* vm.callMethod(self.supplier, "get", 0, []) : null;
+            }
+            return self.value;
+          })(),
+        },
+      }),
     },
   });
 
   define({ name: "java.lang.Runnable", super: "java.lang.Object" });
   define({ name: "java.lang.Comparable", super: "java.lang.Object" });
+
+  /* -------------------------------------------------------------- java.security */
+
+  define({ name: "java.security.PrivilegedAction", super: "java.lang.Object" });
+  define({ name: "java.security.PrivilegedExceptionAction", super: "java.lang.Object" });
+
+  define({
+    name: "java.security.AccessController",
+    super: "java.lang.Object",
+    staticMethods: {
+      "doPrivileged/1": (vm, _self, args) => (function* () {
+        const action = args[0];
+        if (!action) return null;
+        return yield* vm.callMethod(action, "run", 0, []);
+      })(),
+    },
+  });
+
+  /* ------------------------------------------------------------------ java.io */
+
+  define({ name: "java.io.Serializable", super: "java.lang.Object" });
+  define({ name: "java.io.Closeable", super: "java.lang.Object" });
+  define({ name: "java.io.Flushable", super: "java.lang.Object" });
+
+  define({
+    name: "java.io.ObjectStreamField",
+    super: "java.lang.Object",
+    methods: {
+      "<init>/2": (vm, self, args) => { self.fieldName = vm.stringValue(args[1]); self.fieldType = args[2]; },
+      "getName/0": (_vm, self) => self.fieldName || "",
+      "getType/0": (_vm, self) => self.fieldType || ({ __classObject: true, name: "java.lang.Object" }),
+      "getTypeString/0": (_vm, self) => (self.fieldType && self.fieldType.name) || "",
+      "isPrimitive/0": () => 0,
+      "toString/0": (_vm, self) => self.fieldName || "",
+    },
+  });
+
+  define({
+    name: "java.io.ObjectStreamClass",
+    super: "java.lang.Object",
+    methods: {
+      "getName/0": (_vm, self) => self.className || "",
+      "getSerialVersionUID/0": () => wideFromLong(0),
+      "getFields/0": () => ({ __array: true, items: [], descriptor: "[Ljava/io/ObjectStreamField;" }),
+    },
+    staticMethods: {
+      "lookup/1": (vm, _self, args) => ({ __fw: classes.get("java.io.ObjectStreamClass"), className: vm.classNameOf(args[0]) }),
+      "lookupAny/1": (vm, _self, args) => ({ __fw: classes.get("java.io.ObjectStreamClass"), className: vm.classNameOf(args[0]) }),
+    },
+  });
+
+  function fileParts(self) {
+    const text = String(self.path == null ? "" : self.path);
+    return { text, parts: text.split("/") };
+  }
+
+  define({
+    name: "java.io.File",
+    super: "java.lang.Object",
+    interfaces: ["java.io.Serializable"],
+    methods: {
+      "<init>/1": (vm, self, args) => { self.path = vm.stringValue(args[1]); },
+      "<init>/2": (vm, self, args) => { self.path = vm.stringValue(args[1]) + "/" + vm.stringValue(args[2]); },
+      "getPath/0": (_vm, self) => fileParts(self).text,
+      "getAbsolutePath/0": (_vm, self) => fileParts(self).text,
+      "getCanonicalPath/0": (_vm, self) => fileParts(self).text,
+      "getName/0": (_vm, self) => {
+        const { text, parts } = fileParts(self);
+        return parts[parts.length - 1] || text;
+      },
+      "getParent/0": (_vm, self) => {
+        const { parts } = fileParts(self);
+        return parts.length > 1 ? parts.slice(0, -1).join("/") : null;
+      },
+      "getParentFile/0": (vm, self) => {
+        const { parts } = fileParts(self);
+        return parts.length > 1 ? { __fw: classes.get("java.io.File"), path: parts.slice(0, -1).join("/") } : null;
+      },
+      "exists/0": () => 1,
+      "isFile/0": () => 1,
+      "isDirectory/0": () => 0,
+      "canRead/0": () => 1,
+      "canWrite/0": () => 1,
+      "length/0": () => wideFromLong(0),
+      "delete/0": () => 1,
+      "mkdir/0": () => 1,
+      "mkdirs/0": () => 1,
+      "toString/0": (_vm, self) => fileParts(self).text,
+    },
+    staticMethods: {
+      "createTempFile/2": (vm, _self, args) => ({ __fw: classes.get("java.io.File"), path: "/tmp/" + vm.stringValue(args[0]) }),
+      "createTempFile/3": (vm, _self, args) => ({ __fw: classes.get("java.io.File"), path: "/tmp/" + vm.stringValue(args[0]) }),
+    },
+  });
 
   /* -------------------------------------------------------------- exceptions */
 
@@ -1699,6 +1927,7 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   define({
     name: "java.util.ArrayList",
     super: "java.lang.Object",
+    interfaces: ["java.util.List", "java.util.Collection", "java.lang.Iterable", "java.io.Serializable", "java.lang.Cloneable"],
     methods: {
       "<init>/0": (_vm, self) => { self.items = []; },
       "<init>/1": (_vm, self) => { self.items = []; },
@@ -1765,10 +1994,56 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
 
   define({ name: "java.util.Iterator", super: "java.lang.Object" });
   define({ name: "java.lang.Iterable", super: "java.lang.Object" });
+  define({
+    name: "java.util.ArrayDeque",
+    super: "java.lang.Object",
+    interfaces: ["java.util.Deque", "java.util.Collection", "java.lang.Iterable", "java.io.Serializable", "java.lang.Cloneable"],
+    methods: {
+      "<init>/0": (_vm, self) => { self.items = []; },
+      "<init>/1": (_vm, self) => { self.items = []; },
+      "add/1": (_vm, self, args) => { self.items.push(args[1]); return 1; },
+      "offer/1": (_vm, self, args) => { self.items.push(args[1]); return 1; },
+      "addLast/1": (_vm, self, args) => { self.items.push(args[1]); },
+      "offerLast/1": (_vm, self, args) => { self.items.push(args[1]); return 1; },
+      "push/1": (_vm, self, args) => { self.items.unshift(args[1]); },
+      "addFirst/1": (_vm, self, args) => { self.items.unshift(args[1]); },
+      "offerFirst/1": (_vm, self, args) => { self.items.unshift(args[1]); return 1; },
+      "poll/0": (_vm, self) => (self.items.length ? self.items.shift() : null),
+      "pollFirst/0": (_vm, self) => (self.items.length ? self.items.shift() : null),
+      "pollLast/0": (_vm, self) => (self.items.length ? self.items.pop() : null),
+      "pop/0": (vm, self) => {
+        if (!self.items.length) vm.throwJava("java.util.NoSuchElementException", "deque is empty");
+        return self.items.shift();
+      },
+      "peek/0": (_vm, self) => (self.items.length ? self.items[0] : null),
+      "peekFirst/0": (_vm, self) => (self.items.length ? self.items[0] : null),
+      "peekLast/0": (_vm, self) => (self.items.length ? self.items[self.items.length - 1] : null),
+      "remove/0": (vm, self) => {
+        if (!self.items.length) vm.throwJava("java.util.NoSuchElementException", "deque is empty");
+        return self.items.shift();
+      },
+      "removeFirst/0": (vm, self) => {
+        if (!self.items.length) vm.throwJava("java.util.NoSuchElementException", "deque is empty");
+        return self.items.shift();
+      },
+      "removeLast/0": (vm, self) => {
+        if (!self.items.length) vm.throwJava("java.util.NoSuchElementException", "deque is empty");
+        return self.items.pop();
+      },
+      "size/0": (_vm, self) => self.items.length,
+      "isEmpty/0": (_vm, self) => (self.items.length ? 0 : 1),
+      "contains/1": (_vm, self, args) => (self.items.includes(args[1]) ? 1 : 0),
+      "clear/0": (_vm, self) => { self.items = []; },
+      "iterator/0": (_vm, self) => makeIterator(self.items),
+      "toArray/0": (_vm, self) => ({ __array: true, items: self.items.slice(), descriptor: "[Ljava/lang/Object;" }),
+    },
+  });
+  define({ name: "java.util.LinkedHashSet", super: "java.util.HashSet", methods: { "<init>/0": (_vm, self) => { self.items = []; } } });
 
   define({
     name: "java.util.HashMap",
     super: "java.lang.Object",
+    interfaces: ["java.util.Map", "java.io.Serializable", "java.lang.Cloneable"],
     methods: {
       "<init>/0": (_vm, self) => { self.map = new Map(); },
       "<init>/1": (_vm, self) => { self.map = new Map(); },
@@ -1796,11 +2071,12 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       "size/0": (_vm, self) => self.map.size,
       "isEmpty/0": (_vm, self) => (self.map.size ? 0 : 1),
       "clear/0": (_vm, self) => { self.map.clear(); },
-      "keySet/0": (_vm, self) => ({ __array: true, descriptor: "[Ljava/lang/Object;", items: [...self.map.keys()] }),
-      "values/0": (_vm, self) => ({ __array: true, descriptor: "[Ljava/lang/Object;", items: [...self.map.values()] }),
+      /* Map views are collection objects, not raw arrays: callers chain
+         .iterator(), .size() and .toArray() on them (SavedStateRegistry did). */
+      "keySet/0": (_vm, self) => ({ __fw: classes.get("java.util.HashSet"), items: [...self.map.keys()] }),
+      "values/0": (_vm, self) => ({ __fw: classes.get("java.util.ArrayList"), items: [...self.map.values()] }),
       "entrySet/0": (_vm, self) => ({
-        __array: true,
-        descriptor: "[Ljava/lang/Object;",
+        __fw: classes.get("java.util.HashSet"),
         items: [...self.map.entries()].map(([key, value]) => ({
           __fw: null,
           __methods: { "getKey/0": () => key, "getValue/0": () => value },
@@ -1812,6 +2088,7 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
   define({
     name: "java.util.HashSet",
     super: "java.lang.Object",
+    interfaces: ["java.util.Set", "java.util.Collection", "java.lang.Iterable", "java.io.Serializable", "java.lang.Cloneable"],
     methods: {
       "<init>/0": (_vm, self) => { self.items = []; },
       "add/1": (_vm, self, args) => {
@@ -1820,6 +2097,9 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       },
       "contains/1": (_vm, self, args) => (self.items.includes(args[1]) ? 1 : 0),
       "size/0": (_vm, self) => self.items.length,
+      "isEmpty/0": (_vm, self) => (self.items.length ? 0 : 1),
+      "iterator/0": (_vm, self) => makeIterator(self.items || []),
+      "toArray/0": (_vm, self) => ({ __array: true, items: (self.items || []).slice(), descriptor: "[Ljava/lang/Object;" }),
       "remove/1": (_vm, self, args) => {
         const at = self.items.indexOf(args[1]);
         if (at >= 0) self.items.splice(at, 1);
@@ -1958,7 +2238,29 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       "get/0": (_vm, self) => wideFromLong(self.value),
       "set/1": (_vm, self, args) => { self.value = toLong(args[1]); },
       "incrementAndGet/0": (_vm, self) => wideFromLong((self.value = self.value + 1n)),
+      "decrementAndGet/0": (_vm, self) => wideFromLong((self.value = self.value - 1n)),
+      "getAndIncrement/0": (_vm, self) => wideFromLong(self.value++),
+      "getAndDecrement/0": (_vm, self) => wideFromLong(self.value--),
       "addAndGet/1": (_vm, self, args) => wideFromLong((self.value = self.value + toLong(args[1]))),
+      "getAndAdd/1": (_vm, self, args) => {
+        const previous = self.value;
+        self.value = previous + toLong(args[1]);
+        return wideFromLong(previous);
+      },
+      "getAndSet/1": (_vm, self, args) => {
+        const previous = self.value;
+        self.value = toLong(args[1]);
+        return wideFromLong(previous);
+      },
+      "compareAndSet/2": (_vm, self, args) => {
+        if (self.value !== toLong(args[1])) return 0;
+        self.value = toLong(args[2]);
+        return 1;
+      },
+      "lazySet/1": (_vm, self, args) => { self.value = toLong(args[1]); },
+      "intValue/0": (_vm, self) => Number(BigInt.asIntN(32, self.value)),
+      "longValue/0": (_vm, self) => wideFromLong(self.value),
+      "toString/0": (_vm, self) => self.value.toString(),
     },
   });
 
@@ -2082,6 +2384,154 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     },
   });
 
+  /* ----------------------------------------------------------- executors
+   * AndroidX schedules lifecycle and result callbacks through Executors even
+   * on the UI thread, so a package fails immediately without these classes.
+   * The interpreter is single-threaded: a task runs in its own turn of the
+   * existing task pump, which keeps ordering deterministic. */
+
+  const Future = define({
+    name: "java.util.concurrent.Future",
+    super: "java.lang.Object",
+    methods: {
+      "get/0": (_vm, self) => self.value,
+      "get/2": (_vm, self) => self.value,
+      "isDone/0": () => 1,
+      "isCancelled/0": (_vm, self) => (self.cancelled ? 1 : 0),
+      "cancel/1": (_vm, self) => { self.cancelled = true; return 0; },
+    },
+  });
+
+  function makeFuture(value) {
+    return { __fw: Future, value, cancelled: false };
+  }
+
+  function implementsCallable(task) {
+    let cls = task && task.__cls;
+    let guard = 0;
+    while (cls && guard++ < 32) {
+      const interfaces = cls.interfaceDescriptors || [];
+      if (interfaces.some((name) => /Callable;$/.test(String(name)))) return true;
+      cls = cls.superName && cls.file ? cls.file.loadClass(cls.superName) : null;
+    }
+    return false;
+  }
+
+  function runTask(vm, task) {
+    return (function* () {
+      if (!task) return undefined;
+      /* submit() accepts a Callable as well as a Runnable. */
+      return yield* vm.callMethod(task, implementsCallable(task) ? "call" : "run", 0, []);
+    })();
+  }
+
+  define({
+    name: "java.util.concurrent.Executor",
+    super: "java.lang.Object",
+    methods: {
+      "execute/1": (vm, _self, args) => runTask(vm, args[1], _self),
+    },
+  });
+
+  const ExecutorService = define({
+    name: "java.util.concurrent.ExecutorService",
+    super: "java.util.concurrent.Executor",
+    methods: {
+      "submit/1": (vm, _self, args) => (function* () {
+        const value = yield* runTask(vm, args[1], _self);
+        return makeFuture(value);
+      })(),
+      "shutdown/0": () => undefined,
+      "shutdownNow/0": () => ({ __array: true, items: [], descriptor: "[Ljava/lang/Runnable;" }),
+      "isShutdown/0": () => 1,
+      "isTerminated/0": () => 1,
+      "awaitTermination/2": () => 1,
+      "invokeAll/1": (vm, _self, args) => {
+        const tasks = args[1] && args[1].items ? args[1].items : [];
+        return { __fw: classes.get("java.util.ArrayList"), items: tasks.map(() => makeFuture(undefined)) };
+      },
+    },
+  });
+
+  define({
+    name: "java.util.concurrent.ScheduledExecutorService",
+    super: "java.util.concurrent.ExecutorService",
+    methods: {
+      "schedule/2": (vm, _self, args) => (function* () {
+        const value = yield* runTask(vm, args[1], _self);
+        return makeFuture(value);
+      })(),
+      "schedule/3": (vm, _self, args) => (function* () {
+        const value = yield* runTask(vm, args[1], _self);
+        return makeFuture(value);
+      })(),
+      "scheduleAtFixedRate/4": (vm, _self, args) => (function* () {
+        yield* runTask(vm, args[1], _self);
+        return makeFuture(undefined);
+      })(),
+      "scheduleWithFixedDelay/4": (vm, _self, args) => (function* () {
+        yield* runTask(vm, args[1], _self);
+        return makeFuture(undefined);
+      })(),
+    },
+  });
+
+  define({
+    name: "java.util.concurrent.Callable",
+    super: "java.lang.Object",
+  });
+
+  const TimeUnit = define({
+    name: "java.util.concurrent.TimeUnit",
+    super: "java.lang.Object",
+    staticFields: {},
+    methods: {
+      "toMillis/1": (_vm, self, args) => Math.round(Number(args[1]) * self.ms),
+      "toSeconds/1": (_vm, self, args) => Math.floor((Number(args[1]) * self.ms) / 1000),
+      "toNanos/1": (_vm, self, args) => Math.round(Number(args[1]) * self.ms * 1e6),
+      "convert/2": (_vm, self, args) => Math.floor((Number(args[1]) * self.ms) / self.ms),
+      "sleep/1": function* (_vm, self, args) { yield { ms: Math.max(0, Number(args[1]) * self.ms) }; },
+    },
+  });
+  const timeUnits = [
+    ["NANOSECONDS", 1e-6], ["MICROSECONDS", 1e-3], ["MILLISECONDS", 1],
+    ["SECONDS", 1000], ["MINUTES", 60000], ["HOURS", 3600000], ["DAYS", 86400000],
+  ];
+  for (const [name, ms] of timeUnits) {
+    TimeUnit.staticFields[name] = { __fw: TimeUnit, ms, name };
+  }
+
+  define({
+    name: "java.util.concurrent.ThreadFactory",
+    super: "java.lang.Object",
+    methods: {
+      "newThread/1": (_vm, self, args) => {
+        const desc = classes.get("java.lang.Thread");
+        return { __fw: desc || { name: "java.lang.Thread" }, __target: args[1], __name: self.name };
+      },
+    },
+  });
+
+  define({
+    name: "java.util.concurrent.Executors",
+    super: "java.lang.Object",
+    staticMethods: {
+      "newFixedThreadPool/1": () => ({ __fw: ExecutorService }),
+      "newFixedThreadPool/2": () => ({ __fw: ExecutorService }),
+      "newSingleThreadExecutor/0": () => ({ __fw: ExecutorService }),
+      "newSingleThreadExecutor/1": () => ({ __fw: ExecutorService }),
+      "newCachedThreadPool/0": () => ({ __fw: ExecutorService }),
+      "newCachedThreadPool/1": () => ({ __fw: ExecutorService }),
+      "newSingleThreadScheduledExecutor/0": () => ({ __fw: classes.get("java.util.concurrent.ScheduledExecutorService") }),
+      "newSingleThreadScheduledExecutor/1": () => ({ __fw: classes.get("java.util.concurrent.ScheduledExecutorService") }),
+      "newScheduledThreadPool/1": () => ({ __fw: classes.get("java.util.concurrent.ScheduledExecutorService") }),
+      "newScheduledThreadPool/2": () => ({ __fw: classes.get("java.util.concurrent.ScheduledExecutorService") }),
+      "unconfigurableExecutorService/1": (_vm, _self, args) => args[0],
+      "defaultThreadFactory/0": () => ({ __fw: classes.get("java.util.concurrent.ThreadFactory"), name: "abyss-worker" }),
+      "privilegedThreadFactory/0": () => ({ __fw: classes.get("java.util.concurrent.ThreadFactory"), name: "abyss-worker" }),
+    },
+  });
+
   define({
     name: "java.lang.Character",
     super: "java.lang.Object",
@@ -2174,12 +2624,36 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
     name: "java.lang.Enum",
     super: "java.lang.Object",
     methods: {
-      "name/0": (vm, self) => self.enumName || vm.classNameOf(self).split(".").pop(),
-      "ordinal/0": (_vm, self) => self.ordinal || 0,
-      "toString/0": (vm, self) => self.enumName || vm.classNameOf(self).split(".").pop(),
+      "<init>/2": (_vm, self, args) => {
+        self.enumName = args[1] == null ? null : String(args[1]);
+        self.ordinal = toInt(args[2]);
+      },
+      "<init>/1": (_vm, self, args) => {
+        self.enumName = args[1] == null ? null : String(args[1]);
+        self.ordinal = 0;
+      },
+      "name/0": (vm, self) => self.enumName || enumField(self, "name") || vm.classNameOf(self).split(".").pop(),
+      "ordinal/0": (_vm, self) => toInt(enumField(self, "ordinal")),
+      "compareTo/1": (_vm, self, args) => {
+        const other = args[1];
+        const mine = toInt(enumField(self, "ordinal"));
+        const theirs = other && other.__cls ? toInt(enumField(other, "ordinal")) : toInt(other && other.ordinal);
+        return mine - theirs;
+      },
+      "toString/0": (vm, self) => self.enumName || enumField(self, "name") || vm.classNameOf(self).split(".").pop(),
       "equals/1": (_vm, self, args) => (self === args[1] ? 1 : 0),
+      "hashCode/0": (_vm, self) => (self.__hash || (self.__hash = (Math.random() * 0x7fffffff) | 0)),
     },
   });
+
+  function enumField(self, name) {
+    if (!self) return undefined;
+    if (self[name] != null) return self[name];
+    if (self.__fields) {
+      for (const [key, value] of self.__fields) if (key.split(":")[0] === name) return value;
+    }
+    return undefined;
+  }
 
   define({
     name: "kotlin.jvm.internal.Intrinsics",
@@ -2267,6 +2741,9 @@ export function createFramework({ host, packageName = "app", log = () => {}, toa
       },
       "contains/1": (_vm, self, args) => (self.items.includes(args[1]) ? 1 : 0),
       "size/0": (_vm, self) => self.items.length,
+      "isEmpty/0": (_vm, self) => (self.items.length ? 0 : 1),
+      "iterator/0": (_vm, self) => makeIterator(self.items || []),
+      "toArray/0": (_vm, self) => ({ __array: true, items: (self.items || []).slice(), descriptor: "[Ljava/lang/Object;" }),
       "isEmpty/0": (_vm, self) => (self.items.length ? 0 : 1),
       "remove/1": (_vm, self, args) => {
         const at = self.items.indexOf(args[1]);

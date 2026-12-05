@@ -84,7 +84,10 @@ function defaultForType(descriptor) {
     case "V":
       return undefined;
     default:
-      return 0;
+      /* An object/array field that was never assigned is null, not 0. Using 0
+         made framework maps return a Number where the app cast an object and
+         crashed on a ClassCastException. */
+      return descriptor && (descriptor[0] === "L" || descriptor[0] === "[") ? null : 0;
   }
 }
 
@@ -271,7 +274,29 @@ export class DalvikVm {
       return typeof value === "number";
     }
     const target = descriptorToClassName(descriptor);
-    return this.superNames(this.classNameOf(value)).includes(target);
+    const own = this.classNameOf(value);
+    return this.superNames(own).includes(target) || this.interfaceNames(own).includes(target);
+  }
+
+  /* superNames() only walks extends; a cast to a collection or listener
+     interface needs the interfaces each class declares. */
+  interfaceNames(name) {
+    const found = new Set();
+    const visit = (current, depth) => {
+      if (!current || depth > 24) return;
+      const info = this.classInfo(current);
+      if (!info) return;
+      const declared = info.kind === "dex" ? info.cls.interfaceDescriptors : info.desc.interfaces;
+      for (const item of declared || []) {
+        const className = typeof item === "string" && item.startsWith("L") ? descriptorToClassName(item) : String(item);
+        if (found.has(className)) continue;
+        found.add(className);
+        visit(className, depth + 1);
+      }
+      visit(info.kind === "dex" ? info.cls.superName : info.desc.super, depth + 1);
+    };
+    visit(name, 0);
+    return [...found];
   }
 
   makeException(className, message) {
@@ -373,14 +398,23 @@ export class DalvikVm {
             break;
           }
 
-          case 0x01: case 0x04: case 0x07: // move, move-wide, move-object
+          case 0x01: case 0x04: // move, move-wide
             regs[a4] = regs[b4];
             break;
-          case 0x02: case 0x05: case 0x08:
+          case 0x07: // move-object: a const/4 #0 holds null for a reference
+            regs[a4] = regs[b4] === 0 ? null : regs[b4];
+            break;
+          case 0x02: case 0x05:
             regs[aa] = regs[b1];
             break;
-          case 0x03: case 0x06: case 0x09:
+          case 0x08:
+            regs[aa] = regs[b1] === 0 ? null : regs[b1];
+            break;
+          case 0x03: case 0x06:
             regs[insns[at + 1]] = regs[insns[at + 2]];
+            break;
+          case 0x09:
+            regs[insns[at + 1]] = regs[insns[at + 2]] === 0 ? null : regs[insns[at + 2]];
             break;
 
           case 0x0a: case 0x0b: case 0x0c:
@@ -395,7 +429,7 @@ export class DalvikVm {
             this.result = undefined;
             return undefined;
           case 0x0f: case 0x10: case 0x11:
-            this.result = regs[aa];
+            this.result = op === 0x11 && regs[aa] === 0 ? null : regs[aa];
             return this.result;
 
           case 0x12: // const/4
@@ -585,7 +619,10 @@ export class DalvikVm {
           case 0x52: case 0x53: case 0x54: case 0x55: case 0x56: case 0x57: case 0x58:
           case 0x59: case 0x5a: case 0x5b: case 0x5c: case 0x5d: case 0x5e: case 0x5f: {
             const ref = method.file.fieldRef(b1);
-            const isPut = op & 1;
+            /* 0x52–0x58 read and 0x59–0x5f write, but the put half is not
+               parity-aligned: iput-wide (0x5a) and iput-boolean (0x5c) are
+               even, so `op & 1` sent reads to the write path. */
+            const isPut = op >= 0x59;
             const kind = this.fieldKind(op);
             if (isPut) {
               this.writeField(regs[b4], ref, regs[a4], kind);
@@ -598,7 +635,9 @@ export class DalvikVm {
           case 0x60: case 0x61: case 0x62: case 0x63: case 0x64: case 0x65: case 0x66:
           case 0x67: case 0x68: case 0x69: case 0x6a: case 0x6b: case 0x6c: case 0x6d: {
             const ref = method.file.fieldRef(b1);
-            const isPut = op & 1;
+            /* sget* run 0x60–0x66 and sput* 0x67–0x6d; sput-boolean (0x6a)
+               and sput-char (0x6c) are even, so parity is not the split. */
+            const isPut = op >= 0x67;
             const kind = this.fieldKind(op);
             if (isPut) {
               yield* this.writeStatic(ref, regs[aa], kind);
@@ -644,7 +683,10 @@ export class DalvikVm {
           case 0xbe: case 0xbf: case 0xc0: case 0xc1: case 0xc2: case 0xc3: case 0xc4:
           case 0xc5: case 0xc6: case 0xc7: case 0xc8: case 0xc9: case 0xca: case 0xcb:
           case 0xcc: case 0xcd: case 0xce: case 0xcf:
-            regs[b4] = this.binop(op - 0x20, regs[b4], regs[a4]);
+            /* 12x: vA (low nibble) op= vB (high nibble). Writing to B instead
+               of A clobbered the source register, which turned finite Kotlin
+               loops into runaway ones (String.replace being the first). */
+            regs[a4] = this.binop(op - 0x20, regs[a4], regs[b4]);
             break;
 
           case 0xd0: case 0xd1: case 0xd2: case 0xd3: case 0xd4: case 0xd5: case 0xd6: case 0xd7:
@@ -831,13 +873,18 @@ export class DalvikVm {
   }
 
   fieldKind(op) {
+    /* Both halves share one layout: plain, wide, object, boolean, byte, char,
+       short, then the same seven operations as writes. The old table was
+       shifted by one, so object reads were widened and narrow reads were
+       truncated as the wrong primitive. */
     const offset = op >= 0x60 ? op - 0x60 : op - 0x52;
-    if (offset === 2 || offset === 3) return "wide";
-    if (offset === 4 || offset === 5) return "object";
-    if (offset === 6 || offset === 7) return "boolean";
-    if (offset === 8 || offset === 9) return "byte";
-    if (offset === 10 || offset === 11) return "char";
-    if (offset === 12 || offset === 13) return "short";
+    const slot = offset >= 7 ? offset - 7 : offset;
+    if (slot === 1) return "wide";
+    if (slot === 2) return "object";
+    if (slot === 3) return "boolean";
+    if (slot === 4) return "byte";
+    if (slot === 5) return "char";
+    if (slot === 6) return "short";
     return "int";
   }
 
@@ -871,7 +918,7 @@ export class DalvikVm {
     if (instance == null) {
       this.throwJava("java.lang.NullPointerException", "write field " + ref.name + " of null");
     }
-    const normalized = this.normalize(kind, value);
+    const normalized = kind === "object" && value === 0 ? null : this.normalize(kind, value);
     if (instance.__fields) {
       instance.__fields.set(ref.key, normalized);
     } else {
@@ -1024,9 +1071,17 @@ export class DalvikVm {
     }
 
     const receiver = args[0];
-    if (receiver == null) {
+    if (receiver == null || receiver === 0) {
       this.throwJava("java.lang.NullPointerException",
         "invoke " + className + "." + name + " on a null reference");
+    }
+    /* Dalvik nulls are the zero bit pattern; a const/4 #0 passed straight to a
+       reference parameter has to arrive as null, not as the number zero. */
+    const paramOffset = mode === "static" ? 0 : 1;
+    for (let i = 0; i < args.length; i += 1) {
+      if (args[i] !== 0) continue;
+      const descriptor = ref.params[i - paramOffset];
+      if (typeof descriptor === "string" && (descriptor[0] === "L" || descriptor[0] === "[")) args[i] = null;
     }
 
     const target = this.resolveTarget(className, name, ref.proto.descriptor, arity, mode, receiver);
