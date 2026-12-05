@@ -17,7 +17,9 @@
     "surge:deploy": "node --env-file-if-exists=.env tools/deploy-surge-mirrors.mjs",
     "deploy:firebase": "npm run build && npx firebase deploy --only hosting",
     "deploy:all": "npm run build && npx firebase use abyss-cc && npx firebase deploy --only hosting && npx firebase use ftcrobotcontroller-4a45404b && npx firebase deploy --only hosting",
-    "build:wisp-browser": "node tools/build-wisp-browser.mjs"
+    "build:wisp-browser": "node tools/build-wisp-browser.mjs",
+    "build:server": "node tools/build-server-bundle.mjs",
+    "build:obfuscate": "node tools/obfuscate.mjs"
   },
   "dependencies": {
     "@codesandbox/sdk": "^2.4.2",
@@ -34,7 +36,10 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
+    "acorn": "^8.19.0",
+    "esbuild": "^0.28.2",
     "firebase-tools": "^15.37.0",
+    "javascript-obfuscator": "^5.11.0",
     "playwright": "^1.65.0"
   },
   "main": "src/server.mjs"

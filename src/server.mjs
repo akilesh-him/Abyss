@@ -2,9 +2,9 @@ import providerCatalog from '../static/shared/provider-catalog.json' with { type
 import { aiPolicy } from "../static/ai/ai-policy.mjs";
 import http from "node:http";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { Readable } from "node:stream";
-import { dirname, resolve, extname, sep } from "node:path";
+import { dirname, join, resolve, extname, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
@@ -24,7 +24,19 @@ import {
 import { createHyperbeamSession, endHyperbeamSession, hyperbeamStatus } from "./hyperbeam.mjs";
 import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, "..", "static");
+/* Where the site's files are. In the repository that is static/. A packaged
+   deployment (the Wasmer Edge bundle, Docker images built from dist/) ships the
+   built site instead, flattened next to the entrypoint, so fall back to dist/
+   and finally to the entrypoint's own folder rather than serving nothing. */
+const root =
+  [resolve(here, "..", "static"), resolve(here, "..", "dist"), resolve(here, "dist"), here].find(
+    (candidate) => existsSync(join(candidate, "index.html")),
+  ) ?? resolve(here, "..", "static");
+/* The engine bundles and proxy assets only ever exist in the build output. */
+const distRoot =
+  [resolve(here, "..", "dist"), resolve(here, "dist"), here].find((candidate) =>
+    existsSync(join(candidate, "rt")),
+  ) ?? resolve(here, "..", "dist");
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -87,22 +99,23 @@ const routes = {
   /* Engine assets are served from the same ASCII paths the Pages build ships
      in dist/ (browser/proxy-runtime.js, sw.js and the hosting tests all use them);
      the Chinese aliases stay for pages that are already cached. */
-  "/rt/": resolve(here, "..", "dist/rt"),
-  "/rt2/": resolve(here, "..", "dist/rt2"),
-  "/rctl/": resolve(here, "..", "dist/rctl"),
-  "/baremux/": resolve(here, "..", "dist/baremux"),
-  "/epoxy/": resolve(here, "..", "dist/epoxy"),
-  "/uv/": resolve(here, "..", "dist/uv"),
-  "/代理引擎/": resolve(here, "..", "dist/rt"),
-  "/代理引擎V2/": resolve(here, "..", "dist/rt2"),
-  "/控制器V2/": resolve(here, "..", "dist/rctl"),
-  "/裸代理/": resolve(here, "..", "dist/baremux"),
-  "/环氧/": resolve(here, "..", "dist/epoxy"),
-  "/紫外/": resolve(here, "..", "dist/uv"),
+  "/rt/": resolve(distRoot, "rt"),
+  "/rt2/": resolve(distRoot, "rt2"),
+  "/rctl/": resolve(distRoot, "rctl"),
+  "/baremux/": resolve(distRoot, "baremux"),
+  "/epoxy/": resolve(distRoot, "epoxy"),
+  "/uv/": resolve(distRoot, "uv"),
+  "/代理引擎/": resolve(distRoot, "rt"),
+  "/代理引擎V2/": resolve(distRoot, "rt2"),
+  "/控制器V2/": resolve(distRoot, "rctl"),
+  "/裸代理/": resolve(distRoot, "baremux"),
+  "/环氧/": resolve(distRoot, "epoxy"),
+  "/紫外/": resolve(distRoot, "uv"),
   "/libcurl/": resolve(root, "public/libcurl"),
 };
 const providerFiles = new Map(providerCatalog.games.map(game => [game.provider + '|' + game.file, game.file]));
 const rates = new Map();
+const webhookRate = new Map();
 function json(res, status, data) {
   res.writeHead(status, {
     "Content-Type": "application/json",
@@ -853,6 +866,9 @@ function rateOk(table, ip, max, windowMs) {
     if (table.size > 2000) {
       for (const [key, entry] of table)
         if (now - entry.start >= windowMs) table.delete(key);
+      // A burst from more than 2000 fresh addresses leaves nothing expired to
+      // evict, so the table would grow without bound. Drop the oldest buckets.
+      while (table.size > 4000) table.delete(table.keys().next().value);
     }
     return true;
   }
@@ -876,6 +892,18 @@ function cacheGet(table, key, ttl) {
 function cacheSet(table, key, entry, max) {
   table.set(key, entry);
   if (table.size > max) table.delete(table.keys().next().value);
+}
+
+/* User-supplied text goes into Discord markdown, which supports mentions and
+   code fences. Strip the control characters, neutralise @everyone/@here and
+   bound the length so a visitor cannot ping a whole server or forge a log. */
+function discordSafe(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/`/g, "'")
+    .replace(/@(everyone|here)/gi, "@\u200b$1")
+    .trim()
+    .slice(0, max);
 }
 
 function rawgJson(res, status, data, budgetLeft) {
@@ -1215,6 +1243,11 @@ export function createSlipstreamServer() {
       }
       if (url.pathname === "/api/webhook/log") {
         if (req.method !== "POST") return json(res, 405, { error: "Use POST." });
+        /* This endpoint forwards page-supplied text into the operator's Discord
+           channel. Without a cap it is also an unauthenticated relay: anyone
+           could post as many forged "new account" lines as they liked. */
+        if (!rateOk(webhookRate, req.socket.remoteAddress || "unknown", 12, 60000))
+          return json(res, 429, { error: "Too many log events. Slow down." });
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
@@ -1228,9 +1261,9 @@ export function createSlipstreamServer() {
           const clientIp = req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown";
           let messageContent = "";
           if (body.type === "chat") {
-            messageContent = `💬 **[Chat Log]** \`${body.name || "User"}\` (ID: \`${body.userId || "guest"}\` | IP: \`${clientIp}\`):\n> ${body.text || ""}`;
+            messageContent = `💬 **[Chat Log]** \`${discordSafe(body.name, 40) || "User"}\` (ID: \`${discordSafe(body.userId, 40) || "guest"}\` | IP: \`${discordSafe(clientIp, 64)}\`):\n> ${discordSafe(body.text, 900)}`;
           } else if (body.type === "account") {
-            messageContent = `👤 **[New Account Log]** New account registered with email: \`${body.email || "unknown"}\` (IP: \`${clientIp}\`)`;
+            messageContent = `👤 **[New Account Log]** New account registered with email: \`${discordSafe(body.email, 120) || "unknown"}\` (IP: \`${discordSafe(clientIp, 64)}\`)`;
           }
           if (messageContent && webhookUrl) {
             await fetch(webhookUrl, {

@@ -43,11 +43,13 @@ ROBLOX_WEBPORT_URL=https://rbx.example.com:9989
 WEBPORT_INTERNAL_SECRET=<the same secret>
 ```
 
-The portal must itself be running `server.mjs`, because the cookie vault,
-ticket minting and ticket redemption are Node routes (`/api/roblox/*`). A
-static deploy (Surge) or the WISP-only `server-bundle.mjs` on Wasmer does not
-serve them. Deploy the portal with `npm start` (Render web service, Docker, or
-the same VPS) before pointing `ROBLOX_WEBPORT_URL` at this host.
+The portal must serve Node routes, because the cookie vault, ticket minting and
+ticket redemption are `/api/roblox/*` handlers. `npm start` (Render web service,
+Docker, or the same VPS) serves them directly. The single-file
+`src/server-bundle.mjs` used by Wasmer Edge does too, as long as it is built
+with `npm run build:server`; a purely static deploy (Surge, a bare Pages
+upload) serves no API and the section reports that it is not set up. Deploy a
+portal that runs the server before pointing `ROBLOX_WEBPORT_URL` at this host.
 
 ## Checks
 

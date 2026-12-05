@@ -249,6 +249,10 @@ await assertAssetSizes();
 console.log(
   "Build complete. Cloudflare Pages provides the AI API; Wisp requires a WebSocket-capable server.",
 );
+/* Obfuscate the published scripts before standalone.html is assembled, so the
+   inlined copy carries the same protection as the served files. Runs on dist/
+   only; static/ stays readable. */
+await import("./obfuscate.mjs");
 /* Dual-target output: also emit a fully self-contained standalone.html (all
    JS/CSS/SVG/Base64 assets inlined) plus a data:text/html URI, so the same
    app runs from file://, data: and about:blank with no local server. */

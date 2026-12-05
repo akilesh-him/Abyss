@@ -95,7 +95,9 @@ Never read `.env` or `.env.*`; use `.env.example` for names and comments.
 
 ```bash
 npm run dev                 # Node server, uses .env when present
-npm run build               # regenerate dist/ and dist/standalone.html
+npm run build               # regenerate dist/, obfuscate it, then dist/standalone.html
+npm run build:obfuscate     # obfuscate an existing dist/ in place (no-op if already done)
+npm run build:server        # rebuild src/server-bundle.mjs (the Wasmer Edge entrypoint)
 npm test                    # node --test tests/*.test.mjs
 npm run test:e2e            # Playwright tests in tests/e2e
 npm run check:vm            # VM/browser asset check
@@ -118,6 +120,23 @@ npx tsc --noEmit --strict --target ES2022 --module ESNext \
 Do not edit `dist/`, `src/server-bundle.mjs`, or `node_modules/` by hand. Run
 `npm run build` when generated output must change. Do not run deploy commands or
 live provider calls unless the user explicitly asks.
+
+### Obfuscated build output
+
+`npm run build` runs `tools/obfuscate.mjs` over `dist/` before `standalone.html`
+is assembled, so every shipped script is obfuscated while `static/` stays
+readable. The step is part of the build contract, not a cosmetic pass:
+
+- It refuses to write a file whose ES module export names changed, because pages
+  import each other by name; each file also gets its own `identifiersPrefix` so
+  two classic scripts on one page cannot mint the same helper.
+- Vendored engines (`rt`, `rt2`, `rctl`, `uv`, `baremux`, `epoxy`, `sherpa`,
+  `proxy-sherpa`, `proxy-v2`, `boxedwine`, `vm`, `win32`) are skipped: their
+  loaders match on internal names and they are copied byte-for-byte.
+- The scripts `standalone.html` inlines use a smaller profile, because that file
+  is already ~21 MiB against Cloudflare Pages' 25 MiB per-asset limit.
+- Do not hand-edit obfuscated files in `dist/`; rebuild instead. Files start with
+  a `/*!abyss-obfuscated*/` marker, which is what makes the command idempotent.
 
 ## 3. Subagent routing rules
 
