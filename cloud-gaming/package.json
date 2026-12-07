@@ -11,7 +11,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node tests/smoke.mjs",
-    "test:smoke": "node tests/smoke.mjs"
+    "test:smoke": "node tests/smoke.mjs",
+    "test:stream": "node --test tests/stream-broker.test.mjs",
+    "test:direct": "node tests/direct-e2e.mjs"
   },
   "dependencies": {
     "@mercuryworkshop/epoxy-transport": "3.0.2",

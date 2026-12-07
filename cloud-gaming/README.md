@@ -24,13 +24,21 @@ relay publicly without an allowlist or network restrictions.
 
 | File | Purpose |
 | --- | --- |
-| `server.js` | Express shell, vendored Scramjet/controller/Epoxy assets, `/healthz`, Wisp at `/wisp/`, graceful shutdown. |
+| `server.js` | Express shell, vendored Scramjet/controller/Epoxy assets, `/healthz`, Wisp at `/wisp/`, direct-stream routes, graceful shutdown. |
+| `src/stream-broker.js` | `/api/stream/providers` and `/api/stream/session`: SDP offer in, SDP answer out, provider credentials server-side. |
+| `src/sigv4.js` | AWS Signature Version 4 signer used for GameLift Streams `StartStreamSession`. |
 | `public/sw.js` | Root-scope worker; forwards the `/scramjet/` prefix to the v2 controller. |
 | `public/index.html` | HUD, home/preset screen, settings, controller tester, benchmark table, decoy, stall banner. |
 | `public/app.js` | Transport/controller setup, failover, sessions, HUD, presets, themes, telemetry, input, audio, watchdog and stats. |
 | `public/stream.html` | Same-origin shell used by the cloaked popup; hosts one proxied frame. |
+| `public/direct.html` | Standalone direct-stream viewer: negotiates WebRTC outside the proxy, with a stats panel. |
+| `public/direct.js` | Offer/answer negotiation, media attach, `getStats` polling, readable failures. |
+| `docs/STREAMING.md` | Provider contracts and verified specs (GameLift Streams, generic endpoint, PureWeb, GFN). |
+| `tests/direct-e2e.mjs` | Two-page WebRTC end-to-end: offer, broker, answer, decoded frames. |
+| `STREAM_AUDIT.md` | Recorded verification runs and the audit of this surface. |
 | `tests/smoke.mjs` | Isolated-server headless runner; writes `TEST_REPORT.md`. |
 | `tests/phases/*.mjs` | Per-phase Playwright checks imported by the runner. |
+| `tests/stream-broker.test.mjs` | `node --test` suite for the signer and the direct-stream routes. |
 | `TEST_REPORT.md` | Latest generated phase matrix and check details. |
 
 ## Architecture
@@ -179,6 +187,20 @@ Desktop Chrome, Steam Deck, or Mobile Touch profiles. The override happens in
 the Scramjet iframe injection, so proxied scripts see it. It does **not** change
 HTTP request headers or the browser's real TLS/Client Hints fingerprint.
 
+### Direct stream (unproxied)
+
+`/direct.html` is linked from the home screen. It builds a WebRTC offer in the
+page, posts it to `/api/stream/session`, and applies the SDP answer the broker
+returns. Media then flows directly to the stream host — no service worker, no
+Wisp, no proxy origin. Provider credentials stay on the server; the page only
+learns which providers exist and which env vars are missing.
+
+Two providers are implemented: **Amazon GameLift Streams** (signed
+`StartStreamSession`, no AWS SDK installed) and a **generic** endpoint you point
+at any WebRTC host you run. The page is a viewer: forwarding input needs the
+media host's own protocol, which this shell does not guess. Contracts, limits and
+citations live in `docs/STREAMING.md`.
+
 ### Benchmarker
 
 Settings → **Benchmark all Wisp servers** probes every configured relay in
@@ -265,8 +287,12 @@ reloads.
 cd cloud-gaming
 npm install
 npx playwright install chromium   # first run only
-npm test
+npm test              # headless phase suite (needs outbound network)
+npm run test:stream   # signer vectors + direct-stream routes, no browser
+npm run test:direct   # two-page WebRTC end-to-end (needs Chromium)
 ```
+
+Results of the direct-stream runs are recorded in `STREAM_AUDIT.md`.
 
 `npm test` starts `server.js` on an isolated free port, uses headless Chromium
 only (never Firefox or a GUI browser), and runs the per-phase modules against
@@ -291,7 +317,9 @@ stats. The sample request needs outbound network access.
   data channels do not pass through the service worker or Wisp. Scramjet 2.1 has
   no WebRTC rewrite/proxy flag. GeForce NOW and now.gg use WebRTC for the stream,
   so the page can load and sign in while the game feed fails on networks that
-  block direct UDP/STUN/TURN.
+  block direct UDP/STUN/TURN. That is what `/direct.html` is for: it negotiates
+  WebRTC outside the proxy against a provider you configure, so the media never
+  has to cross the relay. See `docs/STREAMING.md`.
 - Wisp's UDP extension carries UDP for proxied application traffic. It cannot
   carry the browser's own WebRTC peer connections.
 - Widevine/EME playback goes through the proxy origin and commonly fails for

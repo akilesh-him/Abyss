@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Direct stream · Cloud Gaming Browser</title>
+    <style>
+      :root {
+        --bg: #080b11;
+        --panel: #0f1521;
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #e9eef7;
+        --muted: #8b9bb4;
+        --accent: #57e3b2;
+        --warn: #ffb454;
+        --bad: #ff6b81;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: radial-gradient(1200px 600px at 80% -10%, #16233a 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-height: 100%;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(8, 11, 17, 0.75);
+        backdrop-filter: blur(12px);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: 0.01em;
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      select,
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 7px 11px;
+      }
+
+      select {
+        min-width: 220px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:hover:not(:disabled) {
+        border-color: rgba(87, 227, 178, 0.5);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.primary {
+        border-color: rgba(87, 227, 178, 0.55);
+        background: rgba(87, 227, 178, 0.14);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 11px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .pill[data-state="live"] {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.45);
+      }
+
+      .pill[data-state="error"] {
+        color: var(--bad);
+        border-color: rgba(255, 107, 129, 0.45);
+      }
+
+      .pill[data-state="busy"] {
+        color: var(--warn);
+        border-color: rgba(255, 180, 84, 0.45);
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 290px;
+        gap: 14px;
+        padding: 14px;
+        min-height: 0;
+      }
+
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .stage {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #04060a;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        min-height: 320px;
+      }
+
+      video {
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        background: #04060a;
+      }
+
+      .stage-empty {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 8px;
+        padding: 24px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .stage-empty strong {
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      aside {
+        display: grid;
+        grid-template-rows: auto auto 1fr;
+        gap: 12px;
+        min-height: 0;
+      }
+
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        padding: 12px;
+      }
+
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 10px;
+      }
+
+      .stats div {
+        display: grid;
+        gap: 1px;
+      }
+
+      .stats span {
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .stats b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #log {
+        margin: 0;
+        overflow: auto;
+        max-height: 100%;
+        font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--muted);
+        white-space: pre-wrap;
+      }
+
+      #log b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 0;
+      }
+
+      .hint code {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Direct stream</h1>
+      <span class="pill" id="status" data-state="idle" role="status">Idle</span>
+      <span class="spacer"></span>
+      <label for="provider">Provider</label>
+      <select id="provider" aria-label="Stream provider"></select>
+      <button class="primary" id="start" type="button">Start stream</button>
+      <button id="stop" type="button" disabled>Stop</button>
+      <a class="pill" href="./" style="text-decoration: none">Back to shell</a>
+    </header>
+
+    <main>
+      <section class="stage">
+        <video id="video" autoplay playsinline></video>
+        <div class="stage-empty" id="stage-empty">
+          <strong>No stream attached</strong>
+          <span>
+            This page negotiates WebRTC itself, so the video does not go through the Scramjet
+            proxy or the Wisp relay.
+          </span>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h2>Connection</h2>
+          <div class="stats">
+            <div><span>Peer</span><b id="s-peer">—</b></div>
+            <div><span>ICE</span><b id="s-ice">—</b></div>
+            <div><span>Resolution</span><b id="s-res">—</b></div>
+            <div><span>FPS</span><b id="s-fps">—</b></div>
+            <div><span>Bitrate</span><b id="s-bitrate">—</b></div>
+            <div><span>RTT</span><b id="s-rtt">—</b></div>
+            <div><span>Jitter</span><b id="s-jitter">—</b></div>
+            <div><span>Lost</span><b id="s-lost">—</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Setup</h2>
+          <p class="hint" id="setup-hint">
+            Configure a provider on the server: <code>GAMELIFT_STREAMS_*</code> +
+            <code>AWS_*</code>, or <code>STREAM_OFFER_URL</code>. No account is created here and no
+            credential is sent to this page.
+          </p>
+        </div>
+
+        <div class="card" style="min-height: 0">
+          <h2>Log</h2>
+          <pre id="log"></pre>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./direct.js"></script>
+  </body>
+</html>

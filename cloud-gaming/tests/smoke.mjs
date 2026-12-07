@@ -9,6 +9,7 @@ import * as phase3 from "./phases/phase3.mjs";
 import * as phase4 from "./phases/phase4.mjs";
 import * as phase5 from "./phases/phase5.mjs";
 import * as phase6 from "./phases/phase6.mjs";
+import * as phase7 from "./phases/phase7.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(here, "..");
@@ -408,6 +409,7 @@ async function run() {
     ["Phase 4", phase4],
     ["Phase 5", phase5],
     ["Phase 6", phase6],
+    ["Phase 7", phase7],
   ];
 
   for (const [phaseName, module] of modules) {

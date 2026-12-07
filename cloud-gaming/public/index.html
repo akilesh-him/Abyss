@@ -976,6 +976,13 @@
             <div class="launcher-actions">
               <button class="tool" id="preset-add" type="button">Add preset</button>
               <button class="tool" id="cloaked-launch" type="button">Cloaked window</button>
+              <a
+                class="tool"
+                href="./direct.html"
+                style="text-decoration: none; display: inline-block"
+                title="Direct WebRTC stream, outside the proxy"
+                >Direct stream</a
+              >
               <button class="tool" id="config-export" type="button">Export config</button>
               <button class="tool" id="config-import" type="button">Import config</button>
               <input id="config-file" type="file" accept="application/json" hidden />
@@ -986,8 +993,9 @@
 
           <p class="launcher-note">
             Sign-in and streaming depend on what each service allows through a proxy; DRM video
-            and WebRTC media are the usual blockers. Use the settings menu for Wisp relays, tab
-            cloaks, themes and diagnostics.
+            and WebRTC media are the usual blockers. <b>Direct stream</b> bypasses the proxy and
+            negotiates WebRTC with a stream host you configure. Use the settings menu for Wisp
+            relays, tab cloaks, themes and diagnostics.
           </p>
         </div>
       </div>

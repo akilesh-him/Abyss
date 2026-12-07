@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { createStreamRouter } from "./src/stream-broker.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, "public");
@@ -74,8 +75,14 @@ app.use((_req, res, next) => {
 
 app.get("/healthz", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ ok: true, wisp: "/wisp/", transport: "epoxy" });
+  res.json({ ok: true, wisp: "/wisp/", transport: "epoxy", directStream: "/api/stream/providers" });
 });
+
+/*
+ * Direct (unproxied) WebRTC signaling. Kept on this server so provider secrets
+ * never reach the browser. See cloud-gaming/docs/STREAMING.md.
+ */
+app.use("/api/stream", createStreamRouter());
 
 app.get("/", (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -132,6 +139,7 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(port, host, () => {
   console.log(`Cloud gaming browser listening on http://localhost:${port}`);
   console.log(`Wisp relay: ws://localhost:${port}/wisp/`);
+  console.log(`Direct stream page: http://localhost:${port}/direct.html`);
   console.log("The Wisp relay tunnels TCP/UDP/HTTP/WebSocket. Do not expose it publicly without an allowlist.");
 });
 
