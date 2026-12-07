@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local WebRTC host</title>
+    <style>
+      :root {
+        --bg: #080b11;
+        --panel: #0f1521;
+        --line: rgba(255, 255, 255, 0.09);
+        --text: #e9eef7;
+        --muted: #8b9bb4;
+        --accent: #57e3b2;
+        --warn: #ffb454;
+        --bad: #ff6b81;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: radial-gradient(1100px 520px at 15% -10%, #16233a 0%, var(--bg) 60%);
+        color: var(--text);
+        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(8, 11, 17, 0.75);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      .spacer {
+        flex: 1;
+      }
+
+      label {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      select,
+      button {
+        font: inherit;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 7px 11px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:hover:not(:disabled) {
+        border-color: rgba(87, 227, 178, 0.5);
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      button.primary {
+        border-color: rgba(87, 227, 178, 0.55);
+        background: rgba(87, 227, 178, 0.14);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 4px 11px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .pill[data-state="live"] {
+        color: var(--accent);
+        border-color: rgba(87, 227, 178, 0.45);
+      }
+
+      .pill[data-state="error"] {
+        color: var(--bad);
+        border-color: rgba(255, 107, 129, 0.45);
+      }
+
+      .pill[data-state="busy"] {
+        color: var(--warn);
+        border-color: rgba(255, 180, 84, 0.45);
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 14px;
+        padding: 14px;
+      }
+
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        padding: 12px;
+        min-width: 0;
+      }
+
+      .panel h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 8px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      #preview {
+        width: 100%;
+        max-height: 62vh;
+        border-radius: 10px;
+        background: #04060a;
+        object-fit: contain;
+      }
+
+      aside {
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 10px;
+        font-size: 12.5px;
+      }
+
+      .kv span {
+        color: var(--muted);
+      }
+
+      .kv b {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+
+      pre {
+        margin: 0;
+        max-height: 210px;
+        overflow: auto;
+        font: 11.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--muted);
+        white-space: pre-wrap;
+      }
+
+      #input-count {
+        color: var(--accent);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hint {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      code {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Local WebRTC host</h1>
+      <span class="pill" id="status" data-state="idle" role="status">Connecting</span>
+      <span class="spacer"></span>
+      <label for="source">Source</label>
+      <select id="source" aria-label="Capture source">
+        <option value="synthetic" selected>Test pattern (no permission)</option>
+        <option value="display">Screen or window (getDisplayMedia)</option>
+      </select>
+      <button class="primary" id="start" type="button">Start capture</button>
+      <button id="stop" type="button" disabled>Stop capture</button>
+    </header>
+
+    <main>
+      <section class="panel">
+        <h2>Preview</h2>
+        <video id="preview" autoplay muted playsinline></video>
+        <p class="hint" id="hint">
+          This tab <em>is</em> the media host. Start a capture here, then open
+          <code>direct.html</code> in another tab and press <em>Start stream</em>. Offers arrive from
+          the shell's broker over <code>/events</code>; the SDP answer is returned to it.
+        </p>
+      </section>
+
+      <aside>
+        <div class="panel">
+          <h2>Session</h2>
+          <div class="kv">
+            <span>Offer URL</span><b id="s-offer-url">—</b>
+            <span>Capture</span><b id="s-source">none</b>
+            <span>Peer</span><b id="s-peer">—</b>
+            <span>Channel</span><b id="s-channel">—</b>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Host log</h2>
+          <pre id="log"></pre>
+        </div>
+
+        <div class="panel">
+          <h2>Input from the viewer <span id="input-count">0</span></h2>
+          <pre id="input-log">Waiting for a generic-input data channel.</pre>
+        </div>
+      </aside>
+    </main>
+
+    <script type="module" src="./host.js"></script>
+  </body>
+</html>

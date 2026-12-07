@@ -163,6 +163,13 @@
         color: var(--muted);
       }
 
+      /* `display: grid` above outranks the UA rule for [hidden], so the empty
+         state would stay on top of a live video and eat the pointer events that
+         input forwarding listens for. */
+      .stage-empty[hidden] {
+        display: none;
+      }
+
       .stage-empty strong {
         color: var(--text);
         font-size: 15px;
@@ -254,7 +261,7 @@
 
     <main>
       <section class="stage">
-        <video id="video" autoplay playsinline></video>
+        <video id="video" autoplay playsinline tabindex="0"></video>
         <div class="stage-empty" id="stage-empty">
           <strong>No stream attached</strong>
           <span>

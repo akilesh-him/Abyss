@@ -6,10 +6,12 @@
  * offer, the server signs it to a provider and hands back an answer, and media
  * flows straight to this page.
  *
- * Viewer only: input forwarding needs the media host's own protocol (GameLift's
- * Web SDK, Moonlight/Moonshine descriptors, neko's payloads), so it is not
- * guessed at here.
+ * Receive-only against GameLift: its input path lives in AWS's Web SDK, so no
+ * data-channel protocol is guessed at here. A self-hosted host on the `generic`
+ * provider can define one, and `./direct-input.js` is attached for generic only.
  */
+import { attachGenericInput } from "./direct-input.js";
+
 const el = (id) => document.getElementById(id);
 
 const ui = {
@@ -40,6 +42,7 @@ const STATS_INTERVAL_MS = 1_000;
 let providers = [];
 let iceServers = [];
 let peer = null;
+let genericInput = null;
 let statsTimer = null;
 let lastSample = null;
 
@@ -213,6 +216,10 @@ function stopStats() {
 
 function teardown() {
   stopStats();
+  if (genericInput) {
+    genericInput.detach();
+    genericInput = null;
+  }
   if (peer) {
     peer.ontrack = null;
     peer.onconnectionstatechange = null;
@@ -242,6 +249,7 @@ async function startStream() {
 
   const pc = new RTCPeerConnection({ iceServers });
   peer = pc;
+  if (provider.id === "generic") genericInput = attachGenericInput(pc, { log, element: ui.video });
 
   pc.ontrack = bindTrack;
   pc.onicecandidateerror = (event) => {
