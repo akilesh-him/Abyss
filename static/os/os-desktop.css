@@ -2762,6 +2762,15 @@ body[data-layout="os"] .whats-new-panel {
   }
 }
 
+/* The rail is centred vertically, so in a window shorter than about 860px its
+   top edge rises into the top-left corner and covered this label. Sit beside
+   the rail instead of underneath it there. */
+@media (max-height: 860px) {
+  body[data-layout="os"] .os-desktop-brand {
+    left: 80px;
+  }
+}
+
 @media (max-width: 620px) {
   body[data-layout="os"] .os-taskbar {
     left: 8px;
