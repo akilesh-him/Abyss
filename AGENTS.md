@@ -132,7 +132,10 @@ readable. The step is part of the build contract, not a cosmetic pass:
   two classic scripts on one page cannot mint the same helper.
 - Vendored engines (`rt`, `rt2`, `rctl`, `uv`, `baremux`, `epoxy`, `sherpa`,
   `proxy-sherpa`, `proxy-v2`, `boxedwine`, `vm`, `win32`) are skipped: their
-  loaders match on internal names and they are copied byte-for-byte.
+  loaders match on internal names and they are copied byte-for-byte. The
+  Roblox client's pinned glue in `roblox/webport/engine/` is skipped the same
+  way (it boots itself as a worker and pairs with the upstream wasm), while the
+  rest of that shell is obfuscated normally.
 - The scripts `standalone.html` inlines use a smaller profile, because that file
   is already ~21 MiB against Cloudflare Pages' 25 MiB per-asset limit.
 - Do not hand-edit obfuscated files in `dist/`; rebuild instead. Files start with

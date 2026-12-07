@@ -17,9 +17,9 @@ import { setupMultiplayerWebSocketProxy, isMultiplayerWebSocketPath, handleMulti
 import { allowedOrigin, parsePublicOrigins, parseWispUrls } from "./server-origins.mjs";
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
 import {
-  DEFAULT_WEBPORT_URL,
   listOwnerExperiences,
   searchExperiences,
+  webportUrl,
 } from "./roblox-cloud.mjs";
 import { createHyperbeamSession, endHyperbeamSession, hyperbeamStatus } from "./hyperbeam.mjs";
 import { upstreamWispOptions } from "./server/upstream-proxy.mjs";
@@ -218,17 +218,15 @@ async function getVMUser(req) {
      keeps it out of the URL, page source and logs.
 
    Set ROBLOX_WEBPORT_MODE to pick one; anything else falls back to webblox.
-   ROBLOX_WEBPORT_URL unset uses the deployment this repository ships with, so
-   Play in browser is available without extra configuration. */
+   ROBLOX_WEBPORT_URL unset (or unusable) uses the deployment this repository
+   ships with, so Play in browser is available without extra configuration. */
 function robloxWebport(req) {
-  const raw = String(process.env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL)
-    .trim()
-    .replace(/\/+$/, '');
-  if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
+  const url = webportUrl(process.env.ROBLOX_WEBPORT_URL);
+  if (!url) return null;
   const mode = String(process.env.ROBLOX_WEBPORT_MODE || '').trim().toLowerCase() === 'classic'
     ? 'classic'
     : 'webblox';
-  return { url: raw, mode, hasSession: Boolean(req && robloxVaultCookie(req)) };
+  return { url, mode, hasSession: Boolean(req && robloxVaultCookie(req)) };
 }
 
 const ROBLOX_VAULT_COOKIE = 'rbx_vault';
@@ -515,48 +513,100 @@ async function serveRobloxWebportPage(req, res) {
   }
 }
 
-/* The engine binary (~104 MB, one build per pinned flags file) is too large to
-   keep in the repository, so it is streamed from the upstream webport. The
-   browser caches it for a day, and every other engine file is vendored next to
-   this route and served as a normal static file. */
-const ROBLOX_ENGINE_REMOTE = new Set(["WebClient.wasm"]);
+/* The engine package (~104 MB binary + ~130 MB of content, one build per pinned
+   flags file) is too large to keep in the repository, so everything except the
+   pinned glue is streamed from the upstream webport. The binary, its asset
+   index and the files the index names must come from the same build: an index
+   from another engine version points at files the wasm does not contain. The
+   browser caches responses for a day, and the four files below stay local so
+   the shell boots with the glue this repository pins. */
+const ROBLOX_ENGINE_LOCAL = new Set([
+  "WasmPlayer.js",
+  "WebClient.js",
+  "audio-processor-fast.js",
+  "PinnedFlags.json",
+]);
+const ROBLOX_ENGINE_CONTENT_TYPES = {
+  "WebClient.wasm": "application/wasm",
+  "WebClient.fsindex.txt": "text/plain; charset=utf-8",
+};
+
+/* Engine asset names come from Roblox's own package: ASCII, spaces allowed, no
+   dot segments. Decode once, reject anything that could climb out of the
+   upstream engine directory, then re-encode each segment. */
+function robloxEngineRemotePath(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const parts = decoded.split("/");
+  if (!parts.length || parts.some((part) => !part || part === "." || part === ".." || /[\\\0]/.test(part)))
+    return null;
+  return parts.map((part) => encodeURIComponent(part)).join("/");
+}
 
 async function serveRobloxEngine(req, res, url) {
   if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
-  const name = url.pathname.slice("/roblox/webport/engine/".length);
-  if (!ROBLOX_ENGINE_REMOTE.has(name)) return json(res, 404, { error: "Not found." });
+  const rawName = url.pathname.slice("/roblox/webport/engine/".length);
+  const remote = robloxEngineRemotePath(rawName);
+  if (!remote) return json(res, 404, { error: "Not found." });
   const webport = robloxWebport(req);
   if (!webport) return json(res, 503, { error: "The Roblox webport is not configured." });
   const headers = { "User-Agent": "Mozilla/5.0 (compatible; SlipstreamWebPorts/1.0)" };
   if (req.headers.range) headers.Range = req.headers.range;
+  /* The wasm alone is ~100 MB and the upstream can be slow, so only the wait
+     for response headers is bounded. AbortSignal.timeout() would also kill the
+     body mid-download on a slow link, which surfaces as a failed engine boot;
+     instead a visitor who leaves aborts the upstream fetch here. */
+  const abort = new AbortController();
+  const headerTimer = setTimeout(() => abort.abort(), 120000);
+  res.once("close", () => abort.abort());
   let upstream;
   try {
-    upstream = await fetch(webport.url + "/blox/engine/" + name, {
+    upstream = await fetch(webport.url + "/blox/engine/" + remote, {
       headers,
       redirect: "follow",
-      signal: AbortSignal.timeout(120000),
+      signal: abort.signal,
     });
   } catch {
-    return json(res, 502, { error: "The Roblox engine could not be reached. Please retry." });
+    clearTimeout(headerTimer);
+    if (!res.headersSent && !res.destroyed)
+      return json(res, 502, { error: "The Roblox engine could not be reached. Please retry." });
+    return;
   }
+  clearTimeout(headerTimer);
   if (!upstream.ok && upstream.status !== 206) {
     return json(res, upstream.status === 404 ? 404 : 502, {
       error: "The Roblox engine could not be reached. Please retry.",
     });
   }
   const outHeaders = {
-    "Content-Type": "application/wasm",
+    "Content-Type":
+      ROBLOX_ENGINE_CONTENT_TYPES[rawName] ||
+      upstream.headers.get("content-type") ||
+      "application/octet-stream",
     "Accept-Ranges": "bytes",
     "Cache-Control": "public, max-age=86400",
     "Cross-Origin-Resource-Policy": "same-origin",
   };
   const contentRange = upstream.headers.get("content-range");
-  const contentLength = upstream.headers.get("content-length");
+  // fetch() decoded the body, so a compressed response's length no longer
+  // matches it; let those answers stay chunked.
+  const contentLength = upstream.headers.get("content-encoding")
+    ? null
+    : upstream.headers.get("content-length");
   if (contentRange) outHeaders["Content-Range"] = contentRange;
   if (contentLength) outHeaders["Content-Length"] = contentLength;
   res.writeHead(upstream.status, outHeaders);
   if (req.method === "HEAD" || !upstream.body) return res.end();
-  Readable.fromWeb(upstream.body).pipe(res);
+  /* A stream error here (client gone, upstream reset, timeout) must not take
+     the whole server down, and the upstream download stops with the client. */
+  const stream = Readable.fromWeb(upstream.body);
+  res.on("close", () => stream.destroy());
+  stream.on("error", () => res.destroy());
+  stream.pipe(res);
 }
 
 /* The portal's Roblox section: this account's public experiences plus a link
@@ -1513,8 +1563,10 @@ export function createSlipstreamServer() {
       if (url.pathname === '/api/roblox/redeem-ticket') return serveRobloxRedeemTicket(req, res, url);
       if (url.pathname === '/roblox/webport' || url.pathname === '/roblox/webport/')
         return await serveRobloxWebportPage(req, res);
-      if (url.pathname.startsWith('/roblox/webport/engine/') &&
-          ROBLOX_ENGINE_REMOTE.has(url.pathname.slice('/roblox/webport/engine/'.length)))
+      if (
+        url.pathname.startsWith('/roblox/webport/engine/') &&
+        !ROBLOX_ENGINE_LOCAL.has(url.pathname.slice('/roblox/webport/engine/'.length))
+      )
         return await serveRobloxEngine(req, res, url);
       if (url.pathname === '/api/app-proxy' || url.pathname.startsWith('/api/app-proxy/'))
         return await serveAppProxy(req, res, url);
@@ -1587,7 +1639,12 @@ export function createSlipstreamServer() {
       // WebContainers (ide.html) need SharedArrayBuffer, which only exists on a
       // cross-origin isolated document. Only that page gets the headers so the
       // rest of the site can keep loading third-party embeds and fonts.
-      if (relative === "ide.html") {
+      // The Roblox client is isolated the same way, and its engine boots its
+      // glue as a worker script: Chrome refuses a worker whose response does
+      // not send the COEP header, which surfaced as "Roblox encountered a
+      // problem. Check the console and reload." This mirrors the
+      // /roblox/webport/* block in static/_headers for the Pages build.
+      if (relative === "ide.html" || relative.startsWith("roblox/webport/")) {
         res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
         res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
         res.setHeader("Cross-Origin-Resource-Policy", "same-origin");

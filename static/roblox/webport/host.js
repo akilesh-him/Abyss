@@ -566,6 +566,19 @@ async function boot() {
   say("Checking your Roblox session…");
   await ensureSession();
   say("Starting…");
+  // The engine spawns its worker threads from WebClient.js, and Chrome only
+  // lets a worker load when the response itself carries the COEP header. A
+  // copy of the glue cached before that header existed keeps being replayed
+  // for the worker even after the server is fixed — a normal reload does not
+  // replace it — and the engine then stops with "Roblox encountered a problem"
+  // over an Uncaught [object Event]. Ask for the three small glue files from
+  // the network first so a boot never starts from a stale copy; the engine
+  // binary and its assets stay cached.
+  await Promise.all(
+    ["WasmPlayer.js", "WebClient.js", "audio-processor-fast.js"].map((file) =>
+      fetch(`${ENGINE_BASE}/${file}`, { cache: "reload" }).catch(() => {}),
+    ),
+  );
   // What Roblox's WasmLoader.js leaves behind for WasmPlayer.js. channel null
   // keeps the engine on the production flags and channel.
   window.__wasmLoaderContext = { engineBase: ENGINE_BASE, channel: null, server: "prod" };

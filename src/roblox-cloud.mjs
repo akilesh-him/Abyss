@@ -26,6 +26,25 @@ const cache = new Map();
    only the experience cards on screen. */
 export const DEFAULT_WEBPORT_URL = "https://khan-academy-v8py.onrender.com";
 
+/* ROBLOX_WEBPORT_URL comes from operator input, and dashboard values often
+   arrive as a bare host, wrapped in quotes, or with a trailing slash. Treat
+   those as the same origin instead of switching Roblox off, and fall back to
+   the deployment this repository ships with when the value cannot name an
+   http(s) origin at all. */
+export function webportUrl(value) {
+  let raw = String(value ?? "")
+    .trim()
+    .replace(/^[\s"']+|[\s"']+$/g, "");
+  if (raw && !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = "https://" + raw;
+  let parsed;
+  try {
+    parsed = new URL(/^https?:\/\//i.test(raw) ? raw : DEFAULT_WEBPORT_URL);
+  } catch {
+    parsed = new URL(DEFAULT_WEBPORT_URL);
+  }
+  return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+}
+
 /* The engine tunnels every Roblox request through a Wisp server. A host that
    cannot hold a WebSocket (Pages) has to relay through the webport's own
    /wisp/; the Node server keeps preferring its own /wisp/ unless the deployment

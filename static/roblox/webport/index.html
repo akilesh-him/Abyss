@@ -49,7 +49,10 @@
   </div>
   <p class="abyss-hint" id="abyss-hint" role="status" hidden></p>
 
-  <script type="module" src="host.js"></script>
+  <!-- ?v= is a cache-buster: this page is served no-store, but the shell below
+       it is cached like any other static file, so bump the version whenever
+       host.js changes and every reload picks the new copy up. -->
+  <script type="module" src="host.js?v=2"></script>
   <script type="module" src="abyss.js"></script>
 </body>
 </html>

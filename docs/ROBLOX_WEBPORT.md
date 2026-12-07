@@ -29,12 +29,25 @@ imports Epoxy from, which files it loads, and the Abyss toolbar:
 | `engine/WasmPlayer.js`, `engine/WebClient.js`, `engine/audio-processor-fast.js`, `engine/PinnedFlags.json` | Engine glue and the flag set that matches it. |
 | `abyss.js`, `abyss.css` | The toolbar: **Lock mouse**, **Fullscreen**, **Sign out**, **Close**. `host.js` never reads it. |
 
+The page is served `no-store` but the shell beside it is cached like any other
+static file, so `index.html` loads `host.js` with a `?v=` cache-buster (bump it
+when `host.js` changes) and `host.js` re-fetches the three engine glue files
+with `cache: "reload"` before booting. Both exist because a cached copy from
+before a server header change leaves Chrome refusing the worker script the
+engine spawns from `WebClient.js`, and a reload alone does not replace it.
+
 Two more pieces come from this server rather than from disk:
 
-- **The engine binary.** `WebClient.wasm` is ~104 MB and therefore not in the
-  repository. `/roblox/webport/engine/WebClient.wasm` streams it from
-  `ROBLOX_WEBPORT_URL` with range support and a one-day cache, so a browser
-  downloads it once.
+- **The engine package.** `WebClient.wasm` is ~104 MB, `WebClient.fsindex.txt`
+  lists every file the engine reads from that build, and the content it names
+  (fonts, textures, Lua packages) is another ~130 MB across ~2,900 files, so
+  none of it is in the repository. Everything under
+  `/roblox/webport/engine/` except the four pinned glue files
+  (`WasmPlayer.js`, `WebClient.js`, `audio-processor-fast.js`,
+  `PinnedFlags.json`) streams from `ROBLOX_WEBPORT_URL` with a one-day cache,
+  passing `Range` requests through. The binary, index and assets have to come
+  from the same build: an index from a newer engine names files the cached wasm
+  does not contain.
 - **The Wisp endpoint.** `host.js` defaults to `/wisp/` on whatever origin it is
   served from, which is this server's own Wisp. Set `ROBLOX_WISP_URL` to hand
   it a different Wisp server instead (the upstream webblox's, for example).
@@ -79,8 +92,10 @@ The page is served by this site but cannot live inside a panel of it:
 - A service worker is also required, scoped to the page, and the engine's
   traffic is relayed through it.
 
-So `/roblox/webport/` sends the isolation headers on that one document only, and
-the Roblox section opens it in a window of its own with the site behind it.
+So every file under `/roblox/webport/` sends the isolation headers — the document
+plus the engine glue, because Chrome boots that glue as a worker script and
+refuses a worker whose response does not carry the COEP header — and the Roblox
+section opens it in a window of its own with the site behind it.
 
 This page exists on the Node server only: `functions/` has no Roblox routes and
 `static/_headers` deliberately leaves the path alone, so on a static-only host
@@ -100,8 +115,10 @@ Roblox section work on Pages instead of only on the Node host:
   `Unexpected token '<', "<!DOCTYPE" … is not valid JSON`. The cookie vault is
   deliberately Node-only: `POST /session` answers `501` and tells the visitor to
   sign in inside the client, which is how webblox mode works anyway.
-- `functions/roblox/webport/engine/WebClient.wasm.js` streams the engine binary
-  from `ROBLOX_WEBPORT_URL`, because the 104 MB file is not in the repository.
+- `functions/roblox/webport/engine/[[name]].js` streams the engine binary,
+  its index and the assets the index names from `ROBLOX_WEBPORT_URL`, because
+  none of them are in the repository. It calls `next()` for the four pinned
+  glue files so those stay static assets.
 - `static/_headers` gives `/roblox/webport/*` the same COOP/COEP/CORP block as
   `ide.html`. The client is its own top-level window, so isolating that path does
   not cut third-party embeds out of the rest of the site, and a clean document
@@ -147,7 +164,7 @@ GET /api/roblox/launch?id=123
 | Variable | Purpose |
 | --- | --- |
 | `COOKIE_SECRET` | Base64 of exactly 32 random bytes, e.g. `openssl rand -base64 32`. Required for the cookie vault; anything else disables it (503) rather than falling back to a weak key. Keep it stable: changing it invalidates every stored session. |
-| `ROBLOX_WEBPORT_URL` | Origin of the running webport. Unset, both hosts fall back to the deployed webblox `https://khan-academy-v8py.onrender.com`, so Play in browser and the engine stream stay available; set it to `https://localhost:9989` for a local classic webport or `http://localhost:8080` for a local webblox to override that. In webblox mode it is only the upstream this server reads the engine binary from; the page itself is `/roblox/webport/` on this domain. It must be the webport server, never a static copy of this portal: `/api/roblox/launch` probes the origin and answers 502 with an explanation when it returns the portal's own `index.html` shell, instead of silently bouncing the visitor to the home screen. The probe is cached for five minutes and fails open, so a cold-starting webport still gets its redirect. |
+| `ROBLOX_WEBPORT_URL` | Origin of the running webport. A bare host (`khan-academy-v8py.onrender.com`) is read as `https://`, and unset or unusable values fall back to the deployed webblox `https://khan-academy-v8py.onrender.com`, so Play in browser and the engine stream stay available; set it to `https://localhost:9989` for a local classic webport or `http://localhost:8080` for a local webblox to override that. In webblox mode it is only the upstream this server reads the engine binary from; the page itself is `/roblox/webport/` on this domain. It must be the webport server, never a static copy of this portal: `/api/roblox/launch` probes the origin and answers 502 with an explanation when it returns the portal's own `index.html` shell, instead of silently bouncing the visitor to the home screen. The probe is cached for five minutes and fails open, so a cold-starting webport still gets its redirect. |
 | `ROBLOX_WEBPORT_MODE` | `webblox` (default) launches `/roblox/webport/?placeId=…` on this site, loaded from `ROBLOX_WEBPORT_URL` only for the engine binary, and leaves sign-in to that page; `classic` keeps the `<base>/play?id=…&ticket=…` handover described below. |
 | `ROBLOX_WISP_URL` | Optional. The `wss://` Wisp endpoint the client should tunnel Roblox traffic through, passed to the page as `?wisp=`. Unset, the Node server uses `/wisp/` on its own origin; Cloudflare Pages relays through the webport deployment's `wss://…/wisp/` because Pages cannot hold a WebSocket. Set it to `wss://khan-academy-v8py.onrender.com/wisp/` to force the upstream webblox relay on either host. |
 | `WEBPORT_INTERNAL_SECRET` | Optional shared secret. When set, `/api/roblox/redeem-ticket` accepts only callers that send it as `x-webport-secret` (or `?secret=`). Set the same value on the webport. Recommended on a public deployment. |

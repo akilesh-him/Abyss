@@ -17,10 +17,10 @@
 */
 
 import {
-  DEFAULT_WEBPORT_URL,
   listOwnerExperiences,
   readRobloxConfig,
   searchExperiences,
+  webportUrl,
   webportWispUrl,
 } from "../../../src/roblox-cloud.mjs";
 
@@ -45,10 +45,8 @@ function json(data, status = 200, extra = {}) {
 /* Same shape the Node server reports, minus hasSession: there is no cookie
    vault on this host, and the webblox client signs in on its own page. */
 function webportInfo(env) {
-  const raw = String(env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL)
-    .trim()
-    .replace(/\/+$/, "");
-  if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
+  const raw = webportUrl(env.ROBLOX_WEBPORT_URL);
+  if (!raw) return null;
   const mode =
     String(env.ROBLOX_WEBPORT_MODE || "").trim().toLowerCase() === "classic"
       ? "classic"

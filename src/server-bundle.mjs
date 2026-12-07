@@ -76620,6 +76620,17 @@ var REQUEST_TIMEOUT_MS2 = 8e3;
 var CACHE_TTL_MS = 5 * 60 * 1e3;
 var cache = /* @__PURE__ */ new Map();
 var DEFAULT_WEBPORT_URL = "https://khan-academy-v8py.onrender.com";
+function webportUrl(value) {
+  let raw = String(value ?? "").trim().replace(/^[\s"']+|[\s"']+$/g, "");
+  if (raw && !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = "https://" + raw;
+  let parsed;
+  try {
+    parsed = new URL(/^https?:\/\//i.test(raw) ? raw : DEFAULT_WEBPORT_URL);
+  } catch {
+    parsed = new URL(DEFAULT_WEBPORT_URL);
+  }
+  return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+}
 function readRobloxConfig(env = process.env) {
   const userId = String(env.ROBLOX_USER_ID ?? "").trim();
   return {
@@ -77378,10 +77389,10 @@ async function getVMUser(req) {
   return null;
 }
 function robloxWebport(req) {
-  const raw = String(process.env.ROBLOX_WEBPORT_URL || DEFAULT_WEBPORT_URL).trim().replace(/\/+$/, "");
-  if (!/^https?:\/\/[^\s/]+/.test(raw)) return null;
+  const url = webportUrl(process.env.ROBLOX_WEBPORT_URL);
+  if (!url) return null;
   const mode = String(process.env.ROBLOX_WEBPORT_MODE || "").trim().toLowerCase() === "classic" ? "classic" : "webblox";
-  return { url: raw, mode, hasSession: Boolean(req && robloxVaultCookie(req)) };
+  return { url, mode, hasSession: Boolean(req && robloxVaultCookie(req)) };
 }
 var ROBLOX_VAULT_COOKIE = "rbx_vault";
 var ROBLOX_VAULT_MAX_AGE = 7 * 24 * 60 * 60;
@@ -77592,43 +77603,75 @@ async function serveRobloxWebportPage(req, res) {
     return json(res, 500, { error: "The Roblox client files are missing from this deployment." });
   }
 }
-var ROBLOX_ENGINE_REMOTE = /* @__PURE__ */ new Set(["WebClient.wasm"]);
+var ROBLOX_ENGINE_LOCAL = /* @__PURE__ */ new Set([
+  "WasmPlayer.js",
+  "WebClient.js",
+  "audio-processor-fast.js",
+  "PinnedFlags.json"
+]);
+var ROBLOX_ENGINE_CONTENT_TYPES = {
+  "WebClient.wasm": "application/wasm",
+  "WebClient.fsindex.txt": "text/plain; charset=utf-8"
+};
+function robloxEngineRemotePath(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const parts = decoded.split("/");
+  if (!parts.length || parts.some((part) => !part || part === "." || part === ".." || /[\\\0]/.test(part)))
+    return null;
+  return parts.map((part) => encodeURIComponent(part)).join("/");
+}
 async function serveRobloxEngine(req, res, url) {
   if (!["GET", "HEAD"].includes(req.method)) return json(res, 405, { error: "Use GET." });
-  const name = url.pathname.slice("/roblox/webport/engine/".length);
-  if (!ROBLOX_ENGINE_REMOTE.has(name)) return json(res, 404, { error: "Not found." });
+  const rawName = url.pathname.slice("/roblox/webport/engine/".length);
+  const remote = robloxEngineRemotePath(rawName);
+  if (!remote) return json(res, 404, { error: "Not found." });
   const webport = robloxWebport(req);
   if (!webport) return json(res, 503, { error: "The Roblox webport is not configured." });
   const headers = { "User-Agent": "Mozilla/5.0 (compatible; SlipstreamWebPorts/1.0)" };
   if (req.headers.range) headers.Range = req.headers.range;
+  const abort = new AbortController();
+  const headerTimer = setTimeout(() => abort.abort(), 12e4);
+  res.once("close", () => abort.abort());
   let upstream;
   try {
-    upstream = await fetch(webport.url + "/blox/engine/" + name, {
+    upstream = await fetch(webport.url + "/blox/engine/" + remote, {
       headers,
       redirect: "follow",
-      signal: AbortSignal.timeout(12e4)
+      signal: abort.signal
     });
   } catch {
-    return json(res, 502, { error: "The Roblox engine could not be reached. Please retry." });
+    clearTimeout(headerTimer);
+    if (!res.headersSent && !res.destroyed)
+      return json(res, 502, { error: "The Roblox engine could not be reached. Please retry." });
+    return;
   }
+  clearTimeout(headerTimer);
   if (!upstream.ok && upstream.status !== 206) {
     return json(res, upstream.status === 404 ? 404 : 502, {
       error: "The Roblox engine could not be reached. Please retry."
     });
   }
   const outHeaders = {
-    "Content-Type": "application/wasm",
+    "Content-Type": ROBLOX_ENGINE_CONTENT_TYPES[rawName] || upstream.headers.get("content-type") || "application/octet-stream",
     "Accept-Ranges": "bytes",
     "Cache-Control": "public, max-age=86400",
     "Cross-Origin-Resource-Policy": "same-origin"
   };
   const contentRange = upstream.headers.get("content-range");
-  const contentLength = upstream.headers.get("content-length");
+  const contentLength = upstream.headers.get("content-encoding") ? null : upstream.headers.get("content-length");
   if (contentRange) outHeaders["Content-Range"] = contentRange;
   if (contentLength) outHeaders["Content-Length"] = contentLength;
   res.writeHead(upstream.status, outHeaders);
   if (req.method === "HEAD" || !upstream.body) return res.end();
-  Readable2.fromWeb(upstream.body).pipe(res);
+  const stream = Readable2.fromWeb(upstream.body);
+  res.on("close", () => stream.destroy());
+  stream.on("error", () => res.destroy());
+  stream.pipe(res);
 }
 async function serveRobloxCatalog(req, res) {
   if (req.method !== "GET") return json(res, 405, { error: "Use GET." });
@@ -78493,7 +78536,7 @@ function createSlipstreamServer() {
       if (url.pathname === "/api/roblox/redeem-ticket") return serveRobloxRedeemTicket(req, res, url);
       if (url.pathname === "/roblox/webport" || url.pathname === "/roblox/webport/")
         return await serveRobloxWebportPage(req, res);
-      if (url.pathname.startsWith("/roblox/webport/engine/") && ROBLOX_ENGINE_REMOTE.has(url.pathname.slice("/roblox/webport/engine/".length)))
+      if (url.pathname.startsWith("/roblox/webport/engine/") && !ROBLOX_ENGINE_LOCAL.has(url.pathname.slice("/roblox/webport/engine/".length)))
         return await serveRobloxEngine(req, res, url);
       if (url.pathname === "/api/app-proxy" || url.pathname.startsWith("/api/app-proxy/"))
         return await serveAppProxy(req, res, url);
@@ -78547,7 +78590,7 @@ function createSlipstreamServer() {
         mime[extname(file)] || "application/octet-stream"
       );
       res.setHeader("Accept-Ranges", "bytes");
-      if (relative === "ide.html") {
+      if (relative === "ide.html" || relative.startsWith("roblox/webport/")) {
         res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
         res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
         res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
