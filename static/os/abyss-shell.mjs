@@ -179,8 +179,9 @@
   }
 
   function newTab() {
+    closeControlCenter();
     showDesktop();
-    if (location.hash && location.hash !== "#home") location.hash = "home";
+    if (location.hash !== "#home") location.hash = "home";
     renderTabs();
     rememberPage();
     var target = newTabInput && !newTabEl.hidden ? newTabInput : urlInput;
@@ -263,15 +264,17 @@
           "</span>" +
           '<input id="abyss-url" class="abyss-url" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Address bar"/>' +
         "</form>" +
-        '<div class="abyss-system" id="abyss-system"><b>Hybrid</b><span>Engine ready</span></div>' +
         '<div class="abyss-menu-right">' +
           '<span class="abyss-friends" id="abyss-friends" hidden></span>' +
+          '<div class="abyss-system" id="abyss-system"><i class="abyss-status-dot" aria-hidden="true"></i><b>Hybrid</b><span>Engine ready</span></div>' +
+          '<span class="abyss-bar-sep" aria-hidden="true"></span>' +
           '<button class="abyss-icon-btn" id="abyss-cc-btn" type="button" aria-label="Control Center" aria-expanded="false">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>' +
           "</button>" +
           '<button class="abyss-icon-btn" id="abyss-bell-btn" type="button" aria-label="Updates" aria-expanded="false">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V10a6 6 0 1 1 12 0v6l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>' +
           "</button>" +
+          '<span class="abyss-bar-sep" aria-hidden="true"></span>' +
           '<button class="abyss-clock" id="abyss-clock" type="button" aria-label="Open calendar and performance">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
             '<span id="abyss-clock-label"></span>' +
@@ -508,13 +511,16 @@
     window.addEventListener("ubgwallpaper", syncWallpapers);
   }
 
-  function openUpdates() {
+  function openUpdates(event) {
+    // The What's new panel closes itself on any outside click, and this click
+    // is one: keep it out of the document before opening the panel.
+    if (event && event.stopPropagation) event.stopPropagation();
     var toggle = $("whats-new-toggle");
-    if (!toggle) return;
-    toggle.click();
-    var button = $("abyss-bell-btn");
     var panel = $("whats-new-panel");
-    if (button && panel) button.setAttribute("aria-expanded", String(!panel.hidden));
+    if (!toggle || !panel) return;
+    if (panel.hidden) toggle.click();
+    var button = $("abyss-bell-btn");
+    if (button) button.setAttribute("aria-expanded", String(!panel.hidden));
   }
 
   function watchLauncher() {

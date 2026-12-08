@@ -820,6 +820,12 @@ function buildTerminal(body, api) {
     }
   });
   line.addEventListener("click", () => input.focus());
+  // Clicking anywhere in the shell session puts the cursor back on the prompt,
+  // the way a real terminal grabs focus on a click.
+  shellPanel.addEventListener("click", (event) => {
+    if (event.target.closest("a, button, input")) return;
+    input.focus();
+  });
 
   for (const session of [{ id: "shell", label: "Shell" }, ...TERM_MACHINES]) {
     const tab = h("button", {

@@ -462,9 +462,12 @@
 
     if (href === "#home") {
       showDesktop();
+      if (location.hash !== "#home") location.hash = "home";
       return;
     }
-    var target = VIEW_WINDOWS[href];
+    // Phones route through the hash so the page is the view itself; floating
+    // desktop windows are a desktop-only surface.
+    var target = window.innerWidth < 899 ? null : VIEW_WINDOWS[href];
     if (target && document.getElementById(target.viewId)) {
       createWindow(target.id, target.title, target.viewId);
       return;
