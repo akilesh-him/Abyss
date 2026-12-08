@@ -34,7 +34,11 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
-  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime;
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput;
+  var pageStack = [];
+  var pageIndex = -1;
+  var stepping = false;
+  var urlEditing = false;
 
   function $(id) { return document.getElementById(id); }
 
@@ -72,8 +76,8 @@
   function preseedGeometry() {
     try {
       var store = JSON.parse(localStorage.getItem("os_window_geometry") || "{}") || {};
-      if (!store.games) store.games = { left: 270, top: 110, width: 900, height: 660 };
-      if (!store.apps) store.apps = { left: 244, top: 96, width: 620, height: 320 };
+      if (!store.games) store.games = { left: 270, top: 120, width: 900, height: 660 };
+      if (!store.apps) store.apps = { left: 244, top: 104, width: 620, height: 320 };
       localStorage.setItem("os_window_geometry", JSON.stringify(store));
     } catch (error) {}
   }
@@ -88,22 +92,134 @@
     if (window.innerWidth < MOBILE) {
       closeWindows();
       location.hash = href.slice(1);
+      rememberPage();
       return;
     }
     var key = href.replace(/^#/, "");
     var spec = VIEWS[key];
     if (!spec) {
       location.hash = href.slice(1);
+      rememberPage();
       return;
     }
     if (window.OSWindows) window.OSWindows.open(key, spec.title, spec.viewId);
+    rememberPage();
+  }
+
+  /* ---------- address bar ---------- */
+
+  function currentPageUrl() {
+    var active = activeWindow();
+    if (active) return tabUrl(active);
+    var key = (location.hash || "").replace(/^#/, "");
+    return tabUrl(key || "home");
+  }
+
+  /* The page stack behind the back and forward buttons. Every place the shell
+     navigates to is recorded, so the buttons walk real pages, not just the hash. */
+  function rememberPage() {
+    if (stepping) return;
+    var url = currentPageUrl();
+    if (pageIndex >= 0 && pageStack[pageIndex] === url) {
+      syncOmnibox();
+      return;
+    }
+    pageStack = pageStack.slice(0, pageIndex + 1);
+    pageStack.push(url);
+    pageIndex = pageStack.length - 1;
+    updateNavButtons();
+    syncOmnibox();
+  }
+
+  function stepPage(delta) {
+    var next = pageIndex + delta;
+    if (next < 0 || next >= pageStack.length) return;
+    pageIndex = next;
+    stepping = true;
+    try {
+      openPage(pageStack[pageIndex]);
+    } finally {
+      stepping = false;
+    }
+    updateNavButtons();
+    syncOmnibox();
+  }
+
+  function openPage(url) {
+    var key = String(url).replace(/^abyss:\/\//, "");
+    if (!key || key === "home" || key === "desktop") {
+      showDesktop();
+      if (location.hash && location.hash !== "#home") location.hash = "home";
+      renderTabs();
+      return;
+    }
+    if (key.indexOf("app/") === 0) {
+      openApp(key.slice(4));
+      return;
+    }
+    if (currentWindows().some(function (win) { return win.id === key; }) && window.OSWindows) {
+      window.OSWindows.focus(key);
+      return;
+    }
+    if (VIEWS[key]) go(VIEWS[key].href);
+  }
+
+  function updateNavButtons() {
+    var back = $("abyss-back");
+    var forward = $("abyss-forward");
+    if (back) back.disabled = pageIndex <= 0;
+    if (forward) forward.disabled = pageIndex >= pageStack.length - 1;
+  }
+
+  /* Follow the active page unless the address is being edited. */
+  function syncOmnibox() {
+    if (!urlInput || urlEditing) return;
+    urlInput.value = currentPageUrl();
+  }
+
+  function newTab() {
+    showDesktop();
+    if (location.hash && location.hash !== "#home") location.hash = "home";
+    renderTabs();
+    rememberPage();
+    if (urlInput) {
+      urlInput.focus();
+      urlInput.select();
+    }
+  }
+
+  function submitOmnibox(value) {
+    urlEditing = false;
+    var key = String(value || "")
+      .trim()
+      .replace(/^abyss:\/\//i, "")
+      .replace(/^\/+/, "")
+      .replace(/\/+$/, "");
+    if (!key || key === "home" || key === "desktop") return newTab();
+    if (key.indexOf("app/") === 0) {
+      openApp(key.slice(4));
+      return;
+    }
+    if (VIEWS[key]) {
+      go(VIEWS[key].href);
+      return;
+    }
+    if (urlInput) {
+      urlInput.classList.add("is-invalid");
+      urlInput.select();
+      setTimeout(function () {
+        urlInput.classList.remove("is-invalid");
+        syncOmnibox();
+      }, 700);
+    }
   }
 
   function openApp(id) {
     if (window.OSApps && window.OSApps.open) window.OSApps.open(id);
+    rememberPage();
   }
 
-  /* ---------- menu bar ---------- */
+  /* ---------- browser bar ---------- */
 
   function buildMenubar() {
     if (menubar) return;
@@ -111,24 +227,48 @@
     menubar.id = "abyss-menubar";
     menubar.setAttribute("role", "banner");
     menubar.innerHTML =
-      '<a class="abyss-brand" href="#home" aria-label="Abyss home"><i aria-hidden="true">A</i><span>Abyss</span></a>' +
-      '<button class="abyss-menubar-btn" id="abyss-apps-btn" type="button" aria-label="Open applications">' +
-        '<span class="msr" aria-hidden="true">apps</span><span>Apps</span><kbd>Ctrl K</kbd>' +
-      "</button>" +
-      '<nav class="abyss-tabs" id="abyss-tabs" aria-label="Open windows"></nav>' +
-      '<div class="abyss-system" id="abyss-system"><b>Hybrid</b><span>Engine ready</span></div>' +
-      '<div class="abyss-menu-right">' +
-        '<span class="abyss-friends" id="abyss-friends" hidden></span>' +
-        '<button class="abyss-icon-btn" id="abyss-cc-btn" type="button" aria-label="Control Center" aria-expanded="false">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>' +
+      '<div class="abyss-tabstrip">' +
+        '<a class="abyss-brand" href="#home" aria-label="Abyss home"><i aria-hidden="true">A</i></a>' +
+        '<nav class="abyss-tabs" id="abyss-tabs" aria-label="Open tabs"></nav>' +
+        '<button class="abyss-newtab" id="abyss-newtab" type="button" title="New tab" aria-label="New tab">' +
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>' +
         "</button>" +
-        '<button class="abyss-icon-btn" id="abyss-bell-btn" type="button" aria-label="Updates" aria-expanded="false">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V10a6 6 0 1 1 12 0v6l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>' +
-        "</button>" +
-        '<button class="abyss-clock" id="abyss-clock" type="button" aria-label="Open calendar and performance">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
-          '<span id="abyss-clock-label"></span>' +
-        "</button>" +
+      "</div>" +
+      '<div class="abyss-toolbar">' +
+        '<div class="abyss-nav">' +
+          '<button class="abyss-tool-btn" id="abyss-back" type="button" title="Back" aria-label="Back" disabled>' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>' +
+          "</button>" +
+          '<button class="abyss-tool-btn" id="abyss-forward" type="button" title="Forward" aria-label="Forward" disabled>' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>' +
+          "</button>" +
+          '<button class="abyss-tool-btn" id="abyss-reload" type="button" title="Reload" aria-label="Reload">' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 10a6.2 6.2 0 1 1-1.9-4.4"/><path d="M16.2 3.6v3.2h-3.2"/></svg>' +
+          "</button>" +
+          '<button class="abyss-tool-btn" id="abyss-apps-btn" type="button" title="Apps (Ctrl K)" aria-label="Open applications">' +
+            '<span class="msr" aria-hidden="true">apps</span>' +
+          "</button>" +
+        "</div>" +
+        '<form class="abyss-omnibox" id="abyss-omnibox" role="search">' +
+          '<span class="abyss-omnibox-icon" aria-hidden="true">' +
+            '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13 4v4.1c0 3-2.2 4.9-5 6.1-2.8-1.2-5-3.1-5-6.1V4z"/></svg>' +
+          "</span>" +
+          '<input id="abyss-url" class="abyss-url" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Address bar"/>' +
+        "</form>" +
+        '<div class="abyss-system" id="abyss-system"><b>Hybrid</b><span>Engine ready</span></div>' +
+        '<div class="abyss-menu-right">' +
+          '<span class="abyss-friends" id="abyss-friends" hidden></span>' +
+          '<button class="abyss-icon-btn" id="abyss-cc-btn" type="button" aria-label="Control Center" aria-expanded="false">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>' +
+          "</button>" +
+          '<button class="abyss-icon-btn" id="abyss-bell-btn" type="button" aria-label="Updates" aria-expanded="false">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V10a6 6 0 1 1 12 0v6l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>' +
+          "</button>" +
+          '<button class="abyss-clock" id="abyss-clock" type="button" aria-label="Open calendar and performance">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
+            '<span id="abyss-clock-label"></span>' +
+          "</button>" +
+        "</div>" +
       "</div>";
     body.appendChild(menubar);
 
@@ -137,8 +277,26 @@
     friendsEl = $("abyss-friends");
     clockEl = $("abyss-clock");
     clockLabel = $("abyss-clock-label");
+    urlInput = $("abyss-url");
 
     $("abyss-apps-btn").addEventListener("click", openLauncher);
+    $("abyss-newtab").addEventListener("click", newTab);
+    $("abyss-back").addEventListener("click", function () { stepPage(-1); });
+    $("abyss-forward").addEventListener("click", function () { stepPage(1); });
+    $("abyss-reload").addEventListener("click", function () { location.reload(); });
+    $("abyss-omnibox").addEventListener("submit", function (event) {
+      event.preventDefault();
+      submitOmnibox(urlInput.value);
+    });
+    urlInput.addEventListener("focus", function () {
+      urlEditing = true;
+      urlInput.select();
+    });
+    urlInput.addEventListener("input", function () { urlEditing = true; });
+    urlInput.addEventListener("blur", function () {
+      urlEditing = false;
+      syncOmnibox();
+    });
     $("abyss-cc-btn").addEventListener("click", toggleControlCenter);
     $("abyss-bell-btn").addEventListener("click", openUpdates);
     clockEl.addEventListener("click", function (event) {
@@ -153,6 +311,7 @@
       showDesktop();
       if (location.hash !== "#home") location.hash = "home";
       renderTabs();
+      rememberPage();
     });
   }
 
@@ -196,16 +355,13 @@
     var routeKey = (location.hash || "").replace(/^#/, "");
     var route = VIEWS[routeKey];
     var parts = [tabMarkup("home", "Home", !active && !route, false)];
-    if (!windows.length) {
-      if (route) parts.push(tabMarkup(routeKey, route.title, true, true));
-      else parts.push(tabMarkup("desktop", "Desktop", false, false));
-    } else {
-      windows.forEach(function (win) {
-        parts.push(tabMarkup(win.id, win.title, win.id === active, true));
-      });
-    }
+    if (route) parts.push(tabMarkup(routeKey, route.title, !active, true));
+    windows.forEach(function (win) {
+      parts.push(tabMarkup(win.id, win.title, win.id === active, true));
+    });
     tabsEl.innerHTML = parts.join("");
     compactTabs();
+    syncOmnibox();
   }
 
   /* With a lot of pages open the tabs get narrow; drop the URL to just the
@@ -328,6 +484,7 @@
     window.addEventListener("hashchange", function () {
       renderTabs();
       syncDock();
+      rememberPage();
     });
     window.addEventListener("ubglayout", renderSystem);
     window.addEventListener("ubgwallpaper", syncWallpapers);
@@ -650,6 +807,7 @@
         return;
       }
       if (window.OSWindows) window.OSWindows.focus(id);
+      rememberPage();
     });
   }
 
@@ -677,6 +835,8 @@
     paintFriends();
     watchFriends();
     renderSystem();
+    rememberPage();
+    updateNavButtons();
     setInterval(function () {
       paintClock();
       paintFriends();

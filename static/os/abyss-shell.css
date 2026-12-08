@@ -65,9 +65,13 @@
 
   --abyss-ease: cubic-bezier(0.2, 0, 0, 1);
   --abyss-duration-fast: 150ms;
+
+  /* Tab strip plus toolbar; the shell offsets content by this height. */
+  --abyss-bar-h: 80px;
 }
 
 body.abyss-r6[data-layout="os"] {
+  --os-window-top: 104px;
   background-color: var(--abyss-bg-base);
   color: var(--abyss-text-primary);
   font-family: var(--abyss-font-sans);
@@ -124,7 +128,7 @@ body.abyss-r6[data-layout="os"] #app {
 
 /* Direct routes render outside a window; keep them clear of the fixed menu bar. */
 body.abyss-r6[data-layout="os"] #app > .view:not(#v-home) {
-  padding-top: 72px;
+  padding-top: calc(var(--abyss-bar-h) + 16px);
   padding-bottom: 96px;
 }
 
@@ -135,7 +139,7 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   padding-right: 24px;
 }
 
-/* ---------- top menu bar ---------- */
+/* ---------- browser bar ---------- */
 
 #abyss-menubar {
   position: fixed;
@@ -143,55 +147,105 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   left: 0;
   right: 0;
   z-index: 400;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 12px;
-  border-bottom: var(--abyss-border-subtle);
-  background: var(--abyss-metal-bar);
-  box-shadow: var(--abyss-specular-top);
+  display: grid;
+  grid-template-rows: 36px 44px;
+  height: var(--abyss-bar-h);
   color: var(--abyss-text-secondary);
   font-family: var(--abyss-font-sans);
   font-size: 12px;
   user-select: none;
 }
 
-.abyss-brand {
+/* Chrome's strip is darker than the toolbar, and the active tab rises into it. */
+.abyss-tabstrip {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 8px 0;
+  overflow: hidden;
+  background: #08080b;
+  box-shadow: inset 0 -1px 0 rgba(212, 212, 220, 0.08);
+}
+
+.abyss-brand {
+  display: grid;
+  place-items: center;
   flex: none;
-  margin-right: 4px;
+  align-self: center;
+  margin: 0 4px 6px 2px;
   color: var(--abyss-text-primary);
   text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 
 .abyss-brand i {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border: var(--abyss-border-metallic);
-  border-radius: 7px;
+  border-radius: 6px;
   background: var(--abyss-metal-surface);
   color: var(--abyss-text-primary);
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
-.abyss-menubar-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 8px;
+.abyss-newtab {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 3px 2px;
+  padding: 0;
   border: 0;
-  border-radius: var(--abyss-radius-sm);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--abyss-text-secondary);
+  cursor: pointer;
+}
+
+.abyss-newtab:hover {
+  background: var(--abyss-surface-2);
+  color: var(--abyss-text-primary);
+}
+
+.abyss-newtab svg {
+  width: 14px;
+  height: 14px;
+}
+
+.abyss-newtab:focus-visible {
+  outline: 2px solid var(--abyss-purple-400);
+  outline-offset: 1px;
+}
+
+.abyss-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-bottom: var(--abyss-border-subtle);
+  background: var(--abyss-surface-1);
+  box-shadow: var(--abyss-specular-top);
+}
+
+.abyss-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.abyss-tool-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   background: transparent;
   color: var(--abyss-text-secondary);
   font: inherit;
@@ -199,43 +253,91 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   transition: background var(--abyss-duration-fast) var(--abyss-ease), color var(--abyss-duration-fast) var(--abyss-ease);
 }
 
-.abyss-menubar-btn:hover {
+.abyss-tool-btn:hover:not(:disabled) {
   background: var(--abyss-surface-2);
   color: var(--abyss-text-primary);
 }
 
-.abyss-menubar-btn:focus-visible {
+.abyss-tool-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.abyss-tool-btn:focus-visible {
   outline: 2px solid var(--abyss-purple-400);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-.abyss-menubar-btn svg {
-  width: 16px;
-  height: 16px;
+.abyss-tool-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.abyss-tool-btn .msr {
+  font-size: 17px;
+}
+
+/* The omnibox is the page address: abyss://home, abyss://games, and so on. */
+.abyss-omnibox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 820px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(212, 212, 220, 0.12);
+  border-radius: var(--abyss-radius-pill);
+  background: #0b0b10;
+}
+
+.abyss-omnibox:focus-within {
+  border-color: rgba(167, 139, 250, 0.6);
+  background: #101017;
+}
+
+.abyss-omnibox-icon {
+  display: grid;
+  place-items: center;
   flex: none;
+  color: var(--abyss-text-muted);
 }
 
-.abyss-menubar-btn kbd {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--abyss-surface-3);
-  color: var(--abyss-text-muted);
-  font-family: var(--abyss-font-sans);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+.abyss-omnibox:focus-within .abyss-omnibox-icon {
+  color: var(--abyss-purple-400);
+}
+
+.abyss-omnibox-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.abyss-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--abyss-text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  outline: none;
+}
+
+.abyss-url.is-invalid {
+  color: var(--abyss-danger);
 }
 
 /* Open pages are browser tabs: shrinking, individually closable, and labelled
    with the abyss:// URL the page lives at. */
 .abyss-tabs {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 1 auto;
   min-width: 0;
-  height: 40px;
-  margin-left: 6px;
+  height: 30px;
   overflow: hidden;
 }
 
@@ -244,11 +346,12 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   align-items: center;
   flex: 0 1 auto;
   min-width: 44px;
-  max-width: 210px;
+  max-width: 220px;
   height: 30px;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
   background: transparent;
   color: var(--abyss-text-secondary);
   font-family: var(--abyss-font-sans);
@@ -262,9 +365,8 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
 }
 
 .abyss-tab[data-active="true"] {
-  border-color: rgba(212, 212, 220, 0.16);
-  background: var(--abyss-surface-3);
-  box-shadow: var(--abyss-specular-top);
+  border-color: rgba(212, 212, 220, 0.14);
+  background: var(--abyss-surface-1);
   color: var(--abyss-text-primary);
 }
 
@@ -354,8 +456,8 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   flex: none;
   gap: 8px;
   height: 28px;
-  /* Sits between the tabs and the status cluster instead of over the tabs. */
-  margin-left: auto;
+  flex: none;
+  margin-left: 2px;
   padding: 0 10px;
   border: var(--abyss-border-subtle);
   border-radius: var(--abyss-radius-sm);
@@ -379,8 +481,8 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: 6px;
   flex: none;
+  margin-left: auto;
 }
 
 .abyss-friends {
@@ -543,10 +645,10 @@ body.abyss-r6[data-layout="os"] .os-window::before {
 }
 
 body.abyss-r6[data-layout="os"] .os-window.maximized {
-  top: 40px !important;
+  top: var(--abyss-bar-h) !important;
   left: 0 !important;
   width: 100vw !important;
-  height: calc(100vh - 40px) !important;
+  height: calc(100vh - var(--abyss-bar-h)) !important;
   border-radius: 0;
   border-left: 0;
   border-right: 0;
@@ -895,7 +997,7 @@ body.abyss-r6[data-layout="os"] .os-spotlight__foot kbd {
 
 #abyss-control-center {
   position: fixed;
-  top: 52px;
+  top: calc(var(--abyss-bar-h) + 8px);
   right: 16px;
   z-index: 500;
   display: flex;
@@ -1268,7 +1370,7 @@ body.abyss-r6[data-layout="os"] #cs-quick {
 
 body.abyss-r6[data-layout="os"] .cs-dashboard {
   position: fixed;
-  top: 52px;
+  top: calc(var(--abyss-bar-h) + 8px);
   right: 354px;
   left: auto;
   bottom: auto;
@@ -1740,6 +1842,10 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
 }
 
 @media (max-width: 899px) {
+  body.abyss-r6 {
+    --abyss-bar-h: 56px;
+  }
+
   #abyss-menubar,
   #abyss-dock,
   #abyss-control-center,

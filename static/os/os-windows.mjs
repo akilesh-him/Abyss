@@ -12,6 +12,16 @@
     return document.body.getAttribute("data-layout") === "os";
   }
 
+  /* The shell can reserve room for a taller top bar; without the variable a
+     window opens where it always has. */
+  function topInset() {
+    var value = parseInt(
+      getComputedStyle(document.body).getPropertyValue("--os-window-top"),
+      10,
+    );
+    return Number.isFinite(value) && value > 0 ? value : 70;
+  }
+
   function readStore() {
     try {
       return JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {};
@@ -180,7 +190,7 @@
     var win = document.createElement("div");
     win.className = "os-window";
     win.dataset.windowId = id;
-    win.style.top = 70 + Object.keys(windows).length * 25 + "px";
+    win.style.top = topInset() + Object.keys(windows).length * 25 + "px";
     win.style.left = 90 + Object.keys(windows).length * 35 + "px";
 
     var titlebar = document.createElement("div");
