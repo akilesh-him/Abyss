@@ -31,7 +31,8 @@ export async function run({ context, baseUrl, record, delay }) {
   );
   record(
     "Direct stream provider picker lists the broker's providers",
-    options.length === 2 && options.some((option) => option.value === "gamelift") && options.some((option) => option.value === "generic"),
+    options.length === 3 &&
+      ["gamelift", "generic", "host"].every((id) => options.some((option) => option.value === id)),
     JSON.stringify(options)
   );
 
@@ -58,7 +59,12 @@ export async function run({ context, baseUrl, record, delay }) {
   });
   record(
     "Direct stream broker answers with provider state",
-    reachable.ok && Array.isArray(reachable.body.providers) && reachable.body.providers.length === 2,
+    reachable.ok &&
+      Array.isArray(reachable.body.providers) &&
+      reachable.body.providers.length === 3 &&
+      ["gamelift", "generic", "host"].every((id) =>
+        reachable.body.providers.some((provider) => provider.id === id)
+      ),
     JSON.stringify(reachable.body.providers.map((provider) => provider.id))
   );
 

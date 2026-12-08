@@ -60,6 +60,28 @@ press **Start stream**. The status pill goes `Negotiating` → `Connecting` →
 `http` is accepted by the broker on loopback only — this example cannot be
 reused as a plaintext endpoint on a remote host.
 
+## Use it behind a deployed broker (Render, a VPS)
+
+When the viewer is served from a deployed shell, that server cannot POST to this
+machine: it is behind NAT, and the broker only accepts an `http` offer URL on
+loopback. Point the bridge at the broker instead and it polls outward, which
+needs no open port, no static IP, and no tunnel:
+
+```sh
+RELAY_URL=https://<your-service>.onrender.com \
+RELAY_TOKEN=<the broker's STREAM_HOST_TOKEN> \
+node examples/local-webrtc-host/server.mjs
+```
+
+The broker must have `STREAM_HOST_TOKEN` (the same value as `RELAY_TOKEN`) and
+`STREAM_ACCESS_CODE` (what the viewer types) set, both 16+ characters. The
+bridge logs `[relay] polling …`, and every relayed session prints a `[relay]`
+line with the broker's status. Keep the host page at `http://127.0.0.1:8787/`:
+`getDisplayMedia` needs a secure context, and loopback counts as one.
+
+Local `POST /offer` keeps working at the same time, so both modes can run side
+by side. Full deployment notes: [`docs/DEPLOY_RENDER.md`](../../docs/DEPLOY_RENDER.md).
+
 ## Test input forwarding
 
 The viewer's offer carries an `RTCDataChannel` labelled `generic-input`, **only
@@ -87,10 +109,14 @@ With Playwright already installed for the repo:
 node examples/local-webrtc-host/verify.mjs
 ```
 
-It starts this host, starts the shell against it, drives a capture in the host
-tab, negotiates from a second tab, and asserts that decoded frames arrive, that
-the `generic-input` channel opens, and that a keypress and a pointer move reach
-the host.
+It runs two scenarios. First it starts this host, starts the shell against it
+(`STREAM_OFFER_URL`), drives a capture in the host tab, negotiates from a second
+tab, and asserts that decoded frames arrive, that the `generic-input` channel
+opens, and that a keypress and a pointer move reach the host. Then it starts a
+second shell with **no** offer URL but with `STREAM_HOST_TOKEN` and
+`STREAM_ACCESS_CODE`, restarts the bridge in `RELAY_URL` mode, and repeats the
+media and input assertions through the relay — including that a viewer without
+the access code is refused. 32 checks; all must pass.
 
 ## Configuration
 
@@ -100,13 +126,17 @@ the host.
 | `HOST_BIND` | `127.0.0.1` | Interface. Keep it loopback unless you mean to expose it. |
 | `HOST_TOKEN` | *(none)* | If set, `/offer` requires `Authorization: Bearer <token>`. Put the same value in `STREAM_OFFER_TOKEN`. |
 | `HOST_ANSWER_TIMEOUT_MS` | `20000` | How long `POST /offer` waits for the page's answer. |
+| `RELAY_URL` | *(none)* | Base URL of a deployed broker. Set it to poll `<RELAY_URL>/api/stream/host/offers`; must be `https`, or `http` on loopback. |
+| `RELAY_TOKEN` | *(none)* | The broker's `STREAM_HOST_TOKEN`. Required with `RELAY_URL`. |
+| `RELAY_POLL_MS` | `20000` | Long-poll window, clamped to 5–25 s (the broker caps at 25 s). |
+| `HOST_ICE_SERVERS` | *(none)* | JSON `RTCIceServer` array for the local `/offer` path only; relay mode uses the broker's `STREAM_ICE_SERVERS`. |
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
 | `GET /` | The host/capture page. |
-| `GET /events` | SSE stream of `{ id, offer }` events to the page. |
+| `GET /events` | SSE stream of `{ id, offer, iceServers }` events to the page. |
 | `POST /offer` | The `STREAM_OFFER_URL` target. Answers `{ sdp, sessionId }`. |
 | `POST /answer` | Page → server: the SDP answer for an offer id. |
 | `POST /input-log` | Page → server: received input, printed in the terminal. |
@@ -125,6 +155,9 @@ are capped at 256 KiB.
 | `no capture is running` | You pressed **Start stream** before **Start capture** on the host page. |
 | Video connects but is black | The capture was stopped, or a synthetic canvas is not being redrawn. |
 | No input panel entries | The stage lost focus (click it), or the provider picker is on `gamelift`, which never gets the channel. |
+| `[relay] the broker rejected RELAY_TOKEN` | `RELAY_TOKEN` differs from the broker's `STREAM_HOST_TOKEN`. |
+| `[relay] the broker is not ready` | The broker is missing `STREAM_HOST_TOKEN` or `STREAM_ACCESS_CODE`, or is still cold-starting. |
+| Viewer says `no direct-stream provider is configured` | Neither provider is set on the broker; for this mode both secrets must be present and 16+ characters. |
 
 ## Scope
 

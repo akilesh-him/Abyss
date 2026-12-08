@@ -17,6 +17,10 @@
  *   generic   Any WebRTC endpoint that speaks the small JSON contract below.
  *             This is the path for a self-hosted stack (Wolf/Moonshine, neko,
  *             Selkies, or a PureWeb gateway you run yourself).
+ *   host      A media host with no public address (a home PC behind NAT) that
+ *             polls this broker for offers over an outbound HTTPS request and
+ *             posts the answer back. See ./stream-relay.js. Credentials are
+ *             STREAM_HOST_TOKEN (host side) and STREAM_ACCESS_CODE (viewer side).
  *
  * Generic contract
  *   Request   POST <STREAM_OFFER_URL>
@@ -27,8 +31,10 @@
  *           or
  *             { "answer": { "type": "answer", "sdp": "<answer sdp>" } }
  */
+import { createHash, timingSafeEqual } from "node:crypto";
 import express from "express";
 import { signRequest } from "./sigv4.js";
+import { RelayBusyError, createRelay } from "./stream-relay.js";
 
 const MAX_OFFER_BYTES = 128 * 1024;
 const MAX_ANSWER_BYTES = 512 * 1024;
@@ -45,7 +51,28 @@ const GAMELIFT_ENV = [
 ];
 
 const GENERIC_ENV = ["STREAM_OFFER_URL"];
+const HOST_ENV = ["STREAM_HOST_TOKEN", "STREAM_ACCESS_CODE"];
 
+/** Shared secrets below this length are treated as unset: they guard a public URL. */
+const MIN_SECRET_LENGTH = 16;
+
+/*
+ * Public STUN from Google. No key, no account, no quota to configure: it only
+ * teaches each browser its own public address so the two peers can find each
+ * other. It relays nothing, so it cannot substitute for TURN on a network that
+ * blocks UDP. Override with STREAM_ICE_SERVERS; TURN is opt-in because it needs
+ * credentials we must not invent.
+ */
+export const DEFAULT_ICE_SERVERS = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+];
+
+/*
+ * `input` marks the providers whose media host speaks the `generic-input` data
+ * channel from public/direct-input.js. It is a capability, not an id check, so a
+ * future provider can opt in without the viewer learning its name.
+ */
 const PROVIDERS = [
   {
     id: "gamelift",
@@ -58,8 +85,17 @@ const PROVIDERS = [
     id: "generic",
     name: "WebRTC endpoint (generic)",
     mode: "direct",
+    input: "generic",
     env: GENERIC_ENV,
     note: "POSTs the SDP offer to your endpoint and applies the SDP answer it returns.",
+  },
+  {
+    id: "host",
+    name: "Self-hosted host (relay)",
+    mode: "direct",
+    input: "generic",
+    env: HOST_ENV,
+    note: "Hands the offer to a host process that polls this server. Needs STREAM_HOST_TOKEN and STREAM_ACCESS_CODE.",
   },
 ];
 
@@ -97,7 +133,7 @@ function validateOfferUrl(raw) {
   return { url: null, problem: "STREAM_OFFER_URL must be https (http is allowed only on loopback)" };
 }
 
-/** ICE servers for the browser, from STREAM_ICE_SERVERS (JSON array). */
+/** `stun:`/`turn:`/`turns:` only — anything else is not an ICE server URL. */
 export function parseIceServers(raw) {
   if (!raw) return [];
   let parsed;
@@ -122,11 +158,54 @@ export function parseIceServers(raw) {
 }
 
 /**
+ * ICE servers plus whatever is wrong with the configuration, so the viewer can
+ * say "TURN was ignored because it has no credentials" instead of silently
+ * connecting peer-to-peer on a network that cannot.
+ */
+export function readIceConfig(raw) {
+  if (!raw || !String(raw).trim()) return { servers: DEFAULT_ICE_SERVERS, warnings: [] };
+
+  const warnings = [];
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {
+      servers: DEFAULT_ICE_SERVERS,
+      warnings: ["STREAM_ICE_SERVERS is not valid JSON; using the default public STUN servers"],
+    };
+  }
+
+  if (!Array.isArray(parsed)) {
+    return { servers: [], warnings: ["STREAM_ICE_SERVERS must be a JSON array; ICE is disabled"] };
+  }
+
+  const servers = parseIceServers(raw);
+  const dropped = parsed.length - servers.length;
+  if (dropped > 0) {
+    warnings.push(
+      `${dropped} entr${dropped === 1 ? "y" : "ies"} in STREAM_ICE_SERVERS were ignored; only stun:/turn:/turns: URLs are used`
+    );
+  }
+  for (const server of servers) {
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    const hasTurn = urls.some((url) => /^turns?:/i.test(url));
+    if (hasTurn && (!server.username || !server.credential)) {
+      warnings.push("A TURN entry in STREAM_ICE_SERVERS has no username/credential; relays reject unauthenticated allocations");
+    }
+  }
+  if (!servers.length) warnings.push("No usable ICE server is configured; only same-network connections will work");
+
+  return { servers, warnings };
+}
+
+/**
  * Resolve provider configuration from the environment. Called per request so a
  * restart is not needed when keys change, and so tests can inject a fake env.
  */
 export function readStreamConfig(env = process.env) {
   const { url: offerUrl, problem } = validateOfferUrl(env.STREAM_OFFER_URL || "");
+  const ice = readIceConfig(env.STREAM_ICE_SERVERS);
 
   const gamelift = {
     region: env.AWS_REGION || env.AWS_DEFAULT_REGION || "",
@@ -147,7 +226,20 @@ export function readStreamConfig(env = process.env) {
     problem,
   };
 
-  return { gamelift, generic, iceServers: parseIceServers(env.STREAM_ICE_SERVERS) };
+  const relay = {
+    token: env.STREAM_HOST_TOKEN || "",
+    accessCode: env.STREAM_ACCESS_CODE || "",
+  };
+
+  const warnings = [...ice.warnings];
+  for (const name of HOST_ENV) {
+    const value = env[name];
+    if (value && value.length < MIN_SECRET_LENGTH) {
+      warnings.push(`${name} is shorter than ${MIN_SECRET_LENGTH} characters and is treated as unset`);
+    }
+  }
+
+  return { gamelift, generic, relay, iceServers: ice.servers, warnings };
 }
 
 function missingFor(id, config, env) {
@@ -155,6 +247,9 @@ function missingFor(id, config, env) {
     const missing = GAMELIFT_ENV.filter((name) => !env[name]);
     if (!config.gamelift.region) missing.push("AWS_REGION");
     return [...new Set(missing)];
+  }
+  if (id === "host") {
+    return HOST_ENV.filter((name) => !env[name]);
   }
   if (!env.STREAM_OFFER_URL) return [...GENERIC_ENV];
   return config.generic.problem ? [...GENERIC_ENV] : [];
@@ -167,7 +262,20 @@ function isConfigured(id, config, env) {
       credentials.accessKeyId && credentials.secretAccessKey && region && streamGroup && application
     );
   }
+  if (id === "host") {
+    // Both halves are required: a public relay without a viewer code would let
+    // anyone who finds the URL watch the host's screen.
+    const { token, accessCode } = config.relay;
+    return token.length >= MIN_SECRET_LENGTH && accessCode.length >= MIN_SECRET_LENGTH;
+  }
   return Boolean(config.generic.offerUrl);
+}
+
+/** Hash first, so a length difference cannot be inferred from the comparison. */
+function safeEqual(left, right) {
+  const a = createHash("sha256").update(String(left)).digest();
+  const b = createHash("sha256").update(String(right)).digest();
+  return timingSafeEqual(a, b);
 }
 
 /** Read a response body, aborting if the peer ignores the size cap. */
@@ -323,6 +431,28 @@ async function createGenericSession({ config, offer, fetchImpl }) {
 }
 
 /**
+ * `host` provider: an offer is parked for a host process that is polling this
+ * server. There is no upstream URL to verify, so the token and the access code
+ * on the routes are what authorize it.
+ */
+async function createHostSession({ relay, offer }) {
+  const { id, result } = relay.submit(offer);
+  const outcome = await result;
+
+  if (outcome.timeout) {
+    throw new UpstreamError("The stream host did not answer before the timeout", 504);
+  }
+  if (outcome.error) {
+    throw new UpstreamError(`The stream host could not answer: ${truncate(outcome.error, 300)}`, 502);
+  }
+  if (!outcome.sdp || !outcome.sdp.trim()) {
+    throw new UpstreamError("The stream host returned no SDP answer", 502);
+  }
+
+  return { sdp: outcome.sdp, sessionId: id, location: "" };
+}
+
+/**
  * Simple per-IP sliding-window limiter. Each session here can cost real money
  * (a GameLift session bills by the minute), so the broker is not open-ended.
  */
@@ -360,6 +490,32 @@ export function createStreamRouter({
 } = {}) {
   const router = express.Router();
   const takeSession = createLimiter({ now });
+  const relay = createRelay({
+    answerTimeoutMs: Number(env.STREAM_HOST_ANSWER_TIMEOUT_MS) || UPSTREAM_TIMEOUT_MS,
+    now,
+  });
+
+  /** Host routes are for the PC running the capture, never for a browser. */
+  function hostAuthorized(req, res, token) {
+    if (!token) {
+      res.status(503).json({ error: "The host relay is not configured", missingEnv: ["STREAM_HOST_TOKEN"] });
+      return false;
+    }
+    const header = req.get("authorization") || "";
+    const value = header.startsWith("Bearer ") ? header.slice(7) : "";
+    if (!safeEqual(value, token)) {
+      res.status(401).json({ error: "Bad or missing host token" });
+      return false;
+    }
+    return true;
+  }
+
+  /** Long-poll window: long enough to spare requests, short enough for proxies. */
+  function pollWindow(raw) {
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return 20_000;
+    return Math.min(25_000, Math.max(1_000, Math.round(value)));
+  }
 
   router.get("/providers", (_req, res) => {
     const config = readStreamConfig(env);
@@ -369,17 +525,84 @@ export function createStreamRouter({
         id: provider.id,
         name: provider.name,
         mode: provider.mode,
+        input: provider.input || "",
         note: provider.note,
         configured: isConfigured(provider.id, config, env),
         missingEnv: missingFor(provider.id, config, env),
       })),
       iceServers: config.iceServers,
       sessionLimitPerMinute: SESSION_LIMIT_PER_IP,
+      // The viewer needs to know it must ask for a code; the code itself never
+      // leaves the server, and the browser can only present it, not read it.
+      accessCodeRequired: Boolean(config.relay.accessCode),
+      host: relay.status(),
+      warnings: config.warnings,
     });
+  });
+
+  /*
+   * Host side of the relay. `wait` parks the request, so an idle host costs one
+   * request per poll window rather than a busy loop, and the browser viewer gets
+   * the offer within milliseconds of the host's poll landing.
+   */
+  router.get("/host/offers", async (req, res) => {
+    const config = readStreamConfig(env);
+    if (!hostAuthorized(req, res, config.relay.token)) return;
+    if (!isConfigured("host", config, env)) {
+      return res.status(503).json({
+        error: "The host relay needs STREAM_HOST_TOKEN and STREAM_ACCESS_CODE",
+        missingEnv: missingFor("host", config, env),
+      });
+    }
+
+    res.set("Cache-Control", "no-store");
+    // Some proxies buffer small responses; ask them not to hold this one back.
+    res.set("X-Accel-Buffering", "no");
+
+    const offer = await relay.park(pollWindow(req.query.wait));
+    if (!offer) return res.status(204).end();
+
+    return res.json({ ...offer, iceServers: config.iceServers });
+  });
+
+  router.post("/host/answer", jsonBody, (req, res) => {
+    const config = readStreamConfig(env);
+    if (!hostAuthorized(req, res, config.relay.token)) return;
+
+    const body = req.body;
+    const id = typeof body?.id === "string" ? body.id : "";
+    if (!id || id.length > 64) return res.status(400).json({ error: "A pending offer id is required" });
+    if (typeof body.sdp !== "string" && typeof body.error !== "string") {
+      return res.status(400).json({ error: "Send `sdp` or `error`" });
+    }
+    if (typeof body.sdp === "string" && Buffer.byteLength(body.sdp, "utf8") > MAX_ANSWER_BYTES) {
+      return res.status(413).json({ error: "The answer is too large" });
+    }
+
+    const accepted = relay.answer(id, {
+      sdp: typeof body.sdp === "string" ? body.sdp : "",
+      error: typeof body.error === "string" ? body.error : "",
+    });
+    if (!accepted) return res.status(409).json({ error: "No pending offer with that id" });
+
+    return res.status(204).end();
   });
 
   router.post("/session", jsonBody, async (req, res) => {
     const config = readStreamConfig(env);
+
+    /*
+     * One code for the whole broker, not per provider: a deployed instance that
+     * can start any session at all should not be usable by whoever finds the URL.
+     * Unset means "no code", which keeps plain local development unchanged.
+     */
+    if (config.relay.accessCode && !safeEqual(req.get("x-stream-access-code") || "", config.relay.accessCode)) {
+      return res.status(401).json({
+        error: "An access code is required to start a session",
+        accessCodeRequired: true,
+      });
+    }
+
     const body = req.body;
     if (!body || typeof body !== "object") {
       return res.status(400).json({ error: "Expected a JSON body" });
@@ -425,7 +648,9 @@ export function createStreamRouter({
       const result =
         provider.id === "gamelift"
           ? await createGameLiftSession({ config, offer, fetchImpl })
-          : await createGenericSession({ config, offer, fetchImpl });
+          : provider.id === "host"
+            ? await createHostSession({ relay, offer })
+            : await createGenericSession({ config, offer, fetchImpl });
 
       res.set("Cache-Control", "no-store");
       return res.json({
@@ -436,6 +661,10 @@ export function createStreamRouter({
         iceServers: config.iceServers,
       });
     } catch (error) {
+      if (error instanceof RelayBusyError) {
+        res.set("Retry-After", "5");
+        return res.status(409).json({ error: error.message });
+      }
       const status = error instanceof UpstreamError ? error.status : 502;
       const message = error instanceof UpstreamError ? error.message : "Stream session could not be started";
       if (!(error instanceof UpstreamError)) console.error("[stream] unexpected failure:", error);
@@ -450,7 +679,8 @@ export function createStreamRouter({
   router.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
     if (error?.status === 413 || error?.type === "entity.too.large") {
-      return res.status(413).json({ error: "The offer is too large" });
+      // Shared by /session (an offer) and /host/answer (an answer).
+      return res.status(413).json({ error: "The request body is too large" });
     }
     if (error?.type === "entity.parse.failed") {
       return res.status(400).json({ error: "Expected a JSON body" });
@@ -463,10 +693,13 @@ export function createStreamRouter({
 
 export const __test = {
   SESSION_LIMIT_PER_IP,
+  MIN_SECRET_LENGTH,
   createLimiter,
   MAX_OFFER_BYTES,
+  safeEqual,
   sdpFromGameLiftSignal,
   validateOfferUrl,
   createGameLiftSession,
   createGenericSession,
+  createHostSession,
 };

@@ -9,7 +9,20 @@ import { createStreamRouter } from "./src/stream-broker.js";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(here, "public");
 const port = Number(process.env.PORT) || 3000;
-const host = process.env.HOST || "0.0.0.0";
+/*
+ * Bind all interfaces by default so a platform proxy (Render, Docker, a VM) can
+ * reach this process; Render's port scanner runs outside the loopback namespace
+ * and reports "no open ports" for a 127.0.0.1 listener. HOST=127.0.0.1 still
+ * works for a purely local run, and BIND_HOST wins if a platform sets HOST.
+ */
+const host = process.env.BIND_HOST || process.env.HOST || "0.0.0.0";
+
+/*
+ * The Wisp relay is a TCP/UDP tunnel for the browser proxy. Its own startup
+ * warning says not to expose it publicly without an allowlist, so a deployment
+ * that only needs /direct.html can switch it off without touching the code.
+ */
+const wispEnabled = !/^(1|true|yes|on)$/i.test(process.env.WISP_DISABLED || "");
 
 /** Directory that a package's resolved entrypoint lives in. */
 function packageDir(specifier) {
@@ -52,6 +65,19 @@ const app = express();
 app.disable("x-powered-by");
 
 /*
+ * Render terminates TLS at its edge and forwards to this process, so req.ip is
+ * the proxy address unless X-Forwarded-For is trusted — which would collapse the
+ * per-IP session limit into one shared bucket. Trust exactly one hop when Render
+ * says we are on Render (RENDER=true), or when TRUST_PROXY asks for it. Trusting
+ * the header on a directly exposed server would let a client pick its own bucket.
+ */
+if (process.env.TRUST_PROXY) {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+} else if (process.env.RENDER === "true") {
+  app.set("trust proxy", 1);
+}
+
+/*
  * Cross-origin isolation lets Scramjet/Epoxy use SharedArrayBuffer and Wasm
  * threads for rewriting and decoding. `credentialless` is used instead of
  * `require-corp` so proxied pages can still load third-party no-cors assets
@@ -75,7 +101,12 @@ app.use((_req, res, next) => {
 
 app.get("/healthz", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ ok: true, wisp: "/wisp/", transport: "epoxy", directStream: "/api/stream/providers" });
+  res.json({
+    ok: true,
+    wisp: wispEnabled ? "/wisp/" : null,
+    transport: "epoxy",
+    directStream: "/api/stream/providers",
+  });
 });
 
 /*
@@ -116,6 +147,11 @@ const server = http.createServer(app);
 
 /* Wisp speaks WebSocket, so it needs the raw upgrade socket, not Express. */
 server.on("upgrade", (req, socket, head) => {
+  if (!wispEnabled) {
+    socket.destroy();
+    return;
+  }
+
   let pathname;
   try {
     pathname = new URL(req.url, "http://localhost").pathname;
@@ -137,10 +173,16 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`Cloud gaming browser listening on http://localhost:${port}`);
-  console.log(`Wisp relay: ws://localhost:${port}/wisp/`);
-  console.log(`Direct stream page: http://localhost:${port}/direct.html`);
-  console.log("The Wisp relay tunnels TCP/UDP/HTTP/WebSocket. Do not expose it publicly without an allowlist.");
+  const external = process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`;
+  console.log(`Cloud gaming browser listening on ${host}:${port}`);
+  if (wispEnabled) {
+    console.log(`Wisp relay: ws://localhost:${port}/wisp/`);
+    console.log("The Wisp relay tunnels TCP/UDP/HTTP/WebSocket. Do not expose it publicly without an allowlist.");
+  } else {
+    console.log("Wisp relay: disabled (WISP_DISABLED is set)");
+  }
+  console.log(`Direct stream page: ${external}/direct.html`);
+  console.log(`Direct stream config: ${external}/api/stream/providers`);
 });
 
 function shutdown() {

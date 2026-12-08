@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import express from "express";
 import { deriveSigningKey, signRequest } from "../src/sigv4.js";
-import { __test, createStreamRouter, parseIceServers } from "../src/stream-broker.js";
+import { __test, createStreamRouter, parseIceServers, readIceConfig } from "../src/stream-broker.js";
 
 const SUITE = {
   accessKeyId: "AKIDEXAMPLE",
@@ -39,14 +39,41 @@ async function startBroker(env = BASE_ENV, fetchImpl) {
   return listen(app);
 }
 
-async function postSession(base, body) {
+async function postSession(base, body, extraHeaders = {}) {
   const response = await fetch(`${base}/api/stream/session`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...extraHeaders },
     body: JSON.stringify(body),
   });
   const payload = await response.json().catch(() => null);
   return { status: response.status, payload, headers: response.headers };
+}
+
+/* The deployed-shape credentials used by the relay tests below. */
+const HOST_ENV = {
+  STREAM_HOST_TOKEN: "host-token-0123456789abcdef",
+  STREAM_ACCESS_CODE: "viewer-code-0123456789abcd",
+};
+const HOST_AUTH = { authorization: `Bearer ${HOST_ENV.STREAM_HOST_TOKEN}` };
+const ACCESS_HEADER = { "x-stream-access-code": HOST_ENV.STREAM_ACCESS_CODE };
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** One host long-poll, exactly as examples/local-webrtc-host runs it. */
+async function pollHost(base, headers = HOST_AUTH, wait = 4_000) {
+  const response = await fetch(`${base}/api/stream/host/offers?wait=${wait}`, { headers });
+  const body = response.status === 204 ? null : await response.json().catch(() => null);
+  return { status: response.status, body };
+}
+
+async function postAnswer(base, body, headers = HOST_AUTH) {
+  const response = await fetch(`${base}/api/stream/host/answer`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  await response.arrayBuffer();
+  return response.status;
 }
 
 /** A stand-in media host that speaks the documented generic contract. */
@@ -552,5 +579,205 @@ test("generic session creation survives 900 conversations", async () => {
       fetchImpl,
     });
     assert.equal(result.sdp, `answer:offer-${i}`, `iteration ${i}`);
+  }
+});
+
+/* ------------------------------------------------------- ICE configuration */
+
+test("ICE defaults to public STUN and reports unusable configuration", () => {
+  const defaults = readIceConfig("");
+  assert.deepEqual(defaults.warnings, []);
+  assert.ok(defaults.servers.length >= 1);
+  for (const server of defaults.servers) {
+    // The browser only accepts stun:/stuns:/turn:/turns: URLs.
+    assert.match(String(server.urls), /^stun:[a-z0-9.-]+:\d+$/i);
+  }
+
+  const notJson = readIceConfig("{not json");
+  assert.equal(notJson.servers.length, defaults.servers.length);
+  assert.match(notJson.warnings[0], /not valid JSON/i);
+
+  const turnWithoutCredentials = readIceConfig(
+    JSON.stringify([{ urls: "turn:relay.example.com:3478" }, { urls: "http://example.com/nope" }])
+  );
+  assert.equal(turnWithoutCredentials.servers.length, 1);
+  assert.match(turnWithoutCredentials.warnings.join(" "), /no username\/credential/i);
+  assert.match(turnWithoutCredentials.warnings.join(" "), /1 entry .* ignored/i);
+
+  const disabled = readIceConfig("[]");
+  assert.deepEqual(disabled.servers, []);
+  assert.match(disabled.warnings.join(" "), /No usable ICE server/i);
+
+  // A configured TURN relay with credentials is kept verbatim.
+  const turn = readIceConfig(
+    JSON.stringify([{ urls: "turns:relay.example.com:5349", username: "u", credential: "c" }])
+  );
+  assert.deepEqual(turn.servers, [{ urls: "turns:relay.example.com:5349", username: "u", credential: "c" }]);
+  assert.deepEqual(turn.warnings, []);
+});
+
+/* ------------------------------------------------------------- host relay */
+
+test("host provider is off until both secrets are set, and leaks neither", async () => {
+  const partial = await startBroker({ STREAM_HOST_TOKEN: "short" });
+  try {
+    const payload = await (await fetch(`${partial.url}/api/stream/providers`)).json();
+    const host = payload.providers.find((provider) => provider.id === "host");
+    assert.equal(host.configured, false);
+    // `missingEnv` names unset variables; a set-but-too-short one is a warning.
+    assert.deepEqual([...host.missingEnv], ["STREAM_ACCESS_CODE"]);
+    assert.ok(payload.warnings.some((warning) => /STREAM_HOST_TOKEN is shorter/.test(warning)));
+  } finally {
+    await partial.close();
+  }
+
+  const configured = await startBroker(HOST_ENV);
+  try {
+    const payload = await (await fetch(`${configured.url}/api/stream/providers`)).json();
+    const host = payload.providers.find((provider) => provider.id === "host");
+    assert.equal(host.configured, true);
+    assert.equal(host.input, "generic", "the viewer keys input forwarding off this capability");
+    assert.deepEqual(host.missingEnv, []);
+    assert.equal(payload.accessCodeRequired, true);
+
+    const text = JSON.stringify(payload);
+    assert.ok(!text.includes(HOST_ENV.STREAM_HOST_TOKEN));
+    assert.ok(!text.includes(HOST_ENV.STREAM_ACCESS_CODE));
+  } finally {
+    await configured.close();
+  }
+});
+
+test("host relay hands an offer to a parked host and applies its answer", async () => {
+  const broker = await startBroker(HOST_ENV);
+  try {
+    // The host polls first, exactly like the PC bridge does.
+    const parked = pollHost(broker.url);
+    await delay(100);
+
+    const session = postSession(broker.url, { type: "offer", sdp: "v=0 viewer-offer" }, ACCESS_HEADER);
+    const polled = await parked;
+
+    assert.equal(polled.status, 200);
+    assert.equal(polled.body.sdp, "v=0 viewer-offer");
+    assert.match(polled.body.id, /^[0-9a-f-]{36}$/);
+    assert.ok(
+      polled.body.iceServers.some((server) => /^stun:/i.test(String(server.urls))),
+      "the answering peer needs the same ICE servers as the viewer"
+    );
+
+    assert.equal(await postAnswer(broker.url, { id: polled.body.id, sdp: "v=0 host-answer" }), 204);
+
+    const result = await session;
+    assert.equal(result.status, 200);
+    assert.equal(result.payload.provider, "host");
+    assert.equal(result.payload.answer.sdp, "v=0 host-answer");
+    assert.equal(result.payload.sessionId, polled.body.id);
+  } finally {
+    await broker.close();
+  }
+});
+
+test("host relay routes reject a missing or wrong host token", async () => {
+  const broker = await startBroker(HOST_ENV);
+  try {
+    assert.equal((await pollHost(broker.url, {}, 1_000)).status, 401);
+    assert.equal((await pollHost(broker.url, { authorization: "Bearer wrong-token-0123456789" }, 1_000)).status, 401);
+    assert.equal(await postAnswer(broker.url, { id: "x", sdp: "v=0" }, {}), 401);
+  } finally {
+    await broker.close();
+  }
+});
+
+test("host relay is unavailable when the server has no host token", async () => {
+  const bare = await startBroker({});
+  try {
+    assert.equal((await pollHost(bare.url, HOST_AUTH, 1_000)).status, 503);
+  } finally {
+    await bare.close();
+  }
+});
+
+test("viewer sessions are refused without the access code", async () => {
+  const broker = await startBroker({ ...HOST_ENV, STREAM_HOST_ANSWER_TIMEOUT_MS: "200" });
+  try {
+    const denied = await postSession(broker.url, { type: "offer", sdp: "v=0 offer" });
+    assert.equal(denied.status, 401);
+    assert.equal(denied.payload.accessCodeRequired, true);
+
+    const wrong = await postSession(
+      broker.url,
+      { type: "offer", sdp: "v=0 offer" },
+      { "x-stream-access-code": "not-the-code" }
+    );
+    assert.equal(wrong.status, 401);
+
+    // With the right code but no host polling, the offer expires as a timeout.
+    const noHost = await postSession(broker.url, { type: "offer", sdp: "v=0 offer" }, ACCESS_HEADER);
+    assert.equal(noHost.status, 504);
+    assert.match(noHost.payload.error, /did not answer/i);
+  } finally {
+    await broker.close();
+  }
+});
+
+test("host relay refuses a second viewer while one offer is in flight", async () => {
+  const broker = await startBroker(HOST_ENV);
+  try {
+    const parked = pollHost(broker.url);
+    await delay(100);
+
+    const first = postSession(broker.url, { type: "offer", sdp: "v=0 first" }, ACCESS_HEADER);
+    const polled = await parked;
+
+    const second = await postSession(broker.url, { type: "offer", sdp: "v=0 second" }, ACCESS_HEADER);
+    assert.equal(second.status, 409);
+    assert.match(second.payload.error, /still answering/i);
+
+    assert.equal(await postAnswer(broker.url, { id: polled.body.id, sdp: "v=0 first-answer" }), 204);
+    assert.equal((await first).status, 200);
+  } finally {
+    await broker.close();
+  }
+});
+
+test("host relay turns a host-side failure into a readable 502", async () => {
+  const broker = await startBroker(HOST_ENV);
+  try {
+    const parked = pollHost(broker.url);
+    await delay(100);
+    const session = postSession(broker.url, { type: "offer", sdp: "v=0 offer" }, ACCESS_HEADER);
+    const polled = await parked;
+
+    assert.equal(
+      await postAnswer(broker.url, { id: polled.body.id, error: "no capture is running" }),
+      204
+    );
+
+    const result = await session;
+    assert.equal(result.status, 502);
+    assert.match(result.payload.error, /could not answer/i);
+    assert.match(result.payload.error, /no capture is running/);
+  } finally {
+    await broker.close();
+  }
+});
+
+test("host relay rejects an answer for an offer that already expired", async () => {
+  const broker = await startBroker(HOST_ENV);
+  try {
+    const parked = pollHost(broker.url);
+    await delay(100);
+    const session = postSession(broker.url, { type: "offer", sdp: "v=0 offer" }, ACCESS_HEADER);
+    const polled = await parked;
+
+    assert.equal(await postAnswer(broker.url, { id: polled.body.id, sdp: "v=0 answer" }), 204);
+    await session;
+
+    // The same id cannot be answered twice.
+    assert.equal(await postAnswer(broker.url, { id: polled.body.id, sdp: "v=0 answer-again" }), 409);
+    assert.equal(await postAnswer(broker.url, { id: "not-an-offer", sdp: "v=0 answer" }), 409);
+  } finally {
+    await broker.close();
   }
 });

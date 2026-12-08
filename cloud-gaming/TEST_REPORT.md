@@ -2,10 +2,10 @@
 
 **Result: PASS**
 
-- Date: 2026-12-07T23:54:02.501Z
+- Date: 2026-12-08T00:46:59.134Z
 - Command: `npm test`
 - Browser: headless Chromium (no GUI, no Firefox)
-- Server: http://127.0.0.1:60985 (isolated port)
+- Server: http://127.0.0.1:56055 (isolated port)
 - Sample target: https://example.com/
 - Checks: 67 passed, 0 failed
 
@@ -28,25 +28,25 @@
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| Server starts on an isolated port and answers /healthz | PASS | http://127.0.0.1:60985 |
+| Server starts on an isolated port and answers /healthz | PASS | http://127.0.0.1:56055 |
 | COOP/COEP credentialless headers are served | PASS | same-origin / credentialless |
 | Service-Worker-Allowed is served for /sw.js | PASS | / |
 | Shell document loads | PASS | HTTP 200 |
 | Shell title is set | PASS | Cloud Gaming Browser |
-| Service worker is registered at /sw.js and controls the page | PASS | {"controller":"http://127.0.0.1:60985/sw.js","active":"http://127.0.0.1:60985/sw.js","state":"activated"} |
+| Service worker is registered at /sw.js and controls the page | PASS | {"controller":"http://127.0.0.1:56055/sw.js","active":"http://127.0.0.1:56055/sw.js","state":"activated"} |
 | Connection pill reaches Ready | PASS | Ready |
 | Scramjet v2 bundle and controller loaded with the Epoxy transport | PASS | {"scramjet":true,"controller":true,"transport":"epoxy","proxy":"ready"} |
-| Live Wisp handshake latency is shown | PASS | Ping 14 ms |
+| Live Wisp handshake latency is shown | PASS | Ping 13 ms |
 | Gamepad indicator is present | PASS | No gamepad |
 | Settings dialog opens and saves | PASS | Wisp + panic settings persisted |
 | Shell storage keys are prefixed and the settings payload is written | PASS | {"keys":["cloud-gaming-shell:theme","cloud-gaming-shell:settings"]} |
 | Back, forward, reload and Wisp switcher controls exist | PASS | {"back":true,"forward":true,"reload":true,"wisp":true} |
-| Sample URL renders inside the proxied frame | PASS | http://127.0.0.1:60985/scramjet/e79yxopk/bv9qd4oq/https%3A%2F%2Fexample.com%2F |
+| Sample URL renders inside the proxied frame | PASS | http://127.0.0.1:56055/scramjet/eru3j3r4/utymm1vx/https%3A%2F%2Fexample.com%2F |
 | Recent session is stored under the shell prefix | PASS | ["https://example.com/"] |
 | Panic hotkey works while the proxied frame has focus | PASS | New Tab |
 | Escape restores the shell from panic mode | PASS | Cloud Gaming Browser |
 | Double-tap Escape triggers panic mode | PASS | New Tab |
-| Startup fails over from an unreachable primary to a fallback Wisp | PASS | ws://127.0.0.1:60985/wisp/ |
+| Startup fails over from an unreachable primary to a fallback Wisp | PASS | ws://127.0.0.1:56055/wisp/ |
 
 ### Phase 2
 
@@ -54,11 +54,11 @@
 | --- | --- | --- |
 | Quick-launch presets render on the home screen | PASS | 2 cards |
 | Editable preset persists with the shell storage prefix | PASS | cloud-gaming-shell:presets |
-| about:blank launcher proxies the URL in the popup shell | PASS | http://127.0.0.1:60985/scramjet/k67nb2d8/72e0gksu/https%3A%2F%2Fexample.com%2F |
+| about:blank launcher proxies the URL in the popup shell | PASS | http://127.0.0.1:56055/scramjet/wn9lhgta/e8n92u5h/https%3A%2F%2Fexample.com%2F |
 | Cloaked popup title follows the tab cloak | PASS | Cloud Gaming Browser |
-| Preset launches through the Scramjet proxy | PASS | http://127.0.0.1:60985/scramjet/k67nb2d8/vsnmb97o/https%3A%2F%2Fexample.com%2F |
+| Preset launches through the Scramjet proxy | PASS | http://127.0.0.1:56055/scramjet/wn9lhgta/eymnbzvy/https%3A%2F%2Fexample.com%2F |
 | Browser reload shortcut is captured inside the proxied frame | PASS | Ctrl+R |
-| Telemetry pill shows FPS, ping, jitter and buffer state | PASS | FPS 247·Ping 9 ms·Jitter 1 ms·Buf 0 B |
+| Telemetry pill shows FPS, ping, jitter and buffer state | PASS | FPS 214·Ping 6 ms·Jitter 0 ms·Buf 0 B |
 | Tab cloak preset changes the document title | PASS | New Tab |
 | Config export downloads a JSON backup | PASS | cloud-gaming-config.json |
 | Config import restores prefixed settings | PASS | reloaded after import |
@@ -93,7 +93,7 @@
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| Wisp benchmarker ranks relays with a selectable fastest node | PASS | Fastest: 127.0.0.1:60985/wisp/ at 10 ms. |
+| Wisp benchmarker ranks relays with a selectable fastest node | PASS | Fastest: 127.0.0.1:56055/wisp/ at 15 ms. |
 | HUD viewport scaler constrains the active iframe | PASS | {"width":"1280px","height":"720px"} |
 | Per-preset user-agent and platform spoofing reaches the proxied iframe | PASS | {"userAgent":"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1","platform":"iPhone","touch":5} |
 | Stream watchdog banner is present and idle while frames update | PASS | hidden |
@@ -103,20 +103,20 @@
 
 | Check | Result | Detail |
 | --- | --- | --- |
-| Playtime is tracked per preset under cloud-gaming-shell:stats | PASS | {"playedMs":2774,"lastPlayed":1796687640415,"launches":1} |
+| Playtime is tracked per preset under cloud-gaming-shell:stats | PASS | {"playedMs":2713,"lastPlayed":1796690817261,"launches":1} |
 | Preset cards show playtime and Last Played badges | PASS | played 3slast just now |
 | All shell storage keys use the cloud-gaming-shell: prefix | PASS | ["cloud-gaming-shell:recent","cloud-gaming-shell:presets","cloud-gaming-shell:stats"] |
-| A preset card doubles as quick resume | PASS | http://127.0.0.1:60985/scramjet/fu01l5fb/t9it8nmh/https%3A%2F%2Fexample.com%2F |
+| A preset card doubles as quick resume | PASS | http://127.0.0.1:56055/scramjet/1plk4l3j/kne7pe46/https%3A%2F%2Fexample.com%2F |
 
 ### Phase 7
 
 | Check | Result | Detail |
 | --- | --- | --- |
 | Direct stream page loads | PASS | Direct stream · Cloud Gaming Browser |
-| Direct stream provider picker lists the broker's providers | PASS | [{"value":"gamelift","disabled":true},{"value":"generic","disabled":true}] |
+| Direct stream provider picker lists the broker's providers | PASS | [{"value":"gamelift","disabled":true},{"value":"generic","disabled":true},{"value":"host","disabled":true}] |
 | Direct stream page reports its configuration state | PASS | Not configured (error) |
 | Unconfigured page names the env vars to set | PASS | No provider is configured yet. Missing environment variables: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, GAME |
-| Direct stream broker answers with provider state | PASS | ["gamelift","generic"] |
+| Direct stream broker answers with provider state | PASS | ["gamelift","generic","host"] |
 | Direct stream broker never returns credentials | PASS | no credential fields in the payload |
 | Start without a configured provider fails without breaking the page | PASS | no page errors |
 | Home screen links to the direct stream page | PASS | launcher action present |
@@ -175,78 +175,78 @@ npm run test:smoke
 
 ```
 p connection closed
-[2026/12/07 - 23:53:33] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:33] info: setting up new wisp v2 connection with id 11f2b551
-[2026/12/07 - 23:53:33] info: (11f2b551) wisp connection closed
-[2026/12/07 - 23:53:37] info: (6bb69c17) wisp connection closed
-[2026/12/07 - 23:53:37] info: (d7135061) wisp connection closed
-[2026/12/07 - 23:53:37] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:37] info: setting up new wisp v2 connection with id 8124e572
-[2026/12/07 - 23:53:37] info: (8124e572) wisp connection closed
-[2026/12/07 - 23:53:37] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:37] info: setting up new wisp v2 connection with id 6def4d0c
-[2026/12/07 - 23:53:37] info: (6def4d0c) wisp connection closed
-[2026/12/07 - 23:53:37] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:37] info: setting up new wisp v2 connection with id f9e28ec9
-[2026/12/07 - 23:53:37] info: (f9e28ec9) wisp connection closed
-[2026/12/07 - 23:53:38] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:38] info: setting up new wisp v2 connection with id b7ece944
-[2026/12/07 - 23:53:38] info: (b7ece944) opening new TCP stream to example.com:443
-[2026/12/07 - 23:53:38] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:38] info: setting up new wisp v2 connection with id 8442e716
-[2026/12/07 - 23:53:38] info: (8442e716) wisp connection closed
-[2026/12/07 - 23:53:41] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:41] info: setting up new wisp v2 connection with id 458016f6
-[2026/12/07 - 23:53:41] info: (458016f6) wisp connection closed
-[2026/12/07 - 23:53:42] info: (b7ece944) wisp connection closed
-[2026/12/07 - 23:53:43] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:43] info: setting up new wisp v2 connection with id 6848562e
-[2026/12/07 - 23:53:43] info: (6848562e) wisp connection closed
-[2026/12/07 - 23:53:43] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:43] info: setting up new wisp v2 connection with id 5db405e8
-[2026/12/07 - 23:53:43] info: (5db405e8) wisp connection closed
-[2026/12/07 - 23:53:44] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:44] info: setting up new wisp v2 connection with id 71da0c90
-[2026/12/07 - 23:53:44] info: (71da0c90) opening new TCP stream to example.com:443
-[2026/12/07 - 23:53:47] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:47] info: setting up new wisp v2 connection with id 54e7e7d8
-[2026/12/07 - 23:53:47] info: (54e7e7d8) wisp connection closed
-[2026/12/07 - 23:53:48] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:48] info: setting up new wisp v2 connection with id 17fdf83d
-[2026/12/07 - 23:53:48] info: (17fdf83d) wisp connection closed
-[2026/12/07 - 23:53:52] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:52] info: setting up new wisp v2 connection with id 137d4130
-[2026/12/07 - 23:53:52] info: (137d4130) wisp connection closed
-[2026/12/07 - 23:53:53] info: (71da0c90) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id 3da8b670
-[2026/12/07 - 23:53:53] info: (3da8b670) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id 79a49f17
-[2026/12/07 - 23:53:53] info: (79a49f17) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id 5577565e
-[2026/12/07 - 23:53:53] info: (5577565e) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id 7ba6839b
-[2026/12/07 - 23:53:53] info: (7ba6839b) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id bca20e64
-[2026/12/07 - 23:53:53] info: (bca20e64) wisp connection closed
-[2026/12/07 - 23:53:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:53] info: setting up new wisp v2 connection with id 9aaa9ee4
-[2026/12/07 - 23:53:53] info: (9aaa9ee4) opening new TCP stream to example.com:443
-[2026/12/07 - 23:53:56] info: (9aaa9ee4) wisp connection closed
-[2026/12/07 - 23:53:57] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:57] info: setting up new wisp v2 connection with id 0c09664c
-[2026/12/07 - 23:53:57] info: (0c09664c) wisp connection closed
-[2026/12/07 - 23:53:57] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:57] info: setting up new wisp v2 connection with id 7e6360ce
-[2026/12/07 - 23:53:57] info: (7e6360ce) opening new TCP stream to example.com:443
-[2026/12/07 - 23:53:58] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:60985)
-[2026/12/07 - 23:53:58] info: setting up new wisp v2 connection with id 101c0405
-[2026/12/07 - 23:53:58] info: (101c0405) wisp connection closed
-[2026/12/07 - 23:54:01] info: (7e6360ce) wisp connection closed
-[2026/12/07 - 23:54:02] info: (1395e821) wisp connection closed
+[2026/12/08 - 00:46:33] info: (f765369d) wisp connection closed
+[2026/12/08 - 00:46:33] info: (b297d2f5) wisp connection closed
+[2026/12/08 - 00:46:33] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:33] info: setting up new wisp v2 connection with id 8b6a560e
+[2026/12/08 - 00:46:33] info: (8b6a560e) wisp connection closed
+[2026/12/08 - 00:46:33] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:33] info: setting up new wisp v2 connection with id 17c7703f
+[2026/12/08 - 00:46:33] info: (17c7703f) wisp connection closed
+[2026/12/08 - 00:46:34] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:34] info: setting up new wisp v2 connection with id 347a577f
+[2026/12/08 - 00:46:34] info: (347a577f) wisp connection closed
+[2026/12/08 - 00:46:34] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:34] info: setting up new wisp v2 connection with id d0740ec9
+[2026/12/08 - 00:46:34] info: (d0740ec9) opening new TCP stream to example.com:443
+[2026/12/08 - 00:46:37] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:37] info: setting up new wisp v2 connection with id 30ae44f1
+[2026/12/08 - 00:46:37] info: (30ae44f1) wisp connection closed
+[2026/12/08 - 00:46:38] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:38] info: setting up new wisp v2 connection with id 1484bdf1
+[2026/12/08 - 00:46:38] info: (1484bdf1) wisp connection closed
+[2026/12/08 - 00:46:39] info: (d0740ec9) wisp connection closed
+[2026/12/08 - 00:46:39] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:39] info: setting up new wisp v2 connection with id f6824954
+[2026/12/08 - 00:46:39] info: (f6824954) wisp connection closed
+[2026/12/08 - 00:46:41] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:41] info: setting up new wisp v2 connection with id 600aae56
+[2026/12/08 - 00:46:41] info: (600aae56) opening new TCP stream to example.com:443
+[2026/12/08 - 00:46:42] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:42] info: setting up new wisp v2 connection with id 8a5b4ffe
+[2026/12/08 - 00:46:42] info: (8a5b4ffe) wisp connection closed
+[2026/12/08 - 00:46:44] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:44] info: setting up new wisp v2 connection with id 288577af
+[2026/12/08 - 00:46:44] info: (288577af) wisp connection closed
+[2026/12/08 - 00:46:47] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:47] info: setting up new wisp v2 connection with id 7f003ecb
+[2026/12/08 - 00:46:47] info: (7f003ecb) wisp connection closed
+[2026/12/08 - 00:46:49] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:49] info: setting up new wisp v2 connection with id 113d914f
+[2026/12/08 - 00:46:49] info: (113d914f) wisp connection closed
+[2026/12/08 - 00:46:49] info: (600aae56) wisp connection closed
+[2026/12/08 - 00:46:49] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:49] info: setting up new wisp v2 connection with id 4a028360
+[2026/12/08 - 00:46:49] info: (4a028360) wisp connection closed
+[2026/12/08 - 00:46:50] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:50] info: setting up new wisp v2 connection with id 81204326
+[2026/12/08 - 00:46:50] info: (81204326) wisp connection closed
+[2026/12/08 - 00:46:50] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:50] info: setting up new wisp v2 connection with id 7f184d63
+[2026/12/08 - 00:46:50] info: (7f184d63) wisp connection closed
+[2026/12/08 - 00:46:50] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:50] info: setting up new wisp v2 connection with id a28ed829
+[2026/12/08 - 00:46:50] info: (a28ed829) wisp connection closed
+[2026/12/08 - 00:46:50] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:50] info: setting up new wisp v2 connection with id 1387ebd8
+[2026/12/08 - 00:46:50] info: (1387ebd8) opening new TCP stream to example.com:443
+[2026/12/08 - 00:46:52] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:52] info: setting up new wisp v2 connection with id b39b3b46
+[2026/12/08 - 00:46:52] info: (b39b3b46) wisp connection closed
+[2026/12/08 - 00:46:53] info: (1387ebd8) wisp connection closed
+[2026/12/08 - 00:46:53] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:53] info: setting up new wisp v2 connection with id d2af4dd0
+[2026/12/08 - 00:46:53] info: (d2af4dd0) wisp connection closed
+[2026/12/08 - 00:46:54] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:54] info: setting up new wisp v2 connection with id a33de769
+[2026/12/08 - 00:46:54] info: (a33de769) opening new TCP stream to example.com:443
+[2026/12/08 - 00:46:57] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:57] info: setting up new wisp v2 connection with id 3ff45742
+[2026/12/08 - 00:46:57] info: (3ff45742) wisp connection closed
+[2026/12/08 - 00:46:58] info: new connection on /wisp/ from 127.0.0.1 (origin: http://127.0.0.1:56055)
+[2026/12/08 - 00:46:58] info: setting up new wisp v2 connection with id d9022e8e
+[2026/12/08 - 00:46:58] info: (d9022e8e) wisp connection closed
+[2026/12/08 - 00:46:58] info: (a33de769) wisp connection closed
+[2026/12/08 - 00:46:59] info: (cb3e4658) wisp connection closed
 
 ```

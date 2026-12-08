@@ -1,9 +1,15 @@
 /*
  * Does examples/local-webrtc-host/ actually work end to end?
  *
- * Starts the local host, starts the shell pointed at it via STREAM_OFFER_URL,
- * drives a synthetic capture in the host tab, then negotiates from a second tab
- * as the viewer. It asserts decoded frames arrive, that `generic-input` opens,
+ * Two scenarios, because the deployment has two signaling shapes.
+ *
+ *   1. local  The shell POSTs offers to this host via STREAM_OFFER_URL.
+ *   2. relay  The shell has no STREAM_OFFER_URL: the host polls it instead,
+ *             exactly as a PC behind NAT talks to a Render-hosted broker. The
+ *             viewer must present STREAM_ACCESS_CODE and the host its token.
+ *
+ * Both drive a synthetic capture in a host tab and negotiate from a second tab
+ * as the viewer. They assert decoded frames arrive, that `generic-input` opens,
  * and that a keypress and a pointer move reach the host.
  *
  * Run: node examples/local-webrtc-host/verify.mjs
@@ -53,6 +59,7 @@ function startProcess(command, args, options) {
 let browser = null;
 let hostProc = null;
 let shellProc = null;
+let relayShell = null;
 
 try {
   const hostPort = await getFreePort();
@@ -153,7 +160,8 @@ try {
   const viewerErrors = [];
   viewer.on("pageerror", (error) => viewerErrors.push(error.message));
   await viewer.goto(`${shellOrigin}/direct.html`, { waitUntil: "domcontentloaded" });
-  await viewer.waitForFunction(() => document.querySelectorAll("#provider option").length === 2, null, {
+  // gamelift, generic and the relay host are all listed; only generic is on.
+  await viewer.waitForFunction(() => document.querySelectorAll("#provider option").length === 3, null, {
     timeout: 15000,
   });
   record("Viewer selects the generic provider", (await viewer.inputValue("#provider")) === "generic", "generic");
@@ -225,6 +233,151 @@ try {
   );
   const hostAfterStop = await hostPage.evaluate(() => window.__host?.pc?.connectionState || "none");
   record("Host peer leaves the connected state after Stop", stopped, hostAfterStop);
+
+  /* ================= 2. relay: a broker with no offer URL ================= */
+
+  await hostPage.close();
+  await viewer.close();
+
+  const relayPort = await getFreePort();
+  const relayOrigin = `http://127.0.0.1:${relayPort}`;
+  const relayToken = "verify-host-token-0123456789";
+  const accessCode = "verify-access-code-0123456789";
+
+  relayShell = startProcess(process.execPath, ["server.js"], {
+    cwd: appRoot,
+    env: {
+      ...process.env,
+      PORT: String(relayPort),
+      HOST: "127.0.0.1",
+      NODE_ENV: "test",
+      STREAM_HOST_TOKEN: relayToken,
+      STREAM_ACCESS_CODE: accessCode,
+      STREAM_HOST_ANSWER_TIMEOUT_MS: "15000",
+    },
+  });
+
+  const relayUp = await waitFor(async () => {
+    try {
+      return (await fetch(`${relayOrigin}/healthz`)).ok;
+    } catch {
+      return false;
+    }
+  }, 20000);
+  record("Relay broker starts with no STREAM_OFFER_URL", relayUp, relayOrigin);
+  if (!relayUp) throw new Error(`relay broker did not start:\n${relayShell.log.text}`);
+
+  const providerPayload = await (await fetch(`${relayOrigin}/api/stream/providers`)).json();
+  const relayProvider = providerPayload.providers.find((provider) => provider.id === "host");
+  record("Relay provider is configured by its two secrets", relayProvider?.configured === true, "host");
+  record(
+    "Broker never returns the host token or access code",
+    !JSON.stringify(providerPayload).includes(relayToken) &&
+      !JSON.stringify(providerPayload).includes(accessCode),
+    "/api/stream/providers"
+  );
+
+  // Restart the bridge pointed at the broker instead of waiting for a POST.
+  hostProc.child.kill();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  hostProc = startProcess(process.execPath, ["server.mjs"], {
+    cwd: here,
+    env: {
+      ...process.env,
+      HOST_PORT: String(hostPort),
+      HOST_BIND: "127.0.0.1",
+      RELAY_URL: relayOrigin,
+      RELAY_TOKEN: relayToken,
+    },
+  });
+
+  const bridgeUp = await waitFor(async () => {
+    try {
+      return (await fetch(`${hostOrigin}/healthz`)).ok;
+    } catch {
+      return false;
+    }
+  }, 15000);
+  const polling = await waitFor(() => Promise.resolve(hostProc.log.text.includes("[relay] polling")), 5000);
+  record("Host bridge restarts in relay mode and polls the broker", bridgeUp && polling, "server.mjs printed [relay] polling");
+
+  const relayHostPage = await context.newPage();
+  const relayHostErrors = [];
+  relayHostPage.on("pageerror", (error) => relayHostErrors.push(error.message));
+  await relayHostPage.goto(`${hostOrigin}/`, { waitUntil: "domcontentloaded" });
+  await relayHostPage.waitForFunction(
+    () => document.querySelector("#status")?.dataset.state !== "error",
+    null,
+    { timeout: 15000 }
+  );
+  await relayHostPage.selectOption("#source", "synthetic");
+  await relayHostPage.click("#start");
+  const relayCapturing = await waitFor(
+    () => relayHostPage.evaluate(() => Boolean(window.__host?.stream?.getTracks().length)),
+    10000
+  );
+  record("Relay host captures a live stream", relayCapturing, "synthetic 640×360");
+
+  const relayViewer = await context.newPage();
+  const relayViewerErrors = [];
+  relayViewer.on("pageerror", (error) => relayViewerErrors.push(error.message));
+  await relayViewer.goto(`${relayOrigin}/direct.html`, { waitUntil: "domcontentloaded" });
+  await relayViewer.waitForFunction(
+    () => document.querySelectorAll("#provider option").length === 3,
+    null,
+    { timeout: 15000 }
+  );
+  await relayViewer.selectOption("#provider", "host");
+  record("Viewer selects the relay provider", (await relayViewer.inputValue("#provider")) === "host", "host");
+
+  // With no code the broker refuses before any offer reaches the host.
+  await relayViewer.click("#start");
+  const askedForCode = await waitFor(
+    () => relayViewer.evaluate(() => /access code/i.test(document.querySelector("#status")?.textContent || "")),
+    5000
+  );
+  record("Viewer is stopped and asked for the access code", askedForCode, "status mentions the code");
+
+  await relayViewer.fill("#access-code", accessCode);
+  await relayViewer.click("#start");
+
+  const relayLive = await waitFor(
+    () => relayViewer.evaluate(() => document.querySelector("#video")?.videoWidth || 0),
+    30000
+  );
+  const relayVideo = await relayViewer.evaluate(() => ({
+    width: document.querySelector("#video")?.videoWidth || 0,
+    height: document.querySelector("#video")?.videoHeight || 0,
+    status: document.querySelector("#status")?.textContent?.trim() || "",
+  }));
+  record("Viewer decodes frames relayed through the broker", relayLive, `${relayVideo.width}×${relayVideo.height}`);
+  record("Relayed session reports live", /live/i.test(relayVideo.status), relayVideo.status || "(none)");
+
+  const relayChannel = await waitFor(
+    () => relayHostPage.evaluate(() => window.__host?.channel?.readyState === "open"),
+    15000
+  );
+  record("generic-input opens on the relayed session", relayChannel, "host channel open");
+
+  await relayViewer.focus("#video");
+  await relayViewer.keyboard.press("KeyB");
+  const relayInput = await waitFor(
+    () => relayHostPage.evaluate(() => (window.__host?.inputs?.length || 0) > 0),
+    8000
+  );
+  record("Relayed input reaches the host", relayInput, "keyboard event logged");
+
+  const answeredThroughRelay = await waitFor(
+    () => Promise.resolve(/\[relay\][^\n]*answered/.test(hostProc.log.text)),
+    5000
+  );
+  record("Host posted the SDP answer back to the broker", answeredThroughRelay, "server.mjs printed [relay] … answered");
+
+  record(
+    "No page errors in the relay scenario",
+    relayHostErrors.length === 0 && relayViewerErrors.length === 0,
+    [...relayHostErrors, ...relayViewerErrors].join(" | ") || "none"
+  );
 } catch (error) {
   record("Local host end-to-end run completed", false, error.message || String(error));
 } finally {
@@ -235,6 +388,7 @@ try {
   }
   hostProc?.child.kill();
   shellProc?.child.kill();
+  relayShell?.child.kill();
 }
 
 const failed = checks.filter((check) => !check.ok);

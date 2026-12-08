@@ -286,14 +286,21 @@ function waitForIce(pc, timeoutMs = 3000) {
   });
 }
 
-async function answerOffer({ id, offer }) {
+async function answerOffer({ id, offer, iceServers }) {
   if (!state.stream) {
     return { error: "no capture is running — press Start capture on the host page first" };
   }
 
+  /*
+   * The bridge forwards the ICE servers the broker handed it, because this side
+   * is the answering peer: without STUN it only advertises loopback/LAN
+   * candidates and a viewer on another network never finds it.
+   */
+  const servers = Array.isArray(iceServers) ? iceServers : [];
+
   // A fresh peer connection per offer keeps sessions independent.
   state.pc?.close();
-  const pc = new RTCPeerConnection();
+  const pc = new RTCPeerConnection({ iceServers: servers });
   state.pc = pc;
 
   pc.addEventListener("connectionstatechange", () => {
@@ -316,7 +323,9 @@ async function answerOffer({ id, offer }) {
   await pc.setLocalDescription(answer);
   await waitForIce(pc);
 
-  log(`Answered offer ${id.slice(0, 8)} (${(pc.localDescription?.sdp || "").length} bytes)`);
+  log(
+    `Answered offer ${id.slice(0, 8)} (${(pc.localDescription?.sdp || "").length} bytes, ${servers.length} ICE server(s))`
+  );
   return { sdp: pc.localDescription?.sdp || "" };
 }
 

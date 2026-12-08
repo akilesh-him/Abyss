@@ -152,7 +152,8 @@ try {
   viewer.on("pageerror", (error) => viewerErrors.push(error.message));
 
   await viewer.goto(`${baseUrl}/direct.html`, { waitUntil: "domcontentloaded" });
-  await viewer.waitForFunction(() => document.querySelectorAll("#provider option").length === 2, null, {
+  // gamelift, generic and the relay host are listed; only generic is configured here.
+  await viewer.waitForFunction(() => document.querySelectorAll("#provider option").length === 3, null, {
     timeout: 15000,
   });
   record("Viewer uses the configured generic provider", true, await viewer.inputValue("#provider"));

@@ -37,10 +37,13 @@ missing (never their values).
 | `GAMELIFT_STREAMS_ROLE_ARN` | gamelift | Optional IAM role assumed by the application. |
 | `STREAM_OFFER_URL` | generic | HTTPS endpoint that accepts an SDP offer and returns an answer. |
 | `STREAM_OFFER_TOKEN` | generic | Optional `Authorization: Bearer` token for that endpoint. |
-| `STREAM_ICE_SERVERS` | both | JSON array of `RTCIceServer` objects, e.g. `[{"urls":"stun:stun.example:3478"}]`. |
+| `STREAM_HOST_TOKEN` | host | Bearer token the host process presents on `/api/stream/host/offers` and `/api/stream/host/answer`. 16+ characters. |
+| `STREAM_ACCESS_CODE` | host | Code every viewer must send as `x-stream-access-code` before a session starts. 16+ characters. |
+| `STREAM_HOST_ANSWER_TIMEOUT_MS` | host | Optional; how long a viewer's offer waits for the host (default 25 s). |
+| `STREAM_ICE_SERVERS` | all | JSON array of `RTCIceServer` objects. Unset means two public Google STUN servers; `[]` disables ICE servers. |
 
-The broker prefers `gamelift` when it is configured, otherwise `generic`. A page
-can force one with the provider picker.
+When several providers are configured the broker defaults to `gamelift`, then
+`generic`, then `host`. A page can force one with the provider picker.
 
 ## Provider: Amazon GameLift Streams (`gamelift`)
 
@@ -104,6 +107,37 @@ This is the path for a self-hosted stack — Wolf/Moonshine, neko, Selkies, or a
 PureWeb deployment you front yourself. Each of those has its **own** signaling
 and input protocol; the shim you write decides how an offer maps onto it. The
 shell does not guess those protocols.
+
+## Provider: relay host (`host`)
+
+Implemented. For a media host that has **no public address** — a home PC behind
+NAT — where the broker cannot POST an offer. The host keeps a long-poll parked on
+the broker and posts the answer back, so only outbound HTTPS is needed: no port
+forward, no tunnel, no static IP.
+
+```http
+GET /api/stream/host/offers?wait=20000
+authorization: Bearer <STREAM_HOST_TOKEN>
+→ 200 { "id": "…", "sdp": "v=0…", "iceServers": [ … ] }   or 204 when idle
+
+POST /api/stream/host/answer
+content-type: application/json
+{ "id": "…", "sdp": "v=0…" }        // or { "id": "…", "error": "reason" }
+→ 204, or 409 if that offer expired
+```
+
+Both routes require the token and answer `401` without it (`503` when the server
+has none configured). The viewer side is gated by `STREAM_ACCESS_CODE` on
+`POST /api/stream/session`, which is why the provider needs both variables
+before it reports itself as configured. One offer is in flight at a time; a
+second viewer gets `409`.
+
+`examples/local-webrtc-host/` runs the host half: set `RELAY_URL` to this server
+and `RELAY_TOKEN` to `STREAM_HOST_TOKEN`. Deployment notes, including the Render
+dashboard fields, are in `docs/DEPLOY_RENDER.md`.
+
+The relay keeps state in memory. Run one instance, or an offer can be parked on
+an instance where the host is not polling.
 
 ## Provider: PureWeb Reality (`pureweb`)
 

@@ -13,19 +13,31 @@ npm start
 # open http://localhost:3000
 ```
 
-Node 20.9+ is required (`import.meta.resolve`). Set `PORT` or `HOST` to change
-the listener. Deployment must be HTTPS (or localhost) because service workers
-only run in a secure context.
+Node 20.9+ is required (`import.meta.resolve`). The listener reads `PORT`
+(default `3000`) and binds `0.0.0.0`; set `BIND_HOST` (or `HOST`) to pin it to an
+interface. Deployment must be HTTPS (or localhost) because service workers only
+run in a secure context.
 
 The shell uses its own process and its own `/wisp/` relay. Do not expose the
-relay publicly without an allowlist or network restrictions.
+relay publicly without an allowlist or network restrictions; `WISP_DISABLED=1`
+turns it off when a deployment only needs `/direct.html`.
+
+`public/manifest.webmanifest` plus `public/icons/` make the shell installable:
+Chrome and Edge show an install button in the address bar and open it in a
+standalone window, and mobile browsers offer "Add to Home Screen". The manifest
+is same-origin (`start_url: "./"`), so an installed copy keeps the read-only
+stream setting from its own host.
+
+To put the viewer on Render while a home PC stays the capture host, see
+[`docs/DEPLOY_RENDER.md`](docs/DEPLOY_RENDER.md).
 
 ## Layout
 
 | File | Purpose |
 | --- | --- |
 | `server.js` | Express shell, vendored Scramjet/controller/Epoxy assets, `/healthz`, Wisp at `/wisp/`, direct-stream routes, graceful shutdown. |
-| `src/stream-broker.js` | `/api/stream/providers` and `/api/stream/session`: SDP offer in, SDP answer out, provider credentials server-side. |
+| `src/stream-broker.js` | `/api/stream/providers` and `/api/stream/session`: SDP offer in, SDP answer out, provider credentials server-side. Also the host-authenticated relay routes. |
+| `src/stream-relay.js` | In-memory relay for a media host behind NAT: parks a viewer's offer until the host polls for it, then hands back the answer. |
 | `src/sigv4.js` | AWS Signature Version 4 signer used for GameLift Streams `StartStreamSession`. |
 | `public/sw.js` | Root-scope worker; forwards the `/scramjet/` prefix to the v2 controller. |
 | `public/index.html` | HUD, home/preset screen, settings, controller tester, benchmark table, decoy, stall banner. |
@@ -195,11 +207,14 @@ returns. Media then flows directly to the stream host — no service worker, no
 Wisp, no proxy origin. Provider credentials stay on the server; the page only
 learns which providers exist and which env vars are missing.
 
-Two providers are implemented: **Amazon GameLift Streams** (signed
-`StartStreamSession`, no AWS SDK installed) and a **generic** endpoint you point
-at any WebRTC host you run. The page is a viewer: forwarding input needs the
-media host's own protocol, which this shell does not guess. Contracts, limits and
-citations live in `docs/STREAMING.md`.
+Three providers are implemented: **Amazon GameLift Streams** (signed
+`StartStreamSession`, no AWS SDK installed), a **generic** endpoint you point at
+any WebRTC host you run, and a **relay host** for a machine behind NAT that polls
+the broker for offers. The page is a viewer: forwarding input needs the media
+host's own protocol, which this shell does not guess, so input is attached only
+when the provider advertises a `generic` channel. Contracts, limits and citations
+live in `docs/STREAMING.md`; the phone-plus-home-PC deployment is described in
+`docs/DEPLOY_RENDER.md`.
 
 ### Benchmarker
 

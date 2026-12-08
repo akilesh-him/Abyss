@@ -17,6 +17,8 @@ const el = (id) => document.getElementById(id);
 const ui = {
   status: el("status"),
   provider: el("provider"),
+  accessCode: el("access-code"),
+  accessCodeLabel: el("access-code-label"),
   start: el("start"),
   stop: el("stop"),
   video: el("video"),
@@ -39,8 +41,16 @@ const OFFER_TIMEOUT_MS = 30_000;
 const ICE_GATHER_TIMEOUT_MS = 3_000;
 const STATS_INTERVAL_MS = 1_000;
 
+/*
+ * The access code is a shared secret the broker compares server-side (see
+ * STREAM_ACCESS_CODE). It is never baked into this bundle: the page asks for it,
+ * keeps it in sessionStorage for the tab, and sends it as a request header.
+ */
+const ACCESS_CODE_KEY = "stream-access-code";
+
 let providers = [];
 let iceServers = [];
+let accessCodeRequired = false;
 let peer = null;
 let genericInput = null;
 let statsTimer = null;
@@ -76,6 +86,30 @@ function formatBitrate(bitsPerSecond) {
   return `${Math.round(bitsPerSecond / 1000)} kb/s`;
 }
 
+function readAccessCode() {
+  try {
+    return sessionStorage.getItem(ACCESS_CODE_KEY) || "";
+  } catch {
+    // Storage can be blocked; the field still works for this attempt.
+    return "";
+  }
+}
+
+function rememberAccessCode(value) {
+  try {
+    if (value) sessionStorage.setItem(ACCESS_CODE_KEY, value);
+    else sessionStorage.removeItem(ACCESS_CODE_KEY);
+  } catch {
+    /* not persisted, nothing else to do */
+  }
+}
+
+function revealAccessCode() {
+  ui.accessCodeLabel.hidden = false;
+  ui.accessCode.hidden = false;
+  ui.accessCode.focus();
+}
+
 async function loadProviders() {
   let data;
   try {
@@ -90,6 +124,12 @@ async function loadProviders() {
 
   providers = Array.isArray(data.providers) ? data.providers : [];
   iceServers = Array.isArray(data.iceServers) ? data.iceServers : [];
+  accessCodeRequired = Boolean(data.accessCodeRequired);
+  if (accessCodeRequired) {
+    ui.accessCodeLabel.hidden = false;
+    ui.accessCode.hidden = false;
+    ui.accessCode.value = readAccessCode();
+  }
 
   ui.provider.replaceChildren();
   if (!providers.length) {
@@ -124,6 +164,13 @@ async function loadProviders() {
     `Providers: ${providers.map((provider) => `${provider.id}${provider.configured ? "" : " (off)"}`).join(", ")}`
   );
   if (iceServers.length) log(`ICE servers: ${iceServers.length} from server config`);
+
+  for (const warning of Array.isArray(data.warnings) ? data.warnings : []) log(warning, "error");
+
+  const relay = providers.find((provider) => provider.id === "host");
+  if (relay?.configured) {
+    log(data.host?.online ? "The relay host is polling this server" : "The relay host is not polling yet — start it on the capture PC");
+  }
 }
 
 /** Non-trickle: the provider needs the complete offer before it answers. */
@@ -242,6 +289,14 @@ async function startStream() {
     return;
   }
 
+  const accessCode = accessCodeRequired ? readAccessCode().trim() : "";
+  if (accessCodeRequired && !accessCode) {
+    setStatus("Access code needed", "error");
+    revealAccessCode();
+    log("This server needs an access code before it will relay an offer", "error");
+    return;
+  }
+
   teardown();
   setBusy(true);
   setStatus("Negotiating", "busy");
@@ -249,7 +304,7 @@ async function startStream() {
 
   const pc = new RTCPeerConnection({ iceServers });
   peer = pc;
-  if (provider.id === "generic") genericInput = attachGenericInput(pc, { log, element: ui.video });
+  if (provider.input === "generic") genericInput = attachGenericInput(pc, { log, element: ui.video });
 
   pc.ontrack = bindTrack;
   pc.onicecandidateerror = (event) => {
@@ -282,7 +337,11 @@ async function startStream() {
 
     const response = await fetch("/api/stream/session", {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        ...(accessCode ? { "x-stream-access-code": accessCode } : {}),
+      },
       body: JSON.stringify({
         provider: provider.id,
         type: "offer",
@@ -292,6 +351,11 @@ async function startStream() {
     });
 
     const payload = await response.json().catch(() => null);
+    if (response.status === 401 && payload?.accessCodeRequired) {
+      rememberAccessCode("");
+      revealAccessCode();
+      throw new Error("The access code was not accepted");
+    }
     if (!response.ok || !payload?.answer?.sdp) {
       const detail = payload?.detail ? ` (${payload.detail})` : "";
       const missing = payload?.missingEnv ? ` — missing: ${payload.missingEnv.join(", ")}` : "";
@@ -305,6 +369,7 @@ async function startStream() {
 
     await pc.setRemoteDescription({ type: "answer", sdp: payload.answer.sdp });
     ui.stats.ice.textContent = pc.iceGatheringState;
+    if (accessCode) rememberAccessCode(accessCode);
     if (payload.sessionId) log(`Session ${payload.sessionId}`);
     if (payload.location) log(`Streaming location ${payload.location}`);
 
@@ -328,6 +393,7 @@ function stopStream() {
 
 ui.start.addEventListener("click", startStream);
 ui.stop.addEventListener("click", stopStream);
+ui.accessCode.addEventListener("change", () => rememberAccessCode(ui.accessCode.value.trim()));
 window.addEventListener("pagehide", teardown);
 ui.video.addEventListener("click", () => {
   ui.video.play().catch(() => {});
