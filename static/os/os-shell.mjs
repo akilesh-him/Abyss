@@ -265,53 +265,36 @@
 
     dashboard.setAttribute("data-cs-open", "false");
     dashboard.innerHTML =
-      '<header class="cs-dash-header">' +
-        '<div class="cs-user">' +
-          '<span class="cs-avatar" aria-hidden="true">A</span>' +
-          '<div class="cs-user-copy"><strong>Abyss</strong><small id="cs-uptime"></small></div>' +
-        "</div>" +
-        '<div class="cs-big-clock"><strong id="cs-big-time"></strong><span id="cs-big-date"></span></div>' +
-      "</header>" +
-      '<nav class="cs-tabs" role="tablist" aria-label="Dashboard sections">' +
-        '<button class="cs-tab" type="button" role="tab" data-cs-tab="overview" aria-selected="true">Dashboard</button>' +
-        '<button class="cs-tab" type="button" role="tab" data-cs-tab="media" aria-selected="false">Media</button>' +
-        '<button class="cs-tab" type="button" role="tab" data-cs-tab="performance" aria-selected="false">Performance</button>' +
-      "</nav>" +
-      '<section class="cs-panel" data-cs-panel="overview">' +
-        '<div class="cs-grid">' +
-          '<article class="cs-card">' +
-            '<div class="cs-calendar-head"><b id="cs-cal-month"></b><span id="cs-cal-count"></span></div>' +
-            '<div class="cs-calendar-grid" id="cs-calendar"></div>' +
-          "</article>" +
-          '<article class="cs-card">' +
-            "<h3>Quick actions</h3>" +
-            '<div class="cs-actions">' +
-              '<a class="cs-action" href="#music"><span>Open Music</span><span aria-hidden="true">›</span></a>' +
-              '<a class="cs-action" href="#movies"><span>Open Movies</span><span aria-hidden="true">›</span></a>' +
-              '<a class="cs-action" href="#apps"><span>Browse apps</span><span aria-hidden="true">›</span></a>' +
-              '<a class="cs-action" href="#settings"><span>Desktop settings</span><span aria-hidden="true">›</span></a>' +
-            "</div>" +
-          "</article>" +
-          '<article class="cs-card cs-notes-card">' +
-            "<h3>Notes & tasks</h3>" +
-            '<textarea class="cs-note" id="cs-note" rows="3" maxlength="2000" placeholder="Jot something down…" aria-label="Sticky note"></textarea>' +
-            '<form class="cs-todo-form" id="cs-todo-form">' +
-              '<input id="cs-todo-input" type="text" maxlength="120" placeholder="Add a task" aria-label="New task" autocomplete="off"/>' +
-              '<button type="submit" aria-label="Add task">+</button>' +
-            "</form>" +
-            '<ul class="cs-todo-list" id="cs-todo-list" aria-label="Tasks"></ul>' +
-          "</article>" +
-        "</div>" +
-      "</section>" +
-      '<section class="cs-panel" data-cs-panel="media" hidden>' +
-        '<div class="cs-card"><div class="cs-media" id="cs-media"></div></div>' +
-      "</section>" +
-      '<section class="cs-panel" data-cs-panel="performance" hidden>' +
-        '<div class="cs-card">' +
-          "<h3>This browser</h3>" +
+      '<div class="abyss-drawer-grid">' +
+        '<section class="abyss-drawer-panel">' +
+          '<div class="abyss-drawer-head"><b id="cs-cal-month"></b><span id="cs-cal-daylabel"></span></div>' +
+          '<div class="cs-calendar-grid" id="cs-calendar"></div>' +
+          '<div class="abyss-agenda">' +
+            '<div class="abyss-drawer-head"><span id="cs-agenda-count">No tasks today</span><span id="abyss-week"></span></div>' +
+            '<p id="cs-agenda-list" class="abyss-agenda-list"></p>' +
+          "</div>" +
+          '<footer class="abyss-session">' +
+            '<span id="cs-uptime"></span>' +
+            '<button type="button" id="abyss-dash-lock">Lock</button>' +
+            '<button type="button" id="abyss-dash-restart">Restart</button>' +
+            '<button type="button" id="abyss-dash-signout">Sign out</button>' +
+          "</footer>" +
+        "</section>" +
+        '<section class="abyss-drawer-panel">' +
+          '<div class="abyss-perf-head"><b>Performance</b><span class="abyss-live">Live</span></div>' +
           '<div class="cs-meters" id="cs-meters"></div>' +
-        "</div>" +
-      "</section>";
+          '<div class="abyss-perf-rows">' +
+            '<div class="abyss-perf-row"><span>Open windows</span><b id="abyss-open-windows">0</b></div>' +
+            '<div class="abyss-perf-row"><span>Background windows</span><b id="abyss-bg-windows">0</b></div>' +
+          "</div>" +
+          '<div class="abyss-legacy">' +
+            '<div id="cs-media"></div>' +
+            '<textarea id="cs-note" rows="3" maxlength="2000" aria-label="Sticky note"></textarea>' +
+            '<form id="cs-todo-form"><input id="cs-todo-input" type="text" maxlength="120" aria-label="New task"/><button type="submit">+</button></form>' +
+            '<ul id="cs-todo-list" aria-label="Tasks"></ul>' +
+          "</div>" +
+        "</section>" +
+      "</div>";
 
     document.body.appendChild(bar);
     document.body.appendChild(dashboard);
@@ -349,10 +332,20 @@
       window.AbyssMusicPlayer.toggle();
     });
 
-    dashboard.querySelector(".cs-tabs").addEventListener("click", function (event) {
+    var tabs = dashboard.querySelector(".cs-tabs");
+    if (tabs) tabs.addEventListener("click", function (event) {
       var tab = event.target.closest("[data-cs-tab]");
       if (tab) selectTab(tab.getAttribute("data-cs-tab"));
     });
+
+    var lock = document.getElementById("abyss-dash-lock");
+    if (lock) lock.addEventListener("click", function () {
+      if (window.OSCaelestia && window.OSCaelestia.lock) window.OSCaelestia.lock();
+    });
+    var restart = document.getElementById("abyss-dash-restart");
+    if (restart) restart.addEventListener("click", function () { location.reload(); });
+    var signout = document.getElementById("abyss-dash-signout");
+    if (signout) signout.addEventListener("click", function () { location.hash = "#account/signin"; });
 
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape" || !isDashboardOpen()) return;
@@ -373,6 +366,7 @@
 
     document.addEventListener("oswindowschange", function () {
       renderWorkspaces();
+      renderPerfRows();
       syncDock();
     });
     window.addEventListener("ubglayout", function () {
@@ -402,9 +396,20 @@
     dashboard.setAttribute("data-cs-open", "true");
     clockButtons.forEach(function (button) { button.setAttribute("aria-expanded", "true"); });
     renderCalendar();
+    renderAgenda();
     renderMedia();
     renderMeters();
+    renderPerfRows();
     syncMedia();
+  }
+
+  function renderPerfRows() {
+    var api = window.OSWindows;
+    var list = api && typeof api.list === "function" ? api.list() : [];
+    var openEl = $("abyss-open-windows");
+    var bgEl = $("abyss-bg-windows");
+    if (openEl) openEl.textContent = String(list.filter(function (win) { return !win.minimized; }).length);
+    if (bgEl) bgEl.textContent = String(list.length);
   }
 
   function closeDashboard() {
@@ -439,6 +444,10 @@
     if (dateEl) dateEl.textContent = formatDate(now);
     if (bigClock) bigClock.textContent = time;
     if (bigDate) bigDate.textContent = formatLongDate(now);
+    var dayLabel = $("cs-cal-daylabel");
+    if (dayLabel) dayLabel.textContent = now.toLocaleDateString([], { weekday: "short" }) + " · " + now.toLocaleDateString([], { month: "short", day: "numeric" });
+    var week = $("abyss-week");
+    if (week) week.textContent = "WEEK " + isoWeek(now);
     if (uptimeEl) uptimeEl.textContent = "up " + formatUptime(performance.now());
     if (calendarEl) {
       var today = String(now.getDate());
@@ -446,6 +455,33 @@
 
       if (!marked || marked.textContent !== today) renderCalendar();
     }
+  }
+
+  function isoWeek(date) {
+    var target = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    var day = target.getUTCDay() || 7;
+    target.setUTCDate(target.getUTCDate() + 4 - day);
+    var yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+    return Math.ceil(((target - yearStart) / 86400000 + 1) / 7);
+  }
+
+  function renderAgenda() {
+    var label = $("cs-agenda-count");
+    var body = $("cs-agenda-list");
+    if (!label || !body) return;
+    var todos = [];
+    try {
+      var parsed = JSON.parse(localStorage.getItem("stash_os_todos") || "[]");
+      if (Array.isArray(parsed)) todos = parsed;
+    } catch (error) {}
+    var open = todos.filter(function (todo) { return !todo.done; });
+    if (!open.length) {
+      label.textContent = "No tasks today";
+      body.textContent = "Nothing on the board.";
+      return;
+    }
+    label.textContent = open.length + (open.length === 1 ? " task today" : " tasks today");
+    body.textContent = open.slice(0, 3).map(function (todo) { return todo.text; }).join(" · ");
   }
 
   function renderCalendar() {

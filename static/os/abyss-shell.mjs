@@ -1,0 +1,629 @@
+/* Abyss r6 shell: menu bar, dock and the unified control center.
+   Wires into the existing window, launcher and preference modules instead of
+   rebuilding them. */
+
+(function () {
+  "use strict";
+
+  var body = document.body;
+  var MOBILE = 900;
+  var engineLabels = { fusion: "Hybrid", v2: "Hybrid", dynamic: "Hybrid", ultraviolet: "Standard", v1: "Standard", holywisp: "Standard", sherpa: "Lite", firefox: "Firefox", direct: "Direct" };
+  var VIEWS = {
+    games: { href: "#games", viewId: "v-games", title: "Games" },
+    apps: { href: "#apps", viewId: "v-apps", title: "Web Apps" },
+    browser: { href: "#browser", viewId: "v-browser", title: "Abyss Browser" },
+    movies: { href: "#movies", viewId: "v-movies", title: "Movies" },
+    music: { href: "#music", viewId: "v-music", title: "Music" },
+    ai: { href: "#ai", viewId: "v-ai", title: "AI Studio" },
+    chat: { href: "#chat", viewId: "v-chat", title: "Community" },
+    settings: { href: "#settings", viewId: "v-settings", title: "Settings" },
+    vms: { href: "#vms", viewId: "v-vms", title: "Cloud desktops" }
+  };
+  var DOCK = [
+    { id: "apps", label: "Apps", glyph: "apps", launcher: true },
+    { id: "files", label: "Files", glyph: "folder", app: "files" },
+    { id: "browser", label: "Browser", glyph: "public", view: "browser" },
+    { id: "games", label: "Games", glyph: "sports_esports", view: "games" },
+    { id: "weball", label: "Web Apps", glyph: "layers", view: "apps" },
+    { id: "movies", label: "Movies", glyph: "movie", view: "movies" },
+    { id: "music", label: "Music", glyph: "music_note", view: "music" },
+    { id: "ai", label: "AI Studio", glyph: "auto_awesome", view: "ai" },
+    { id: "chat", label: "Community", glyph: "forum", view: "chat" },
+    { id: "sep", divider: true },
+    { id: "terminal", label: "Terminal", glyph: "terminal", app: "terminal" },
+    { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
+  ];
+
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime;
+
+  function $(id) { return document.getElementById(id); }
+
+  function engineLabel() {
+    try {
+      var engine = window.SlipstreamProxy && window.SlipstreamProxy.getEngine ? window.SlipstreamProxy.getEngine() : "";
+      return engineLabels[engine] || engine || "Hybrid";
+    } catch (error) {
+      return "Hybrid";
+    }
+  }
+
+  function currentWindows() {
+    var api = window.OSWindows;
+    return api && typeof api.list === "function" ? api.list() : [];
+  }
+
+  function activeWindow() {
+    var api = window.OSWindows;
+    return api && typeof api.active === "function" ? api.active() : null;
+  }
+
+  function showDesktop() {
+    currentWindows().forEach(function (win) { if (window.OSWindows) window.OSWindows.minimize(win.id); });
+  }
+
+  function openLauncher() {
+    if (window.OSSpotlight && window.OSSpotlight.open) window.OSSpotlight.open();
+  }
+
+  function plusCount(count, word) {
+    return count + " " + word + (count === 1 ? "" : "s");
+  }
+
+  function preseedGeometry() {
+    try {
+      var store = JSON.parse(localStorage.getItem("os_window_geometry") || "{}") || {};
+      if (!store.games) store.games = { left: 270, top: 110, width: 900, height: 660 };
+      if (!store.apps) store.apps = { left: 244, top: 96, width: 620, height: 320 };
+      localStorage.setItem("os_window_geometry", JSON.stringify(store));
+    } catch (error) {}
+  }
+
+  function closeWindows() {
+    currentWindows().forEach(function (win) {
+      if (window.OSWindows && window.OSWindows.close) window.OSWindows.close(win.id);
+    });
+  }
+
+  function go(href) {
+    if (window.innerWidth < MOBILE) {
+      closeWindows();
+      location.hash = href.slice(1);
+      return;
+    }
+    var key = href.replace(/^#/, "");
+    var spec = VIEWS[key];
+    if (!spec) {
+      location.hash = href.slice(1);
+      return;
+    }
+    if (window.OSWindows) window.OSWindows.open(key, spec.title, spec.viewId);
+  }
+
+  function openApp(id) {
+    if (window.OSApps && window.OSApps.open) window.OSApps.open(id);
+  }
+
+  /* ---------- menu bar ---------- */
+
+  function buildMenubar() {
+    if (menubar) return;
+    menubar = document.createElement("header");
+    menubar.id = "abyss-menubar";
+    menubar.setAttribute("role", "banner");
+    menubar.innerHTML =
+      '<a class="abyss-brand" href="#home" aria-label="Abyss home"><i aria-hidden="true">A</i><span>Abyss</span></a>' +
+      '<button class="abyss-menubar-btn" id="abyss-apps-btn" type="button" aria-label="Open applications">' +
+        '<span class="msr" aria-hidden="true">apps</span><span>Apps</span><kbd>Ctrl K</kbd>' +
+      "</button>" +
+      '<nav class="abyss-tabs" id="abyss-tabs" aria-label="Open windows"></nav>' +
+      '<div class="abyss-system" id="abyss-system"><b>Hybrid</b><span>Engine ready</span></div>' +
+      '<div class="abyss-menu-right">' +
+        '<span class="abyss-friends" id="abyss-friends" hidden></span>' +
+        '<button class="abyss-icon-btn" id="abyss-cc-btn" type="button" aria-label="Control Center" aria-expanded="false">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>' +
+        "</button>" +
+        '<button class="abyss-icon-btn" id="abyss-bell-btn" type="button" aria-label="Updates" aria-expanded="false">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V10a6 6 0 1 1 12 0v6l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>' +
+        "</button>" +
+        '<button class="abyss-clock" id="abyss-clock" type="button" aria-label="Open calendar and performance">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
+          '<span id="abyss-clock-label"></span>' +
+        "</button>" +
+      "</div>";
+    body.appendChild(menubar);
+
+    tabsEl = $("abyss-tabs");
+    systemEl = $("abyss-system");
+    friendsEl = $("abyss-friends");
+    clockEl = $("abyss-clock");
+    clockLabel = $("abyss-clock-label");
+
+    $("abyss-apps-btn").addEventListener("click", openLauncher);
+    $("abyss-cc-btn").addEventListener("click", toggleControlCenter);
+    $("abyss-bell-btn").addEventListener("click", openUpdates);
+    clockEl.addEventListener("click", function (event) {
+      event.stopPropagation();
+      closeControlCenter();
+      if (window.OSDashboard) window.OSDashboard.toggle();
+    });
+
+    var brand = menubar.querySelector(".abyss-brand");
+    brand.addEventListener("click", function (event) {
+      event.preventDefault();
+      showDesktop();
+      if (location.hash !== "#home") location.hash = "home";
+      renderTabs();
+    });
+  }
+
+  function renderTabs() {
+    if (!tabsEl) return;
+    var windows = currentWindows();
+    var active = activeWindow();
+    var routeKey = (location.hash || "").replace(/^#/, "");
+    var route = VIEWS[routeKey];
+    var parts = ['<button class="abyss-tab" type="button" data-abyss-tab="home" data-active="' + String(!active && !route) + '">Home</button>'];
+    if (!windows.length) {
+      if (route) {
+        parts.push('<button class="abyss-tab" type="button" data-abyss-tab="' + escapeAttr(routeKey) + '" data-active="true">' + escapeHtml(route.title) + "</button>");
+      } else {
+        parts.push('<button class="abyss-tab" type="button" data-abyss-tab="desktop" data-active="false">Desktop 1</button>');
+      }
+    } else {
+      windows.forEach(function (win) {
+        parts.push(
+          '<button class="abyss-tab" type="button" data-abyss-tab="' + win.id + '" data-active="' + String(win.id === active) + '" title="' + escapeAttr(win.title) + '">' + escapeHtml(win.title) + "</button>"
+        );
+      });
+    }
+    tabsEl.innerHTML = parts.join("");
+  }
+
+  function renderSystem() {
+    if (!systemEl) return;
+    var windows = currentWindows();
+    systemEl.innerHTML = "<b>" + escapeHtml(engineLabel()) + "</b><span>" +
+      (windows.length ? plusCount(windows.length, "window") : "Engine ready") + "</span>";
+    renderTabs();
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/"/g, "&quot;");
+  }
+
+  function paintClock() {
+    var now = new Date();
+    var text = now.toLocaleDateString([], { weekday: "short" }) + " " +
+      now.toLocaleDateString([], { month: "short", day: "numeric" }) +
+      "  " + now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (clockLabel) clockLabel.textContent = text;
+    var mobileClock = $("abyss-mobile-clock");
+    if (mobileClock) mobileClock.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (ccTime) ccTime.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    var mobileBattery = $("abyss-mobile-battery");
+    if (mobileBattery && batteryLevel != null) mobileBattery.textContent = batteryLevel + "%";
+  }
+
+  function paintFriends() {
+    if (!friendsEl) return;
+    var source = $("home-online-count");
+    if (!source) return;
+    var text = (source.textContent || "").trim();
+    var match = text.match(/^([\d,]+)/);
+    if (!match || /unavailable|Connecting/i.test(text)) {
+      friendsEl.hidden = true;
+      return;
+    }
+    friendsEl.hidden = false;
+    friendsEl.textContent = match[1] + (match[1] === "1" ? " friend online" : " friends online");
+  }
+
+  function watchFriends() {
+    var source = $("home-online-count");
+    if (!source) return setTimeout(watchFriends, 600);
+    paintFriends();
+    new MutationObserver(paintFriends).observe(source, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ---------- dock ---------- */
+
+  function buildDock() {
+    if (dockEl) return;
+    dockEl = document.createElement("nav");
+    dockEl.id = "abyss-dock";
+    dockEl.setAttribute("aria-label", "Dock");
+    dockEl.innerHTML = DOCK.map(function (item) {
+      if (item.divider) return '<span class="abyss-dock-sep" aria-hidden="true"></span>';
+      return '<button class="abyss-dock-app" type="button" data-dock="' + item.id + '" aria-label="' + escapeAttr(item.label) + '" title="' + escapeAttr(item.label) + '">' +
+        '<span class="msr" aria-hidden="true">' + item.glyph + "</span></button>";
+    }).join("");
+    body.appendChild(dockEl);
+
+    dockEl.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-dock]");
+      if (!button) return;
+      var id = button.getAttribute("data-dock");
+      var item = null;
+      for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].id === id) item = DOCK[i];
+      if (!item) return;
+      if (item.launcher) return openLauncher();
+      if (item.app) return openApp(item.app);
+      if (item.view) return go(VIEWS[item.view].href);
+    });
+    syncDock();
+  }
+
+  function syncDock() {
+    if (!dockEl) return;
+    var windows = currentWindows();
+    var active = activeWindow();
+    var running = {};
+    windows.forEach(function (win) { running[win.id] = true; });
+    dockEl.querySelectorAll("[data-dock]").forEach(function (button) {
+      var id = button.getAttribute("data-dock");
+      var spec = null;
+      for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].id === id) spec = DOCK[i];
+      if (!spec) return;
+      var winId = spec.view || (spec.app ? "app:" + spec.app : "");
+      var isRunning = !!running[winId];
+      button.setAttribute("data-active", String(!!active && active === winId));
+      button.setAttribute("data-running", String(isRunning));
+    });
+  }
+
+  /* ---------- shared bits ---------- */
+
+  function watchWindows() {
+    document.addEventListener("oswindowschange", function () {
+      renderSystem();
+      syncDock();
+      if (ccEl && !ccEl.hidden) paintStatus();
+    });
+    window.addEventListener("hashchange", function () {
+      renderTabs();
+      syncDock();
+    });
+    window.addEventListener("ubglayout", renderSystem);
+  }
+
+  function openUpdates() {
+    var toggle = $("whats-new-toggle");
+    if (!toggle) return;
+    toggle.click();
+    var button = $("abyss-bell-btn");
+    var panel = $("whats-new-panel");
+    if (button && panel) button.setAttribute("aria-expanded", String(!panel.hidden));
+  }
+
+  function watchLauncher() {
+    var el = $("os-spotlight");
+    if (!el) return setTimeout(watchLauncher, 400);
+    body.classList.toggle("abyss-launcher-open", !el.hidden);
+    new MutationObserver(function () {
+      body.classList.toggle("abyss-launcher-open", !el.hidden);
+    }).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
+  function watchMobileTabbar() {
+    var bar = $("tabbar");
+    if (!bar || bar.querySelector('[data-nav="browser"]')) return;
+    var more = bar.querySelector('[data-open="sheet"]');
+    var link = document.createElement("a");
+    link.setAttribute("data-nav", "browser");
+    link.setAttribute("href", "#browser");
+    link.setAttribute("aria-label", "Browser");
+    link.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg><span>Browser</span>';
+    bar.insertBefore(link, more);
+  }
+
+  /* ---------- control center ---------- */
+
+  var batteryLevel = null;
+  var batteryManager = null;
+  var brightnessInput, volumeInput, brightnessOut, volumeOut, wallpaperName, toggleCount;
+
+  function readStored(key, fallback) {
+    try {
+      var value = parseInt(localStorage.getItem(key), 10);
+      if (Number.isFinite(value)) return value;
+    } catch (error) {}
+    return fallback;
+  }
+
+  function fillTrack(input) {
+    var min = Number(input.min || 0);
+    var max = Number(input.max || 100);
+    var percent = ((Number(input.value) - min) / (max - min)) * 100;
+    input.style.setProperty("--abyss-fill", percent + "%");
+  }
+
+  function mirror(targetId, value) {
+    var input = $(targetId);
+    if (!input) return;
+    input.value = String(value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function buildControlCenter() {
+    if (ccEl) return;
+    ccEl = document.createElement("section");
+    ccEl.id = "abyss-control-center";
+    ccEl.hidden = true;
+    ccEl.setAttribute("aria-label", "Control Center");
+    ccEl.innerHTML =
+      '<div class="abyss-cc-head"><b>Control Center</b><span id="abyss-cc-time"></span></div>' +
+      '<label class="abyss-cc-slider">' +
+        '<span class="abyss-cc-slider-head"><span>Brightness</span><output id="abyss-brightness-out">100%</output></span>' +
+        '<input id="abyss-brightness" type="range" min="30" max="100" step="1" value="100" aria-label="Screen brightness"/>' +
+      "</label>" +
+      '<label class="abyss-cc-slider">' +
+        '<span class="abyss-cc-slider-head"><span>Volume</span><output id="abyss-volume-out">100%</output></span>' +
+        '<input id="abyss-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Media volume"/>' +
+      "</label>" +
+      '<div class="abyss-cc-toggle-head"><span>Quick toggles</span><span id="abyss-toggle-count"></span></div>' +
+      '<div class="abyss-cc-toggles" id="abyss-cc-toggles"></div>' +
+      '<div class="abyss-cc-wallpaper">' +
+        '<div class="abyss-cc-wallpaper-head"><span>Wallpaper</span><span id="abyss-wallpaper-name">Obsidian</span></div>' +
+        '<div class="abyss-cc-swatches" id="abyss-cc-swatches"></div>' +
+      "</div>" +
+      '<div class="abyss-cc-status" id="abyss-cc-status"></div>';
+    body.appendChild(ccEl);
+
+    ccTime = $("abyss-cc-time");
+    brightnessInput = $("abyss-brightness");
+    volumeInput = $("abyss-volume");
+    brightnessOut = $("abyss-brightness-out");
+    volumeOut = $("abyss-volume-out");
+    wallpaperName = $("abyss-wallpaper-name");
+    toggleCount = $("abyss-toggle-count");
+
+    brightnessInput.value = String(readStored("abyss_desktop_brightness", 100));
+    volumeInput.value = String(readStored("abyss_desktop_volume", 100));
+    brightnessOut.textContent = brightnessInput.value + "%";
+    volumeOut.textContent = volumeInput.value + "%";
+    fillTrack(brightnessInput);
+    fillTrack(volumeInput);
+
+    brightnessInput.addEventListener("input", function () {
+      brightnessOut.textContent = brightnessInput.value + "%";
+      fillTrack(brightnessInput);
+      mirror("cs-brightness", brightnessInput.value);
+    });
+    volumeInput.addEventListener("input", function () {
+      volumeOut.textContent = volumeInput.value + "%";
+      fillTrack(volumeInput);
+      mirror("cs-volume", volumeInput.value);
+    });
+
+    mountToggles();
+    mountWallpapers();
+    paintStatus();
+    watchBattery();
+
+    document.addEventListener("click", function (event) {
+      if (ccEl.hidden) return;
+      if (event.target.closest("#abyss-control-center, #abyss-cc-btn")) return;
+      closeControlCenter();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || ccEl.hidden) return;
+      closeControlCenter();
+    });
+    window.addEventListener("resize", function () {
+      if (!ccEl.hidden && window.innerWidth < MOBILE) closeControlCenter();
+    });
+  }
+
+  function mountToggles() {
+    var host = $("abyss-cc-toggles");
+    var quick = $("abyss-quick");
+    if (!host || !quick) return;
+    host.appendChild(quick);
+    quick.classList.add("abyss-cc-quick");
+    var observer = new MutationObserver(countToggles);
+    quick.querySelectorAll("[aria-checked]").forEach(function (button) {
+      observer.observe(button, { attributes: true, attributeFilter: ["aria-checked"] });
+    });
+    countToggles();
+  }
+
+  function countToggles() {
+    var quick = $("abyss-quick");
+    if (!quick || !toggleCount) return;
+    var on = 0;
+    quick.querySelectorAll("[aria-checked]").forEach(function (button) {
+      if (button.getAttribute("aria-checked") === "true") on += 1;
+    });
+    toggleCount.textContent = on + " on";
+  }
+
+  var WALLPAPERS = {
+    obsidian: { name: "Obsidian", color: "#0b0b0e" },
+    graphite: { name: "Graphite", color: "#1c1c24" },
+    steel: { name: "Steel", color: "#34343e" },
+    midnight: { name: "Midnight", color: "#241a38" }
+  };
+
+  function currentWallpaperKey() {
+    try {
+      var stored = localStorage.getItem("abyss_wallpaper");
+      if (stored && WALLPAPERS[stored]) return stored;
+    } catch (error) {}
+    return "obsidian";
+  }
+
+  function mountWallpapers() {
+    var host = $("abyss-cc-swatches");
+    if (!host) return;
+    host.innerHTML = Object.keys(WALLPAPERS).map(function (key) {
+      var preset = WALLPAPERS[key];
+      return '<button class="abyss-cc-swatch" type="button" data-wallpaper="' + key + '" aria-label="' + escapeAttr(preset.name) + '" aria-pressed="false" style="background:' + preset.color + '"></button>';
+    }).join("");
+    applyWallpaper(currentWallpaperKey());
+    host.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-wallpaper]");
+      if (!button) return;
+      applyWallpaper(button.getAttribute("data-wallpaper"));
+    });
+  }
+
+  function syncWallpapers() {
+    var host = $("abyss-cc-swatches");
+    if (!host) return;
+    var current = currentWallpaperKey();
+    host.querySelectorAll("[data-wallpaper]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.getAttribute("data-wallpaper") === current));
+    });
+    if (wallpaperName && WALLPAPERS[current]) wallpaperName.textContent = WALLPAPERS[current].name;
+  }
+
+  function applyWallpaper(key) {
+    var preset = WALLPAPERS[key];
+    if (!preset) return;
+    document.documentElement.style.setProperty("--abyss-bg-base", preset.color);
+    document.body.style.backgroundColor = preset.color;
+    try { localStorage.setItem("abyss_wallpaper", key); } catch (error) {}
+    syncWallpapers();
+  }
+
+  function paintStatus() {
+    var host = $("abyss-cc-status");
+    if (!host) return;
+    var online = navigator.onLine;
+    var battery = batteryLevel == null ? "" : batteryLevel + "%";
+    host.innerHTML =
+      '<span class="' + (online ? "is-online" : "") + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a14 14 0 0 1 20 0M5 12a9.5 9.5 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg>' +
+        (online ? "Online" : "Offline") +
+      "</span>" +
+      (battery ? '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>' + battery + "</span>" : "") +
+      "<b>" + escapeHtml(engineLabel()) + " · ready</b>";
+  }
+
+  function watchBattery() {
+    if (!navigator.getBattery) return;
+    navigator.getBattery().then(function (manager) {
+      batteryManager = manager;
+      batteryLevel = Math.round((manager.level || 0) * 100);
+      paintStatus();
+      paintClock();
+      manager.addEventListener("levelchange", function () {
+        batteryLevel = Math.round((manager.level || 0) * 100);
+        paintStatus();
+        paintClock();
+      });
+    }).catch(function () {});
+  }
+
+  function openControlCenter() {
+    if (!ccEl) buildControlCenter();
+    if (!ccEl) return;
+    var drawer = $("cs-dashboard");
+    if (drawer) drawer.setAttribute("data-cs-open", "false");
+    if (window.OSDashboard && window.OSDashboard.close) window.OSDashboard.close();
+    brightnessInput.value = String(readStored("abyss_desktop_brightness", brightnessInput.value));
+    volumeInput.value = String(readStored("abyss_desktop_volume", volumeInput.value));
+    brightnessOut.textContent = brightnessInput.value + "%";
+    volumeOut.textContent = volumeInput.value + "%";
+    fillTrack(brightnessInput);
+    fillTrack(volumeInput);
+    ccEl.hidden = false;
+    var btn = $("abyss-cc-btn");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    paintStatus();
+    paintClock();
+    countToggles();
+  }
+
+  function closeControlCenter() {
+    if (!ccEl) return;
+    ccEl.hidden = true;
+    var btn = $("abyss-cc-btn");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleControlCenter() {
+    if (!ccEl) buildControlCenter();
+    if (ccEl.hidden) openControlCenter();
+    else closeControlCenter();
+  }
+
+  /* ---------- mobile bar ---------- */
+
+  function buildMobileBar() {
+    if (mobileBar) return;
+    mobileBar = document.createElement("header");
+    mobileBar.id = "abyss-mobilebar";
+    mobileBar.innerHTML =
+      '<button class="abyss-mobile-brand" type="button" aria-label="Abyss home"><i aria-hidden="true">A</i><span>Abyss</span></button>' +
+      '<div class="abyss-mobile-status">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a14 14 0 0 1 20 0M5 12a9.5 9.5 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>' +
+        '<span id="abyss-mobile-battery">86%</span>' +
+        '<span id="abyss-mobile-clock"></span>' +
+      "</div>";
+    body.appendChild(mobileBar);
+    mobileBar.querySelector(".abyss-mobile-brand").addEventListener("click", function () {
+      closeWindows();
+      location.hash = "home";
+    });
+  }
+
+  /* ---------- tab wiring ---------- */
+
+  function wireTabs() {
+    if (!tabsEl) return;
+    tabsEl.addEventListener("click", function (event) {
+      var tab = event.target.closest("[data-abyss-tab]");
+      if (!tab) return;
+      var id = tab.getAttribute("data-abyss-tab");
+      if (id === "home" || id === "desktop") {
+        showDesktop();
+        if (location.hash && location.hash !== "#home") location.hash = "home";
+        renderTabs();
+        return;
+      }
+      if (window.OSWindows) window.OSWindows.focus(id);
+    });
+  }
+
+  function handleResize() {
+    if (window.innerWidth < MOBILE) {
+      closeControlCenter();
+      if (currentWindows().length && body.classList.contains("abyss-r6")) closeWindows();
+    }
+    syncDock();
+    renderTabs();
+  }
+
+  function start() {
+    body.classList.add("abyss-r6");
+    applyWallpaper(currentWallpaperKey());
+    preseedGeometry();
+    buildMenubar();
+    buildDock();
+    buildMobileBar();
+    wireTabs();
+    watchMobileTabbar();
+    watchWindows();
+    watchLauncher();
+    paintClock();
+    paintFriends();
+    watchFriends();
+    renderSystem();
+    setInterval(function () {
+      paintClock();
+      paintFriends();
+    }, 5000);
+    window.addEventListener("resize", handleResize);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
