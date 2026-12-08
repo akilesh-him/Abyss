@@ -1782,7 +1782,7 @@ body.abyss-r6[data-layout="os"] #v-games .g-shelf h2 {
 }
 
 body.abyss-r6[data-layout="os"] #v-games .games-lumin.g-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 10px;
 }
 
@@ -2007,7 +2007,7 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
 
   body.abyss-r6[data-layout="os"] #v-games .g-grid,
   body.abyss-r6[data-layout="os"] #v-games .games-lumin.g-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 8px;
   }
 
@@ -2050,4 +2050,250 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
   .abyss-system {
     display: none;
   }
+}
+
+/* ---------- tab pages ----------
+   Site views are pages, not floating cards: a tab fills everything under the
+   toolbar and scrolls inside itself, the way a browser renders a page. App
+   windows (files, terminal, store) keep their own floating frame. */
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page {
+  top: var(--abyss-bar-h) !important;
+  left: 0 !important;
+  right: 0 !important;
+  /* the dock floats in its own strip, so a page never runs underneath it */
+  bottom: 80px !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--abyss-surface-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-titlebar {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body {
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body > .view {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+  padding-bottom: 24px !important;
+}
+
+@media (max-width: 899px) {
+  body.abyss-r6[data-layout="os"] .os-window.abyss-page,
+  body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized {
+    top: var(--abyss-bar-h) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 62px !important;
+    width: auto !important;
+    height: auto !important;
+  }
+
+  body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body > .view {
+    padding-bottom: 12px !important;
+  }
+}
+
+/* ---------- new tab page ---------- */
+
+#abyss-newtab-page {
+  position: fixed;
+  inset: var(--abyss-bar-h) 0 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: clamp(40px, 11vh, 110px) 24px 120px;
+  overflow: auto;
+  background:
+    radial-gradient(120% 78% at 50% -10%, rgba(8, 9, 14, 0.18), rgba(8, 9, 14, 0.74) 72%),
+    linear-gradient(180deg, rgba(8, 9, 14, 0.1), rgba(8, 9, 14, 0.55));
+  color: var(--abyss-text-primary);
+  font-family: var(--abyss-font-sans);
+}
+
+#abyss-newtab-page[hidden] {
+  display: none !important;
+}
+
+.abyss-newtab-inner {
+  width: min(680px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.abyss-newtab-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+}
+
+.abyss-newtab-brand i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-style: normal;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.abyss-newtab-search {
+  position: relative;
+  width: 100%;
+}
+
+.abyss-newtab-search-icon {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  display: flex;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  color: var(--abyss-text-muted);
+  pointer-events: none;
+}
+
+.abyss-newtab-search-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+#abyss-newtab-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 20px 0 47px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+  color: var(--abyss-text-primary);
+  font: inherit;
+  font-size: 14.5px;
+  outline: none;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+#abyss-newtab-input::placeholder {
+  color: var(--abyss-text-muted);
+}
+
+#abyss-newtab-input:focus {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.abyss-newtab-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.abyss-newtab-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--abyss-text-primary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.abyss-newtab-tile[hidden] {
+  display: none !important;
+}
+
+.abyss-newtab-tile:hover,
+.abyss-newtab-tile:focus-visible {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.085);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.abyss-newtab-tile-glyph {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  font-family: "Material Symbols Rounded", "Material Symbols Outlined", sans-serif;
+  font-size: 21px;
+  font-weight: 400;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.abyss-newtab-tile-label {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 30px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.abyss-newtab-tile-url {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--abyss-font-mono);
+  font-size: 10px;
+  color: var(--abyss-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 899px) {
+  #abyss-newtab-page {
+    padding: clamp(28px, 8vh, 60px) 16px 96px;
+    background: rgba(8, 9, 14, 0.5);
+  }
+
+  .abyss-newtab-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+}
+
+/* The AI page normally floats over the desktop as its own card; inside a tab it
+   is simply the page. */
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body {
+  position: relative;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page #v-ai {
+  position: absolute !important;
+  inset: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }

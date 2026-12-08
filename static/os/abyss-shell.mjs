@@ -34,7 +34,7 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
-  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput;
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl, newTabInput, newTabTiles;
   var pageStack = [];
   var pageIndex = -1;
   var stepping = false;
@@ -112,7 +112,7 @@
     var active = activeWindow();
     if (active) return tabUrl(active);
     var key = (location.hash || "").replace(/^#/, "");
-    return tabUrl(key || "home");
+    return tabUrl(key || "newtab");
   }
 
   /* The page stack behind the back and forward buttons. Every place the shell
@@ -147,10 +147,8 @@
 
   function openPage(url) {
     var key = String(url).replace(/^abyss:\/\//, "");
-    if (!key || key === "home" || key === "desktop") {
-      showDesktop();
-      if (location.hash && location.hash !== "#home") location.hash = "home";
-      renderTabs();
+    if (!key || key === "home" || key === "desktop" || key === "newtab") {
+      newTab();
       return;
     }
     if (key.indexOf("app/") === 0) {
@@ -182,10 +180,9 @@
     if (location.hash && location.hash !== "#home") location.hash = "home";
     renderTabs();
     rememberPage();
-    if (urlInput) {
-      urlInput.focus();
-      urlInput.select();
-    }
+    var target = newTabInput && !newTabEl.hidden ? newTabInput : urlInput;
+    if (target) target.focus();
+    if (target === urlInput) urlInput.select();
   }
 
   function submitOmnibox(value) {
@@ -195,7 +192,7 @@
       .replace(/^abyss:\/\//i, "")
       .replace(/^\/+/, "")
       .replace(/\/+$/, "");
-    if (!key || key === "home" || key === "desktop") return newTab();
+    if (!key || key === "home" || key === "desktop" || key === "newtab") return newTab();
     if (key.indexOf("app/") === 0) {
       openApp(key.slice(4));
       return;
@@ -281,6 +278,13 @@
 
     $("abyss-apps-btn").addEventListener("click", openLauncher);
     $("abyss-newtab").addEventListener("click", newTab);
+    var brand = menubar.querySelector(".abyss-brand");
+    if (brand) {
+      brand.addEventListener("click", function (event) {
+        event.preventDefault();
+        newTab();
+      });
+    }
     $("abyss-back").addEventListener("click", function () { stepPage(-1); });
     $("abyss-forward").addEventListener("click", function () { stepPage(1); });
     $("abyss-reload").addEventListener("click", function () { location.reload(); });
@@ -316,12 +320,15 @@
   }
 
   function tabUrl(key) {
-    return "abyss://" + String(key).replace(/^app:/, "app/").replace(/^missing:/, "missing/");
+    var id = String(key);
+    if (id === "home" || id === "desktop" || id === "newtab") return "abyss://newtab";
+    return "abyss://" + id.replace(/^app:/, "app/").replace(/^missing:/, "missing/");
   }
 
   function tabGlyph(key) {
     if (key === "home") return "home";
     if (key === "desktop") return "desktop_windows";
+    if (key === "newtab") return "tab";
     if (VIEWS[key] && VIEWS[key].glyph) return VIEWS[key].glyph;
     var app = String(key).indexOf("app:") === 0 ? key.slice(4) : "";
     for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].app === app) return DOCK[i].glyph;
@@ -354,14 +361,18 @@
     var active = activeWindow();
     var routeKey = (location.hash || "").replace(/^#/, "");
     var route = VIEWS[routeKey];
-    var parts = [tabMarkup("home", "Home", !active && !route, false)];
-    if (route) parts.push(tabMarkup(routeKey, route.title, !active, true));
+    var parts = [];
     windows.forEach(function (win) {
       parts.push(tabMarkup(win.id, win.title, win.id === active, true));
     });
+    if (route && (!windows.length || !active)) parts.push(tabMarkup(routeKey, route.title, !active, true));
+    // With nothing in front the browser shows a new tab, the way Chrome does.
+    if (!active && !route) parts.push(tabMarkup("newtab", "New tab", true, false));
+    if (!parts.length) parts.push(tabMarkup(active || "newtab", "New tab", true, false));
     tabsEl.innerHTML = parts.join("");
     compactTabs();
     syncOmnibox();
+    syncNewTabPage();
   }
 
   /* With a lot of pages open the tabs get narrow; drop the URL to just the
@@ -479,6 +490,9 @@
     document.addEventListener("oswindowschange", function () {
       renderSystem();
       syncDock();
+      markPageWindows();
+      renderTabs();
+      requestAnimationFrame(syncNewTabPage);
       if (ccEl && !ccEl.hidden) paintStatus();
     });
     window.addEventListener("hashchange", function () {
@@ -781,6 +795,106 @@
     });
   }
 
+  /* ---------- new tab page ---------- */
+
+  var NEW_TAB_SHORTCUTS = [
+    { key: "games", label: "Games" },
+    { key: "movies", label: "Movies" },
+    { key: "music", label: "Music" },
+    { key: "ai", label: "AI Studio" },
+    { key: "browser", label: "Browser" },
+    { key: "chat", label: "Community" },
+    { key: "vms", label: "Cloud desktops" },
+    { key: "settings", label: "Settings" },
+    { app: "files", label: "Files" },
+    { app: "terminal", label: "Terminal" }
+  ];
+
+  function pageAddress(key) {
+    if (key.indexOf("app:") === 0) return "abyss://app/" + key.slice(4);
+    return tabUrl(key);
+  }
+
+  function buildNewTabPage() {
+    if (newTabEl) return;
+    newTabEl = document.createElement("section");
+    newTabEl.id = "abyss-newtab-page";
+    newTabEl.setAttribute("aria-label", "New tab");
+    newTabEl.hidden = true;
+    newTabEl.innerHTML =
+      '<div class="abyss-newtab-inner">' +
+        '<div class="abyss-newtab-brand"><i aria-hidden="true">A</i><span>Abyss</span></div>' +
+        '<form class="abyss-newtab-search" id="abyss-newtab-form" role="search">' +
+          '<span class="abyss-newtab-search-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.1 13.1 4.1 4.1"/></svg></span>' +
+          '<input id="abyss-newtab-input" type="text" placeholder="Search or type abyss://games" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search or type a page address"/>' +
+        '</form>' +
+        '<div class="abyss-newtab-tiles" id="abyss-newtab-tiles"></div>' +
+      '</div>';
+    body.appendChild(newTabEl);
+    newTabInput = $("abyss-newtab-input");
+    newTabTiles = $("abyss-newtab-tiles");
+    newTabTiles.innerHTML = NEW_TAB_SHORTCUTS.map(function (item) {
+      var id = item.app ? "app/" + item.app : item.key;
+      var glyph = item.app ? "folder" : VIEWS[item.key].glyph;
+      if (item.app === "terminal") glyph = "terminal";
+      return '<button class="abyss-newtab-tile" type="button" data-page="' + escapeAttr(id) + '" title="' + escapeAttr(pageAddress(id)) + '">' +
+        '<span class="abyss-newtab-tile-glyph" aria-hidden="true">' + glyph + '</span>' +
+        '<span class="abyss-newtab-tile-label">' + escapeHtml(item.label) + '</span>' +
+        '<span class="abyss-newtab-tile-url">' + escapeHtml(pageAddress(id)) + '</span>' +
+      '</button>';
+    }).join("");
+    newTabTiles.addEventListener("click", function (event) {
+      var tile = event.target.closest("[data-page]");
+      if (tile) openPage(tile.getAttribute("data-page"));
+    });
+    $("abyss-newtab-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var value = String(newTabInput.value || "").trim();
+      if (!value) return;
+      var match = NEW_TAB_SHORTCUTS.filter(function (item) {
+        return item.label.toLowerCase() === value.toLowerCase() || item.key === value.toLowerCase();
+      })[0];
+      if (match) {
+        openPage(match.app ? "app/" + match.app : match.key);
+        return;
+      }
+      submitOmnibox(value);
+    });
+    newTabInput.addEventListener("input", paintShortcutMatches);
+  }
+
+  function paintShortcutMatches() {
+    if (!newTabTiles) return;
+    var query = String(newTabInput.value || "").trim().toLowerCase();
+    Array.prototype.forEach.call(newTabTiles.children, function (tile) {
+      var label = String(tile.getAttribute("title") || "").toLowerCase();
+      var text = String(tile.textContent || "").toLowerCase();
+      tile.hidden = !!query && text.indexOf(query) === -1 && label.indexOf(query) === -1;
+    });
+  }
+
+  /* Windows that hold a site view become the page of the tab: full width under
+     the toolbar instead of a floating card. App windows stay floating. */
+  function markPageWindows() {
+    var api = window.OSWindows;
+    if (!api || typeof api.windows !== "function") return;
+    var map = api.windows();
+    Object.keys(map).forEach(function (id) {
+      var win = map[id];
+      if (win && win.element) win.element.classList.toggle("abyss-page", !!win.viewId);
+    });
+  }
+
+  function syncNewTabPage() {
+    if (!newTabEl) return;
+    var routeKey = (location.hash || "").replace(/^#/, "");
+    var open = currentWindows().filter(function (win) { return !win.minimized; });
+    var visible = !open.length && (!routeKey || routeKey === "home");
+    newTabEl.hidden = !visible;
+    if (!visible && newTabInput) newTabInput.value = "";
+    paintShortcutMatches();
+  }
+
   /* ---------- tab wiring ---------- */
 
   function wireTabs() {
@@ -800,10 +914,8 @@
       var tab = event.target.closest("[data-abyss-tab]");
       if (!tab) return;
       var id = tab.getAttribute("data-abyss-tab");
-      if (id === "home" || id === "desktop") {
-        showDesktop();
-        if (location.hash && location.hash !== "#home") location.hash = "home";
-        renderTabs();
+      if (id === "home" || id === "desktop" || id === "newtab") {
+        newTab();
         return;
       }
       if (window.OSWindows) window.OSWindows.focus(id);
@@ -827,6 +939,9 @@
     buildMenubar();
     buildDock();
     buildMobileBar();
+    buildNewTabPage();
+    markPageWindows();
+    renderTabs();
     wireTabs();
     watchMobileTabbar();
     watchWindows();
