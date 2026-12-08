@@ -9,15 +9,15 @@
   var MOBILE = 900;
   var engineLabels = { fusion: "Hybrid", v2: "Hybrid", dynamic: "Hybrid", ultraviolet: "Standard", v1: "Standard", holywisp: "Standard", sherpa: "Lite", firefox: "Firefox", direct: "Direct" };
   var VIEWS = {
-    games: { href: "#games", viewId: "v-games", title: "Games" },
-    apps: { href: "#apps", viewId: "v-apps", title: "Web Apps" },
-    browser: { href: "#browser", viewId: "v-browser", title: "Abyss Browser" },
-    movies: { href: "#movies", viewId: "v-movies", title: "Movies" },
-    music: { href: "#music", viewId: "v-music", title: "Music" },
-    ai: { href: "#ai", viewId: "v-ai", title: "AI Studio" },
-    chat: { href: "#chat", viewId: "v-chat", title: "Community" },
-    settings: { href: "#settings", viewId: "v-settings", title: "Settings" },
-    vms: { href: "#vms", viewId: "v-vms", title: "Cloud desktops" }
+    games: { href: "#games", viewId: "v-games", title: "Games", glyph: "sports_esports" },
+    apps: { href: "#apps", viewId: "v-apps", title: "Web Apps", glyph: "layers" },
+    browser: { href: "#browser", viewId: "v-browser", title: "Abyss Browser", glyph: "public" },
+    movies: { href: "#movies", viewId: "v-movies", title: "Movies", glyph: "movie" },
+    music: { href: "#music", viewId: "v-music", title: "Music", glyph: "music_note" },
+    ai: { href: "#ai", viewId: "v-ai", title: "AI Studio", glyph: "auto_awesome" },
+    chat: { href: "#chat", viewId: "v-chat", title: "Community", glyph: "forum" },
+    settings: { href: "#settings", viewId: "v-settings", title: "Settings", glyph: "tune" },
+    vms: { href: "#vms", viewId: "v-vms", title: "Cloud desktops", glyph: "desktop_windows" }
   };
   var DOCK = [
     { id: "apps", label: "Apps", glyph: "apps", launcher: true },
@@ -156,27 +156,67 @@
     });
   }
 
+  function tabUrl(key) {
+    return "abyss://" + String(key).replace(/^app:/, "app/").replace(/^missing:/, "missing/");
+  }
+
+  function tabGlyph(key) {
+    if (key === "home") return "home";
+    if (key === "desktop") return "desktop_windows";
+    if (VIEWS[key] && VIEWS[key].glyph) return VIEWS[key].glyph;
+    var app = String(key).indexOf("app:") === 0 ? key.slice(4) : "";
+    for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].app === app) return DOCK[i].glyph;
+    return "web";
+  }
+
+  /* One browser-style tab: glyph, the abyss:// URL the page lives at, and a
+     close control the CSS only reveals while the pointer is over the tab. */
+  function tabMarkup(key, label, active, closable) {
+    var url = tabUrl(key);
+    var tooltip = label ? url + " — " + label : url;
+    return (
+      '<div class="abyss-tab" data-active="' + String(active) + '">' +
+        '<button class="abyss-tab-main" type="button" data-abyss-tab="' + escapeAttr(key) + '" title="' + escapeAttr(tooltip) + '">' +
+          '<span class="msr abyss-tab-glyph" aria-hidden="true">' + tabGlyph(key) + "</span>" +
+          '<span class="abyss-tab-url">' + escapeHtml(url) + "</span>" +
+        "</button>" +
+        (closable
+          ? '<button class="abyss-tab-close" type="button" data-abyss-tab-close="' + escapeAttr(key) + '" aria-label="Close ' + escapeAttr(url) + '" title="Close tab">' +
+            '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' +
+            "</button>"
+          : "") +
+      "</div>"
+    );
+  }
+
   function renderTabs() {
     if (!tabsEl) return;
     var windows = currentWindows();
     var active = activeWindow();
     var routeKey = (location.hash || "").replace(/^#/, "");
     var route = VIEWS[routeKey];
-    var parts = ['<button class="abyss-tab" type="button" data-abyss-tab="home" data-active="' + String(!active && !route) + '">Home</button>'];
+    var parts = [tabMarkup("home", "Home", !active && !route, false)];
     if (!windows.length) {
-      if (route) {
-        parts.push('<button class="abyss-tab" type="button" data-abyss-tab="' + escapeAttr(routeKey) + '" data-active="true">' + escapeHtml(route.title) + "</button>");
-      } else {
-        parts.push('<button class="abyss-tab" type="button" data-abyss-tab="desktop" data-active="false">Desktop 1</button>');
-      }
+      if (route) parts.push(tabMarkup(routeKey, route.title, true, true));
+      else parts.push(tabMarkup("desktop", "Desktop", false, false));
     } else {
       windows.forEach(function (win) {
-        parts.push(
-          '<button class="abyss-tab" type="button" data-abyss-tab="' + win.id + '" data-active="' + String(win.id === active) + '" title="' + escapeAttr(win.title) + '">' + escapeHtml(win.title) + "</button>"
-        );
+        parts.push(tabMarkup(win.id, win.title, win.id === active, true));
       });
     }
     tabsEl.innerHTML = parts.join("");
+    compactTabs();
+  }
+
+  /* With a lot of pages open the tabs get narrow; drop the URL to just the
+     glyph there, the way a browser collapses to favicons. */
+  function compactTabs() {
+    if (!tabsEl) return;
+    var tabs = Array.prototype.slice.call(tabsEl.querySelectorAll(".abyss-tab"));
+    // Measure every tab before any of them changes size, or hiding one URL
+    // widens the tabs measured after it.
+    var narrow = tabs.map(function (tab) { return tab.getBoundingClientRect().width < 104; });
+    tabs.forEach(function (tab, index) { tab.classList.toggle("is-compact", narrow[index]); });
   }
 
   function renderSystem() {
@@ -290,6 +330,7 @@
       syncDock();
     });
     window.addEventListener("ubglayout", renderSystem);
+    window.addEventListener("ubgwallpaper", syncWallpapers);
   }
 
   function openUpdates() {
@@ -369,7 +410,7 @@
       '<div class="abyss-cc-toggle-head"><span>Quick toggles</span><span id="abyss-toggle-count"></span></div>' +
       '<div class="abyss-cc-toggles" id="abyss-cc-toggles"></div>' +
       '<div class="abyss-cc-wallpaper">' +
-        '<div class="abyss-cc-wallpaper-head"><span>Wallpaper</span><span id="abyss-wallpaper-name">Obsidian</span></div>' +
+        '<div class="abyss-cc-wallpaper-head"><span>Wallpaper</span><span id="abyss-wallpaper-name"></span></div>' +
         '<div class="abyss-cc-swatches" id="abyss-cc-swatches"></div>' +
       "</div>" +
       '<div class="abyss-cc-status" id="abyss-cc-status"></div>';
@@ -443,27 +484,34 @@
     toggleCount.textContent = on + " on";
   }
 
-  var WALLPAPERS = {
-    obsidian: { name: "Obsidian", color: "#0b0b0e" },
-    graphite: { name: "Graphite", color: "#1c1c24" },
-    steel: { name: "Steel", color: "#34343e" },
-    midnight: { name: "Midnight", color: "#241a38" }
-  };
+  /* The picker offers the site's own wallpapers (the photos and the motion
+     loops) through UBG, so the shell and Personalization always agree. */
+  function wallpaperCatalog() {
+    var api = window.UBG;
+    return api && api.wallpapers ? api.wallpapers : {};
+  }
 
   function currentWallpaperKey() {
+    var catalog = wallpaperCatalog();
+    var api = window.UBG;
+    var chosen = api && api.settings ? api.settings.wallpaper : null;
+    if (chosen && catalog[chosen]) return chosen;
     try {
       var stored = localStorage.getItem("abyss_wallpaper");
-      if (stored && WALLPAPERS[stored]) return stored;
+      if (stored && catalog[stored]) return stored;
     } catch (error) {}
-    return "obsidian";
+    if (catalog["anime-gojo"]) return "anime-gojo";
+    var keys = Object.keys(catalog);
+    return keys.length ? keys[0] : "";
   }
 
   function mountWallpapers() {
     var host = $("abyss-cc-swatches");
     if (!host) return;
-    host.innerHTML = Object.keys(WALLPAPERS).map(function (key) {
-      var preset = WALLPAPERS[key];
-      return '<button class="abyss-cc-swatch" type="button" data-wallpaper="' + key + '" aria-label="' + escapeAttr(preset.name) + '" aria-pressed="false" style="background:' + preset.color + '"></button>';
+    var catalog = wallpaperCatalog();
+    host.innerHTML = Object.keys(catalog).map(function (key) {
+      var name = catalog[key].name || key;
+      return '<button class="abyss-cc-swatch" type="button" data-wallpaper="' + escapeAttr(key) + '" title="' + escapeAttr(name) + '" aria-label="Use the ' + escapeAttr(name) + ' wallpaper" aria-pressed="false"></button>';
     }).join("");
     applyWallpaper(currentWallpaperKey());
     host.addEventListener("click", function (event) {
@@ -476,18 +524,19 @@
   function syncWallpapers() {
     var host = $("abyss-cc-swatches");
     if (!host) return;
+    var catalog = wallpaperCatalog();
     var current = currentWallpaperKey();
     host.querySelectorAll("[data-wallpaper]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.getAttribute("data-wallpaper") === current));
     });
-    if (wallpaperName && WALLPAPERS[current]) wallpaperName.textContent = WALLPAPERS[current].name;
+    if (wallpaperName) wallpaperName.textContent = catalog[current] ? catalog[current].name || current : "";
   }
 
   function applyWallpaper(key) {
-    var preset = WALLPAPERS[key];
-    if (!preset) return;
-    document.documentElement.style.setProperty("--abyss-bg-base", preset.color);
-    document.body.style.backgroundColor = preset.color;
+    var catalog = wallpaperCatalog();
+    if (!catalog[key]) return;
+    var api = window.UBG;
+    if (api && typeof api.setWallpaper === "function") api.setWallpaper(key);
     try { localStorage.setItem("abyss_wallpaper", key); } catch (error) {}
     syncWallpapers();
   }
@@ -580,6 +629,17 @@
   function wireTabs() {
     if (!tabsEl) return;
     tabsEl.addEventListener("click", function (event) {
+      var closer = event.target.closest("[data-abyss-tab-close]");
+      if (closer) {
+        var closing = closer.getAttribute("data-abyss-tab-close");
+        var isWindow = currentWindows().some(function (win) { return win.id === closing; });
+        if (isWindow && window.OSWindows) window.OSWindows.close(closing);
+        else if (location.hash && location.hash !== "#home") location.hash = "home";
+        else showDesktop();
+        renderTabs();
+        syncDock();
+        return;
+      }
       var tab = event.target.closest("[data-abyss-tab]");
       if (!tab) return;
       var id = tab.getAttribute("data-abyss-tab");

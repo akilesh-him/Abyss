@@ -68,16 +68,21 @@
 }
 
 body.abyss-r6[data-layout="os"] {
-  background-color: var(--abyss-bg-base) !important;
-  background-image: radial-gradient(900px 620px at 0% 0%, rgba(46, 31, 71, 0.5) 0%, rgba(11, 11, 14, 0) 62%) !important;
-  background-attachment: fixed;
+  background-color: var(--abyss-bg-base);
   color: var(--abyss-text-primary);
   font-family: var(--abyss-font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-/* kill the old backdrop stack: photo wallpaper, aurora, dock blur, leftover rails */
-body.abyss-r6[data-layout="os"] .app-bg-motion,
+/* The wallpaper picker drives the shared wallpaper stack, which paints a photo
+   on the body or a motion layer behind it. The shell only supplies a backdrop
+   when neither is drawing one, so it never covers the chosen wallpaper. */
+body.abyss-r6[data-layout="os"]:not(.wallpaper-photo):not([data-wallpaper^="motion-"]) {
+  background-image: radial-gradient(900px 620px at 0% 0%, rgba(46, 31, 71, 0.5) 0%, rgba(11, 11, 14, 0) 62%);
+  background-attachment: fixed;
+}
+
+/* kill the old chrome: aurora, top bars, dock blur, leftover rails */
 body.abyss-r6[data-layout="os"] .css-topbar,
 body.abyss-r6[data-layout="os"] .cs-topbar,
 body.abyss-r6[data-layout="os"] .os-taskbar,
@@ -128,10 +133,6 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   margin: 0 auto;
   padding-left: 24px;
   padding-right: 24px;
-}
-
-body.abyss-r6[data-layout="os"] .wallpaper-photo {
-  --custom-bg-image: none;
 }
 
 /* ---------- top menu bar ---------- */
@@ -225,31 +226,34 @@ body.abyss-r6[data-layout="os"] .wallpaper-photo {
   letter-spacing: 0.02em;
 }
 
+/* Open pages are browser tabs: shrinking, individually closable, and labelled
+   with the abyss:// URL the page lives at. */
 .abyss-tabs {
   display: flex;
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 40px;
   margin-left: 6px;
   overflow: hidden;
 }
 
 .abyss-tab {
-  position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  max-width: 180px;
-  padding: 0 11px;
-  border: 0;
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 210px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: transparent;
   color: var(--abyss-text-secondary);
-  font: inherit;
+  font-family: var(--abyss-font-sans);
   font-size: 12px;
   font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .abyss-tab:hover {
@@ -258,33 +262,100 @@ body.abyss-r6[data-layout="os"] .wallpaper-photo {
 }
 
 .abyss-tab[data-active="true"] {
+  border-color: rgba(212, 212, 220, 0.16);
+  background: var(--abyss-surface-3);
+  box-shadow: var(--abyss-specular-top);
   color: var(--abyss-text-primary);
 }
 
-.abyss-tab[data-active="true"]::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--abyss-purple-500);
+.abyss-tab-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px 0 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.abyss-tab:focus-visible {
+.abyss-tab-main:focus-visible,
+.abyss-tab-close:focus-visible {
+  border-radius: 6px;
   outline: 2px solid var(--abyss-purple-400);
-  outline-offset: -4px;
+  outline-offset: -2px;
+}
+
+.abyss-tab-glyph {
+  flex: none;
+  color: var(--abyss-purple-400);
+  font-size: 14px;
+}
+
+.abyss-tab-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abyss-tab.is-compact .abyss-tab-main {
+  justify-content: center;
+  gap: 0;
+  padding-left: 4px;
+}
+
+.abyss-tab.is-compact .abyss-tab-url {
+  display: none;
+}
+
+/* The close control keeps its slot so the label never shifts, and only shows
+   while the pointer is over the tab or the tab holds keyboard focus. */
+.abyss-tab-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 5px 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--abyss-text-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--abyss-duration-fast) var(--abyss-ease),
+    background var(--abyss-duration-fast) var(--abyss-ease),
+    color var(--abyss-duration-fast) var(--abyss-ease);
+}
+
+.abyss-tab:hover .abyss-tab-close,
+.abyss-tab:focus-within .abyss-tab-close {
+  opacity: 1;
+}
+
+.abyss-tab-close:hover {
+  background: var(--abyss-surface-1);
+  color: var(--abyss-text-primary);
+}
+
+.abyss-tab-close svg {
+  width: 12px;
+  height: 12px;
 }
 
 .abyss-system {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
+  flex: none;
   gap: 8px;
   height: 28px;
+  /* Sits between the tabs and the status cluster instead of over the tabs. */
+  margin-left: auto;
   padding: 0 10px;
   border: var(--abyss-border-subtle);
   border-radius: var(--abyss-radius-sm);
@@ -308,7 +379,7 @@ body.abyss-r6[data-layout="os"] .wallpaper-photo {
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
+  margin-left: 6px;
   flex: none;
 }
 
@@ -1071,7 +1142,8 @@ body.abyss-r6[data-layout="os"] .os-spotlight__foot kbd {
 
 .abyss-cc-swatches {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .abyss-cc-swatch {
@@ -1082,8 +1154,50 @@ body.abyss-r6[data-layout="os"] .os-spotlight__foot kbd {
   overflow: hidden;
   border: 1px solid rgba(212, 212, 220, 0.14);
   border-radius: var(--abyss-radius-sm);
-  background: var(--abyss-surface-3);
+  background-color: var(--abyss-surface-3);
+  background-size: cover;
+  background-position: center;
   cursor: pointer;
+}
+
+/* Preview swatches for every wallpaper the site ships, so the shell's picker
+   matches the one in Personalization instead of offering flat colours. */
+.abyss-cc-swatch[data-wallpaper="alpine"] {
+  background-image: url("../img/wallpapers/alpine.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="anime-gojo"] {
+  background-image: url("../img/wallpapers/anime-gojo.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="anime-naruto"] {
+  background-image: url("../img/wallpapers/anime-naruto.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="anime-tanjiro"] {
+  background-image: url("../img/wallpapers/anime-tanjiro.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="anime-levi"] {
+  background-image: url("../img/wallpapers/anime-levi.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="anime-jiraiya"] {
+  background-image: url("../img/wallpapers/anime-jiraiya.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="motion-gojo"] {
+  background-image: url("../img/wallpapers/gojo-motion-poster.jpg");
+}
+
+.abyss-cc-swatch[data-wallpaper="motion-naruto"] {
+  background-image: radial-gradient(circle at 74% 18%, #ff8a1f7a, transparent 55%),
+    conic-gradient(from 20deg at 74% 18%, #2a0d03, #ff7a1833 25%, #120603 60%, #ffb34722 85%, #2a0d03);
+}
+
+.abyss-cc-swatch[data-wallpaper="motion-jarona"] {
+  background-image: radial-gradient(circle at 68% 30%, #ff9ad07a, transparent 55%),
+    conic-gradient(from 90deg at 68% 30%, #04140e, #5ee6a333 30%, #06131a 65%, #ff8fc433 90%, #04140e);
 }
 
 .abyss-cc-swatch::after {
