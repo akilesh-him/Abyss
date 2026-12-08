@@ -1262,10 +1262,9 @@ test("home uses a centered search-first landing without changing the glass navig
   assert.match(html, /class="hero-search-icon"/);
   assert.match(html, /<button type="submit" aria-label="Search"><svg/);
   assert.match(html, /placeholder="Search the web or enter a website"/);
-  assert.match(
-    await readFile(new URL("../static/shared/app.js", import.meta.url), "utf8"),
-    /window\.SlipstreamBrowser\.open\(\$\('#hero-input'\)\.value\)/,
-  );
+  const appScript = await readFile(new URL("../static/shared/app.js", import.meta.url), "utf8");
+  assert.match(appScript, /window\.AbyssShell\.search\(value\)/);
+  assert.match(appScript, /window\.SlipstreamBrowser\.open\(value\)/);
   assert.match(styles, /#v-home > :not\(\.hero\) \{\s*display: none !important;/);
   assert.match(styles, /body:not\(\.landing\):has\(#v-home:not\(\[hidden\]\)\) \{\s*overflow: hidden;/);
   assert.match(styles, /#v-home \.hero \{[\s\S]*?align-content: center/);

@@ -11,7 +11,6 @@
   var VIEWS = {
     games: { href: "#games", viewId: "v-games", title: "Games", glyph: "sports_esports" },
     apps: { href: "#apps", viewId: "v-apps", title: "Web Apps", glyph: "layers" },
-    browser: { href: "#browser", viewId: "v-browser", title: "Abyss Browser", glyph: "public" },
     movies: { href: "#movies", viewId: "v-movies", title: "Movies", glyph: "movie" },
     music: { href: "#music", viewId: "v-music", title: "Music", glyph: "music_note" },
     ai: { href: "#ai", viewId: "v-ai", title: "AI Studio", glyph: "auto_awesome" },
@@ -22,7 +21,6 @@
   var DOCK = [
     { id: "apps", label: "Apps", glyph: "apps", launcher: true },
     { id: "files", label: "Files", glyph: "folder", app: "files" },
-    { id: "browser", label: "Browser", glyph: "public", view: "browser" },
     { id: "games", label: "Games", glyph: "sports_esports", view: "games" },
     { id: "weball", label: "Web Apps", glyph: "layers", view: "apps" },
     { id: "movies", label: "Movies", glyph: "movie", view: "movies" },
@@ -34,7 +32,7 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
-  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput;
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl, newTabInput, newTabTiles;
   var pageStack = [];
   var pageIndex = -1;
   var stepping = false;
@@ -146,7 +144,12 @@
   }
 
   function openPage(url) {
-    var key = String(url).replace(/^abyss:\/\//, "");
+    var raw = String(url || "");
+    if (/^https?:\/\//i.test(raw)) {
+      openWeb(raw);
+      return;
+    }
+    var key = raw.replace(/^abyss:\/\//, "");
     if (!key || key === "home" || key === "desktop" || key === "newtab") {
       newTab();
       return;
@@ -175,38 +178,20 @@
     urlInput.value = currentPageUrl();
   }
 
-  /* A new tab is a tab in the Abyss Browser, because the browser is the home
-     page: the start page it opens on is the new tab page. */
   function newTab() {
+    showDesktop();
     if (location.hash && location.hash !== "#home") location.hash = "home";
-    var browserOpen = currentWindows().some(function (win) { return win.id === "browser"; });
-    if (browserOpen) {
-      if (window.OSWindows) window.OSWindows.focus("browser");
-      var addTab = $("browser-new-tab");
-      if (addTab) addTab.click();
-    } else {
-      go(VIEWS.browser.href);
-    }
     renderTabs();
     rememberPage();
-    if (urlInput && !browserOpen) {
-      urlInput.focus();
-      urlInput.select();
-    }
-  }
-
-  /* The site opens in the Abyss Browser: that view is the home page, not a
-     landing screen of its own. */
-  function openHomePage() {
-    var hash = (location.hash || "").replace(/^#/, "");
-    if (hash && hash !== "home") return;
-    go(VIEWS.browser.href);
+    var target = newTabInput && !newTabEl.hidden ? newTabInput : urlInput;
+    if (target) target.focus();
+    if (target === urlInput) urlInput.select();
   }
 
   function submitOmnibox(value) {
     urlEditing = false;
-    var key = String(value || "")
-      .trim()
+    var typed = String(value || "").trim();
+    var key = typed
       .replace(/^abyss:\/\//i, "")
       .replace(/^\/+/, "")
       .replace(/\/+$/, "");
@@ -218,6 +203,14 @@
     if (VIEWS[key]) {
       go(VIEWS[key].href);
       return;
+    }
+    // Anything that is not an abyss:// page is a site or a search, proxied.
+    if (!/^abyss:\/\//i.test(typed)) {
+      var webUrl = webDestination(typed);
+      if (webUrl) {
+        openWeb(typed);
+        return;
+      }
     }
     if (urlInput) {
       urlInput.classList.add("is-invalid");
@@ -330,11 +323,13 @@
 
   function tabUrl(key) {
     var id = String(key);
+    if (id === WEB_ID) return web.url || "abyss://home";
     if (id === "home" || id === "desktop" || id === "newtab") return "abyss://newtab";
     return "abyss://" + id.replace(/^app:/, "app/").replace(/^missing:/, "missing/");
   }
 
   function tabGlyph(key) {
+    if (key === WEB_ID) return "public";
     if (key === "home") return "home";
     if (key === "desktop") return "desktop_windows";
     if (key === "newtab") return "tab";
@@ -381,6 +376,7 @@
     tabsEl.innerHTML = parts.join("");
     compactTabs();
     syncOmnibox();
+    syncNewTabPage();
   }
 
   /* With a lot of pages open the tabs get narrow; drop the URL to just the
@@ -500,6 +496,7 @@
       syncDock();
       markPageWindows();
       renderTabs();
+      requestAnimationFrame(syncNewTabPage);
       if (ccEl && !ccEl.hidden) paintStatus();
     });
     window.addEventListener("hashchange", function () {
@@ -527,18 +524,6 @@
     new MutationObserver(function () {
       body.classList.toggle("abyss-launcher-open", !el.hidden);
     }).observe(el, { attributes: true, attributeFilter: ["hidden"] });
-  }
-
-  function watchMobileTabbar() {
-    var bar = $("tabbar");
-    if (!bar || bar.querySelector('[data-nav="browser"]')) return;
-    var more = bar.querySelector('[data-open="sheet"]');
-    var link = document.createElement("a");
-    link.setAttribute("data-nav", "browser");
-    link.setAttribute("href", "#browser");
-    link.setAttribute("aria-label", "Browser");
-    link.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg><span>Browser</span>';
-    bar.insertBefore(link, more);
   }
 
   /* ---------- control center ---------- */
@@ -799,7 +784,83 @@
     mobileBar.querySelector(".abyss-mobile-brand").addEventListener("click", function () {
       closeWindows();
       location.hash = "home";
-      openHomePage();
+    });
+  }
+
+  /* ---------- new tab page ---------- */
+
+  var NEW_TAB_SHORTCUTS = [
+    { key: "games", label: "Games" },
+    { key: "movies", label: "Movies" },
+    { key: "music", label: "Music" },
+    { key: "ai", label: "AI Studio" },
+    { key: "chat", label: "Community" },
+    { key: "vms", label: "Cloud desktops" },
+    { key: "settings", label: "Settings" },
+    { app: "files", label: "Files" },
+    { app: "terminal", label: "Terminal" }
+  ];
+
+  function pageAddress(key) {
+    if (key.indexOf("app:") === 0) return "abyss://app/" + key.slice(4);
+    return tabUrl(key);
+  }
+
+  function buildNewTabPage() {
+    if (newTabEl) return;
+    newTabEl = document.createElement("section");
+    newTabEl.id = "abyss-newtab-page";
+    newTabEl.setAttribute("aria-label", "New tab");
+    newTabEl.hidden = true;
+    newTabEl.innerHTML =
+      '<div class="abyss-newtab-inner">' +
+        '<div class="abyss-newtab-brand"><i aria-hidden="true">A</i><span>Abyss</span></div>' +
+        '<form class="abyss-newtab-search" id="abyss-newtab-form" role="search">' +
+          '<span class="abyss-newtab-search-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.1 13.1 4.1 4.1"/></svg></span>' +
+          '<input id="abyss-newtab-input" type="text" placeholder="Search or type abyss://games" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search or type a page address"/>' +
+        '</form>' +
+        '<div class="abyss-newtab-tiles" id="abyss-newtab-tiles"></div>' +
+      '</div>';
+    body.appendChild(newTabEl);
+    newTabInput = $("abyss-newtab-input");
+    newTabTiles = $("abyss-newtab-tiles");
+    newTabTiles.innerHTML = NEW_TAB_SHORTCUTS.map(function (item) {
+      var id = item.app ? "app/" + item.app : item.key;
+      var glyph = item.app ? "folder" : VIEWS[item.key].glyph;
+      if (item.app === "terminal") glyph = "terminal";
+      return '<button class="abyss-newtab-tile" type="button" data-page="' + escapeAttr(id) + '" title="' + escapeAttr(pageAddress(id)) + '">' +
+        '<span class="abyss-newtab-tile-glyph" aria-hidden="true">' + glyph + '</span>' +
+        '<span class="abyss-newtab-tile-label">' + escapeHtml(item.label) + '</span>' +
+        '<span class="abyss-newtab-tile-url">' + escapeHtml(pageAddress(id)) + '</span>' +
+      '</button>';
+    }).join("");
+    newTabTiles.addEventListener("click", function (event) {
+      var tile = event.target.closest("[data-page]");
+      if (tile) openPage(tile.getAttribute("data-page"));
+    });
+    $("abyss-newtab-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var value = String(newTabInput.value || "").trim();
+      if (!value) return;
+      var match = NEW_TAB_SHORTCUTS.filter(function (item) {
+        return item.label.toLowerCase() === value.toLowerCase() || item.key === value.toLowerCase();
+      })[0];
+      if (match) {
+        openPage(match.app ? "app/" + match.app : match.key);
+        return;
+      }
+      submitOmnibox(value);
+    });
+    newTabInput.addEventListener("input", paintShortcutMatches);
+  }
+
+  function paintShortcutMatches() {
+    if (!newTabTiles) return;
+    var query = String(newTabInput.value || "").trim().toLowerCase();
+    Array.prototype.forEach.call(newTabTiles.children, function (tile) {
+      var label = String(tile.getAttribute("title") || "").toLowerCase();
+      var text = String(tile.textContent || "").toLowerCase();
+      tile.hidden = !!query && text.indexOf(query) === -1 && label.indexOf(query) === -1;
     });
   }
 
@@ -809,10 +870,154 @@
     var api = window.OSWindows;
     if (!api || typeof api.windows !== "function") return;
     var map = api.windows();
+    var webOpen = false;
     Object.keys(map).forEach(function (id) {
       var win = map[id];
-      if (win && win.element) win.element.classList.toggle("abyss-page", !!win.viewId);
+      if (id === WEB_ID) webOpen = true;
+      if (win && win.element) win.element.classList.toggle("abyss-page", !!win.viewId || id === WEB_ID);
     });
+    if (!webOpen && web.frame) resetWeb();
+  }
+
+  function syncNewTabPage() {
+    if (!newTabEl) return;
+    var routeKey = (location.hash || "").replace(/^#/, "");
+    var open = currentWindows().filter(function (win) { return !win.minimized; });
+    var visible = !open.length && (!routeKey || routeKey === "home");
+    newTabEl.hidden = !visible;
+    if (!visible && newTabInput) newTabInput.value = "";
+    paintShortcutMatches();
+  }
+
+  /* ---------- the web page ----------
+     The shell is the browser. A site opened from the home page, a tile or the
+     address bar loads through the Slipstream proxy inside its own page tab; the
+     shell chrome (tabs, address bar, back/forward) drives that one page. */
+
+  var WEB_ID = "web";
+  var web = { frame: null, client: null, handle: null, status: null, url: "", title: "", generation: 0 };
+
+  function webDestination(value) {
+    var query = String(value == null ? "" : value).trim();
+    if (!query) return "";
+    if (/^https?:\/\//i.test(query)) {
+      try { return new URL(query).href; } catch (error) { return ""; }
+    }
+    if (/^[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:[/?#].*)?$/.test(query)) return "https://" + query;
+    if (/^localhost(?::\d+)?(?:[/?#].*)?$/i.test(query)) return "http://" + query;
+    return "https://www.google.com/search?q=" + encodeURIComponent(query);
+  }
+
+  function webTitle(url) {
+    var raw = String(url || "");
+    if (!raw) return "New tab";
+    try {
+      var parsed = new URL(raw);
+      if (/(^|\.)google\.[a-z.]+$/i.test(parsed.hostname) && parsed.pathname === "/search") {
+        var query = parsed.searchParams.get("q");
+        if (query) return query;
+      }
+      var path = parsed.pathname.replace(/\/+$/, "").replace(/\//g, " / ");
+      var title = parsed.hostname.replace(/^www\./i, "") + (path ? " / " + path : "");
+      return title.length > 48 ? title.slice(0, 47) + "…" : title;
+    } catch (error) {
+      return raw.length > 48 ? raw.slice(0, 47) + "…" : raw;
+    }
+  }
+
+  function openWeb(value) {
+    var url = webDestination(value);
+    var proxy = window.SlipstreamProxy;
+    if (!url || !proxy || typeof proxy.createFrame !== "function") return;
+    var existing = web.frame && document.body.contains(web.frame) && web.handle;
+    web.url = url;
+    web.title = webTitle(url);
+    if (existing) {
+      if (window.OSWindows) window.OSWindows.focus(WEB_ID);
+      navigateWeb(url);
+    } else {
+      buildWebTab(url);
+    }
+    rememberPage();
+  }
+
+  function buildWebTab(url) {
+    if (!window.OSWindows || typeof window.OSWindows.openCustom !== "function") return;
+    web.generation += 1;
+    web.client = null;
+    web.handle = null;
+    web.frame = document.createElement("iframe");
+    web.frame.className = "abyss-web-frame";
+    web.frame.title = web.title;
+    web.frame.setAttribute("allow", "fullscreen; autoplay; clipboard-write; encrypted-media");
+    web.status = document.createElement("p");
+    web.status.className = "abyss-web-status";
+    web.status.setAttribute("role", "status");
+    web.status.textContent = "Connecting to " + url.replace(/^https?:\/\//i, "") + "…";
+    var win = window.OSWindows.openCustom(WEB_ID, web.title, null, function (body, api) {
+      web.handle = api;
+      body.classList.add("abyss-web-body");
+      body.appendChild(web.frame);
+      body.appendChild(web.status);
+    });
+    if (win && win.element) win.element.classList.add("abyss-page");
+    renderTabs();
+    syncOmnibox();
+    navigateWeb(url, web.generation);
+  }
+
+  function navigateWeb(url, generation) {
+    var token = generation == null ? web.generation : generation;
+    if (!web.client) {
+      window.SlipstreamProxy.createFrame(web.frame, url)
+        .then(function (client) {
+          if (token !== web.generation) return;
+          web.client = client;
+          client.addEventListener("urlchange", function (event) {
+            if (token !== web.generation || !event || !event.url) return;
+            web.url = String(event.url);
+            web.title = webTitle(web.url);
+            paintWeb();
+          });
+          if (web.status) web.status.hidden = true;
+          client.go(url);
+        })
+        .catch(function (error) {
+          if (token !== web.generation) return;
+          if (web.status) {
+            web.status.hidden = false;
+            web.status.textContent = "This page could not be opened through the proxy. " +
+              (error && error.message ? error.message : "");
+          }
+        });
+      return;
+    }
+    try {
+      web.client.go(url);
+    } catch (error) {
+      if (web.status) {
+        web.status.hidden = false;
+        web.status.textContent = String(error && error.message ? error.message : error);
+      }
+    }
+    paintWeb();
+  }
+
+  function paintWeb() {
+    if (web.handle) web.handle.setTitle(web.title || "Web page");
+    if (web.frame) web.frame.title = web.title || "Web page";
+    renderTabs();
+    syncOmnibox();
+  }
+
+  function resetWeb() {
+    web.generation += 1;
+    web.frame = null;
+    web.client = null;
+    web.handle = null;
+    web.status = null;
+    web.url = "";
+    web.title = "";
   }
 
   /* ---------- tab wiring ---------- */
@@ -827,9 +1032,6 @@
         if (isWindow && window.OSWindows) window.OSWindows.close(closing);
         else if (location.hash && location.hash !== "#home") location.hash = "home";
         else showDesktop();
-        // Closing the last page leaves the desktop, so the tab strip falls back
-        // to the new tab instead of a page that is no longer open.
-        if (!currentWindows().length && location.hash && location.hash !== "#home") location.hash = "home";
         renderTabs();
         syncDock();
         return;
@@ -839,11 +1041,6 @@
       var id = tab.getAttribute("data-abyss-tab");
       if (id === "home" || id === "desktop" || id === "newtab") {
         newTab();
-        return;
-      }
-      var open = currentWindows().some(function (win) { return win.id === id; });
-      if (!open) {
-        openPage(tabUrl(id));
         return;
       }
       if (window.OSWindows) window.OSWindows.focus(id);
@@ -860,6 +1057,17 @@
     renderTabs();
   }
 
+  /* Other surfaces (the home hero, the launcher) hand a search to the shell,
+     which opens it as a proxied page the way the address bar does. */
+  window.AbyssShell = {
+    search: function (value) {
+      if (!webDestination(value)) return false;
+      openWeb(value);
+      return true;
+    },
+    home: newTab,
+  };
+
   function start() {
     body.classList.add("abyss-r6");
     applyWallpaper(currentWallpaperKey());
@@ -867,17 +1075,16 @@
     buildMenubar();
     buildDock();
     buildMobileBar();
+    buildNewTabPage();
     markPageWindows();
     renderTabs();
     wireTabs();
-    watchMobileTabbar();
     watchWindows();
     watchLauncher();
     paintClock();
     paintFriends();
     watchFriends();
     renderSystem();
-    openHomePage();
     rememberPage();
     updateNavButtons();
     setInterval(function () {

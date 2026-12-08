@@ -90,12 +90,6 @@
       svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zM4 20h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zM16 4v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>',
     },
     {
-      hash: "#browser",
-      label: "Browser",
-      tone: "blue",
-      svg: '<svg viewBox="0 0 24 24" width="27" height="27" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41C17.92 5.77 20 8.6 20 12c0 2.08-.8 3.97-2.1 5.39z"/></svg>',
-    },
-    {
       hash: "#movies",
       label: "Movies",
       tone: "amber",
@@ -125,7 +119,6 @@
     "#home": "home",
     "#games": "games",
     "#apps": "apps",
-    "#browser": "browser",
     "#movies": "movies",
     "#chat": "chat",
     "#ai": "ai",

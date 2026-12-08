@@ -422,7 +422,6 @@
   var VIEW_WINDOWS = {
     "#games": { id: "games", title: "Games Arcade", viewId: "v-games" },
     "#apps": { id: "apps", title: "Web Apps", viewId: "v-apps" },
-    "#browser": { id: "browser", title: "Abyss Browser", viewId: "v-browser" },
     "#movies": { id: "movies", title: "Movies & Media", viewId: "v-movies" },
     "#music": { id: "music", title: "Music", viewId: "v-music" },
     "#runner": { id: "runner", title: "Runner", viewId: "v-runner" },

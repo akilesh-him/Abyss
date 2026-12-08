@@ -60,7 +60,7 @@
     if (a === 'desktops') return showView('v-desktops');
     if (a === 'settings') return showView('v-settings');
     if (a === 'billing') return showView('v-billing');
-    if (a === 'browser') { if (!featureEnabled('browser')) return showView('v-home'); return showView('v-browser'); }
+    if (a === 'browser') return showView('v-home');
     if (a === 'arcade') {
       showView('v-arcade');
       if (window.UBGArcade) {
@@ -370,7 +370,12 @@
       if (e.key === 'Escape' && !$('#v-player').hidden && !document.fullscreenElement) closePlayer();
     });
 
-    on($('#hero-form'), 'submit', function (e) { e.preventDefault(); window.SlipstreamBrowser.open($('#hero-input').value); });
+    on($('#hero-form'), 'submit', function (e) {
+      e.preventDefault();
+      var value = $('#hero-input').value;
+      if (window.AbyssShell && window.AbyssShell.search(value)) return;
+      if (window.SlipstreamBrowser) window.SlipstreamBrowser.open(value);
+    });
     on($('#hero-surprise'), 'click', function () { G().surprise(); });
     on($('#hero-shuffle'), 'click', renderCollage);
     on($('#daily-portal-play'), 'click', function () {

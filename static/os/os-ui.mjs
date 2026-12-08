@@ -259,10 +259,6 @@ function activeEngineLabel() {
 function statusText() {
   const vmFrame = document.querySelector("#v-vms iframe, #vm-desktop-frame");
   if (visible(vmFrame)) return "Virtual machine running";
-  if (visible($("v-browser"))) {
-    const engine = activeEngineLabel();
-    return engine ? "Mode · " + engine : "Browser ready";
-  }
   if (window.UBGGames && typeof window.UBGGames.activeGameId === "function" && window.UBGGames.activeGameId()) {
     return "Game running";
   }
@@ -696,7 +692,6 @@ function buildIndex() {
   const pages = [
     ["Games", "#games", "Arcade", "sports_esports", "games library play"],
     ["Web apps", "#apps", "App library", "apps", "apps catalogue"],
-    ["Browser", "#browser", "Web browsing", "public", "browser web"],
     ["Movies", "#movies", "Films and shows", "movie", "movies watch"],
     ["Music", "#music", "Music hub", "library_music", "music songs player"],
     ["Abyss AI", "#ai", "Chat and tools", "auto_awesome", "ai assistant chat"],
@@ -774,7 +769,7 @@ function buildIndex() {
     items.push({
       category: "modes",
       title,
-      href: engine === "firefox" ? "#firefox" : "#browser",
+      href: engine === "firefox" ? "#firefox" : "#home",
       subtitle,
       glyph,
       keywords: "browser mode " + engine,

@@ -195,8 +195,8 @@ import { createWorkspaceStore } from "../shared/workspace-state.mjs";
     if (saved.gameId) {
       location.hash = saved.route;
       window.UBGGames.play(saved.gameId);
-    } else if (saved.route === "#browser" && saved.browserUrl) {
-      window.SlipstreamBrowser.go(saved.browserUrl);
+    } else if (saved.route === "#browser") {
+      location.hash = "home";
     } else {
       location.hash = saved.route;
     }
