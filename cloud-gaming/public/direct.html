@@ -240,6 +240,13 @@
         font-size: 15px;
       }
 
+      .stage-empty code {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+
       aside {
         display: grid;
         grid-template-rows: auto auto 1fr;
@@ -316,6 +323,7 @@
     <header>
       <h1>Direct stream</h1>
       <span class="pill" id="status" data-state="idle" role="status">Idle</span>
+      <span class="pill" id="pad-status" data-state="idle" title="Connect a controller and press a button so the browser exposes it">No gamepad</span>
       <span class="spacer"></span>
       <span class="field">
         <label for="provider">Provider</label>
@@ -344,6 +352,10 @@
           <span>
             This page negotiates WebRTC itself, so the video does not go through the Scramjet
             proxy or the Wisp relay.
+          </span>
+          <span>
+            With the <code>generic</code> provider, keyboard, mouse and a connected controller are
+            sent to the host over the input channel once the stream starts.
           </span>
         </div>
       </section>

@@ -24,9 +24,11 @@ run in a secure context.
 
 `GET /api/wisp` publishes the relay list from `WISP_URL` plus the comma-separated
 `WISP_URLS`. The shell treats the first entry as its **Default** relay: the
-settings field can be left blank, in which case the HUD shows
-`Default — <host>` and the proxy connects there. A URL typed into Settings still
-wins over the default, and its fallback lines are tried before the server list.
+settings field can be left blank, in which case the HUD shows `Default` and the
+proxy connects there. A URL typed into Settings still wins over the default, and
+its fallback lines are tried before the server list. The relay URLs themselves
+are never printed in the UI — they stay private to the deployment — so the
+benchmark and relay picker label them `Default`, `Default 2`, … instead.
 With neither variable set, the default is this server's own `/wisp/` endpoint.
 
 ```sh

@@ -507,10 +507,20 @@ async function loadServerWisps() {
 }
 
 function syncWispHints() {
-  const fallbackLabel = serverWisps.length ? serverWisps.map(shortWisp).join(", ") : shortWisp(defaultWisp);
-  settingsPrimary.placeholder = `Default — ${shortWisp(defaultWisp)}`;
-  settingsFallbacks.placeholder = `Default — ${fallbackLabel}`;
-  wispDefaultHint.textContent = `Leave the primary blank to use the server default (WISP_URL / WISP_URLS): ${shortWisp(defaultWisp)}.`;
+  settingsPrimary.placeholder = "Default";
+  settingsFallbacks.placeholder = "Optional extra relays, one per line";
+  wispDefaultHint.textContent =
+    "Leave the primary blank to use this server's default Wisp relay. A URL typed here overrides it.";
+}
+
+/* The deployment's relays are private endpoints, so they are never printed in
+   the UI: the server list is named "Default" (or "Default 2", …) and only URLs
+   the user typed themselves are shown verbatim. */
+function wispLabel(url) {
+  const index = serverWisps.indexOf(url);
+  if (index === 0) return "Default";
+  if (index > 0) return `Default ${index + 1}`;
+  return shortWisp(url);
 }
 
 /* -------------------------------------------------------------- status / UI */
@@ -553,8 +563,8 @@ function renderBenchmark(results) {
       const row = document.createElement("tr");
       if (index === 0 && result.latency != null) row.className = "is-fastest";
       const relay = document.createElement("td");
-      relay.textContent = shortWisp(result.url);
-      relay.title = result.url;
+      relay.textContent = wispLabel(result.url);
+      relay.title = wispLabel(result.url);
       const latency = document.createElement("td");
       latency.textContent = result.latency == null ? "unreachable" : `${Math.round(result.latency)} ms`;
       const jitter = document.createElement("td");
@@ -568,7 +578,7 @@ function renderBenchmark(results) {
         select.addEventListener("click", async () => {
           try {
             await switchWisp(result.url, { persist: true });
-            benchmarkStatus.textContent = `Active relay: ${shortWisp(result.url)}`;
+            benchmarkStatus.textContent = `Active relay: ${wispLabel(result.url)}`;
           } catch (error) {
             benchmarkStatus.textContent = error.message || String(error);
           }
@@ -618,7 +628,7 @@ async function benchmarkRelays() {
     }
   }
   benchmarkStatus.textContent = reachable.length
-    ? `Fastest: ${shortWisp(reachable[0].url)} at ${Math.round(reachable[0].latency)} ms.`
+    ? `Fastest: ${wispLabel(reachable[0].url)} at ${Math.round(reachable[0].latency)} ms.`
     : "No relay answered.";
   benchmarkRun.disabled = false;
 }
@@ -626,15 +636,17 @@ async function benchmarkRelays() {
 function renderWispSelect() {
   const urls = wispCandidates();
   if (state.activeWisp && !urls.includes(state.activeWisp)) urls.unshift(state.activeWisp);
-  /* With no relay of its own, the shell is using the list from WISP_URL(S);
-     label that entry "Default" so a blank settings field is self-explanatory. */
-  const useDefaultLabel = !settings.primaryWisp;
+  /* Only the default entry and the user's own relays are listed; the rest of
+     the server list stays hidden behind "Default" so a private relay is never
+     printed in the HUD. */
+  const visible = urls.filter(
+    (url) => !serverWisps.includes(url) || url === effectiveWisp() || url === state.activeWisp
+  );
   wispSelect.replaceChildren(
-    ...urls.map((url) => {
+    ...visible.map((url) => {
       const option = document.createElement("option");
       option.value = url;
-      option.textContent =
-        useDefaultLabel && url === effectiveWisp() ? `Default — ${shortWisp(url)}` : shortWisp(url);
+      option.textContent = wispLabel(url);
       return option;
     })
   );
@@ -936,12 +948,14 @@ function fillPresetWispOptions(selected) {
   if (selected && !urls.includes(selected)) urls.unshift(selected);
   presetWisp.replaceChildren(
     Object.assign(document.createElement("option"), { value: "", textContent: "Use active relay" }),
-    ...urls.map((url) =>
-      Object.assign(document.createElement("option"), {
-        value: url,
-        textContent: shortWisp(url),
-      })
-    )
+    ...urls
+      .filter((url) => !serverWisps.includes(url) || url === effectiveWisp())
+      .map((url) =>
+        Object.assign(document.createElement("option"), {
+          value: url,
+          textContent: wispLabel(url),
+        })
+      )
   );
   presetWisp.value = selected || "";
 }
@@ -1755,7 +1769,7 @@ async function connectProxy(preferredWisp = "") {
       try {
         const latency = await probeWisp(wisp);
         recordLatency(latency);
-        setStatus(`Connecting transport to ${shortWisp(wisp)}…`);
+        setStatus(`Connecting transport to ${wispLabel(wisp)}…`);
 
         const transport = await createTransport(wisp);
         const controller = new window.$scramjetController.Controller({
@@ -1774,7 +1788,7 @@ async function connectProxy(preferredWisp = "") {
         document.body.dataset.proxy = "ready";
         renderWispSelect();
         setPill("Ready", "ready");
-        setStatus(`Ready over ${shortWisp(wisp)}.`, "ready");
+        setStatus(`Ready over ${wispLabel(wisp)}.`, "ready");
         restartMonitor();
         openTelemetrySocket();
         return state.frame;
@@ -1806,7 +1820,7 @@ async function switchWisp(rawUrl, { persist = false } = {}) {
   if (wisp === state.activeWisp && state.ready) return;
 
   setPill("Initializing", "init");
-  setStatus(`Switching to ${shortWisp(wisp)}…`);
+  setStatus(`Switching to ${wispLabel(wisp)}…`);
 
   const latency = await probeWisp(wisp);
   const transport = await createTransport(wisp);
@@ -1831,7 +1845,7 @@ async function switchWisp(rawUrl, { persist = false } = {}) {
   recordLatency(latency);
   renderWispSelect();
   setPill("Ready", "ready");
-  setStatus(`Connected via ${shortWisp(wisp)}.`, "ready");
+  setStatus(`Connected via ${wispLabel(wisp)}.`, "ready");
   restartMonitor();
   openTelemetrySocket();
 }
@@ -1876,7 +1890,7 @@ const monitor = {
       recordLatency(latency);
       if (connPill.dataset.state === "error") {
         setPill("Ready", "ready");
-        setStatus(`Ready over ${shortWisp(state.activeWisp)}.`, "ready");
+        setStatus(`Ready over ${wispLabel(state.activeWisp)}.`, "ready");
       }
       this.schedule(5000);
     } catch {
@@ -1899,7 +1913,7 @@ const monitor = {
     for (const wisp of candidates) {
       try {
         await switchWisp(wisp);
-        setStatus(`Failed over to ${shortWisp(wisp)}.`, "ready");
+        setStatus(`Failed over to ${wispLabel(wisp)}.`, "ready");
         this.schedule(5000);
         return;
       } catch (error) {
@@ -1993,8 +2007,13 @@ async function launch(rawUrl, options = {}) {
 function updateGamepads() {
   const pads = Array.from(navigator.getGamepads?.() ?? []).filter(Boolean);
   const active = pads[0];
-  gamepadIndicator.textContent = active ? `Gamepad: ${active.id.slice(0, 28)}` : "No gamepad";
+  gamepadIndicator.textContent = active
+    ? `Gamepad: ${active.id.slice(0, 24)} · ${active.buttons.filter((button) => button.pressed).length} held`
+    : "No gamepad";
   gamepadIndicator.dataset.state = active ? "on" : "off";
+  gamepadIndicator.title = active
+    ? `${active.id} (${active.mapping || "non-standard"})`
+    : "Connect a controller and press a button so the browser exposes it";
 }
 
 /* ------------------------------------------------------- big picture navigation */
@@ -2074,9 +2093,16 @@ function pollUiNavigation() {
   if (!pad) return;
 
   const items = uiFocusables(scope);
-  if (!uiNavigation.focusSeeded && items.length && !scope.contains(document.activeElement)) {
-    items[0].focus();
-    uiNavigation.focusSeeded = true;
+  const focused = document.activeElement;
+  /* A plugged-in controller must not move focus on its own: that used to jump
+     out of the URL bar mid-typing, and a held A then clicked whichever button
+     had just been focused. Focus is seeded only when a direction is pressed. */
+  const typing =
+    focused instanceof HTMLElement &&
+    (focused.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName));
+  if (typing) {
+    uiNavigation.previous = [];
+    return;
   }
 
   const pressed = (index) => Boolean(pad.buttons?.[index]?.pressed);
@@ -2090,6 +2116,10 @@ function pollUiNavigation() {
 
   const now = performance.now();
   if (directions.length && now - uiNavigation.lastMove > 240) {
+    if (!uiNavigation.focusSeeded && items.length && !scope.contains(focused)) {
+      items[0].focus();
+      uiNavigation.focusSeeded = true;
+    }
     moveUiFocus(directions[0]);
     uiNavigation.lastMove = now;
   }
@@ -2157,7 +2187,8 @@ function updateControllerTester() {
     testLeft.style.transform = "translate(0px, 0px)";
     testRight.style.transform = "translate(0px, 0px)";
     for (const cell of testButtons.children) cell.classList.remove("is-pressed");
-    controllerReadout.textContent = "No gamepad detected.";
+    controllerReadout.textContent =
+      "No gamepad detected. Connect one and press a button — a browser only exposes a pad after it sends input.";
     return;
   }
 
@@ -2172,7 +2203,8 @@ function updateControllerTester() {
     const index = Number(cell.dataset.button);
     cell.classList.toggle("is-pressed", Boolean(pad.buttons?.[index]?.pressed));
   }
-  controllerReadout.textContent = `${pad.id || "Gamepad"} · ${pads.length} connected · deadzone ${Math.round(deadzone * 100)}%${invertY ? " · Y inverted" : ""}`;
+  const mapping = pad.mapping === "standard" ? "" : " · non-standard mapping, axes may differ";
+  controllerReadout.textContent = `${pad.id || "Gamepad"} · ${pads.length} connected · deadzone ${Math.round(deadzone * 100)}%${invertY ? " · Y inverted" : ""}${mapping}`;
 }
 
 setInterval(updateControllerTester, 80);

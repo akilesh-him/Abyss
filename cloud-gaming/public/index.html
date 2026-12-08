@@ -692,23 +692,33 @@
         font-size: 10px;
       }
 
+      /* 16 labelled cells; 18px squares clipped "Back", "Right", "LT" and
+         friends, so each cell sizes to its label. */
       .button-grid {
         display: grid;
-        grid-template-columns: repeat(8, 18px);
+        grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+        flex: 1 1 240px;
         gap: 4px;
       }
 
       .button-grid span {
-        width: 18px;
-        height: 18px;
+        display: grid;
+        place-items: center;
+        min-height: 24px;
+        padding: 2px 4px;
         border: 1px solid var(--line);
         border-radius: 5px;
         background: rgba(255, 255, 255, 0.03);
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.1;
+        text-align: center;
       }
 
       .button-grid span.is-pressed {
         background: var(--accent);
         border-color: var(--accent);
+        color: var(--accent-ink);
       }
 
       .key-grid {

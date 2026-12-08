@@ -16,6 +16,7 @@ const el = (id) => document.getElementById(id);
 
 const ui = {
   status: el("status"),
+  padStatus: el("pad-status"),
   provider: el("provider"),
   accessCode: el("access-code"),
   accessCodeField: el("access-code-field"),
@@ -74,6 +75,21 @@ function setBusy(busy) {
   ui.start.disabled = busy;
   ui.stop.disabled = !busy;
   ui.provider.disabled = busy;
+}
+
+/* Browsers hide a pad until it sends a button press, so this also explains an
+   empty "No gamepad" instead of leaving it looking broken. */
+function updatePadStatus() {
+  const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean) || null;
+  if (!pad) {
+    ui.padStatus.textContent = "No gamepad";
+    ui.padStatus.dataset.state = "idle";
+    ui.padStatus.title = "Connect a controller and press a button so the browser exposes it";
+    return;
+  }
+  ui.padStatus.textContent = `Controller: ${pad.id.slice(0, 24)}`;
+  ui.padStatus.dataset.state = "live";
+  ui.padStatus.title = `${pad.id} (${pad.mapping || "non-standard"}) — sent to the host as gamepad state`;
 }
 
 function resetStats() {
@@ -398,4 +414,7 @@ ui.video.addEventListener("click", () => {
 });
 
 resetStats();
+updatePadStatus();
+window.addEventListener("gamepadconnected", updatePadStatus);
+window.addEventListener("gamepaddisconnected", updatePadStatus);
 loadProviders();
