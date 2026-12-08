@@ -13,10 +13,26 @@ npm start
 # open http://localhost:3000
 ```
 
-Node 20.9+ is required (`import.meta.resolve`). The listener reads `PORT`
+Node 22.9+ is required (`import.meta.resolve`, `--env-file-if-exists`). `npm start`
+loads `../.env` and then `.env` from this folder, so the repository's
+`WISP_URL` / `WISP_URLS` apply without repeating them. The listener reads `PORT`
 (default `3000`) and binds `0.0.0.0`; set `BIND_HOST` (or `HOST`) to pin it to an
 interface. Deployment must be HTTPS (or localhost) because service workers only
 run in a secure context.
+
+### Wisp defaults
+
+`GET /api/wisp` publishes the relay list from `WISP_URL` plus the comma-separated
+`WISP_URLS`. The shell treats the first entry as its **Default** relay: the
+settings field can be left blank, in which case the HUD shows
+`Default — <host>` and the proxy connects there. A URL typed into Settings still
+wins over the default, and its fallback lines are tried before the server list.
+With neither variable set, the default is this server's own `/wisp/` endpoint.
+
+```sh
+WISP_URL=wss://relay.example.com/wisp/
+WISP_URLS=wss://relay2.example.com/wisp/,wss://relay3.example.com/wisp/
+```
 
 The shell uses its own process and its own `/wisp/` relay. Do not expose the
 relay publicly without an allowlist or network restrictions; `WISP_DISABLED=1`

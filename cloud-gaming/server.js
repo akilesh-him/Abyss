@@ -24,6 +24,31 @@ const host = process.env.BIND_HOST || process.env.HOST || "0.0.0.0";
  */
 const wispEnabled = !/^(1|true|yes|on)$/i.test(process.env.WISP_DISABLED || "");
 
+/*
+ * Relays the shell advertises as its "Default". WISP_URL is tried first, then
+ * WISP_URLS (comma or whitespace separated), matching the names in .env.example.
+ * Only WebSocket URLs are kept; a typo is skipped instead of breaking startup.
+ */
+function parseWispUrls() {
+  const raw = [process.env.WISP_URL, ...String(process.env.WISP_URLS || "").split(/[\s,]+/)];
+  const urls = [];
+  for (const entry of raw) {
+    const value = String(entry || "").trim();
+    if (!value) continue;
+    let parsed;
+    try {
+      parsed = new URL(value);
+    } catch {
+      continue;
+    }
+    if (parsed.protocol !== "wss:" && parsed.protocol !== "ws:") continue;
+    if (!urls.includes(parsed.href)) urls.push(parsed.href);
+  }
+  return urls;
+}
+
+const wispUrls = parseWispUrls();
+
 /** Directory that a package's resolved entrypoint lives in. */
 function packageDir(specifier) {
   return path.dirname(fileURLToPath(import.meta.resolve(specifier)));
@@ -115,6 +140,20 @@ app.get("/healthz", (_req, res) => {
  */
 app.use("/api/stream", createStreamRouter());
 
+/*
+ * Relay list for the shell. These are public endpoints the browser connects to
+ * itself, so no credential is exposed here; the list only saves every visitor
+ * from typing a Wisp URL, and an empty list keeps the same-origin default.
+ */
+app.get("/api/wisp", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    urls: wispUrls,
+    default: wispUrls[0] || null,
+    sameOrigin: wispEnabled ? "/wisp/" : null,
+  });
+});
+
 app.get("/", (_req, res) => {
   res.set("Cache-Control", "no-store");
   res.sendFile(path.join(publicDir, "index.html"));
@@ -181,6 +220,7 @@ server.listen(port, host, () => {
   } else {
     console.log("Wisp relay: disabled (WISP_DISABLED is set)");
   }
+  if (wispUrls.length) console.log(`Default Wisp relays: ${wispUrls.join(", ")}`);
   console.log(`Direct stream page: ${external}/direct.html`);
   console.log(`Direct stream config: ${external}/api/stream/providers`);
 });

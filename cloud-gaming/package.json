@@ -5,11 +5,11 @@
   "type": "module",
   "description": "Scramjet v2 + Wisp browser shell tuned for GeForce NOW and now.gg",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=22.9"
   },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "node --env-file-if-exists=../.env --env-file-if-exists=.env server.js",
+    "dev": "node --watch --env-file-if-exists=../.env --env-file-if-exists=.env server.js",
     "test": "node tests/smoke.mjs",
     "test:smoke": "node tests/smoke.mjs",
     "test:stream": "node --test tests/stream-broker.test.mjs",

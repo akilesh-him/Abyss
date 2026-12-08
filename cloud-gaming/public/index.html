@@ -321,7 +321,8 @@
       }
 
       #status {
-        flex: 1 1 240px;
+        flex: 1 1 auto;
+        min-width: 0;
         margin: 0;
         color: var(--muted);
         font-size: 12px;
@@ -343,9 +344,13 @@
         position: absolute;
         inset: 0;
         display: grid;
-        place-content: center;
+        /* `safe` keeps the launcher reachable when it is taller than the space
+           left under the header, instead of clipping the heading off-screen. */
+        place-content: safe center;
         gap: 10px;
-        padding: 150px 24px 48px;
+        /* --hud-h is measured from the real header, so a compact phone bar does
+           not reserve desktop space and a tall one never covers the launcher. */
+        padding: calc(var(--hud-h, 124px) + 20px) 24px 48px;
         text-align: center;
         overflow: auto;
       }
@@ -393,6 +398,14 @@
       .launcher-head p {
         margin: 6px 0 0;
         max-width: 60ch;
+        text-align: left;
+      }
+
+      /* `.empty p` centres and caps every paragraph; the launcher note belongs
+         with the cards on the left edge instead. */
+      .empty .launcher-note {
+        max-width: 72ch;
+        margin: 14px 0 0;
         text-align: left;
       }
 
@@ -504,6 +517,22 @@
         gap: 6px;
       }
 
+      /* Secondary controls: Wisp, viewport, chips, audio, quick links. Kept as
+         one flex cluster so the phone layout can collapse it in place. */
+      .hud-extra {
+        display: flex;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      /* Only the compact phone layout has something for this to reveal. */
+      .hud-more {
+        display: none;
+      }
+
       .sessions {
         display: flex;
         flex-wrap: wrap;
@@ -564,18 +593,26 @@
         transition: left 160ms ease, width 160ms ease;
       }
 
-      .check {
-        display: flex !important;
-        grid-template-columns: none !important;
+      /* A plain `label` is a grid stack, which also stretches its checkbox to
+         100% width and squeezes the text into a far column. */
+      .settings-form label.check {
+        display: flex;
         flex-direction: row;
         align-items: center;
-        gap: 8px !important;
-        color: var(--text) !important;
+        gap: 8px;
+        color: var(--text);
         font-size: 12.5px;
       }
 
-      .check input {
+      .settings-form label.check input {
+        flex: 0 0 auto;
         width: auto;
+      }
+
+      /* Slider titles mix text with a live value; without one wrapper each run
+         becomes its own grid row. */
+      .label-title {
+        display: block;
       }
 
       input[type="color"] {
@@ -757,6 +794,7 @@
 
       dialog {
         width: min(560px, calc(100vw - 32px));
+        max-height: calc(100dvh - 32px);
         border: 1px solid var(--line);
         border-radius: 14px;
         background: #11151e;
@@ -773,6 +811,10 @@
         display: grid;
         gap: 14px;
         padding: 20px;
+        /* The form is taller than a phone (and than a laptop window once the
+           benchmark table fills in), so scroll it instead of losing the footer. */
+        max-height: inherit;
+        overflow-y: auto;
       }
 
       .settings-form h2 {
@@ -819,11 +861,14 @@
       }
 
       .settings-actions {
+        position: sticky;
+        bottom: 0;
         display: flex;
         justify-content: flex-end;
         gap: 8px;
         margin: 0;
-        padding: 0;
+        padding: 10px 0 4px;
+        background: #11151e;
       }
 
       .decoy {
@@ -897,21 +942,91 @@
         font-weight: 700;
       }
 
+      /* Compact phone layout: one control line, the URL bar, then everything
+         secondary behind "More". The old three-row bar ate ~37% of a phone
+         screen and covered the launcher. */
       @media (max-width: 760px) {
+        .bar {
+          gap: 7px;
+          padding: 8px 10px;
+        }
+
         .brand span:last-child {
           display: none;
         }
 
         .tools {
-          margin-left: 0;
+          margin-left: auto;
+          gap: 4px;
+        }
+
+        .row {
+          gap: 6px;
+        }
+
+        .brand {
+          gap: 4px;
+        }
+
+        /* Pointer lock and the panic decoy need a mouse and a keyboard. */
+        #pointer-lock,
+        #panic {
+          display: none;
+        }
+
+        /* Keep the tool buttons on the first line and let the full-width URL
+           bar take the second one, instead of a third line for the tools. */
+        #url-form {
+          order: 1;
+          flex: 1 1 100%;
         }
 
         #status {
+          flex: 1 1 auto;
+          min-width: 0;
           text-align: left;
         }
 
+        .tool {
+          padding: 5px 7px;
+          font-size: 11.5px;
+        }
+
+        .quick {
+          padding: 4px 9px;
+          font-size: 11.5px;
+        }
+
+        .icon-button {
+          width: 28px;
+          padding: 5px 0;
+        }
+
+        .nav {
+          gap: 3px;
+        }
+
+        .hud-more {
+          display: inline-flex;
+        }
+
+        body:not(.hud-expanded) .hud-extra {
+          display: none;
+        }
+
+        body.hud-expanded .hud-extra {
+          flex: 1 1 100%;
+          padding-top: 7px;
+          border-top: 1px solid var(--line);
+        }
+
+        .hud-expanded .row-meta {
+          align-content: flex-start;
+        }
+
         .empty {
-          padding-top: 190px;
+          padding-left: 16px;
+          padding-right: 16px;
         }
       }
       .recovery {
@@ -1051,6 +1166,16 @@
           <button class="tool" id="pointer-lock" type="button">Pointer</button>
           <button class="tool" id="panic" type="button" title="Quick-hide (double Esc or ~)">Hide</button>
           <button class="tool" id="settings-open" type="button" title="Connection settings">Settings</button>
+          <button
+            class="tool hud-more"
+            id="hud-more"
+            type="button"
+            aria-controls="hud-extra"
+            aria-expanded="false"
+            title="Relay, viewport, audio and quick links"
+          >
+            More
+          </button>
         </div>
       </div>
 
@@ -1066,6 +1191,7 @@
           <span class="pill-dot"></span><span id="conn-text">Initializing</span>
         </span>
 
+        <div class="hud-extra" id="hud-extra">
         <label class="select-wrap">
           Wisp
           <select id="wisp-select" aria-label="Active Wisp server"></select>
@@ -1100,6 +1226,7 @@
 
         <button class="quick" type="button" data-url="https://geforcenow.com/">GeForce NOW</button>
         <button class="quick" type="button" data-url="https://now.gg/">now.gg</button>
+        </div>
 
         <p id="status" data-state="info" role="status" aria-live="polite">Idle.</p>
       </div>
@@ -1113,6 +1240,7 @@
           Primary Wisp URL
           <input id="setting-primary" type="text" inputmode="url" spellcheck="false" />
         </label>
+        <p class="hint" id="setting-primary-hint"></p>
 
         <label>
           Fallback Wisp URLs (one per line)
@@ -1171,7 +1299,7 @@
         </label>
 
         <label>
-          Glass blur <span id="setting-blur-value">16</span>px
+          <span class="label-title">Glass blur <span id="setting-blur-value">16</span>px</span>
           <input id="setting-blur" type="range" min="0" max="30" step="1" value="16" />
         </label>
 
@@ -1186,7 +1314,7 @@
         <p class="hint" id="controller-readout">No gamepad detected.</p>
 
         <label>
-          Stick deadzone <span id="setting-deadzone-value">8</span>%
+          <span class="label-title">Stick deadzone <span id="setting-deadzone-value">8</span>%</span>
           <input id="setting-deadzone" type="range" min="0" max="30" step="1" value="8" />
         </label>
 
@@ -1278,7 +1406,7 @@
         </label>
 
         <label>
-          Controller deadzone <span id="preset-deadzone-value">8</span>%
+          <span class="label-title">Controller deadzone <span id="preset-deadzone-value">8</span>%</span>
           <input id="preset-deadzone" type="range" min="0" max="30" step="1" value="8" />
         </label>
 

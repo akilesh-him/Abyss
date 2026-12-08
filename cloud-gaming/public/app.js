@@ -37,10 +37,13 @@ const fullscreenButton = document.getElementById("fullscreen");
 const pointerLockButton = document.getElementById("pointer-lock");
 const panicButton = document.getElementById("panic");
 const settingsButton = document.getElementById("settings-open");
+const hud = document.getElementById("hud");
+const hudMore = document.getElementById("hud-more");
 const settingsDialog = document.getElementById("settings-dialog");
 const settingsForm = document.getElementById("settings-form");
 const settingsPrimary = document.getElementById("setting-primary");
 const settingsFallbacks = document.getElementById("setting-fallbacks");
+const wispDefaultHint = document.getElementById("setting-primary-hint");
 const settingsPanic = document.getElementById("setting-panic");
 const settingsError = document.getElementById("settings-error");
 const settingsCancel = document.getElementById("settings-cancel");
@@ -178,11 +181,16 @@ function normalizeWispUrl(raw) {
   }
 }
 
-const defaultWisp = normalizeWispUrl(WISP_URL) || WISP_URL;
+/* Relays advertised by the server (WISP_URL / WISP_URLS). The shell's default
+   is the first of these; the same-origin /wisp/ endpoint is the fallback when
+   the deployment configures neither. */
+let serverWisps = [];
+let defaultWisp = normalizeWispUrl(WISP_URL) || WISP_URL;
 const storedSettings = loadJSON("settings", {});
 const CLOAK_IDS = new Set(["default", "new-tab", "docs", "classroom", "custom"]);
 const settings = {
-  primaryWisp: normalizeWispUrl(storedSettings.primaryWisp) || defaultWisp,
+  /* Empty means "use the server default" rather than a hardcoded relay. */
+  primaryWisp: normalizeWispUrl(storedSettings.primaryWisp),
   fallbackWisps: [],
   panicHotkey: PANIC_HOTKEYS.has(storedSettings.panicHotkey)
     ? storedSettings.panicHotkey
@@ -291,7 +299,7 @@ let sessionCounter = 0;
 
 for (const raw of Array.isArray(storedSettings.fallbackWisps) ? storedSettings.fallbackWisps : []) {
   const url = normalizeWispUrl(raw);
-  if (url && url !== settings.primaryWisp && !settings.fallbackWisps.includes(url)) {
+  if (url && url !== effectiveWisp() && !settings.fallbackWisps.includes(url)) {
     settings.fallbackWisps.push(url);
   }
 }
@@ -469,13 +477,40 @@ function savePresets() {
   saveJSON("presets", presets);
 }
 
+function effectiveWisp() {
+  return settings.primaryWisp || defaultWisp;
+}
+
 function wispCandidates() {
   const list = [];
-  for (const raw of [settings.primaryWisp, ...settings.fallbackWisps]) {
+  for (const raw of [effectiveWisp(), ...settings.fallbackWisps, ...serverWisps]) {
     const url = normalizeWispUrl(raw);
     if (url && !list.includes(url)) list.push(url);
   }
   return list;
+}
+
+/* Reads the relays the server was configured with, so "blank" in settings
+   means "our .env Wisp" instead of a URL baked into the bundle. */
+async function loadServerWisps() {
+  try {
+    const response = await fetch(`${BASE_PATH}api/wisp`, { headers: { accept: "application/json" } });
+    if (!response.ok) return;
+    const data = await response.json();
+    const urls = Array.isArray(data.urls) ? data.urls.map(normalizeWispUrl).filter(Boolean) : [];
+    serverWisps = urls;
+    if (urls.length) defaultWisp = urls[0];
+  } catch {
+    /* offline or older server: keep the same-origin relay */
+  }
+  syncWispHints();
+}
+
+function syncWispHints() {
+  const fallbackLabel = serverWisps.length ? serverWisps.map(shortWisp).join(", ") : shortWisp(defaultWisp);
+  settingsPrimary.placeholder = `Default — ${shortWisp(defaultWisp)}`;
+  settingsFallbacks.placeholder = `Default — ${fallbackLabel}`;
+  wispDefaultHint.textContent = `Leave the primary blank to use the server default (WISP_URL / WISP_URLS): ${shortWisp(defaultWisp)}.`;
 }
 
 /* -------------------------------------------------------------- status / UI */
@@ -591,15 +626,19 @@ async function benchmarkRelays() {
 function renderWispSelect() {
   const urls = wispCandidates();
   if (state.activeWisp && !urls.includes(state.activeWisp)) urls.unshift(state.activeWisp);
+  /* With no relay of its own, the shell is using the list from WISP_URL(S);
+     label that entry "Default" so a blank settings field is self-explanatory. */
+  const useDefaultLabel = !settings.primaryWisp;
   wispSelect.replaceChildren(
     ...urls.map((url) => {
       const option = document.createElement("option");
       option.value = url;
-      option.textContent = shortWisp(url);
+      option.textContent =
+        useDefaultLabel && url === effectiveWisp() ? `Default — ${shortWisp(url)}` : shortWisp(url);
       return option;
     })
   );
-  wispSelect.value = state.activeWisp || settings.primaryWisp;
+  wispSelect.value = state.activeWisp || effectiveWisp();
 }
 
 function renderRecent() {
@@ -2473,6 +2512,22 @@ pointerLockButton.addEventListener("click", async () => {
 });
 
 panicButton.addEventListener("click", () => setPanic(!panicActive));
+
+hudMore.addEventListener("click", () => {
+  const expanded = document.body.classList.toggle("hud-expanded");
+  hudMore.textContent = expanded ? "Less" : "More";
+  hudMore.setAttribute("aria-expanded", String(expanded));
+});
+
+/* The launcher pads itself from the real header height so the compact phone
+   bar does not reserve desktop space and a wrapped bar never covers it. */
+function syncHudHeight() {
+  document.documentElement.style.setProperty("--hud-h", `${Math.round(hud.getBoundingClientRect().height)}px`);
+}
+
+if (typeof ResizeObserver === "function") new ResizeObserver(syncHudHeight).observe(hud);
+window.addEventListener("resize", syncHudHeight);
+syncHudHeight();
 presetAdd.addEventListener("click", () => openPresetDialog());
 cloakedLaunch.addEventListener("click", () => launchCloakedWindow());
 configExport.addEventListener("click", exportConfig);
@@ -2549,6 +2604,7 @@ presetDelete.addEventListener("click", () => {
 settingsButton.addEventListener("click", () => {
   settingsPrimary.value = settings.primaryWisp;
   settingsFallbacks.value = settings.fallbackWisps.join("\n");
+  syncWispHints();
   settingsPanic.value = settings.panicHotkey;
   settingsCloak.value = settings.cloak;
   settingsCloakTitle.value = settings.cloakTitle;
@@ -2606,9 +2662,10 @@ settingsForm.addEventListener("submit", (event) => {
   event.preventDefault();
   settingsError.textContent = "";
 
-  const primary = normalizeWispUrl(settingsPrimary.value);
-  if (!primary) {
-    settingsError.textContent = "Primary Wisp must be wss://, or ws:// on localhost.";
+  const typedPrimary = settingsPrimary.value.trim();
+  const primary = normalizeWispUrl(typedPrimary);
+  if (typedPrimary && !primary) {
+    settingsError.textContent = "Primary Wisp must be wss://, or ws:// on localhost. Leave it blank for the default.";
     return;
   }
 
@@ -2665,7 +2722,7 @@ settingsForm.addEventListener("submit", (event) => {
 
   if (!state.ready) {
     connectProxy().catch(() => {});
-  } else if (primary !== state.activeWisp) {
+  } else if ((primary || defaultWisp) !== state.activeWisp) {
     switchWisp(primary).catch((error) => {
       setPill("Error", "error");
       setStatus(error.message || String(error), "error");
@@ -2782,6 +2839,7 @@ themeOpen.addEventListener("click", () => {
 
 async function boot() {
   applyTheme();
+  await loadServerWisps();
   updateAudioControls();
   viewportSelect.value = activeViewport;
   renderSessionTabs();

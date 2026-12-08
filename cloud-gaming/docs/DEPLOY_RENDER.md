@@ -75,6 +75,7 @@ returns either value to a browser.
 | `STREAM_ICE_SERVERS` | no | Render | `src/stream-broker.js` — JSON array of `RTCIceServer` objects, returned to the viewer and forwarded to the host. Defaults to two public Google STUN servers. |
 | `STREAM_HOST_ANSWER_TIMEOUT_MS` | no | Render | How long the broker waits for the host's answer (default 25 s). |
 | `WISP_DISABLED` | recommended | Render | Set to `1` to turn off the `/wisp/` TCP/UDP tunnel. It is an open proxy for whatever can reach the URL. The direct-stream page does not use it. |
+| `WISP_URL` / `WISP_URLS` | no | Render | Relays the shell offers as **Default** via `GET /api/wisp` (`WISP_URL` first, then the comma-separated `WISP_URLS`). Leave the settings field blank to use them; a URL typed into Settings overrides it. |
 | `PORT` | no | Render (automatic) | Listen port; default `10000` on Render, `3000` locally. |
 | `BIND_HOST` / `HOST` | no | — | Interface to bind. Leave unset: the default `0.0.0.0` is what Render needs. |
 

@@ -18,7 +18,7 @@ const ui = {
   status: el("status"),
   provider: el("provider"),
   accessCode: el("access-code"),
-  accessCodeLabel: el("access-code-label"),
+  accessCodeField: el("access-code-field"),
   start: el("start"),
   stop: el("stop"),
   video: el("video"),
@@ -105,8 +105,7 @@ function rememberAccessCode(value) {
 }
 
 function revealAccessCode() {
-  ui.accessCodeLabel.hidden = false;
-  ui.accessCode.hidden = false;
+  ui.accessCodeField.hidden = false;
   ui.accessCode.focus();
 }
 
@@ -126,8 +125,7 @@ async function loadProviders() {
   iceServers = Array.isArray(data.iceServers) ? data.iceServers : [];
   accessCodeRequired = Boolean(data.accessCodeRequired);
   if (accessCodeRequired) {
-    ui.accessCodeLabel.hidden = false;
-    ui.accessCode.hidden = false;
+    ui.accessCodeField.hidden = false;
     ui.accessCode.value = readAccessCode();
   }
 

@@ -56,6 +56,17 @@
         flex: 1;
       }
 
+      .field {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .field[hidden] {
+        display: none;
+      }
+
       label {
         color: var(--muted);
         font-size: 12px;
@@ -135,6 +146,55 @@
       @media (max-width: 900px) {
         main {
           grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      /* Phones: stack the header instead of letting the labels split away from
+         their inputs, and keep the controls full width for thumb use. */
+      @media (max-width: 640px) {
+        header {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 8px;
+          padding: 12px 14px;
+        }
+
+        h1 {
+          grid-column: 1;
+        }
+
+        #status {
+          grid-column: 2;
+          justify-self: end;
+        }
+
+        .spacer {
+          display: none;
+        }
+
+        .field {
+          grid-column: 1 / -1;
+          display: grid;
+          gap: 4px;
+        }
+
+        .field select,
+        .field input {
+          width: 100%;
+          min-width: 0;
+        }
+
+        #start {
+          grid-column: 1;
+        }
+
+        #stop {
+          grid-column: 2;
+        }
+
+        header > a.pill {
+          grid-column: 1 / -1;
+          justify-self: start;
         }
       }
 
@@ -257,17 +317,20 @@
       <h1>Direct stream</h1>
       <span class="pill" id="status" data-state="idle" role="status">Idle</span>
       <span class="spacer"></span>
-      <label for="provider">Provider</label>
-      <select id="provider" aria-label="Stream provider"></select>
-      <label for="access-code" id="access-code-label" hidden>Access code</label>
-      <input
-        id="access-code"
-        type="password"
-        autocomplete="off"
-        spellcheck="false"
-        placeholder="value of STREAM_ACCESS_CODE"
-        hidden
-      />
+      <span class="field">
+        <label for="provider">Provider</label>
+        <select id="provider" aria-label="Stream provider"></select>
+      </span>
+      <span class="field" id="access-code-field" hidden>
+        <label for="access-code" id="access-code-label">Access code</label>
+        <input
+          id="access-code"
+          type="password"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="value of STREAM_ACCESS_CODE"
+        />
+      </span>
       <button class="primary" id="start" type="button">Start stream</button>
       <button id="stop" type="button" disabled>Stop</button>
       <a class="pill" href="./" style="text-decoration: none">Back to shell</a>
