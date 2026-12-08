@@ -34,7 +34,7 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
-  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl, newTabInput, newTabTiles;
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput;
   var pageStack = [];
   var pageIndex = -1;
   var stepping = false;
@@ -175,14 +175,32 @@
     urlInput.value = currentPageUrl();
   }
 
+  /* A new tab is a tab in the Abyss Browser, because the browser is the home
+     page: the start page it opens on is the new tab page. */
   function newTab() {
-    showDesktop();
     if (location.hash && location.hash !== "#home") location.hash = "home";
+    var browserOpen = currentWindows().some(function (win) { return win.id === "browser"; });
+    if (browserOpen) {
+      if (window.OSWindows) window.OSWindows.focus("browser");
+      var addTab = $("browser-new-tab");
+      if (addTab) addTab.click();
+    } else {
+      go(VIEWS.browser.href);
+    }
     renderTabs();
     rememberPage();
-    var target = newTabInput && !newTabEl.hidden ? newTabInput : urlInput;
-    if (target) target.focus();
-    if (target === urlInput) urlInput.select();
+    if (urlInput && !browserOpen) {
+      urlInput.focus();
+      urlInput.select();
+    }
+  }
+
+  /* The site opens in the Abyss Browser: that view is the home page, not a
+     landing screen of its own. */
+  function openHomePage() {
+    var hash = (location.hash || "").replace(/^#/, "");
+    if (hash && hash !== "home") return;
+    go(VIEWS.browser.href);
   }
 
   function submitOmnibox(value) {
@@ -308,15 +326,6 @@
       closeControlCenter();
       if (window.OSDashboard) window.OSDashboard.toggle();
     });
-
-    var brand = menubar.querySelector(".abyss-brand");
-    brand.addEventListener("click", function (event) {
-      event.preventDefault();
-      showDesktop();
-      if (location.hash !== "#home") location.hash = "home";
-      renderTabs();
-      rememberPage();
-    });
   }
 
   function tabUrl(key) {
@@ -372,7 +381,6 @@
     tabsEl.innerHTML = parts.join("");
     compactTabs();
     syncOmnibox();
-    syncNewTabPage();
   }
 
   /* With a lot of pages open the tabs get narrow; drop the URL to just the
@@ -492,7 +500,6 @@
       syncDock();
       markPageWindows();
       renderTabs();
-      requestAnimationFrame(syncNewTabPage);
       if (ccEl && !ccEl.hidden) paintStatus();
     });
     window.addEventListener("hashchange", function () {
@@ -792,84 +799,7 @@
     mobileBar.querySelector(".abyss-mobile-brand").addEventListener("click", function () {
       closeWindows();
       location.hash = "home";
-    });
-  }
-
-  /* ---------- new tab page ---------- */
-
-  var NEW_TAB_SHORTCUTS = [
-    { key: "games", label: "Games" },
-    { key: "movies", label: "Movies" },
-    { key: "music", label: "Music" },
-    { key: "ai", label: "AI Studio" },
-    { key: "browser", label: "Browser" },
-    { key: "chat", label: "Community" },
-    { key: "vms", label: "Cloud desktops" },
-    { key: "settings", label: "Settings" },
-    { app: "files", label: "Files" },
-    { app: "terminal", label: "Terminal" }
-  ];
-
-  function pageAddress(key) {
-    if (key.indexOf("app:") === 0) return "abyss://app/" + key.slice(4);
-    return tabUrl(key);
-  }
-
-  function buildNewTabPage() {
-    if (newTabEl) return;
-    newTabEl = document.createElement("section");
-    newTabEl.id = "abyss-newtab-page";
-    newTabEl.setAttribute("aria-label", "New tab");
-    newTabEl.hidden = true;
-    newTabEl.innerHTML =
-      '<div class="abyss-newtab-inner">' +
-        '<div class="abyss-newtab-brand"><i aria-hidden="true">A</i><span>Abyss</span></div>' +
-        '<form class="abyss-newtab-search" id="abyss-newtab-form" role="search">' +
-          '<span class="abyss-newtab-search-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.1 13.1 4.1 4.1"/></svg></span>' +
-          '<input id="abyss-newtab-input" type="text" placeholder="Search or type abyss://games" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search or type a page address"/>' +
-        '</form>' +
-        '<div class="abyss-newtab-tiles" id="abyss-newtab-tiles"></div>' +
-      '</div>';
-    body.appendChild(newTabEl);
-    newTabInput = $("abyss-newtab-input");
-    newTabTiles = $("abyss-newtab-tiles");
-    newTabTiles.innerHTML = NEW_TAB_SHORTCUTS.map(function (item) {
-      var id = item.app ? "app/" + item.app : item.key;
-      var glyph = item.app ? "folder" : VIEWS[item.key].glyph;
-      if (item.app === "terminal") glyph = "terminal";
-      return '<button class="abyss-newtab-tile" type="button" data-page="' + escapeAttr(id) + '" title="' + escapeAttr(pageAddress(id)) + '">' +
-        '<span class="abyss-newtab-tile-glyph" aria-hidden="true">' + glyph + '</span>' +
-        '<span class="abyss-newtab-tile-label">' + escapeHtml(item.label) + '</span>' +
-        '<span class="abyss-newtab-tile-url">' + escapeHtml(pageAddress(id)) + '</span>' +
-      '</button>';
-    }).join("");
-    newTabTiles.addEventListener("click", function (event) {
-      var tile = event.target.closest("[data-page]");
-      if (tile) openPage(tile.getAttribute("data-page"));
-    });
-    $("abyss-newtab-form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      var value = String(newTabInput.value || "").trim();
-      if (!value) return;
-      var match = NEW_TAB_SHORTCUTS.filter(function (item) {
-        return item.label.toLowerCase() === value.toLowerCase() || item.key === value.toLowerCase();
-      })[0];
-      if (match) {
-        openPage(match.app ? "app/" + match.app : match.key);
-        return;
-      }
-      submitOmnibox(value);
-    });
-    newTabInput.addEventListener("input", paintShortcutMatches);
-  }
-
-  function paintShortcutMatches() {
-    if (!newTabTiles) return;
-    var query = String(newTabInput.value || "").trim().toLowerCase();
-    Array.prototype.forEach.call(newTabTiles.children, function (tile) {
-      var label = String(tile.getAttribute("title") || "").toLowerCase();
-      var text = String(tile.textContent || "").toLowerCase();
-      tile.hidden = !!query && text.indexOf(query) === -1 && label.indexOf(query) === -1;
+      openHomePage();
     });
   }
 
@@ -885,16 +815,6 @@
     });
   }
 
-  function syncNewTabPage() {
-    if (!newTabEl) return;
-    var routeKey = (location.hash || "").replace(/^#/, "");
-    var open = currentWindows().filter(function (win) { return !win.minimized; });
-    var visible = !open.length && (!routeKey || routeKey === "home");
-    newTabEl.hidden = !visible;
-    if (!visible && newTabInput) newTabInput.value = "";
-    paintShortcutMatches();
-  }
-
   /* ---------- tab wiring ---------- */
 
   function wireTabs() {
@@ -907,6 +827,9 @@
         if (isWindow && window.OSWindows) window.OSWindows.close(closing);
         else if (location.hash && location.hash !== "#home") location.hash = "home";
         else showDesktop();
+        // Closing the last page leaves the desktop, so the tab strip falls back
+        // to the new tab instead of a page that is no longer open.
+        if (!currentWindows().length && location.hash && location.hash !== "#home") location.hash = "home";
         renderTabs();
         syncDock();
         return;
@@ -916,6 +839,11 @@
       var id = tab.getAttribute("data-abyss-tab");
       if (id === "home" || id === "desktop" || id === "newtab") {
         newTab();
+        return;
+      }
+      var open = currentWindows().some(function (win) { return win.id === id; });
+      if (!open) {
+        openPage(tabUrl(id));
         return;
       }
       if (window.OSWindows) window.OSWindows.focus(id);
@@ -939,7 +867,6 @@
     buildMenubar();
     buildDock();
     buildMobileBar();
-    buildNewTabPage();
     markPageWindows();
     renderTabs();
     wireTabs();
@@ -950,6 +877,7 @@
     paintFriends();
     watchFriends();
     renderSystem();
+    openHomePage();
     rememberPage();
     updateNavButtons();
     setInterval(function () {
