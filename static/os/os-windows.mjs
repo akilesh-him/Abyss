@@ -122,7 +122,9 @@
       return;
     }
     if (typeof saved.left === "number") el.style.left = saved.left + "px";
-    if (typeof saved.top === "number") el.style.top = saved.top + "px";
+    // A window saved above the bar (older geometry, or a shorter layout) would
+    // otherwise open with its titlebar hidden under the shell chrome.
+    if (typeof saved.top === "number") el.style.top = Math.max(topInset(), saved.top) + "px";
     if (typeof saved.width === "number") el.style.width = saved.width + "px";
     if (typeof saved.height === "number") el.style.height = saved.height + "px";
   }
@@ -175,10 +177,27 @@
     syncImmersive();
   }
 
+  /* Windows stack above one another but never above the shell chrome (dock,
+     browser bar, control center). Past the ceiling the stack is renumbered
+     from the floor instead of climbing into it. */
+  var Z_FLOOR = 200;
+  var Z_CEILING = 380;
+
+  function nextZ() {
+    if (activeZ >= Z_CEILING) {
+      var ids = Object.keys(windows);
+      ids.forEach(function (key, index) {
+        windows[key].element.style.zIndex = String(Z_FLOOR + index);
+      });
+      activeZ = Z_FLOOR + ids.length;
+    }
+    activeZ += 1;
+    return activeZ;
+  }
+
   function focusWindow(id) {
     if (!windows[id]) return;
-    activeZ++;
-    windows[id].element.style.zIndex = String(activeZ);
+    windows[id].element.style.zIndex = String(nextZ());
     windows[id].element.hidden = false;
     windows[id].minimized = false;
     activeId = id;

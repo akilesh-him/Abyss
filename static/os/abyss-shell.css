@@ -71,7 +71,7 @@
 }
 
 body.abyss-r6[data-layout="os"] {
-  --os-window-top: 104px;
+  --os-window-top: 116px;
   background-color: var(--abyss-bg-base);
   color: var(--abyss-text-primary);
   font-family: var(--abyss-font-sans);
@@ -792,6 +792,7 @@ body.abyss-r6[data-layout="os"] .os-window[data-window-id="vms"] .os-window-titl
 body.abyss-r6[data-layout="os"] .os-window[data-window-id="app:files"] .os-window-title::before { content: "folder"; }
 body.abyss-r6[data-layout="os"] .os-window[data-window-id="app:terminal"] .os-window-title::before { content: "terminal"; }
 body.abyss-r6[data-layout="os"] .os-window[data-window-id="app:studio"] .os-window-title::before { content: "code"; }
+body.abyss-r6[data-layout="os"] .os-window[data-window-id="app:trash"] .os-window-title::before { content: "delete"; }
 
 body.abyss-r6[data-layout="os"] .os-window-app {
   display: none;
@@ -1309,6 +1310,10 @@ body.abyss-r6[data-layout="os"] .os-spotlight__foot kbd {
 
 /* Preview swatches for every wallpaper the site ships, so the shell's picker
    matches the one in Personalization instead of offering flat colours. */
+.abyss-cc-swatch[data-wallpaper="ubuntu-yaru"] {
+  background-image: url("../img/wallpapers/ubuntu-yaru.jpg");
+}
+
 .abyss-cc-swatch[data-wallpaper="alpine"] {
   background-image: url("../img/wallpapers/alpine.jpg");
 }
@@ -2642,6 +2647,76 @@ body.abyss-r6 {
   height: 1px;
   margin: 4px 0;
   background: var(--abyss-yaru-edge);
+}
+
+/* ---- desktop shortcut icons ---- */
+
+#abyss-desktop-icons {
+  position: fixed;
+  top: calc(var(--abyss-bar-h) + 16px);
+  right: 16px;
+  z-index: 2;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 96px;
+}
+
+/* Ubuntu draws these as bare icons with a white label, not frosted tiles. */
+.abyss-desk-icon {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: #ffffff;
+  font-family: var(--abyss-font-sans);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+.abyss-desk-icon:hover,
+.abyss-desk-icon:focus-visible {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+.abyss-desk-icon i {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #ffffff;
+  font-style: normal;
+}
+
+.abyss-desk-icon i .msr {
+  font-size: 40px;
+  line-height: 1;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* The shortcuts belong to the bare desktop; pages and windows cover it. */
+body.abyss-r6.abyss-home #abyss-desktop-icons {
+  display: flex;
+}
+
+@media (max-width: 899px) {
+  body.abyss-r6.abyss-home #abyss-desktop-icons {
+    display: none;
+  }
+}
+
+/* A maximized window stops at the dock, the way Ubuntu keeps the dock visible. */
+@media (min-width: 900px) {
+  body.abyss-r6[data-layout="os"] .os-window.maximized:not(.abyss-page) {
+    left: 60px !important;
+    width: calc(100vw - 60px) !important;
+  }
 }
 
 /* The desktop itself is bare wallpaper: no overlay, no centred content. */

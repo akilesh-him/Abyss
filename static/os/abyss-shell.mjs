@@ -32,7 +32,18 @@
     { id: "apps", label: "Apps", glyph: "apps", launcher: true }
   ];
 
+  /* Trash plus the files app's default folders, like a stock Ubuntu desktop. */
+  var DESKTOP_ICONS = [
+    { id: "trash", label: "Trash", glyph: "delete", trash: true },
+    { id: "desktop", label: "Desktop", glyph: "folder", app: "files", path: "/Desktop" },
+    { id: "documents", label: "Documents", glyph: "folder", app: "files", path: "/Documents" },
+    { id: "downloads", label: "Downloads", glyph: "folder", app: "files", path: "/Downloads" },
+    { id: "pictures", label: "Pictures", glyph: "folder", app: "files", path: "/Pictures" },
+    { id: "music", label: "Music", glyph: "folder", app: "files", path: "/Music" }
+  ];
+
   var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl;
+  var deskIconsEl;
   var topbar, topbarClock, topbarBattery, topbarNet;
   var pageStack = [];
   var pageIndex = -1;
@@ -224,8 +235,22 @@
     }
   }
 
-  function openApp(id) {
-    if (window.OSApps && window.OSApps.open) window.OSApps.open(id);
+  function openApp(id, options) {
+    if (window.OSApps && window.OSApps.open) window.OSApps.open(id, options);
+    rememberPage();
+  }
+
+  /* The shell has no trash can of its own yet, so the icon opens an empty-trash
+     window instead of doing nothing. */
+  function openTrash() {
+    if (window.OSWindows && window.OSWindows.openCustom) {
+      window.OSWindows.openCustom("app:trash", "Trash", null, function (host) {
+        var empty = document.createElement("div");
+        empty.className = "os-empty";
+        empty.textContent = "Trash is empty.";
+        host.appendChild(empty);
+      });
+    }
     rememberPage();
   }
 
@@ -555,6 +580,35 @@
     paintClock();
   }
 
+  /* ---------- desktop icons ----------
+     The right-hand column of Trash and the home folders, the way Ubuntu puts
+     them on a bare desktop. */
+
+  function buildDesktopIcons() {
+    if (deskIconsEl) return;
+    deskIconsEl = document.createElement("div");
+    deskIconsEl.id = "abyss-desktop-icons";
+    deskIconsEl.setAttribute("aria-label", "Desktop shortcuts");
+    deskIconsEl.innerHTML = DESKTOP_ICONS.map(function (item) {
+      return '<button class="abyss-desk-icon" type="button" data-desk="' + item.id + '" title="' + escapeAttr(item.label) + '">' +
+        '<i aria-hidden="true"><span class="msr">' + item.glyph + "</span></i>" +
+        '<span class="abyss-desk-label">' + escapeHtml(item.label) + "</span>" +
+      "</button>";
+    }).join("");
+    body.appendChild(deskIconsEl);
+    deskIconsEl.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-desk]");
+      if (!button) return;
+      var id = button.getAttribute("data-desk");
+      var item = null;
+      for (var i = 0; i < DESKTOP_ICONS.length; i += 1) if (DESKTOP_ICONS[i].id === id) item = DESKTOP_ICONS[i];
+      if (!item) return;
+      if (item.trash) return openTrash();
+      if (item.app) return openApp(item.app, item.path ? { path: item.path } : undefined);
+      if (item.view) return go(VIEWS[item.view].href);
+    });
+  }
+
   /* ---------- dock ---------- */
 
   function buildDock() {
@@ -836,7 +890,7 @@
   }
 
   function watchBattery() {
-    if (!navigator.getBattery) return;
+    if (batteryManager || !navigator.getBattery) return;
     navigator.getBattery().then(function (manager) {
       batteryManager = manager;
       batteryLevel = Math.round((manager.level || 0) * 100);
@@ -1163,6 +1217,7 @@
     applyWallpaper(currentWallpaperKey());
     preseedGeometry();
     buildTopBar();
+    buildDesktopIcons();
     buildMenubar();
     buildDock();
     buildMobileBar();
@@ -1172,6 +1227,9 @@
     wireTabs();
     watchWindows();
     watchLauncher();
+    // The panel shows the charge from the first paint, not only after the
+    // control center has been opened once.
+    watchBattery();
     paintClock();
     paintFriends();
     watchFriends();
