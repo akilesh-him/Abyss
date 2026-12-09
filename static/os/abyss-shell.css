@@ -361,9 +361,12 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
 .abyss-tab {
   display: flex;
   align-items: center;
+  /* Every tab is laid out at the widest tab size, so a short name never leaves
+     a stumpy tab beside a long one; they all shrink together when the strip
+     runs out of room. */
   flex: 0 1 auto;
+  width: 220px;
   min-width: 44px;
-  max-width: 220px;
   height: 32px;
   overflow: hidden;
   border: 1px solid transparent;
