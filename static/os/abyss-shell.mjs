@@ -342,19 +342,47 @@
     return "web";
   }
 
-  /* One browser-style tab: glyph, the abyss:// URL the page lives at, and a
-     close control the CSS only reveals while the pointer is over the tab. */
+  /* Tabs are named the way a browser names them: the page's own name (Games,
+     New Tab, a site's title), never the raw link. */
+  function tabLabel(key, fallback) {
+    var id = String(key == null ? "" : key);
+    if (id === WEB_ID) return web.title || webTitle(web.url) || "New Tab";
+    if (id === "home" || id === "desktop" || id === "newtab") return "New Tab";
+    if (VIEWS[id] && VIEWS[id].title) return VIEWS[id].title;
+    if (fallback) return fallback;
+    var app = id.indexOf("app:") === 0 ? id.slice(4) : id;
+    for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].app === app) return DOCK[i].label;
+    return id.replace(/^(app|missing):?/, "") || "Tab";
+  }
+
+  function tabHost(key) {
+    if (key !== WEB_ID || !web.url) return "";
+    try { return new URL(web.url).hostname; } catch (error) { return ""; }
+  }
+
+  /* A site tab wears the site's own favicon; every other tab keeps its glyph. */
+  function tabIconMarkup(key) {
+    var host = tabHost(key);
+    if (!host) return '<span class="msr abyss-tab-glyph" aria-hidden="true">' + tabGlyph(key) + "</span>";
+    return '<img class="abyss-tab-favicon" alt="" width="16" height="16" data-abyss-favicon="' +
+      escapeAttr(tabGlyph(key)) + '" src="https://www.google.com/s2/favicons?sz=64&domain=' +
+      encodeURIComponent(host.replace(/^www\./i, "")) + '">';
+  }
+
+  /* One browser-style tab: the page icon, the page name, and a close control
+     the CSS only reveals while the pointer is over the tab. */
   function tabMarkup(key, label, active, closable) {
     var url = tabUrl(key);
-    var tooltip = label ? url + " — " + label : url;
+    var name = tabLabel(key, label);
+    var tooltip = name + " — " + url;
     return (
       '<div class="abyss-tab" data-active="' + String(active) + '">' +
         '<button class="abyss-tab-main" type="button" data-abyss-tab="' + escapeAttr(key) + '" title="' + escapeAttr(tooltip) + '">' +
-          '<span class="msr abyss-tab-glyph" aria-hidden="true">' + tabGlyph(key) + "</span>" +
-          '<span class="abyss-tab-url">' + escapeHtml(url) + "</span>" +
+          tabIconMarkup(key) +
+          '<span class="abyss-tab-label">' + escapeHtml(name) + "</span>" +
         "</button>" +
         (closable
-          ? '<button class="abyss-tab-close" type="button" data-abyss-tab-close="' + escapeAttr(key) + '" aria-label="Close ' + escapeAttr(url) + '" title="Close tab">' +
+          ? '<button class="abyss-tab-close" type="button" data-abyss-tab-close="' + escapeAttr(key) + '" aria-label="Close ' + escapeAttr(name) + '" title="Close tab">' +
             '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>' +
             "</button>"
           : "") +
@@ -377,19 +405,43 @@
     if (!active && !route) parts.push(tabMarkup("newtab", "New tab", true, false));
     if (!parts.length) parts.push(tabMarkup(active || "newtab", "New tab", true, false));
     tabsEl.innerHTML = parts.join("");
+    wireFavicons();
     compactTabs();
     syncOmnibox();
     syncNewTabPage();
   }
 
-  /* With a lot of pages open the tabs get narrow; drop the URL to just the
-     glyph there, the way a browser collapses to favicons. */
+  /* A favicon that cannot load (offline, blocked host) leaves the glyph behind
+     so a tab is never blank. */
+  function wireFavicons() {
+    if (!tabsEl) return;
+    Array.prototype.forEach.call(tabsEl.querySelectorAll("img.abyss-tab-favicon"), function (img) {
+      function fallback() {
+        if (!img.parentNode) return;
+        var glyph = document.createElement("span");
+        glyph.className = "msr abyss-tab-glyph";
+        glyph.setAttribute("aria-hidden", "true");
+        glyph.textContent = img.getAttribute("data-abyss-favicon") || "public";
+        img.parentNode.replaceChild(glyph, img);
+      }
+      img.addEventListener("error", fallback);
+      if (img.complete && !img.naturalWidth) fallback();
+    });
+  }
+
+  /* With a lot of pages open the tabs get narrow; drop the name to just the
+     icon there, the way a browser collapses to favicons. */
   function compactTabs() {
     if (!tabsEl) return;
     var tabs = Array.prototype.slice.call(tabsEl.querySelectorAll(".abyss-tab"));
-    // Measure every tab before any of them changes size, or hiding one URL
-    // widens the tabs measured after it.
-    var narrow = tabs.map(function (tab) { return tab.getBoundingClientRect().width < 104; });
+    // Measure every tab before any of them changes size: a name only gives way
+    // to the bare icon once the tab is squeezed near its 44px minimum, and a
+    // long name just ellipsises in a comfortably sized tab.
+    var narrow = tabs.map(function (tab) {
+      var width = tab.getBoundingClientRect().width;
+      // A zero width means the strip is hidden (phone layout), not a tiny tab.
+      return width > 0 && width < 64;
+    });
     tabs.forEach(function (tab, index) { tab.classList.toggle("is-compact", narrow[index]); });
   }
 
@@ -914,20 +966,54 @@
     return "https://www.google.com/search?q=" + encodeURIComponent(query);
   }
 
+  /* "www.stackoverflow.com" reads as "Stackoverflow", "bbc.co.uk" as "BBC", so
+     a site tab shows the site's name instead of its address. */
+  function hostLabel(hostname) {
+    var parts = String(hostname || "").toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+    while (parts.length > 3) parts.shift();
+    var name = parts.length >= 3 && /^(co|com|org|net|gov|edu|ac|or|ne)$/.test(parts[parts.length - 2])
+      ? parts[0]
+      : parts.length > 1 ? parts[parts.length - 2] : parts[0];
+    name = String(name || "").replace(/[-_]+/g, " ").trim();
+    if (!name) return "Web";
+    name = name.length <= 3 ? name.toUpperCase() : name.charAt(0).toUpperCase() + name.slice(1);
+    return name.length > 24 ? name.slice(0, 23) + "…" : name;
+  }
+
   function webTitle(url) {
     var raw = String(url || "");
-    if (!raw) return "New tab";
+    if (!raw) return "New Tab";
     try {
       var parsed = new URL(raw);
       if (/(^|\.)google\.[a-z.]+$/i.test(parsed.hostname) && parsed.pathname === "/search") {
         var query = parsed.searchParams.get("q");
-        if (query) return query;
+        if (query) return query.length > 48 ? query.slice(0, 47) + "…" : query;
       }
-      var path = parsed.pathname.replace(/\/+$/, "").replace(/\//g, " / ");
-      var title = parsed.hostname.replace(/^www\./i, "") + (path ? " / " + path : "");
-      return title.length > 48 ? title.slice(0, 47) + "…" : title;
+      return hostLabel(parsed.hostname);
     } catch (error) {
       return raw.length > 48 ? raw.slice(0, 47) + "…" : raw;
+    }
+  }
+
+  /* The proxy renders the page on this origin, so when its document is readable
+     the tab takes the real page title ("Google", "GitHub"); the host label is
+     the fallback for engines that keep the frame opaque. */
+  function probeWebTitle(token, attempt) {
+    if (token !== web.generation || !web.frame) return;
+    var title = "";
+    try {
+      var doc = web.frame.contentDocument;
+      if (doc && doc.title) title = String(doc.title).replace(/\s+/g, " ").trim();
+    } catch (error) { title = ""; }
+    if (title) {
+      if (title !== web.title) {
+        web.title = title;
+        paintWeb();
+      }
+      return;
+    }
+    if ((attempt || 0) < 4) {
+      setTimeout(function () { probeWebTitle(token, (attempt || 0) + 1); }, 700 * ((attempt || 0) + 1));
     }
   }
 
@@ -984,9 +1070,11 @@
             web.url = String(event.url);
             web.title = webTitle(web.url);
             paintWeb();
+            probeWebTitle(token, 0);
           });
           if (web.status) web.status.hidden = true;
           client.go(url);
+          probeWebTitle(token, 0);
         })
         .catch(function (error) {
           if (token !== web.generation) return;
@@ -1000,6 +1088,7 @@
     }
     try {
       web.client.go(url);
+      probeWebTitle(token, 0);
     } catch (error) {
       if (web.status) {
         web.status.hidden = false;

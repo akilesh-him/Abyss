@@ -347,7 +347,7 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
 }
 
 /* Open pages are browser tabs: shrinking, individually closable, and labelled
-   with the abyss:// URL the page lives at. */
+   with the page's name and icon rather than its address. */
 .abyss-tabs {
   display: flex;
   align-items: flex-end;
@@ -415,7 +415,15 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   font-size: 14px;
 }
 
-.abyss-tab-url {
+.abyss-tab-favicon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.abyss-tab-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -427,7 +435,7 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   padding-left: 4px;
 }
 
-.abyss-tab.is-compact .abyss-tab-url {
+.abyss-tab.is-compact .abyss-tab-label {
   display: none;
 }
 
