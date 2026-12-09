@@ -2581,7 +2581,7 @@ body.abyss-r6 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   width: 60px;
   height: auto;
   padding: 12px 0 16px;
@@ -2644,19 +2644,6 @@ body.abyss-r6 {
   background: var(--abyss-yaru-edge);
 }
 
-/* ---- desktop shortcut icons ---- */
-
-#abyss-desktop-icons {
-  position: fixed;
-  top: calc(var(--abyss-bar-h) + 16px);
-  right: 16px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 96px;
-}
-
 /* The desktop itself is bare wallpaper: no overlay, no centred content. */
 body.abyss-r6 #abyss-newtab-page {
   padding: 0;
@@ -2664,79 +2651,14 @@ body.abyss-r6 #abyss-newtab-page {
   background: none;
 }
 
-.abyss-desk-icon {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  padding: 8px 4px 6px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: none;
-  color: #ffffff;
-  font-family: var(--abyss-font-sans);
-  font-size: 11.5px;
-  cursor: pointer;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
-}
-
-.abyss-desk-icon:hover,
-.abyss-desk-icon:focus-visible {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.14);
-  outline: none;
-}
-
-/* Monochrome frosted-glass tiles: no brand colours, just light and blur over
-   whatever wallpaper is behind them. */
-.abyss-desk-icon i {
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 16px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 24px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(16px) saturate(115%);
-  -webkit-backdrop-filter: blur(16px) saturate(115%);
-  color: #ffffff;
-  font-style: normal;
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease;
-}
-
-.abyss-desk-icon i .msr {
-  font-size: 25px;
-  filter: grayscale(1);
-  opacity: 0.95;
-}
-
-.abyss-desk-icon[data-desk] i:hover {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.1) 100%);
-  border-color: rgba(255, 255, 255, 0.38);
-}
-
 @media (max-width: 899px) {
-  #abyss-topbar,
-  #abyss-desktop-icons {
+  #abyss-topbar {
     display: none !important;
   }
 
   body.abyss-r6 {
     --abyss-bar-h: 94px;
   }
-}
-
-/* ---- desktop icons only on the bare desktop ---- */
-
-#abyss-desktop-icons {
-  display: none;
-}
-
-body.abyss-r6.abyss-home #abyss-desktop-icons {
-  display: flex;
 }
 
 /* ---- the dock sits over the desktop; page content clears it ---- */
@@ -2758,36 +2680,47 @@ body.abyss-r6.abyss-home #abyss-desktop-icons {
   }
 }
 
-/* ---- dock tiles: no brand colour, frosted glass over the wallpaper ---- */
+/* ---- dock icons: app glyphs straight on the strip, no tiles ---- */
 
 .abyss-dock-app[data-dock] {
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 6px 14px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(16px) saturate(115%);
-  -webkit-backdrop-filter: blur(16px) saturate(115%);
-  color: #ffffff;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .abyss-dock-app[data-dock] .msr {
-  filter: grayscale(1);
-  opacity: 0.95;
+  font-size: 26px;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
 }
+
+/* Every app keeps its own colour, the way dock artwork does. */
+.abyss-dock-app[data-dock="apps"] .msr { color: #d9d9e0; }
+.abyss-dock-app[data-dock="files"] .msr { color: #f2a33c; }
+.abyss-dock-app[data-dock="games"] .msr { color: #ff7a45; }
+.abyss-dock-app[data-dock="weball"] .msr { color: #63a6ff; }
+.abyss-dock-app[data-dock="movies"] .msr { color: #f06a74; }
+.abyss-dock-app[data-dock="music"] .msr { color: #3fd39a; }
+.abyss-dock-app[data-dock="ai"] .msr { color: #c08bff; }
+.abyss-dock-app[data-dock="chat"] .msr { color: #59a2ff; }
+.abyss-dock-app[data-dock="terminal"] .msr { color: #ececf1; }
+.abyss-dock-app[data-dock="settings"] .msr { color: #c9c9d2; }
 
 .abyss-dock-app[data-dock]:hover,
 .abyss-dock-app[data-dock]:focus-visible {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.09) 100%);
+  background: rgba(255, 255, 255, 0.12);
+  filter: none;
 }
 
 .abyss-dock-app[data-dock][data-active="true"] {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.28),
-    0 6px 16px rgba(0, 0, 0, 0.4);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* The app grid sits at the bottom of the dock, like the GNOME overview button. */
+#abyss-dock [data-dock="apps"] {
+  margin-top: auto;
 }
 
 /* ---- wallpaper sits a little lower ---- */
@@ -2886,9 +2819,5 @@ body.abyss-r6[data-layout="os"] .os-win-btn.close:hover {
 
   body.abyss-r6 {
     --abyss-bar-h: 136px;
-  }
-
-  body.abyss-r6.abyss-home #abyss-desktop-icons {
-    display: none;
   }
 }
