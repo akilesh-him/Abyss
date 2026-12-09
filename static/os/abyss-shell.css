@@ -2780,8 +2780,11 @@ body.abyss-r6[data-layout="os"] .os-win-btn {
   border-radius: 50%;
   background: #4c4c51;
   color: #ececec;
-  font-size: 12px;
+  /* The glyph is drawn by ::after; the button's own "x" "-" "+" text would
+     sit on top of it and double the symbol. */
+  font-size: 0;
   line-height: 1;
+  overflow: hidden;
 }
 
 body.abyss-r6[data-layout="os"] .os-win-btn:hover {
