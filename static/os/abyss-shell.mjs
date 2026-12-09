@@ -32,13 +32,14 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
+  /* Trash plus the files app's default folders, like a stock Ubuntu desktop. */
   var DESKTOP_ICONS = [
-    { id: "games", label: "Games", glyph: "sports_esports", view: "games" },
-    { id: "ai", label: "AI Studio", glyph: "auto_awesome", view: "ai" },
-    { id: "terminal", label: "Terminal", glyph: "terminal", app: "terminal" },
-    { id: "files", label: "Files", glyph: "folder", app: "files" },
-    { id: "chat", label: "Community", glyph: "forum", view: "chat" },
-    { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
+    { id: "trash", label: "Trash", glyph: "delete", trash: true },
+    { id: "desktop", label: "Desktop", glyph: "folder", app: "files", path: "/Desktop" },
+    { id: "documents", label: "Documents", glyph: "folder", app: "files", path: "/Documents" },
+    { id: "downloads", label: "Downloads", glyph: "folder", app: "files", path: "/Downloads" },
+    { id: "pictures", label: "Pictures", glyph: "folder", app: "files", path: "/Pictures" },
+    { id: "music", label: "Music", glyph: "folder", app: "files", path: "/Music" }
   ];
 
   var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl;
@@ -233,8 +234,22 @@
     }
   }
 
-  function openApp(id) {
-    if (window.OSApps && window.OSApps.open) window.OSApps.open(id);
+  function openApp(id, options) {
+    if (window.OSApps && window.OSApps.open) window.OSApps.open(id, options);
+    rememberPage();
+  }
+
+  /* The shell has no trash can of its own yet, so the icon opens an empty-trash
+     window instead of doing nothing. */
+  function openTrash() {
+    if (window.OSWindows && window.OSWindows.openCustom) {
+      window.OSWindows.openCustom("app:trash", "Trash", null, function (host) {
+        var empty = document.createElement("div");
+        empty.className = "os-empty";
+        empty.textContent = "Trash is empty.";
+        host.appendChild(empty);
+      });
+    }
     rememberPage();
   }
 
@@ -586,7 +601,8 @@
       var item = null;
       for (var i = 0; i < DESKTOP_ICONS.length; i += 1) if (DESKTOP_ICONS[i].id === id) item = DESKTOP_ICONS[i];
       if (!item) return;
-      if (item.app) return openApp(item.app);
+      if (item.trash) return openTrash();
+      if (item.app) return openApp(item.app, item.path ? { path: item.path } : undefined);
       if (item.view) return go(VIEWS[item.view].href);
     });
   }
