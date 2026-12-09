@@ -110,6 +110,42 @@
     lsSet('stash_tab_icon', settings.tabIcon);
   }
 
+  function svgIcon(body) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + body + '</svg>');
+  }
+  /* The icon choices offered by the Settings tab disguise card. Inline SVG
+     keeps them working offline instead of depending on a favicon service. */
+  var TAB_ICONS = [
+    { name: 'Abyss', src: 'img/logo.png' },
+    { name: 'Google Drive', src: svgIcon('<path d="M17.6 6h12.8l12.9 22.4H30.5z" fill="#0f9d58"/><path d="M17.6 6 4.7 28.4l6.4 11.2L24 17.2z" fill="#fbbc04"/><path d="M4.7 28.4h12.9l6.4 11.2H11.1z" fill="#4285f4"/>') },
+    { name: 'Google Classroom', src: svgIcon('<rect x="4" y="4" width="40" height="40" rx="9" fill="#0f9d58"/><rect x="12" y="11" width="24" height="17" rx="2" fill="#f1f3f4"/><circle cx="24" cy="30" r="4" fill="#fbbc04"/><path d="M17 40c0-4 3-6.5 7-6.5s7 2.5 7 6.5z" fill="#fbbc04"/>') },
+    { name: 'Google Docs', src: svgIcon('<path d="M11 4h17l9 9v31H11z" fill="#4285f4"/><path d="M28 4l9 9h-9z" fill="#a1c2fa"/><path d="M17 21h17M17 27h17M17 33h11" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>') },
+    { name: 'Gmail', src: svgIcon('<rect x="4" y="10" width="40" height="28" rx="4" fill="#f1f3f4"/><path d="M6 13l18 13 18-13" fill="none" stroke="#ea4335" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>') }
+  ];
+
+  /* The tab disguise card paints the page title and favicon from these two
+     settings; both are kept on this device so a reload keeps the disguise. */
+  function applyTabDisguise() {
+    document.title = settings.tabName || 'Abyss';
+    var favicon = document.getElementById('site-favicon');
+    if (favicon) favicon.setAttribute('href', settings.tabIcon || 'img/logo.png');
+  }
+
+  function saveTabName(value) {
+    var name = String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 40) || 'Abyss';
+    settings.tabName = name;
+    lsSet('stash_tab_name', name);
+    applyTabDisguise();
+    return name;
+  }
+
+  function setTabIcon(src) {
+    if (!src) return;
+    settings.tabIcon = src;
+    lsSet('stash_tab_icon', src);
+    applyTabDisguise();
+  }
+
   function setSiteTheme(key, save) {
     if (!THEMES[key]) key = 'default';
     settings.theme = key;
@@ -183,20 +219,20 @@
   }
   setInterval(tick, 15000);
 
-  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, paintPlaytime: paintPlaytime, tick: tick, fetchWithTimeout: fetchWithTimeout, iconFallback: iconFallback };
+  window.UBG = { settings: settings, themes: THEMES, wallpapers: WALLPAPERS, tabIcons: TAB_ICONS, setSiteTheme: setSiteTheme, setWallpaper: setWallpaper, saveTabName: saveTabName, setTabIcon: setTabIcon, paintPlaytime: paintPlaytime, tick: tick, fetchWithTimeout: fetchWithTimeout, iconFallback: iconFallback };
 
   setSiteTheme(settings.theme, false);
   setWallpaper(settings.wallpaper, false);
 
   document.body.setAttribute('data-layout', 'os');
   window.dispatchEvent(new CustomEvent('ubglayout', { detail: 'os' }));
-  if (settings.tabName) { document.title = settings.tabName; }
+  applyTabDisguise();
   document.addEventListener('DOMContentLoaded', function () { tick(); paintPlaytime(); });
 
   window.enterUBGMain = function () {
     document.body.classList.remove('landing');
     document.getElementById('shell').inert = false;
-    document.title = settings.tabName || 'Abyss';
+    applyTabDisguise();
     window.scrollTo(0, 0);
     window.dispatchEvent(new CustomEvent('ubgenter'));
     var heading = document.querySelector('.view:not([hidden]) h1');

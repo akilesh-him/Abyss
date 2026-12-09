@@ -407,6 +407,7 @@
     tabsEl.innerHTML = parts.join("");
     wireFavicons();
     compactTabs();
+    revealActiveTab();
     syncOmnibox();
     syncNewTabPage();
   }
@@ -443,6 +444,18 @@
       return width > 0 && width < 64;
     });
     tabs.forEach(function (tab, index) { tab.classList.toggle("is-compact", narrow[index]); });
+  }
+
+  /* With more tabs than the strip can show, the current page's tab is scrolled
+     into view instead of sitting clipped past the edge. */
+  function revealActiveTab() {
+    if (!tabsEl) return;
+    var tab = tabsEl.querySelector('.abyss-tab[data-active="true"]');
+    if (!tab || tabsEl.scrollWidth <= tabsEl.clientWidth) return;
+    var strip = tabsEl.getBoundingClientRect();
+    var box = tab.getBoundingClientRect();
+    if (box.left < strip.left) tabsEl.scrollLeft -= strip.left - box.left;
+    else if (box.right > strip.right) tabsEl.scrollLeft += box.right - strip.right;
   }
 
   function renderSystem() {
@@ -872,7 +885,7 @@
     newTabEl.hidden = true;
     newTabEl.innerHTML =
       '<div class="abyss-newtab-inner">' +
-        '<div class="abyss-newtab-brand"><i aria-hidden="true">A</i><span>Abyss</span></div>' +
+        '<div class="abyss-newtab-brand"><i aria-hidden="true"><img src="img/logo.png" alt=""/></i><span>Abyss</span></div>' +
         '<form class="abyss-newtab-search" id="abyss-newtab-form" role="search">' +
           '<span class="abyss-newtab-search-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.1 13.1 4.1 4.1"/></svg></span>' +
           '<input id="abyss-newtab-input" type="text" placeholder="Search or type abyss://games" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search or type a page address"/>' +

@@ -1888,14 +1888,49 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
 
 @media (max-width: 899px) {
   body.abyss-r6 {
-    --abyss-bar-h: 56px;
+    /* status bar plus the tab strip the phone keeps underneath it */
+    --abyss-bar-h: 94px;
   }
 
-  #abyss-menubar,
   #abyss-dock,
   #abyss-control-center,
   body.abyss-r6[data-layout="os"] .cs-dashboard {
     display: none !important;
+  }
+
+  /* Phones keep the tab strip: it sits under the status bar and scrolls
+     sideways instead of running off the edge. The toolbar (address bar and
+     window controls) stays desktop-only. */
+  #abyss-menubar {
+    display: block;
+    top: 56px;
+    grid-template-rows: none;
+    height: 38px;
+    z-index: 490;
+  }
+
+  #abyss-menubar .abyss-toolbar,
+  #abyss-menubar .abyss-brand {
+    display: none;
+  }
+
+  .abyss-tabstrip {
+    padding: 6px 12px 0;
+  }
+
+  .abyss-tabs {
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .abyss-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .abyss-tab {
+    width: 168px;
   }
 
   #abyss-mobilebar {
@@ -1958,7 +1993,7 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
   }
 
   body.abyss-r6[data-layout="os"] #v-home {
-    padding-top: 56px;
+    padding-top: var(--abyss-bar-h);
   }
 
   body.abyss-r6[data-layout="os"] #tabbar {
@@ -2022,12 +2057,12 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
   }
 
   body.abyss-r6[data-layout="os"] .view {
-    padding-top: 72px;
+    padding-top: calc(var(--abyss-bar-h) + 8px);
     padding-bottom: 86px;
   }
 
   #v-games {
-    padding-top: 72px !important;
+    padding-top: calc(var(--abyss-bar-h) + 8px) !important;
   }
 
   #v-games .tile .fav {
@@ -2058,10 +2093,10 @@ body.abyss-r6[data-layout="os"] #v-games .tile .fav.on {
 
   body.abyss-r6[data-layout="os"] .os-window,
   body.abyss-r6[data-layout="os"] .os-window.maximized {
-    top: 56px !important;
+    top: var(--abyss-bar-h) !important;
     left: 0 !important;
     width: 100vw !important;
-    height: calc(100vh - 130px) !important;
+    height: calc(100vh - var(--abyss-bar-h) - 74px) !important;
     border: 0;
     border-radius: 0;
   }
@@ -2200,12 +2235,22 @@ body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body > .view {
   place-items: center;
   width: 34px;
   height: 34px;
+  overflow: hidden;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.16);
   font-style: normal;
   font-size: 17px;
   font-weight: 700;
+}
+
+/* The Abyss logo art sits on solid black; screening it lets the mark glow on
+   the tile instead of showing a black square. */
+.abyss-newtab-brand i img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
 }
 
 .abyss-newtab-search {

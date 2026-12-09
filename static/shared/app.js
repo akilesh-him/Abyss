@@ -314,6 +314,13 @@
     var S = window.UBG.settings, T = window.UBG.themes;
     $('#theme-grid').innerHTML = Object.keys(T).map(function (k) { var t = T[k]; return '<button type="button" class="theme-card' + (S.theme === k ? ' on' : '') + '" data-theme-key="' + k + '"><span class="prev"><i style="background:' + t.bg + '"></i><i style="background:' + t.panel + '"></i><i style="background:' + t.accent + '"></i><i style="background:' + t.accent2 + '"></i></span><b>' + t.name + '</b></button>'; }).join('');
     $('#wallpaper-grid').innerHTML = Object.keys(window.UBG.wallpapers).map(function (k) { var wallpaper = window.UBG.wallpapers[k]; return '<button type="button" class="wallpaper-card' + (S.wallpaper === k ? ' on' : '') + '" data-wallpaper-key="' + k + '" aria-pressed="' + (S.wallpaper === k) + '"><span class="wallpaper-preview wallpaper-' + k + '" aria-hidden="true"></span><b>' + wallpaper.name + '</b></button>'; }).join('');
+    var iconRow = $('#tab-icons');
+    if (iconRow) iconRow.innerHTML = (window.UBG.tabIcons || []).map(function (icon) {
+      var on = S.tabIcon === icon.src;
+      return '<button type="button" class="icon-pick' + (on ? ' on' : '') + '" data-icon="' + icon.src + '" title="' + icon.name + '" aria-label="' + icon.name + '" aria-pressed="' + on + '"><img src="' + icon.src + '" alt=""/></button>';
+    }).join('');
+    var tabName = $('#tab-name-input');
+    if (tabName) tabName.value = S.tabName || '';
     $('#toggle-ram-opt').checked = S.ramOpt; $('#toggle-ult-opt').checked = S.ultOpt;
     $('#toggle-ram-opt').setAttribute('aria-checked', String(S.ramOpt)); $('#toggle-ult-opt').setAttribute('aria-checked', String(S.ultOpt)); $('#toggle-effects').setAttribute('aria-checked', String(!!S.effects));
     document.documentElement.classList.toggle('reduce-motion', !!S.effects);
@@ -403,9 +410,17 @@
     on(settingsEl, 'click', function (e) {
       var th = e.target.closest('[data-theme-key]'); if (th) return window.UBG.setSiteTheme(th.getAttribute('data-theme-key'));
       var wallpaper = e.target.closest('[data-wallpaper-key]'); if (wallpaper) return window.UBG.setWallpaper(wallpaper.getAttribute('data-wallpaper-key'));
-      var ic = e.target.closest('.icon-pick'); if (ic) { window.UBG.setTabIcon(ic.getAttribute('data-icon')); }
+      var ic = e.target.closest('.icon-pick');
+      if (ic) {
+        window.UBG.setTabIcon(ic.getAttribute('data-icon'));
+        $$('#tab-icons .icon-pick').forEach(function (b) {
+          var on = b === ic;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      }
     });
-    on($('#tab-name-save'), 'click', function () { window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
+    on($('#tab-name-save'), 'click', function () { $('#tab-name-input').value = window.UBG.saveTabName($('#tab-name-input').value); U.toast('Tab name saved'); });
     on($('#toggle-ram-opt'), 'change', function (e) { window.UBG.settings.ramOpt = e.target.checked; U.lsSet('stash_ram_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
     on($('#toggle-ult-opt'), 'change', function (e) { window.UBG.settings.ultOpt = e.target.checked; U.lsSet('stash_ult_opt', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); });
     on($('#toggle-effects'), 'change', function (e) { window.UBG.settings.effects = e.target.checked; U.lsSet('stash_effects', e.target.checked); e.target.setAttribute('aria-checked', String(e.target.checked)); document.documentElement.classList.toggle('reduce-motion', e.target.checked); });
