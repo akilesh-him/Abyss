@@ -2447,7 +2447,7 @@ body.abyss-r6 {
 }
 
 body.abyss-r6 {
-  --abyss-bar-h: 112px;
+  --abyss-bar-h: 108px;
   --abyss-purple-400: var(--abyss-yaru-orange-soft);
   --abyss-purple-500: var(--abyss-yaru-orange);
   --abyss-purple-600: #c34113;
@@ -2465,12 +2465,12 @@ body.abyss-r6 {
   z-index: 600;
   display: flex;
   align-items: center;
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
   background: var(--abyss-yaru-panel);
   color: #f7f7f7;
   font-family: var(--abyss-font-sans);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   user-select: none;
 }
@@ -2522,8 +2522,8 @@ body.abyss-r6 {
 }
 
 .abyss-top-icon svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 .abyss-top-net[data-online="false"] {
@@ -2554,7 +2554,7 @@ body.abyss-r6 {
 
 /* The browser bar sits directly under the panel. */
 #abyss-menubar {
-  top: 32px;
+  top: 28px;
   height: 80px;
 }
 
