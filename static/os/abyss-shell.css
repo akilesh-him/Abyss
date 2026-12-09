@@ -2758,39 +2758,46 @@ body.abyss-r6.abyss-home #abyss-desktop-icons {
   }
 }
 
-/* ---- dock icon colours (Yaru-style tiles) ---- */
+/* ---- dock tiles: no brand colour, frosted glass over the wallpaper ---- */
 
-.abyss-dock-app[data-dock="games"] { background: linear-gradient(160deg, #e95420, #b8390d); }
-.abyss-dock-app[data-dock="weball"] { background: linear-gradient(160deg, #3f8ef7, #1c5bb8); }
-.abyss-dock-app[data-dock="movies"] { background: linear-gradient(160deg, #d64550, #8f1f2b); }
-.abyss-dock-app[data-dock="music"] { background: linear-gradient(160deg, #2bb673, #16714a); }
-.abyss-dock-app[data-dock="ai"] { background: linear-gradient(160deg, #8e44ad, #5b2c6f); }
-.abyss-dock-app[data-dock="chat"] { background: linear-gradient(160deg, #2f80ed, #1b4f9c); }
-.abyss-dock-app[data-dock="files"] { background: linear-gradient(160deg, #f2a33c, #c9771d); }
-.abyss-dock-app[data-dock="terminal"] { background: linear-gradient(160deg, #3b3b3b, #151515); }
-.abyss-dock-app[data-dock="settings"] { background: linear-gradient(160deg, #5c5c66, #2a2a31); }
-.abyss-dock-app[data-dock="apps"] { background: linear-gradient(160deg, #4a4a52, #232329); }
-
-.abyss-dock-app[data-dock="apps"],
-.abyss-dock-app[data-dock="games"],
-.abyss-dock-app[data-dock="weball"],
-.abyss-dock-app[data-dock="movies"],
-.abyss-dock-app[data-dock="music"],
-.abyss-dock-app[data-dock="ai"],
-.abyss-dock-app[data-dock="chat"],
-.abyss-dock-app[data-dock="files"],
-.abyss-dock-app[data-dock="terminal"],
-.abyss-dock-app[data-dock="settings"] {
+.abyss-dock-app[data-dock] {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    0 6px 14px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(16px) saturate(115%);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
   color: #ffffff;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
-.abyss-dock-app[data-dock]:hover {
-  filter: brightness(1.12);
+.abyss-dock-app[data-dock] .msr {
+  filter: grayscale(1);
+  opacity: 0.95;
 }
 
-.abyss-dock-app[data-active="true"] {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.45);
+.abyss-dock-app[data-dock]:hover,
+.abyss-dock-app[data-dock]:focus-visible {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.09) 100%);
+}
+
+.abyss-dock-app[data-dock][data-active="true"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* ---- wallpaper sits a little lower ---- */
+
+/* The panel and browser bar cover the top of the screen, so the wallpaper is
+   nudged down and slightly enlarged to keep its artwork in the visible desktop
+   area instead of hiding under the chrome. */
+body.abyss-r6[data-layout="os"].wallpaper-photo {
+  background-size: auto 112% !important;
+  background-position: 50% calc(50% + 42px) !important;
 }
 
 /* ---- Yaru window chrome ---- */
