@@ -122,8 +122,8 @@ test("wallpaper choices persist and invalid choices reset to plain", async () =>
   assert.equal(attributes["data-wallpaper"], "motion-naruto");
   assert.equal(saved.get("stash_wallpaper"), "motion-naruto");
   context.window.UBG.setWallpaper("unrecognized");
-  assert.equal(attributes["data-wallpaper"], "anime-gojo");
-  assert.equal(saved.get("stash_wallpaper"), "anime-gojo");
+  assert.equal(attributes["data-wallpaper"], "ubuntu-yaru");
+  assert.equal(saved.get("stash_wallpaper"), "ubuntu-yaru");
   /* The desktop is the only layout: core pins data-layout and exposes no
      layout switch at all. */
   assert.equal(attributes["data-layout"], "os");

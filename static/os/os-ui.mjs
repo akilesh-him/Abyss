@@ -21,9 +21,10 @@ const DRIVE_ICON =
       "</svg>",
   );
 
-const WALLPAPER_ORDER = ["alpine", "anime-gojo", "anime-naruto", "motion-naruto", "motion-gojo"];
+const WALLPAPER_ORDER = ["ubuntu-yaru", "alpine", "anime-gojo", "anime-naruto", "motion-naruto", "motion-gojo"];
 
 const WALLPAPER_ACCENTS = {
+  "ubuntu-yaru": "#e95420",
   alpine: "#60a5fa",
   "anime-gojo": "#8b7bff",
   "anime-naruto": "#ff9f43",

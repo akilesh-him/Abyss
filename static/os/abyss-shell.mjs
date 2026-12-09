@@ -32,7 +32,17 @@
     { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
   ];
 
-  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl, newTabInput, newTabTiles;
+  var DESKTOP_ICONS = [
+    { id: "games", label: "Games", glyph: "sports_esports", view: "games" },
+    { id: "ai", label: "AI Studio", glyph: "auto_awesome", view: "ai" },
+    { id: "terminal", label: "Terminal", glyph: "terminal", app: "terminal" },
+    { id: "files", label: "Files", glyph: "folder", app: "files" },
+    { id: "chat", label: "Community", glyph: "forum", view: "chat" },
+    { id: "settings", label: "Settings", glyph: "tune", view: "settings" }
+  ];
+
+  var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl;
+  var topbar, topbarClock, topbarBattery, topbarNet, deskIconsEl;
   var pageStack = [];
   var pageIndex = -1;
   var stepping = false;
@@ -184,7 +194,7 @@
     if (location.hash !== "#home") location.hash = "home";
     renderTabs();
     rememberPage();
-    var target = newTabInput && !newTabEl.hidden ? newTabInput : urlInput;
+    var target = urlInput;
     if (target) target.focus();
     if (target === urlInput) urlInput.select();
   }
@@ -482,6 +492,9 @@
       now.toLocaleDateString([], { month: "short", day: "numeric" }) +
       "  " + now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (clockLabel) clockLabel.textContent = text;
+    if (topbarClock) topbarClock.textContent = text;
+    if (topbarBattery) topbarBattery.textContent = batteryLevel == null ? "" : batteryLevel + "%";
+    if (topbarNet) topbarNet.setAttribute("data-online", String(navigator.onLine));
     var mobileClock = $("abyss-mobile-clock");
     if (mobileClock) mobileClock.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     if (ccTime) ccTime.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -508,6 +521,74 @@
     if (!source) return setTimeout(watchFriends, 600);
     paintFriends();
     new MutationObserver(paintFriends).observe(source, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ---------- Ubuntu top bar ----------
+     The GNOME panel above the browser bar: Activities on the left, the clock in
+     the middle, and the system indicators on the right. */
+
+  function buildTopBar() {
+    if (topbar) return;
+    topbar = document.createElement("header");
+    topbar.id = "abyss-topbar";
+    topbar.setAttribute("role", "banner");
+    topbar.innerHTML =
+      '<button class="abyss-top-act" id="abyss-activities" type="button">Activities</button>' +
+      '<button class="abyss-top-clock" id="abyss-top-clock" type="button" aria-label="Date and time"></button>' +
+      '<div class="abyss-top-status">' +
+        '<span class="abyss-top-icon abyss-top-net" id="abyss-top-net" aria-label="Network" role="img">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a14 14 0 0 1 20 0M5 12a9.5 9.5 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.1"/></svg>' +
+        "</span>" +
+        '<span class="abyss-top-icon abyss-top-vol" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>' +
+        "</span>" +
+        '<span class="abyss-top-icon abyss-top-batt" id="abyss-top-batt" aria-label="Battery" role="img">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>' +
+          '<b id="abyss-top-batt-label"></b>' +
+        "</span>" +
+        '<button class="abyss-top-menu" id="abyss-top-menu" type="button" aria-label="System menu" aria-expanded="false">' +
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 8 9.5l3-3"/></svg>' +
+        "</button>" +
+      "</div>";
+    body.appendChild(topbar);
+
+    topbarClock = $("abyss-top-clock");
+    topbarBattery = $("abyss-top-batt-label");
+    topbarNet = $("abyss-top-net");
+    $("abyss-activities").addEventListener("click", openLauncher);
+    topbarClock.addEventListener("click", toggleControlCenter);
+    $("abyss-top-menu").addEventListener("click", function () {
+      toggleControlCenter();
+      this.setAttribute("aria-expanded", String(!ccEl || !ccEl.hidden));
+    });
+    paintClock();
+  }
+
+  /* ---------- desktop icons ----------
+     The right-hand column of shortcuts on the Ubuntu desktop. */
+
+  function buildDesktopIcons() {
+    if (deskIconsEl) return;
+    deskIconsEl = document.createElement("div");
+    deskIconsEl.id = "abyss-desktop-icons";
+    deskIconsEl.setAttribute("aria-label", "Desktop shortcuts");
+    deskIconsEl.innerHTML = DESKTOP_ICONS.map(function (item) {
+      return '<button class="abyss-desk-icon" type="button" data-desk="' + item.id + '">' +
+        '<i aria-hidden="true"><span class="msr">' + item.glyph + "</span></i>" +
+        '<span class="abyss-desk-label">' + escapeHtml(item.label) + "</span>" +
+      "</button>";
+    }).join("");
+    body.appendChild(deskIconsEl);
+    deskIconsEl.addEventListener("click", function (event) {
+      var button = event.target.closest("[data-desk]");
+      if (!button) return;
+      var id = button.getAttribute("data-desk");
+      var item = null;
+      for (var i = 0; i < DESKTOP_ICONS.length; i += 1) if (DESKTOP_ICONS[i].id === id) item = DESKTOP_ICONS[i];
+      if (!item) return;
+      if (item.app) return openApp(item.app);
+      if (item.view) return go(VIEWS[item.view].href);
+    });
   }
 
   /* ---------- dock ---------- */
@@ -734,6 +815,7 @@
       var stored = localStorage.getItem("abyss_wallpaper");
       if (stored && catalog[stored]) return stored;
     } catch (error) {}
+    if (catalog["ubuntu-yaru"]) return "ubuntu-yaru";
     if (catalog["anime-gojo"]) return "anime-gojo";
     var keys = Object.keys(catalog);
     return keys.length ? keys[0] : "";
@@ -860,79 +942,16 @@
 
   /* ---------- new tab page ---------- */
 
-  var NEW_TAB_SHORTCUTS = [
-    { key: "games", label: "Games" },
-    { key: "movies", label: "Movies" },
-    { key: "music", label: "Music" },
-    { key: "ai", label: "AI Studio" },
-    { key: "chat", label: "Community" },
-    { key: "vms", label: "Cloud desktops" },
-    { key: "settings", label: "Settings" },
-    { app: "files", label: "Files" },
-    { app: "terminal", label: "Terminal" }
-  ];
-
-  function pageAddress(key) {
-    if (key.indexOf("app:") === 0) return "abyss://app/" + key.slice(4);
-    return tabUrl(key);
-  }
-
+  /* The desktop between the panel and the dock is the new tab page. It is bare
+     wallpaper on purpose: the search field and the Abyss launcher live in the
+     browser bar at the top of the screen, so nothing covers the desktop. */
   function buildNewTabPage() {
     if (newTabEl) return;
     newTabEl = document.createElement("section");
     newTabEl.id = "abyss-newtab-page";
-    newTabEl.setAttribute("aria-label", "New tab");
+    newTabEl.setAttribute("aria-label", "Desktop");
     newTabEl.hidden = true;
-    newTabEl.innerHTML =
-      '<div class="abyss-newtab-inner">' +
-        '<div class="abyss-newtab-brand"><i aria-hidden="true"><img src="img/logo.png" alt=""/></i><span>Abyss</span></div>' +
-        '<form class="abyss-newtab-search" id="abyss-newtab-form" role="search">' +
-          '<span class="abyss-newtab-search-icon" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="9" r="5.4"/><path d="m13.1 13.1 4.1 4.1"/></svg></span>' +
-          '<input id="abyss-newtab-input" type="text" placeholder="Search or type abyss://games" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Search or type a page address"/>' +
-        '</form>' +
-        '<div class="abyss-newtab-tiles" id="abyss-newtab-tiles"></div>' +
-      '</div>';
     body.appendChild(newTabEl);
-    newTabInput = $("abyss-newtab-input");
-    newTabTiles = $("abyss-newtab-tiles");
-    newTabTiles.innerHTML = NEW_TAB_SHORTCUTS.map(function (item) {
-      var id = item.app ? "app/" + item.app : item.key;
-      var glyph = item.app ? "folder" : VIEWS[item.key].glyph;
-      if (item.app === "terminal") glyph = "terminal";
-      return '<button class="abyss-newtab-tile" type="button" data-page="' + escapeAttr(id) + '" title="' + escapeAttr(pageAddress(id)) + '">' +
-        '<span class="abyss-newtab-tile-glyph" aria-hidden="true">' + glyph + '</span>' +
-        '<span class="abyss-newtab-tile-label">' + escapeHtml(item.label) + '</span>' +
-        '<span class="abyss-newtab-tile-url">' + escapeHtml(pageAddress(id)) + '</span>' +
-      '</button>';
-    }).join("");
-    newTabTiles.addEventListener("click", function (event) {
-      var tile = event.target.closest("[data-page]");
-      if (tile) openPage(tile.getAttribute("data-page"));
-    });
-    $("abyss-newtab-form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      var value = String(newTabInput.value || "").trim();
-      if (!value) return;
-      var match = NEW_TAB_SHORTCUTS.filter(function (item) {
-        return item.label.toLowerCase() === value.toLowerCase() || item.key === value.toLowerCase();
-      })[0];
-      if (match) {
-        openPage(match.app ? "app/" + match.app : match.key);
-        return;
-      }
-      submitOmnibox(value);
-    });
-    newTabInput.addEventListener("input", paintShortcutMatches);
-  }
-
-  function paintShortcutMatches() {
-    if (!newTabTiles) return;
-    var query = String(newTabInput.value || "").trim().toLowerCase();
-    Array.prototype.forEach.call(newTabTiles.children, function (tile) {
-      var label = String(tile.getAttribute("title") || "").toLowerCase();
-      var text = String(tile.textContent || "").toLowerCase();
-      tile.hidden = !!query && text.indexOf(query) === -1 && label.indexOf(query) === -1;
-    });
   }
 
   /* Windows that hold a site view become the page of the tab: full width under
@@ -956,8 +975,8 @@
     var open = currentWindows().filter(function (win) { return !win.minimized; });
     var visible = !open.length && (!routeKey || routeKey === "home");
     newTabEl.hidden = !visible;
-    if (!visible && newTabInput) newTabInput.value = "";
-    paintShortcutMatches();
+    // The desktop icons belong to the bare desktop; pages and windows cover it.
+    body.classList.toggle("abyss-home", visible);
   }
 
   /* ---------- the web page ----------
@@ -1180,6 +1199,8 @@
     body.classList.add("abyss-r6");
     applyWallpaper(currentWallpaperKey());
     preseedGeometry();
+    buildTopBar();
+    buildDesktopIcons();
     buildMenubar();
     buildDock();
     buildMobileBar();

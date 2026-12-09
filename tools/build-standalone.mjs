@@ -18,6 +18,7 @@
  * Usage: node tools/build-standalone.mjs  (after the main build copied dist/)
  */
 import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { deflateRawSync } from "node:zlib";
 import { resolve, dirname, extname, join } from "node:path";
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1"), "..");
@@ -674,35 +675,49 @@ async function inlineArcadeCatalog(html) {
 }
 
 /* Also emit the downloadable "Abyss.svg" wrapper: the whole standalone page is
- * embedded as CDATA in <metadata>, and a tiny SVG script writes it into an
- * iframe so double-clicking the file opens the app in the browser. */
+ * deflated and base64-encoded into <metadata>, and a tiny SVG script inflates it
+ * into an iframe so opening the file (or a CDN copy of it) boots the app.
+ *
+ * It is compressed because the plain page is ~24 MB, which is over the 20 MB
+ * per-file limit CDNs such as jsDelivr enforce; deflating it brings the wrapper
+ * to roughly 13 MB while keeping the whole app inside one file. Browsers that
+ * cannot inflate it fall back to a note pointing at standalone.html. */
 async function writeSvgEdition(html) {
-  if (html.includes("]]>")) {
-    console.warn("standalone build: skipping Abyss.svg (page contains ]]>) ");
-    return null;
-  }
+  const payload = deflateRawSync(Buffer.from(html, "utf8"), { level: 9 }).toString("base64");
+  const wrapped = payload.replace(/(.{120})/g, "$1\n");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" role="document">
   <title>Abyss</title>
   <desc>Standalone edition. Open this SVG file in a browser to use Abyss.</desc>
   <rect width="100%" height="100%" fill="#101010"/>
   <text x="50%" y="48%" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif" font-weight="700" font-size="40">Abyss</text>
-  <text x="50%" y="55%" text-anchor="middle" fill="#ddd" font-family="system-ui,sans-serif" font-size="15">Open the downloaded Abyss.svg in your browser.</text>
-  <metadata id="application"><![CDATA[${html}]]></metadata>
+  <text id="abyss-note" x="50%" y="55%" text-anchor="middle" fill="#ddd" font-family="system-ui,sans-serif" font-size="15">Unpacking Abyss…</text>
+  <metadata id="application"><![CDATA[${wrapped}]]></metadata>
   <foreignObject id="screen" width="100%" height="100%"/>
   <script><![CDATA[
-    (() => {
-      if (location.protocol !== 'file:') return;
+    (async () => {
+      const note = document.getElementById('abyss-note');
       const frame = document.createElementNS('http://www.w3.org/1999/xhtml', 'iframe');
       frame.title = 'Abyss';
       frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#101010';
       frame.setAttribute('allowfullscreen', '');
       document.getElementById('screen').append(frame);
       const application = document.getElementById('application');
+      let markup = '';
+      try {
+        if (!window.DecompressionStream) throw new Error('DecompressionStream unavailable');
+        const bytes = Uint8Array.from(atob(application.textContent.replace(/\\s+/g, '')), (char) => char.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        markup = await new Response(stream).text();
+      } catch (error) {
+        if (note) note.textContent = 'This browser cannot unpack the bundled app - open standalone.html instead.';
+        return;
+      }
       const doc = frame.contentDocument;
       doc.open();
-      doc.write(application.textContent);
+      doc.write(markup);
       doc.close();
       application.remove();
+      if (note) note.remove();
     })();
   ]]></script>
 </svg>

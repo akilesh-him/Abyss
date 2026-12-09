@@ -74,6 +74,7 @@
 
   var WALLPAPERS = {
     alpine: { name: 'Alpine valley' },
+    'ubuntu-yaru': { name: 'Ubuntu', image: 'img/wallpapers/ubuntu-yaru.jpg' },
     'anime-gojo': { name: 'Gojo Satoru', image: 'img/wallpapers/anime-gojo.jpg' },
     'anime-naruto': { name: 'Hidden Leaf', image: 'img/wallpapers/anime-naruto.jpg' },
     'anime-tanjiro': { name: 'Demon Slayer', image: 'img/wallpapers/anime-tanjiro.jpg' },
@@ -96,7 +97,7 @@
     ramOpt: ls('stash_ram_opt', 'true') !== 'false',
     ultOpt: ls('stash_ult_opt', 'false') === 'true',
     theme: ls('stash_theme', 'default'),
-    wallpaper: ls('stash_wallpaper', 'anime-gojo'),
+    wallpaper: ls('stash_wallpaper', 'ubuntu-yaru'),
     tabName: ls('stash_tab_name', 'Abyss'),
     tabIcon: ls('stash_tab_icon', 'img/logo.png'),
     effects: ls('stash_effects', 'false') === 'true',
@@ -162,7 +163,7 @@
   }
 
   function setWallpaper(key, save) {
-    if (!WALLPAPERS[key]) key = 'anime-gojo';
+    if (!WALLPAPERS[key]) key = 'ubuntu-yaru';
     settings.wallpaper = key;
     if (save !== false) lsSet('stash_wallpaper', key);
     var src = WALLPAPERS[key].image;
