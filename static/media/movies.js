@@ -23,12 +23,25 @@
     var timer = setTimeout(function () { controller.abort(); }, ms || 5000);
     return fetch(url, { signal: controller.signal }).then(function (res) {
       clearTimeout(timer);
-      if (!res.ok) throw new Error('Catalog request failed');
+      if (!res.ok) { var e = new Error('Request failed with status ' + res.status); e.status = res.status; throw e; }
       return res.json();
     }, function (err) {
       clearTimeout(timer);
       throw err;
     });
+  }
+
+  function loadHlsScript() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (window.__abyssHlsPromise) return window.__abyssHlsPromise;
+    window.__abyssHlsPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1';
+      s.onload = function () { window.Hls ? resolve(window.Hls) : reject(new Error('hls.js failed to load')); };
+      s.onerror = function () { window.__abyssHlsPromise = null; reject(new Error('hls.js failed to load')); };
+      document.head.appendChild(s);
+    });
+    return window.__abyssHlsPromise;
   }
 
   function MovieApp() {
@@ -48,6 +61,7 @@
     var _o = React.useState(null), stream = _o[0], setStream = _o[1];
     var _p = React.useState(''), streamError = _p[0], setStreamError = _p[1];
     var _q = React.useState(false), streamLoading = _q[0], setStreamLoading = _q[1];
+    var playerRef = React.useRef(null);
 
     function fetchPages(type, searchText) {
       var requests = searchText
@@ -132,22 +146,67 @@
     function loadStream(id) {
       var base = String(apiBase || DEFAULT_API).trim().replace(/\/+$/, '');
       setStream(null); setStreamError(''); setStreamLoading(true);
-      fetchWithTimeout(base + '/api/stream/movie/' + encodeURIComponent(id), 15000)
+      /* Render free instances can take 30-60s to wake up, so allow a long wait. */
+      fetchWithTimeout(base + '/api/stream/movie/' + encodeURIComponent(id), 60000)
         .then(function (data) {
           var list = Array.isArray(data) ? data : (data && (data.streams || data.sources || data.results)) || [];
-          var chosen = '';
+          var chosen = null;
           for (var i = 0; i < list.length && !chosen; i += 1) {
             var item = list[i] || {};
-            chosen = item.url || item.file || item.playlist || item.src || '';
+            var url = item.url || item.file || item.playlist || item.src || '';
+            if (url) chosen = { url: url, type: item.type || '', headers: item.headers || null, providerName: item.providerName || '' };
           }
-          if (!chosen) throw new Error('No stream returned');
+          if (!chosen) { var empty = new Error('No stream returned'); empty.code = 'empty'; throw empty; }
           setStream(chosen);
         })
-        .catch(function () {
-          setStreamError('Could not start a stream from ' + base + '. Check that the Movies API is running at that address.');
+        .catch(function (err) {
+          if (err && err.name === 'AbortError') {
+            setStreamError('The Movies API at ' + base + ' took too long to respond. It may be waking up. Try again.');
+          } else if (err && err.code === 'empty') {
+            setStreamError('The Movies API at ' + base + ' is running, but it returned no stream for this title.');
+          } else {
+            setStreamError('Could not start a stream from ' + base + '. Check that the Movies API is running at that address.');
+          }
         })
         .finally(function () { setStreamLoading(false); });
     }
+    function proxyUrl(base, item) {
+      var u = base + '/api/proxy?url=' + encodeURIComponent(item.url);
+      if (item.headers) u += '&headers=' + encodeURIComponent(JSON.stringify(item.headers));
+      return u;
+    }
+    React.useEffect(function () {
+      var video = playerRef.current;
+      if (!stream || !video) return undefined;
+      var base = String(apiBase || DEFAULT_API).trim().replace(/\/+$/, '');
+      var src = proxyUrl(base, stream);
+      var isHls = stream.type === 'hls' || /\.m3u8(\?|$)/i.test(stream.url);
+      var hls = null, cancelled = false;
+      function attach(Hls) {
+        if (cancelled) return;
+        hls = new Hls();
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, function () { video.play().catch(function () {}); });
+      }
+      if (!isHls) {
+        video.src = src;
+        video.play().catch(function () {});
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = src;
+        video.play().catch(function () {});
+      } else {
+        loadHlsScript().then(attach).catch(function () {
+          if (!cancelled) setStreamError('Could not load the video player for this stream.');
+        });
+      }
+      return function () {
+        cancelled = true;
+        if (hls) hls.destroy();
+        video.removeAttribute('src');
+        try { video.load(); } catch (e) { /* not attached */ }
+      };
+    }, [stream, apiBase]);
     React.useEffect(function () {
       if (playerId && source === 'movies-api') loadStream(playerId);
       if (!playerId) setStream(null);
@@ -196,7 +255,7 @@
                 streamLoading
                   ? h('p', { className: 'tm-api-status' }, 'Starting the stream…')
                   : stream
-                    ? h('video', { src: stream, controls: true, autoPlay: true, playsInline: true })
+                    ? h('video', { ref: playerRef, controls: true, autoPlay: true, playsInline: true, className: 'tm-api-video' })
                     : h('div', { className: 'tm-api-status' },
                         h('p', null, streamError || 'The Movies API has not returned a stream yet.'),
                         h('label', null, 'Movies API base URL',

@@ -22,7 +22,7 @@
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
     : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "proxykit", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
 
   if (standalone) preferredEngine = "direct";
 
@@ -610,26 +610,31 @@
       return null;
     }
     var requestedEngine = activeEngine || preferredEngine;
-    if (requestedEngine === "v1") {
-      activeEngine = "v1";
-      return initializeV1();
+    async function startOne(id, label, init) {
+      try {
+        var ready = await init();
+        activeEngine = id;
+        return ready;
+      } catch (error) {
+        activeEngine = null;
+        throw new Error(label + " could not start: " + ((error && error.message) || error), { cause: error });
+      }
     }
-    if (requestedEngine === "ultraviolet") {
-      activeEngine = "ultraviolet";
-      return initializeUltraviolet();
+    if (requestedEngine === "proxykit") {
+      activeEngine = "proxykit";
+      return null;
     }
-    if (requestedEngine === "dynamic") {
-      activeEngine = "dynamic";
-      return initializeDynamic();
+    if (requestedEngine === "firefox") {
+      activeEngine = "firefox";
+      return null;
     }
-    if (requestedEngine === "aero") {
-      activeEngine = "aero";
-      return initializeAero();
-    }
-    if (requestedEngine === "holywisp") {
-      activeEngine = "holywisp";
-      return initializeHolyWisp();
-    }
+    if (requestedEngine === "v1") return startOne("v1", "Scramjet v1", initializeV1);
+    if (requestedEngine === "v2") return startOne("v2", "Scramjet v2", initializeV2);
+    if (requestedEngine === "ultraviolet") return startOne("ultraviolet", "Ultraviolet", initializeUltraviolet);
+    if (requestedEngine === "dynamic") return startOne("dynamic", "Dynamic", initializeDynamic);
+    if (requestedEngine === "aero") return startOne("aero", "Aero", initializeAero);
+    if (requestedEngine === "holywisp") return startOne("holywisp", "HolyWisp", initializeHolyWisp);
+    if (requestedEngine === "sherpa") return startOne("sherpa", "Sherpa", initializeSherpa);
     if (requestedEngine === "fusion") {
       try {
         var controller = await initializeV2();
@@ -671,42 +676,8 @@
         }
       }
     }
-    if (requestedEngine === "sherpa") {
-      try {
-        var sherpa = await initializeSherpa();
-        activeEngine = "sherpa";
-        return sherpa;
-      } catch (sherpaError) {
-        console.warn("Sherpa failed to initialize; trying the v1 backup.", sherpaError);
-        activeEngine = "v1";
-        try {
-          return await initializeV1();
-        } catch (v1Error) {
-          activeEngine = null;
-          throw new Error(
-            "Sherpa failed (" + sherpaError.message + ") and its v1 backup also failed (" + v1Error.message + ").",
-            { cause: v1Error },
-          );
-        }
-      }
-    }
-    try {
-      var controller = await initializeV2();
-      activeEngine = "v2";
-      return controller;
-    } catch (v2Error) {
-      console.warn("Browsing engine v2 failed to initialize; trying the v1 backup.", v2Error);
-      activeEngine = "v1";
-      try {
-        return await initializeV1();
-      } catch (v1Error) {
-        activeEngine = null;
-        throw new Error(
-          "Browsing engine v2 failed (" + v2Error.message + ") and its v1 backup also failed (" + v1Error.message + ").",
-          { cause: v1Error },
-        );
-      }
-    }
+    activeEngine = "fusion";
+    return null;
   }
 
   var DIRECT_BASES = (function () {
@@ -726,6 +697,7 @@
     return list;
   })();
   var DIRECT_PREFIX = "/api/app-proxy/";
+  var PROXYKIT_PREFIX = "/api/proxykit/proxy";
   var directBase = DIRECT_BASES[0];
 
   function directB64(text) {
@@ -866,6 +838,103 @@
       '<div class="card"><h1>This page could not be opened</h1><p>' + escape(message) + "</p>" +
       "<p><code>" + escape(url) + "</code></p></div>"
     );
+  }
+
+  function proxykitPath(url) {
+    var parsed = new URL(String(url));
+    return PROXYKIT_PREFIX + "/" + directB64(parsed.origin) + parsed.pathname + parsed.search;
+  }
+
+  function proxykitTarget(value) {
+    var parsed;
+    try {
+      parsed = new URL(String(value || ""), location.origin + "/");
+    } catch (_) {
+      return "";
+    }
+    if (parsed.origin !== location.origin || parsed.pathname.indexOf(PROXYKIT_PREFIX + "/") !== 0)
+      return parsed.href;
+    var rest = parsed.pathname.slice(PROXYKIT_PREFIX.length + 1);
+    var slash = rest.indexOf("/");
+    if (slash < 0) return "";
+    var origin;
+    try {
+      origin = directB64Decode(rest.slice(0, slash));
+    } catch (_) {
+      return "";
+    }
+    if (!/^https?:\/\//i.test(origin)) return "";
+    return origin + rest.slice(slash) + parsed.search + parsed.hash;
+  }
+
+  function proxykitShim(pageUrl) {
+    var origin = location.origin;
+    var base = JSON.stringify(pageUrl);
+    var prefix = JSON.stringify(origin + PROXYKIT_PREFIX);
+    var host = JSON.stringify(origin);
+    var doc = JSON.stringify(origin + proxykitPath(pageUrl));
+    return (
+      "<script>(function(){" +
+      "var BASE=" + base + ",PREFIX=" + prefix + ",HOST=" + host + ",DOC=" + doc + ";" +
+      "function enc(t){var b=new TextEncoder().encode(t),s='';for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);" +
+      "return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'');}" +
+      "function fix(u){if(typeof u!=='string'||!u||/^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(u))return u;" +
+      "try{var x=new URL(u,BASE);if(x.protocol!=='http:'&&x.protocol!=='https:')return u;" +
+      "if(x.href.indexOf(PREFIX)===0)return x.href;" +
+      "return PREFIX+enc(x.origin)+x.pathname+x.search+x.hash;}catch(e){return u;}}" +
+      "window.__abyssDirectResolve=fix;" +
+      "try{var f=window.fetch;window.fetch=function(i,o){try{if(typeof i==='string')i=fix(i);" +
+      "else if(i&&i.url){var n=fix(i.url);if(n!==i.url)i=new Request(n,i);}}catch(e){}" +
+      "return f.call(this,i,o);};}catch(e){}" +
+      "try{var xo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){" +
+      "var a=[].slice.call(arguments);a[1]=fix(a[1]);return xo.apply(this,a);};}catch(e){}" +
+      "function hook(p,n){try{var d=Object.getOwnPropertyDescriptor(p,n);if(!d||!d.set)return;" +
+      "Object.defineProperty(p,n,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){return d.set.call(this,fix(v));}});}catch(e){}}" +
+      "[[HTMLImageElement,'src'],[HTMLScriptElement,'src'],[HTMLLinkElement,'href'],[HTMLIFrameElement,'src'],[HTMLMediaElement,'src'],[HTMLSourceElement,'src'],[HTMLAnchorElement,'href']].forEach(function(x){hook(x[0].prototype,x[1]);});" +
+      "document.addEventListener('click',function(e){" +
+      "if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;" +
+      "var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;if(!a)return;" +
+      "var h=a.getAttribute('href')||'';if(!h||/^(#|javascript:|mailto:|tel:)/i.test(h))return;" +
+      "e.preventDefault();parent.postMessage({type:'abyss-browser',url:a.href},'*');},true);" +
+      "document.addEventListener('submit',function(e){var frm=e.target;" +
+      "if(!frm||String(frm.tagName||'').toUpperCase()!=='FORM')return;e.preventDefault();" +
+      "var action=frm.getAttribute('action')||DOC;var method=String(frm.getAttribute('method')||'get').toLowerCase();" +
+      "var url;try{url=new URL(action,document.baseURI);}catch(x){return;}" +
+      "var pairs=[];try{new FormData(frm).forEach(function(v,k){if(typeof v==='string')pairs.push(encodeURIComponent(k)+'='+encodeURIComponent(v));});}catch(x){}" +
+      "if(method==='post')parent.postMessage({type:'abyss-browser',url:url.href,method:'POST',body:pairs.join('&')},'*');" +
+      "else{url.search=pairs.join('&');parent.postMessage({type:'abyss-browser',url:url.href},'*');}},true);" +
+      "})();</script>"
+    );
+  }
+
+  function proxykitDocument(html, pageUrl, notice) {
+    var out = String(html)
+      .replace(/\x3cbase\b[^>]*>/gi, "")
+      .replace(/<script\b[^>]*\bdata-abyss-sdk\b[^>]*>\s*<\/script>/gi, "")
+      .replace(/<script>\(function\(\)\{var ORIGIN=[\s\S]*?<\/script>/i, "")
+      .replace(/<meta\b[^>]*http-equiv\s*=\s*(["'])content-security-policy[^"']*\1[^>]*>/gi, "");
+    var injection = '<ba' + 'se href="' + location.origin + '/">' + proxykitShim(pageUrl);
+    if (/<head\b[^>]*>/i.test(out))
+      out = out.replace(/<head\b[^>]*>/i, function (match) {
+        return match + injection;
+      });
+    else out = injection + out;
+    if (notice) {
+      var banner =
+        '<div style="position:sticky;top:0;z-index:2147483647;padding:7px 12px;' +
+        "font:13px/1.45 system-ui,sans-serif;background:#3a1a10;color:#ffd0b8;" +
+        'border-bottom:1px solid #6b321c">' +
+        String(notice).replace(/[&<>"]/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+        }) +
+        "</div>";
+      if (/<body\b[^>]*>/i.test(out))
+        out = out.replace(/<body\b[^>]*>/i, function (match) {
+          return match + banner;
+        });
+      else out = banner + out;
+    }
+    return out;
   }
 
   var RETRY_STATUSES = { 429: 1, 503: 1 };
@@ -1039,6 +1108,143 @@
       var data = event.data;
       if (!data || data.type !== "abyss-browser" || typeof data.url !== "string") return;
       var target = directTarget(data.url);
+      if (!/^https?:\/\//i.test(target)) return;
+      if (data.method === "POST")
+        load(target, "POST", typeof data.body === "string" ? data.body : "");
+      else load(target, "GET");
+    }
+    window.addEventListener("message", onMessage);
+
+    return {
+      go: function (url) {
+        return load(String(url), "GET");
+      },
+      reload: function () {
+        return load(currentUrl, "GET");
+      },
+      addEventListener: function (type, listener) {
+        if (type === "urlchange") listeners.push(listener);
+        else element.addEventListener(type, listener);
+      },
+    };
+  }
+
+  async function proxykitRequest(url, method, body) {
+    var init = {
+      method: method === "POST" ? "POST" : "GET",
+      credentials: "omit",
+      redirect: "follow",
+      headers: {
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      },
+    };
+    if (init.method === "POST") {
+      init.headers["content-type"] = "application/x-www-form-urlencoded";
+      init.body = typeof body === "string" ? body : "";
+    }
+    var response;
+    var attempts = init.method === "GET" ? 2 : 1;
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      response = await fetch(proxykitPath(url), init);
+      if (response.ok || attempt === attempts - 1) break;
+      if (response.status !== 404 && response.status < 500) break;
+      await response.text().catch(function () {});
+      await new Promise(function (resolve) { setTimeout(resolve, 600); });
+    }
+    var type = String(response.headers.get("content-type") || "").toLowerCase();
+    var isHtml = type.indexOf("text/html") !== -1;
+    var textBody = isHtml || !response.ok ? await response.text() : "";
+    var landed = proxykitTarget(response.url) || url;
+    if (!response.ok) {
+      var message = "";
+      try {
+        if (type.indexOf("json") !== -1) message = JSON.parse(textBody || "{}").error || "";
+        else if (/not found/i.test(textBody.slice(0, 120))) message = "Not found.";
+      } catch (_) {}
+      throw new Error(message || "The page could not be loaded (HTTP " + response.status + ").");
+    }
+    return { url: landed, html: isHtml ? textBody : "" };
+  }
+
+  /* Google search pages need client-side scripts that the Cloud fetch mode
+     cannot run, so a Google search uses Bing instead. */
+  function proxykitSearchTarget(value) {
+    var parsed;
+    try { parsed = new URL(String(value || "")); } catch (_) { return null; }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (/^(www\.)?google\.[a-z.]+$/i.test(parsed.hostname) && parsed.pathname === "/search") {
+      var query = parsed.searchParams.get("q") || "";
+      if (!query) return null;
+      return { url: "https://www.bing.com/search?q=" + encodeURIComponent(query), notice: "Google search does not work in Cloud mode. This search ran on Bing instead." };
+    }
+    return null;
+  }
+
+  function createProxyKitFrame(element, initialUrl) {
+    var listeners = [];
+    var currentUrl = String(initialUrl || "");
+    var generation = 0;
+
+    element.setAttribute(
+      "sandbox",
+      "allow-scripts allow-forms allow-modals allow-popups allow-downloads",
+    );
+
+    function notify(url) {
+      listeners.slice().forEach(function (listener) {
+        listener({ url: url });
+      });
+    }
+
+    async function load(url, method, body) {
+      var target = String(url || "");
+      if (!/^https?:\/\//i.test(target)) return;
+      var notice = "";
+      if (method !== "POST") {
+        var swapped = proxykitSearchTarget(target);
+        if (swapped) {
+          target = swapped.url;
+          notice = swapped.notice;
+        }
+      }
+      var mine = ++generation;
+      element.setAttribute(
+        "sandbox",
+        "allow-scripts allow-forms allow-modals allow-popups allow-downloads",
+      );
+      try {
+        var result = await proxykitRequest(target, method, body);
+        if (mine !== generation) return;
+        currentUrl = result.url || target;
+        if (result.html) {
+          element.removeAttribute("src");
+          element.srcdoc = proxykitDocument(result.html, currentUrl, notice || result.notice);
+        } else {
+          element.removeAttribute("srcdoc");
+          element.removeAttribute("sandbox");
+          element.src = location.origin + proxykitPath(currentUrl);
+        }
+        notify(currentUrl);
+      } catch (error) {
+        if (mine !== generation) return;
+        currentUrl = target;
+        element.removeAttribute("src");
+        element.srcdoc = directErrorDocument(
+          (error && error.message) || "The page could not be loaded.",
+          target,
+        );
+      }
+    }
+
+    function onMessage(event) {
+      if (!element.isConnected) {
+        window.removeEventListener("message", onMessage);
+        return;
+      }
+      if (event.source !== element.contentWindow) return;
+      var data = event.data;
+      if (!data || data.type !== "abyss-browser" || typeof data.url !== "string") return;
+      var target = proxykitTarget(data.url);
       if (!/^https?:\/\//i.test(target)) return;
       if (data.method === "POST")
         load(target, "POST", typeof data.body === "string" ? data.body : "");
@@ -1257,11 +1463,14 @@
         throw new Error(
           "The downloaded edition browses directly; the other engines need a hosted origin with Service Workers.",
         );
-      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(engine))
+      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "proxykit", "firefox", "direct"].includes(engine))
         throw new Error("Choose a browser mode.");
       preferredEngine = engine;
       activeEngine = null;
       window.UBGUI?.lsSet("abyss_proxy_engine", engine);
+      try {
+        window.dispatchEvent(new CustomEvent("slipstream-engine-changed", { detail: { engine: engine } }));
+      } catch (_) {}
     },
     createFrame: async function (element, initialUrl) {
       await initialize();
@@ -1273,45 +1482,73 @@
         return decorateFrame(client, element, initialUrl);
       }
 
-      if (currentEng === "fusion") {
-        console.log("[Omni-Fusion Engine] Optimizing and routing request across available proxy transports...");
+      if (currentEng === "proxykit") {
+        client = createProxyKitFrame(element, initialUrl);
+        return decorateFrame(client, element, initialUrl);
       }
 
-      if (activeEngine === "v1") {
-        try { client = v1Controller.createFrame(element); } catch(e) {}
+      if (currentEng === "firefox") {
+        throw new Error("Firefox opens in its own view. Pick another mode to browse here.");
       }
-      if (!client && ["ultraviolet", "dynamic", "aero", "holywisp"].includes(activeEngine)) {
-        try { client = createUltravioletFrame(element); } catch(e) {}
+
+      function frameFor(engineName) {
+        if (engineName === "v1") {
+          if (!v1Controller) throw new Error("Scramjet v1 is not ready.");
+          return v1Controller.createFrame(element);
+        }
+        if (engineName === "v2") {
+          if (!v2Controller) throw new Error("Scramjet v2 is not ready.");
+          return createV2Frame(element);
+        }
+        if (["ultraviolet", "dynamic", "aero", "holywisp"].includes(engineName)) {
+          if (!window["__uv$config"]) throw new Error("Ultraviolet is not ready.");
+          return createUltravioletFrame(element);
+        }
+        if (engineName === "sherpa") {
+          if (!sherpaController) throw new Error("Sherpa is not ready.");
+          return sherpaController.createFrame(element);
+        }
+        throw new Error("The selected browser mode is not available.");
       }
-      if (!client && activeEngine === "sherpa") {
-        try { client = sherpaController.createFrame(element); } catch(e) {}
+
+      /* A chosen mode must use that engine only. Automatic Fusion is the only
+         mode that may move to another transport when one fails. */
+      if (preferredEngine !== "fusion") {
+        try {
+          client = frameFor(currentEng);
+        } catch (error) {
+          throw new Error(
+            currentEng + " could not open this page: " + ((error && error.message) || error),
+            { cause: error },
+          );
+        }
+        if (!client) throw new Error(currentEng + " did not open a page frame.");
+        return decorateFrame(client, element, initialUrl);
       }
+
+      console.warn("[Omni-Fusion Engine] Routing request across available proxy transports...");
+      try { client = frameFor(currentEng); } catch (error) { console.warn("[Omni-Fusion] " + currentEng + " frame failed, trying the next transport...", error); }
 
       if (!client) {
         try {
-          client = createV2Frame(element);
-          activeEngine = "v2";
-        } catch (v2Err) {
-          console.warn("[Omni-Fusion] v2 transport failed, cascading to Ultraviolet...", v2Err);
+          await initializeUltraviolet();
+          client = createUltravioletFrame(element);
+          activeEngine = "ultraviolet";
+        } catch (uvErr) {
+          console.warn("[Omni-Fusion] Ultraviolet failed, cascading to Sherpa...", uvErr);
           try {
-            await initializeUltraviolet();
-            client = createUltravioletFrame(element);
-            activeEngine = "ultraviolet";
-          } catch (uvErr) {
-            console.warn("[Omni-Fusion] Ultraviolet failed, cascading to Sherpa...", uvErr);
-            try {
-              await initializeSherpa();
-              client = sherpaController.createFrame(element);
-              activeEngine = "sherpa";
-            } catch (sherpaErr) {
-              console.warn("[Omni-Fusion] Sherpa failed, cascading to v1 backup...", sherpaErr);
-              await initializeV1();
-              client = v1Controller.createFrame(element);
-              activeEngine = "v1";
-            }
+            await initializeSherpa();
+            client = sherpaController.createFrame(element);
+            activeEngine = "sherpa";
+          } catch (sherpaErr) {
+            console.warn("[Omni-Fusion] Sherpa failed, cascading to v1 backup...", sherpaErr);
+            await initializeV1();
+            client = v1Controller.createFrame(element);
+            activeEngine = "v1";
           }
         }
       }
+      if (!client) throw new Error("No browser mode could open this page.");
       return decorateFrame(client, element, initialUrl);
     },
   };

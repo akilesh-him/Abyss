@@ -539,12 +539,11 @@ body.compact .app-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))
 body[data-layout="os"]{
   --top:0px;
   --line:rgba(255,255,255,.2);
-  background-color:#07152d;
+  background-color:#2c001e;
   background-image:
-    radial-gradient(ellipse at 68% 32%,rgba(34,144,255,.68),transparent 25%),
-    radial-gradient(ellipse at 74% 58%,rgba(0,77,190,.7),transparent 37%),
-    radial-gradient(ellipse at 38% 88%,rgba(31,83,179,.5),transparent 42%),
-    linear-gradient(145deg,#07152d 5%,#092a5a 48%,#071329 100%);
+    radial-gradient(ellipse at 68% 32%,rgba(119,33,111,.55),transparent 30%),
+    radial-gradient(ellipse at 74% 58%,rgba(233,84,32,.22),transparent 40%),
+    linear-gradient(145deg,#2c001e 5%,#3a0f2b 48%,#1e0a1c 100%);
   background-attachment:fixed;
 }
 body[data-layout="os"] .topbar{display:none}

@@ -68,12 +68,36 @@ var require_buffer_util = __commonJS({
   "node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
     var { websocketMask, websocketUnmask } = __require("http");
+    var {
+      types: { isAnyArrayBuffer }
+    } = __require("util");
     var { EMPTY_BUFFER } = require_constants();
     var FastBuffer = Buffer[Symbol.species];
     function concat(list, totalLength) {
       if (list.length === 0) return EMPTY_BUFFER;
       if (list.length === 1) return list[0];
       const target = Buffer.allocUnsafe(totalLength);
+      let offset = 0;
+      for (let i2 = 0; i2 < list.length; i2++) {
+        const buf = list[i2];
+        target.set(buf, offset);
+        offset += buf.length;
+      }
+      if (offset < totalLength) {
+        return new FastBuffer(target.buffer, target.byteOffset, offset);
+      }
+      return target;
+    }
+    function concatSlow(list, totalLength) {
+      if (list.length === 0) return EMPTY_BUFFER;
+      if (list.length === 1) {
+        const buf = list[0];
+        if (buf.length === buf.buffer.byteLength) return buf;
+        const target2 = Buffer.allocUnsafeSlow(buf.length);
+        target2.set(buf);
+        return target2;
+      }
+      const target = Buffer.allocUnsafeSlow(totalLength);
       let offset = 0;
       for (let i2 = 0; i2 < list.length; i2++) {
         const buf = list[i2];
@@ -105,7 +129,7 @@ var require_buffer_util = __commonJS({
       toBuffer.readOnly = true;
       if (Buffer.isBuffer(data)) return data;
       let buf;
-      if (data instanceof ArrayBuffer) {
+      if (isAnyArrayBuffer(data)) {
         buf = new FastBuffer(data);
       } else if (ArrayBuffer.isView(data)) {
         buf = new FastBuffer(data.buffer, data.byteOffset, data.byteLength);
@@ -117,6 +141,7 @@ var require_buffer_util = __commonJS({
     }
     module.exports = {
       concat,
+      concatSlow,
       mask: _mask,
       toArrayBuffer,
       toBuffer,
@@ -213,6 +238,7 @@ var require_permessage_deflate = __commonJS({
     var kCallback = /* @__PURE__ */ Symbol("callback");
     var kBuffers = /* @__PURE__ */ Symbol("buffers");
     var kError = /* @__PURE__ */ Symbol("error");
+    var windowBitsRegex = /^(?:[89]|1[0-5])$/;
     var zlibLimiter;
     var PerMessageDeflate2 = class {
       /**
@@ -285,7 +311,7 @@ var require_permessage_deflate = __commonJS({
       /**
        * Accept an extension negotiation offer/response.
        *
-       * @param {Array} configurations The extension negotiation offers/reponse
+       * @param {Array} configurations The extension negotiation offers/response
        * @return {Object} Accepted configuration
        * @public
        */
@@ -377,7 +403,7 @@ var require_permessage_deflate = __commonJS({
       /**
        * Normalize parameters.
        *
-       * @param {Array} configurations The extension negotiation offers/reponse
+       * @param {Array} configurations The extension negotiation offers/response
        * @return {Array} The offers/response with normalized parameters
        * @private
        */
@@ -391,26 +417,24 @@ var require_permessage_deflate = __commonJS({
             value = value[0];
             if (key === "client_max_window_bits") {
               if (value !== true) {
-                const num = +value;
-                if (!Number.isInteger(num) || num < 8 || num > 15) {
+                if (!windowBitsRegex.test(value)) {
                   throw new TypeError(
                     `Invalid value for parameter "${key}": ${value}`
                   );
                 }
-                value = num;
+                value = +value;
               } else if (!this._isServer) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
             } else if (key === "server_max_window_bits") {
-              const num = +value;
-              if (!Number.isInteger(num) || num < 8 || num > 15) {
+              if (!windowBitsRegex.test(value)) {
                 throw new TypeError(
                   `Invalid value for parameter "${key}": ${value}`
                 );
               }
-              value = num;
+              value = +value;
             } else if (key === "client_no_context_takeover" || key === "server_no_context_takeover") {
               if (value !== true) {
                 throw new TypeError(
@@ -491,10 +515,8 @@ var require_permessage_deflate = __commonJS({
             callback(err2);
             return;
           }
-          const data2 = bufferUtil.concat(
-            this._inflate[kBuffers],
-            this._inflate[kTotalLength]
-          );
+          const concat = fin ? bufferUtil.concat : bufferUtil.concatSlow;
+          const data2 = concat(this._inflate[kBuffers], this._inflate[kTotalLength]);
           if (this._inflate._readableState.endEmitted) {
             this._inflate.close();
             this._inflate = null;
@@ -862,7 +884,10 @@ var require_receiver = __commonJS({
        * @private
        */
       _write(chunk, encoding, cb) {
-        if (this._opcode === 8 && this._state == GET_INFO) return cb();
+        if (this._errored || this._opcode === 8 && this._state === GET_INFO) {
+          cb();
+          return;
+        }
         if (this._maxBufferedChunks > 0 && this._buffers.length >= this._maxBufferedChunks) {
           cb(
             this.createError(
@@ -888,7 +913,15 @@ var require_receiver = __commonJS({
        */
       consume(n) {
         this._bufferedBytes -= n;
-        if (n === this._buffers[0].length) return this._buffers.shift();
+        if (n === this._buffers[0].length) {
+          const buf = this._buffers.shift();
+          if (!this._fin && !this._compressed && this._state === GET_DATA && buf.length !== buf.buffer.byteLength) {
+            const dst2 = Buffer.allocUnsafeSlow(n);
+            dst2.set(buf);
+            return dst2;
+          }
+          return buf;
+        }
         if (n < this._buffers[0].length) {
           const buf = this._buffers[0];
           this._buffers[0] = new FastBuffer(
@@ -896,9 +929,19 @@ var require_receiver = __commonJS({
             buf.byteOffset + n,
             buf.length - n
           );
+          if (!this._fin && !this._compressed && this._state === GET_DATA) {
+            const dst2 = Buffer.allocUnsafeSlow(n);
+            dst2.set(new Uint8Array(buf.buffer, buf.byteOffset, n));
+            return dst2;
+          }
           return new FastBuffer(buf.buffer, buf.byteOffset, n);
         }
-        const dst = Buffer.allocUnsafe(n);
+        let dst;
+        if (!this._fin && !this._compressed && this._state === GET_DATA) {
+          dst = Buffer.allocUnsafeSlow(n);
+        } else {
+          dst = Buffer.allocUnsafe(n);
+        }
         do {
           const buf = this._buffers[0];
           const offset = dst.length - n;
@@ -960,7 +1003,17 @@ var require_receiver = __commonJS({
           this._loop = false;
           return;
         }
-        const buf = this.consume(2);
+        let buf = this._buffers[0];
+        if (buf.length > 2) {
+          this._bufferedBytes -= 2;
+          this._buffers[0] = new FastBuffer(
+            buf.buffer,
+            buf.byteOffset + 2,
+            buf.length - 2
+          );
+        } else {
+          buf = this.consume(2);
+        }
         if ((buf[0] & 48) !== 0) {
           const error2 = this.createError(
             RangeError,
@@ -2933,7 +2986,13 @@ var require_websocket = __commonJS({
         if (opts.auth && !options2.headers.authorization) {
           options2.headers.authorization = "Basic " + Buffer.from(opts.auth).toString("base64");
         }
-        req = websocket._req = request2(opts);
+        try {
+          req = websocket._req = request2(opts);
+        } catch (err2) {
+          if (websocket._redirects === 0) throw err2;
+          emitErrorAndClose(websocket, err2);
+          return;
+        }
         if (websocket._redirects) {
           websocket.emit("redirect", websocket.url, req);
         }
@@ -3241,7 +3300,7 @@ var require_stream = __commonJS({
         this.emit("error", err2);
       }
     }
-    function createWebSocketStream2(ws2, options2) {
+    function createWebSocketStream2(ws, options2) {
       let terminateOnDestroy = true;
       const duplex = new Duplex({
         ...options2,
@@ -3250,65 +3309,65 @@ var require_stream = __commonJS({
         objectMode: false,
         writableObjectMode: false
       });
-      ws2.on("message", function message(msg, isBinary) {
+      ws.on("message", function message(msg, isBinary) {
         const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
-        if (!duplex.push(data)) ws2.pause();
+        if (!duplex.push(data)) ws.pause();
       });
-      ws2.once("error", function error2(err2) {
+      ws.once("error", function error2(err2) {
         if (duplex.destroyed) return;
         terminateOnDestroy = false;
         duplex.destroy(err2);
       });
-      ws2.once("close", function close() {
+      ws.once("close", function close() {
         if (duplex.destroyed) return;
         duplex.push(null);
       });
       duplex._destroy = function(err2, callback) {
-        if (ws2.readyState === ws2.CLOSED) {
+        if (ws.readyState === ws.CLOSED) {
           callback(err2);
           process.nextTick(emitClose, duplex);
           return;
         }
         let called = false;
-        ws2.once("error", function error2(err3) {
+        ws.once("error", function error2(err3) {
           called = true;
           callback(err3);
         });
-        ws2.once("close", function close() {
+        ws.once("close", function close() {
           if (!called) callback(err2);
           process.nextTick(emitClose, duplex);
         });
-        if (terminateOnDestroy) ws2.terminate();
+        if (terminateOnDestroy) ws.terminate();
       };
       duplex._final = function(callback) {
-        if (ws2.readyState === ws2.CONNECTING) {
-          ws2.once("open", function open() {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open() {
             duplex._final(callback);
           });
           return;
         }
-        if (ws2._socket === null) return;
-        if (ws2._socket._writableState.finished) {
+        if (ws._socket === null) return;
+        if (ws._socket._writableState.finished) {
           callback();
           if (duplex._readableState.endEmitted) duplex.destroy();
         } else {
-          ws2._socket.once("finish", function finish() {
+          ws._socket.once("finish", function finish() {
             callback();
           });
-          ws2.close();
+          ws.close();
         }
       };
       duplex._read = function() {
-        if (ws2.isPaused) ws2.resume();
+        if (ws.isPaused) ws.resume();
       };
       duplex._write = function(chunk, encoding, callback) {
-        if (ws2.readyState === ws2.CONNECTING) {
-          ws2.once("open", function open() {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open() {
             duplex._write(chunk, encoding, callback);
           });
           return;
         }
-        ws2.send(chunk, callback);
+        ws.send(chunk, callback);
       };
       duplex.on("end", duplexOnEnd);
       duplex.on("error", duplexOnError);
@@ -3574,7 +3633,7 @@ var require_websocket_server = __commonJS({
         socket.on("error", socketOnError);
         const key = req.headers["sec-websocket-key"];
         const upgrade = req.headers.upgrade;
-        const version2 = +req.headers["sec-websocket-version"];
+        const version2 = req.headers["sec-websocket-version"];
         if (req.method !== "GET") {
           const message = "Invalid HTTP method";
           abortHandshakeOrEmitwsClientError(this, req, socket, 405, message);
@@ -3590,7 +3649,7 @@ var require_websocket_server = __commonJS({
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
           return;
         }
-        if (version2 !== 13 && version2 !== 8) {
+        if (version2 !== "13" && version2 !== "8") {
           const message = "Missing or invalid Sec-WebSocket-Version header";
           abortHandshakeOrEmitwsClientError(this, req, socket, 400, message, {
             "Sec-WebSocket-Version": "13, 8"
@@ -3634,7 +3693,7 @@ var require_websocket_server = __commonJS({
         }
         if (this.options.verifyClient) {
           const info2 = {
-            origin: req.headers[`${version2 === 8 ? "sec-websocket-origin" : "origin"}`],
+            origin: req.headers[`${version2 === "8" ? "sec-websocket-origin" : "origin"}`],
             secure: !!(req.socket.authorized || req.socket.encrypted),
             req
           };
@@ -3687,12 +3746,12 @@ var require_websocket_server = __commonJS({
           "Connection: Upgrade",
           `Sec-WebSocket-Accept: ${digest}`
         ];
-        const ws2 = new this.options.WebSocket(null, void 0, this.options);
+        const ws = new this.options.WebSocket(null, void 0, this.options);
         if (protocols.size) {
           const protocol = this.options.handleProtocols ? this.options.handleProtocols(protocols, req) : protocols.values().next().value;
           if (protocol) {
             headers.push(`Sec-WebSocket-Protocol: ${protocol}`);
-            ws2._protocol = protocol;
+            ws._protocol = protocol;
           }
         }
         if (extensions[PerMessageDeflate2.extensionName]) {
@@ -3701,12 +3760,12 @@ var require_websocket_server = __commonJS({
             [PerMessageDeflate2.extensionName]: [params]
           });
           headers.push(`Sec-WebSocket-Extensions: ${value}`);
-          ws2._extensions = extensions;
+          ws._extensions = extensions;
         }
         this.emit("headers", headers, req);
         socket.write(headers.concat("\r\n").join("\r\n"));
         socket.removeListener("error", socketOnError);
-        ws2.setSocket(socket, head, {
+        ws.setSocket(socket, head, {
           allowSynchronousEvents: this.options.allowSynchronousEvents,
           maxBufferedChunks: this.options.maxBufferedChunks,
           maxFragments: this.options.maxFragments,
@@ -3714,15 +3773,15 @@ var require_websocket_server = __commonJS({
           skipUTF8Validation: this.options.skipUTF8Validation
         });
         if (this.clients) {
-          this.clients.add(ws2);
-          ws2.on("close", () => {
-            this.clients.delete(ws2);
+          this.clients.add(ws);
+          ws.on("close", () => {
+            this.clients.delete(ws);
             if (this._shouldEmitClose && !this.clients.size) {
               process.nextTick(emitClose, this);
             }
           });
         }
-        cb(ws2, req);
+        cb(ws, req);
       }
     };
     module.exports = WebSocketServer2;
@@ -3875,8 +3934,8 @@ var require_ipaddr = __commonJS({
         }
         return part;
       }
-      const ipaddr2 = {};
-      ipaddr2.IPv4 = (function() {
+      const ipaddr3 = {};
+      ipaddr3.IPv4 = (function() {
         function IPv4(octets) {
           if (octets.length !== 4) {
             throw new Error("ipaddr: ipv4 octet count should be 4");
@@ -3975,13 +4034,13 @@ var require_ipaddr = __commonJS({
           return 32 - cidr;
         };
         IPv4.prototype.range = function() {
-          return ipaddr2.subnetMatch(this, this.SpecialRanges);
+          return ipaddr3.subnetMatch(this, this.SpecialRanges);
         };
         IPv4.prototype.toByteArray = function() {
           return this.octets.slice(0);
         };
         IPv4.prototype.toIPv4MappedAddress = function() {
-          return ipaddr2.IPv6.parse(`::ffff:${this.toString()}`);
+          return ipaddr3.IPv6.parse(`::ffff:${this.toString()}`);
         };
         IPv4.prototype.toNormalizedString = function() {
           return this.toString();
@@ -3991,7 +4050,7 @@ var require_ipaddr = __commonJS({
         };
         return IPv4;
       })();
-      ipaddr2.IPv4.broadcastAddressFromCIDR = function(string) {
+      ipaddr3.IPv4.broadcastAddressFromCIDR = function(string) {
         try {
           const cidr = this.parseCIDR(string);
           const ipInterfaceOctets = cidr[0].toByteArray();
@@ -4007,10 +4066,10 @@ var require_ipaddr = __commonJS({
           throw new Error("ipaddr: the address does not have IPv4 CIDR format", { cause: e });
         }
       };
-      ipaddr2.IPv4.isIPv4 = function(string) {
+      ipaddr3.IPv4.isIPv4 = function(string) {
         return this.parser(string) !== null;
       };
-      ipaddr2.IPv4.isValid = function(string) {
+      ipaddr3.IPv4.isValid = function(string) {
         try {
           new this(this.parser(string));
           return true;
@@ -4018,7 +4077,7 @@ var require_ipaddr = __commonJS({
           return false;
         }
       };
-      ipaddr2.IPv4.isValidCIDR = function(string) {
+      ipaddr3.IPv4.isValidCIDR = function(string) {
         try {
           this.parseCIDR(string);
           return true;
@@ -4026,21 +4085,21 @@ var require_ipaddr = __commonJS({
           return false;
         }
       };
-      ipaddr2.IPv4.isValidFourPartDecimal = function(string) {
-        if (ipaddr2.IPv4.isValid(string) && string.match(/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){3}$/)) {
+      ipaddr3.IPv4.isValidFourPartDecimal = function(string) {
+        if (ipaddr3.IPv4.isValid(string) && string.match(/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){3}$/)) {
           return true;
         } else {
           return false;
         }
       };
-      ipaddr2.IPv4.isValidCIDRFourPartDecimal = function(string) {
+      ipaddr3.IPv4.isValidCIDRFourPartDecimal = function(string) {
         const match = string.match(/^(.+)\/(\d+)$/);
-        if (!ipaddr2.IPv4.isValidCIDR(string) || !match) {
+        if (!ipaddr3.IPv4.isValidCIDR(string) || !match) {
           return false;
         }
-        return ipaddr2.IPv4.isValidFourPartDecimal(match[1]);
+        return ipaddr3.IPv4.isValidFourPartDecimal(match[1]);
       };
-      ipaddr2.IPv4.networkAddressFromCIDR = function(string) {
+      ipaddr3.IPv4.networkAddressFromCIDR = function(string) {
         let cidr, i2, ipInterfaceOctets, octets, subnetMaskOctets;
         try {
           cidr = this.parseCIDR(string);
@@ -4057,14 +4116,14 @@ var require_ipaddr = __commonJS({
           throw new Error("ipaddr: the address does not have IPv4 CIDR format", { cause: e });
         }
       };
-      ipaddr2.IPv4.parse = function(string) {
+      ipaddr3.IPv4.parse = function(string) {
         const parts = this.parser(string);
         if (parts === null) {
           throw new Error("ipaddr: string is not formatted like an IPv4 Address");
         }
         return new this(parts);
       };
-      ipaddr2.IPv4.parseCIDR = function(string) {
+      ipaddr3.IPv4.parseCIDR = function(string) {
         let match;
         if (match = string.match(/^(.+)\/(\d+)$/)) {
           const maskLength = parseInt(match[2]);
@@ -4080,7 +4139,7 @@ var require_ipaddr = __commonJS({
         }
         throw new Error("ipaddr: string is not formatted like an IPv4 CIDR range");
       };
-      ipaddr2.IPv4.parser = function(string) {
+      ipaddr3.IPv4.parser = function(string) {
         let match, part, value;
         if (match = string.match(ipv4Regexes.fourOctet)) {
           return (function() {
@@ -4137,7 +4196,7 @@ var require_ipaddr = __commonJS({
           return null;
         }
       };
-      ipaddr2.IPv4.subnetMaskFromPrefixLength = function(prefix) {
+      ipaddr3.IPv4.subnetMaskFromPrefixLength = function(prefix) {
         prefix = parseInt(prefix);
         if (Number.isNaN(prefix) || prefix < 0 || prefix > 32) {
           throw new Error("ipaddr: invalid IPv4 prefix length");
@@ -4154,7 +4213,7 @@ var require_ipaddr = __commonJS({
         }
         return new this(octets);
       };
-      ipaddr2.IPv6 = (function() {
+      ipaddr3.IPv6 = (function() {
         function IPv6(parts, zoneId) {
           let i2, part;
           if (parts.length === 16) {
@@ -4287,7 +4346,7 @@ var require_ipaddr = __commonJS({
           return 128 - cidr;
         };
         IPv6.prototype.range = function() {
-          return ipaddr2.subnetMatch(this, this.SpecialRanges);
+          return ipaddr3.subnetMatch(this, this.SpecialRanges);
         };
         IPv6.prototype.toByteArray = function() {
           let part;
@@ -4321,7 +4380,7 @@ var require_ipaddr = __commonJS({
           const ref = this.parts.slice(-2);
           const high = ref[0];
           const low = ref[1];
-          return new ipaddr2.IPv4([high >> 8, high & 255, low >> 8, low & 255]);
+          return new ipaddr3.IPv4([high >> 8, high & 255, low >> 8, low & 255]);
         };
         IPv6.prototype.toNormalizedString = function() {
           const addr = (function() {
@@ -4367,7 +4426,7 @@ var require_ipaddr = __commonJS({
         };
         return IPv6;
       })();
-      ipaddr2.IPv6.broadcastAddressFromCIDR = function(string) {
+      ipaddr3.IPv6.broadcastAddressFromCIDR = function(string) {
         try {
           const cidr = this.parseCIDR(string);
           const ipInterfaceOctets = cidr[0].toByteArray();
@@ -4383,10 +4442,10 @@ var require_ipaddr = __commonJS({
           throw new Error("ipaddr: the address does not have IPv6 CIDR format", { cause: e });
         }
       };
-      ipaddr2.IPv6.isIPv6 = function(string) {
+      ipaddr3.IPv6.isIPv6 = function(string) {
         return this.parser(string) !== null;
       };
-      ipaddr2.IPv6.isValid = function(string) {
+      ipaddr3.IPv6.isValid = function(string) {
         if (typeof string === "string" && string.indexOf(":") === -1) {
           return false;
         }
@@ -4398,7 +4457,7 @@ var require_ipaddr = __commonJS({
           return false;
         }
       };
-      ipaddr2.IPv6.isValidCIDR = function(string) {
+      ipaddr3.IPv6.isValidCIDR = function(string) {
         if (typeof string === "string" && string.indexOf(":") === -1) {
           return false;
         }
@@ -4409,7 +4468,7 @@ var require_ipaddr = __commonJS({
           return false;
         }
       };
-      ipaddr2.IPv6.networkAddressFromCIDR = function(string) {
+      ipaddr3.IPv6.networkAddressFromCIDR = function(string) {
         let cidr, i2, ipInterfaceOctets, octets, subnetMaskOctets;
         try {
           cidr = this.parseCIDR(string);
@@ -4426,14 +4485,14 @@ var require_ipaddr = __commonJS({
           throw new Error("ipaddr: the address does not have IPv6 CIDR format", { cause: e });
         }
       };
-      ipaddr2.IPv6.parse = function(string) {
+      ipaddr3.IPv6.parse = function(string) {
         const addr = this.parser(string);
         if (addr === null) {
           throw new Error("ipaddr: string is not formatted like an IPv6 Address");
         }
         return new this(addr.parts, addr.zoneId);
       };
-      ipaddr2.IPv6.parseCIDR = function(string) {
+      ipaddr3.IPv6.parseCIDR = function(string) {
         let maskLength, match, parsed;
         if (match = string.match(/^(.+)\/(\d+)$/)) {
           maskLength = parseInt(match[2]);
@@ -4449,7 +4508,7 @@ var require_ipaddr = __commonJS({
         }
         throw new Error("ipaddr: string is not formatted like an IPv6 CIDR range");
       };
-      ipaddr2.IPv6.parser = function(string) {
+      ipaddr3.IPv6.parser = function(string) {
         let addr, i2, match, octet, octets, zoneId;
         if (match = string.match(ipv6Regexes.deprecatedTransitional)) {
           return this.parser(`::ffff:${match[1]}`);
@@ -4487,7 +4546,7 @@ var require_ipaddr = __commonJS({
         }
         return null;
       };
-      ipaddr2.IPv6.subnetMaskFromPrefixLength = function(prefix) {
+      ipaddr3.IPv6.subnetMaskFromPrefixLength = function(prefix) {
         prefix = parseInt(prefix);
         if (Number.isNaN(prefix) || prefix < 0 || prefix > 128) {
           throw new Error("ipaddr: invalid IPv6 prefix length");
@@ -4504,43 +4563,43 @@ var require_ipaddr = __commonJS({
         }
         return new this(octets);
       };
-      ipaddr2.fromByteArray = function(bytes) {
+      ipaddr3.fromByteArray = function(bytes) {
         const length = bytes.length;
         if (length === 4) {
-          return new ipaddr2.IPv4(bytes);
+          return new ipaddr3.IPv4(bytes);
         } else if (length === 16) {
-          return new ipaddr2.IPv6(bytes);
+          return new ipaddr3.IPv6(bytes);
         } else {
           throw new Error("ipaddr: the binary input is neither an IPv6 nor IPv4 address");
         }
       };
-      ipaddr2.isValid = function(string) {
-        return ipaddr2.IPv6.isValid(string) || ipaddr2.IPv4.isValid(string);
+      ipaddr3.isValid = function(string) {
+        return ipaddr3.IPv6.isValid(string) || ipaddr3.IPv4.isValid(string);
       };
-      ipaddr2.isValidCIDR = function(string) {
-        return ipaddr2.IPv6.isValidCIDR(string) || ipaddr2.IPv4.isValidCIDR(string);
+      ipaddr3.isValidCIDR = function(string) {
+        return ipaddr3.IPv6.isValidCIDR(string) || ipaddr3.IPv4.isValidCIDR(string);
       };
-      ipaddr2.parse = function(string) {
-        if (ipaddr2.IPv6.isValid(string)) {
-          return ipaddr2.IPv6.parse(string);
-        } else if (ipaddr2.IPv4.isValid(string)) {
-          return ipaddr2.IPv4.parse(string);
+      ipaddr3.parse = function(string) {
+        if (ipaddr3.IPv6.isValid(string)) {
+          return ipaddr3.IPv6.parse(string);
+        } else if (ipaddr3.IPv4.isValid(string)) {
+          return ipaddr3.IPv4.parse(string);
         } else {
           throw new Error("ipaddr: the address has neither IPv6 nor IPv4 format");
         }
       };
-      ipaddr2.parseCIDR = function(string) {
+      ipaddr3.parseCIDR = function(string) {
         try {
-          return ipaddr2.IPv6.parseCIDR(string);
+          return ipaddr3.IPv6.parseCIDR(string);
         } catch {
           try {
-            return ipaddr2.IPv4.parseCIDR(string);
+            return ipaddr3.IPv4.parseCIDR(string);
           } catch (e) {
             throw new Error("ipaddr: the address has neither IPv6 nor IPv4 CIDR format", { cause: e });
           }
         }
       };
-      ipaddr2.process = function(string) {
+      ipaddr3.process = function(string) {
         const addr = this.parse(string);
         if (addr.kind() === "ipv6" && addr.isIPv4MappedAddress()) {
           return addr.toIPv4Address();
@@ -4548,7 +4607,7 @@ var require_ipaddr = __commonJS({
           return addr;
         }
       };
-      ipaddr2.subnetMatch = function(address, rangeList, defaultName) {
+      ipaddr3.subnetMatch = function(address, rangeList, defaultName) {
         let i2, rangeName, rangeSubnets, subnet;
         if (defaultName === void 0 || defaultName === null) {
           defaultName = "unicast";
@@ -4570,9 +4629,9 @@ var require_ipaddr = __commonJS({
         return defaultName;
       };
       if (typeof module !== "undefined" && module.exports) {
-        module.exports = ipaddr2;
+        module.exports = ipaddr3;
       } else {
-        root2.ipaddr = ipaddr2;
+        root2.ipaddr = ipaddr3;
       }
     })(exports);
   }
@@ -58293,7 +58352,7 @@ var WispBuffer = class _WispBuffer {
   from_array(bytes) {
     this.size = bytes.length;
     this.bytes = bytes;
-    this.view = new DataView(bytes.buffer);
+    this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
   concat(buffer) {
     let new_buffer = new _WispBuffer(this.size + buffer.size);
@@ -58302,7 +58361,7 @@ var WispBuffer = class _WispBuffer {
     return new_buffer;
   }
   slice(index, size) {
-    let bytes_slice = this.bytes.slice(index, size);
+    let bytes_slice = this.bytes.slice(index, size == null ? void 0 : index + size);
     return new _WispBuffer(bytes_slice);
   }
   get_string() {
@@ -58333,7 +58392,7 @@ var WispPacket = class _WispPacket {
     if (typeof payload_class === "undefined") {
       throw TypeError("invalid packet type");
     }
-    if (packet.payload_bytes.size < payload_class.size) {
+    if (packet.payload_bytes.size < payload_class.min_payload_size) {
       throw TypeError("payload too small");
     }
     packet.payload = payload_class.parse(packet.payload_bytes);
@@ -58348,7 +58407,7 @@ var WispPacket = class _WispPacket {
   }
 };
 var ConnectPayload = class _ConnectPayload {
-  static min_size = 3;
+  static min_payload_size = 3;
   static type = 1;
   static name = "CONNECT";
   constructor({ stream_type, port, hostname }) {
@@ -58372,7 +58431,7 @@ var ConnectPayload = class _ConnectPayload {
   }
 };
 var DataPayload = class _DataPayload {
-  static min_size = 0;
+  static min_payload_size = 0;
   static type = 2;
   static name = "DATA";
   constructor({ data }) {
@@ -58388,6 +58447,7 @@ var DataPayload = class _DataPayload {
   }
 };
 var ContinuePayload = class _ContinuePayload {
+  static min_payload_size = 4;
   static type = 3;
   static name = "CONTINUE";
   constructor({ buffer_remaining }) {
@@ -58405,7 +58465,7 @@ var ContinuePayload = class _ContinuePayload {
   }
 };
 var ClosePayload = class _ClosePayload {
-  static min_size = 1;
+  static min_payload_size = 1;
   static type = 4;
   static name = "CLOSE";
   constructor({ reason }) {
@@ -58423,7 +58483,7 @@ var ClosePayload = class _ClosePayload {
   }
 };
 var InfoPayload = class _InfoPayload {
-  static min_size = 2;
+  static min_payload_size = 2;
   static type = 5;
   static name = "INFO";
   constructor({ major_ver, minor_ver, extensions }) {
@@ -58499,12 +58559,14 @@ var options = {
   allow_tcp_streams: true,
   //dns options
   dns_ttl: 120,
+  dns_cache_size: 4096,
   dns_method: "lookup",
   dns_servers: null,
   dns_result_order: "verbatim",
   //misc options
   parse_real_ip: true,
   parse_real_ip_from: ["127.0.0.1"],
+  send_buffer_size: 128,
   //wisp v2 options
   wisp_version: 2,
   wisp_motd: null
@@ -58533,10 +58595,11 @@ function get_conn_id() {
 }
 var AsyncWebSocket = class {
   send_buffer_size = 32 * 1024 * 1024;
-  constructor(ws2) {
-    this.ws = ws2;
+  constructor(ws) {
+    this.ws = ws;
     this.connected = false;
     this.data_queue = new AsyncQueue(1);
+    this.ws.binaryType = "arraybuffer";
   }
   async connect() {
     await new Promise((resolve5, reject) => {
@@ -58550,6 +58613,8 @@ var AsyncWebSocket = class {
       this.ws.onclose = () => {
         if (!this.connected) reject();
         else this.data_queue.close();
+      };
+      this.ws.onerror = () => {
       };
       if (this.ws.readyState === this.ws.OPEN) {
         this.connected = true;
@@ -58588,16 +58653,20 @@ var AsyncWebSocket = class {
 var AsyncQueue = class {
   constructor(max_size) {
     this.max_size = max_size;
+    this.closed = false;
     this.queue = [];
     this.put_callbacks = [];
     this.get_callbacks = [];
   }
   put_now(data) {
+    if (this.closed) {
+      return;
+    }
     this.queue.push(data);
     this.get_callbacks.shift()?.();
   }
   async put(data) {
-    if (this.size <= this.max_size) {
+    if (this.size < this.max_size) {
       this.put_now(data);
       return;
     }
@@ -58611,6 +58680,9 @@ var AsyncQueue = class {
     return this.queue.shift();
   }
   async get() {
+    if (this.closed) {
+      return;
+    }
     if (this.size > 0) {
       return this.get_now();
     }
@@ -58621,6 +58693,7 @@ var AsyncQueue = class {
   }
   close() {
     this.queue = [];
+    this.closed = true;
     let callback;
     while (callback = this.get_callbacks.shift())
       callback();
@@ -58649,11 +58722,17 @@ function resolve6(hostname) {
   return resolver.resolve6(hostname);
 }
 async function resolve_with_fallback(resolve_first, resolve_after, hostname) {
+  let result;
   try {
-    return (await resolve_first(hostname))[0];
+    result = (await resolve_first(hostname))[0];
+    if (result == null)
+      throw Error("address not resolved");
   } catch {
-    return (await resolve_after(hostname))[0];
+    result = (await resolve_after(hostname))[0];
+    if (result == null)
+      throw Error("address not resolved");
   }
+  return result;
 }
 async function perform_lookup(hostname) {
   if (options.dns_method === "lookup") {
@@ -58688,7 +58767,7 @@ async function lookup_ip(hostname) {
   let now = Date.now();
   for (let [entry_hostname, cache_entry2] of dns_cache) {
     let ttl = now - cache_entry2.time;
-    if (ttl > options.dns_ttl) {
+    if (ttl > options.dns_ttl * 1e3) {
       dns_cache.delete(entry_hostname);
     }
   }
@@ -58698,6 +58777,8 @@ async function lookup_ip(hostname) {
       throw cache_entry.error;
     return cache_entry.address;
   }
+  if (dns_cache.size >= options.dns_cache_size)
+    dns_cache.delete(dns_cache.keys().next().value);
   let address;
   try {
     address = await perform_lookup(hostname);
@@ -58720,8 +58801,8 @@ var NodeTCPSocket = class {
     this.connected = false;
     this.data_queue = new AsyncQueue(this.recv_buffer_size);
   }
-  async connect() {
-    let ip = await lookup_ip(this.hostname);
+  async connect(ip_override = null) {
+    let ip = ip_override ?? await lookup_ip(this.hostname);
     await new Promise((resolve5, reject) => {
       this.socket = new net.Socket();
       this.socket.setNoDelay(true);
@@ -58787,12 +58868,13 @@ var NodeUDPSocket = class {
     this.recv_buffer_size = 128;
     this.data_queue = new AsyncQueue(this.recv_buffer_size);
   }
-  async connect() {
-    let ip = await lookup_ip(this.hostname);
+  async connect(ip_override = null) {
+    let ip = ip_override ?? await lookup_ip(this.hostname);
     let ip_level = net.isIP(ip);
     await new Promise((resolve5, reject) => {
       this.socket = dgram.createSocket(ip_level === 6 ? "udp6" : "udp4");
       this.socket.on("connect", () => {
+        this.connected = true;
         resolve5();
       });
       this.socket.on("message", (data) => {
@@ -58850,19 +58932,32 @@ function check_blacklist(entries, filter) {
 function check_ip_range(ip, range) {
   return range.includes(ip.range());
 }
+function is_valid_hostname(hostname) {
+  let label_regex = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i;
+  if (hostname.endsWith("."))
+    hostname = hostname.slice(0, -1);
+  if (hostname.length > 253 || hostname.length === 0)
+    return false;
+  return hostname.split(".").every((label) => label_regex.test(label));
+}
 function is_ip_blocked(ip_str) {
   if (!import_ipaddr.default.isValid(ip_str))
     return false;
   let ip = import_ipaddr.default.parse(ip_str);
+  if (ip.range() === "ipv4Mapped")
+    ip = ip.toIPv4Address();
+  let blocked_ranges = ["6to4", "teredo"];
   let loopback_ranges = ["loopback", "unspecified"];
-  let private_ranges = ["broadcast", "linkLocal", "carrierGradeNat", "private", "reserved"];
+  let private_ranges = ["broadcast", "linkLocal", "uniqueLocal", "carrierGradeNat", "private", "reserved", "multicast"];
+  if (check_ip_range(ip, blocked_ranges))
+    return true;
   if (!options.allow_loopback_ips && check_ip_range(ip, loopback_ranges))
     return true;
   if (!options.allow_private_ips && check_ip_range(ip, private_ranges))
     return true;
   return false;
 }
-async function is_stream_allowed(connection, type, hostname, port) {
+function is_stream_allowed(connection, type, hostname, port, ip_str) {
   if (!options.allow_tcp_streams && type === stream_types.TCP)
     return close_reasons.HostBlocked;
   if (!options.allow_udp_streams && type === stream_types.UDP)
@@ -58881,15 +58976,11 @@ async function is_stream_allowed(connection, type, hostname, port) {
     if (check_blacklist(options.port_blacklist, (entry) => check_port_range(entry, port)))
       return close_reasons.HostBlocked;
   }
-  let ip_str = hostname;
   if (import_ipaddr.default.isValid(hostname)) {
     if (!options.allow_direct_ip)
       return close_reasons.HostBlocked;
-  } else {
-    try {
-      ip_str = await lookup_ip(hostname);
-    } catch {
-    }
+  } else if (!is_valid_hostname(hostname)) {
+    return close_reasons.InvalidInfo;
   }
   if (is_ip_blocked(ip_str))
     return close_reasons.HostBlocked;
@@ -58899,7 +58990,7 @@ async function is_stream_allowed(connection, type, hostname, port) {
     return close_reasons.ConnThrottled;
   if (options.stream_limit_per_host !== -1) {
     let streams_per_host = 0;
-    for (let stream of connection.streams) {
+    for (let stream of Object.values(connection.streams)) {
       if (stream.socket.hostname === hostname) {
         streams_per_host++;
       }
@@ -59009,17 +59100,17 @@ function serialize_extensions(extensions) {
 // node_modules/@mercuryworkshop/wisp-js/src/server/connection.mjs
 var HandshakeError = class extends Error {
 };
-var ServerStream = class _ServerStream {
-  static buffer_size = 128;
-  constructor(stream_id, conn, socket) {
-    this.stream_id = stream_id;
+var ServerStream = class {
+  constructor(conn, stream_id, stream_type, socket) {
     this.conn = conn;
+    this.stream_id = stream_id;
+    this.stream_type = stream_type;
     this.socket = socket;
-    this.send_buffer = new AsyncQueue(_ServerStream.buffer_size);
+    this.send_buffer = new AsyncQueue(options.send_buffer_size);
     this.packets_sent = 0;
   }
-  async setup() {
-    await this.socket.connect();
+  async setup(ip_str) {
+    await this.socket.connect(ip_str);
     this.tcp_to_ws().catch((error2) => {
       error(`(${this.conn.conn_id}) a tcp/udp to ws task encountered an error - ${error2}`);
       this.close();
@@ -59056,40 +59147,38 @@ var ServerStream = class _ServerStream {
       }
       await this.socket.send(data);
       this.packets_sent++;
-      if (this.packets_sent % (_ServerStream.buffer_size / 2) !== 0) {
+      if (this.stream_type !== stream_types.TCP || this.packets_sent % (options.send_buffer_size / 2) !== 0) {
         continue;
       }
       let packet = new WispPacket({
         type: ContinuePayload.type,
         stream_id: this.stream_id,
         payload: new ContinuePayload({
-          buffer_remaining: _ServerStream.buffer_size - this.send_buffer.size
+          buffer_remaining: options.send_buffer_size - this.send_buffer.size
         })
       });
       this.conn.ws.send(packet);
     }
     await this.close();
   }
-  async close(reason = null) {
+  async close_buffers() {
     this.send_buffer.close();
     this.socket.close();
-    if (reason == null) return;
-    let packet = new WispPacket({
-      type: ClosePayload.type,
-      stream_id: this.stream_id,
-      payload: new ClosePayload({
-        reason
-      })
-    });
-    await this.conn.ws.send(packet);
+  }
+  async close(reason) {
+    await this.conn.close_stream(this.stream_id, reason);
   }
   async put_data(data) {
+    if (this.send_buffer.put_callbacks.length > options.send_buffer_size) {
+      await this.close(close_reasons.ConnThrottled);
+      return;
+    }
     await this.send_buffer.put(data);
   }
 };
 var ServerConnection = class {
-  constructor(ws2, path, { TCPSocket, UDPSocket, ping_interval, wisp_version, wisp_extensions } = {}) {
-    this.ws = new AsyncWebSocket(ws2);
+  constructor(ws, path, { TCPSocket, UDPSocket, ping_interval, wisp_version, wisp_extensions } = {}) {
+    this.ws = new AsyncWebSocket(ws);
     this.path = path;
     this.TCPSocket = TCPSocket || NodeTCPSocket;
     this.UDPSocket = UDPSocket || NodeUDPSocket;
@@ -59118,13 +59207,19 @@ var ServerConnection = class {
     info(`setting up new wisp v${this.wisp_version} connection with id ${this.conn_id}`);
     await this.ws.connect();
     if (this.wisp_version == 2) {
-      await this.setup_wisp_v2();
+      try {
+        await this.setup_wisp_v2();
+      } catch (e) {
+        warn(`(${this.conn_id}) error during wisp v2 handshake: ${e}`);
+        await this.cleanup();
+        throw e;
+      }
     }
     let continue_packet = new WispPacket({
       type: ContinuePayload.type,
       stream_id: 0,
       payload: new ContinuePayload({
-        buffer_remaining: ServerStream.buffer_size
+        buffer_remaining: options.send_buffer_size
       })
     });
     this.ws.send(continue_packet);
@@ -59147,18 +59242,19 @@ var ServerConnection = class {
       })
     });
     this.ws.send(info_packet);
-    let data = await this.ws.recv();
+    let data = await Promise.race([
+      this.ws.recv(),
+      new Promise((resolve5, reject) => {
+        setTimeout(() => reject(new HandshakeError("handshake timed out")), 1e4);
+      })
+    ]);
     if (data == null) {
-      warn(`(${this.conn_id}) handshake error: ws closed before handshake complete`);
-      await this.cleanup();
-      throw new HandshakeError();
+      throw new HandshakeError(`ws closed before handshake complete`);
     }
     let buffer = new WispBuffer(new Uint8Array(data));
     let packet = WispPacket.parse_all(buffer);
     if (packet.type !== InfoPayload.type) {
-      warn(`(${this.conn_id}) handshake error: unexpected packet of type ${packet.type}`);
-      await this.cleanup();
-      throw new HandshakeError();
+      throw new HandshakeError(`unexpected packet of type ${packet.type}`);
     }
     let client_extensions = parse_extensions(packet.payload.extensions, this.wisp_extensions, "client");
     for (let client_ext of client_extensions) {
@@ -59173,43 +59269,60 @@ var ServerConnection = class {
   create_stream(stream_id, type, hostname, port) {
     let SocketImpl = type === stream_types.TCP ? this.TCPSocket : this.UDPSocket;
     let socket = new SocketImpl(hostname, port);
-    let stream = new ServerStream(stream_id, this, socket);
+    let stream = new ServerStream(this, stream_id, type, socket);
     this.streams[stream_id] = stream;
     (async () => {
-      let close_reason = await is_stream_allowed(this, type, hostname, port);
-      if (close_reason) {
-        warn(`(${this.conn_id}) refusing to create a stream to ${hostname}:${port}`);
-        await this.close_stream(stream_id, close_reason, true);
-        return;
-      }
       try {
-        await stream.setup();
+        let ip_str = await lookup_ip(hostname);
+        if (this.streams[stream_id] !== stream)
+          return;
+        let close_reason = is_stream_allowed(this, type, hostname, port, ip_str);
+        if (close_reason) {
+          warn(`(${this.conn_id}) refusing to create a stream to ${hostname}:${port}`);
+          await this.close_stream(stream_id, close_reason, true);
+          return;
+        }
+        await stream.setup(ip_str);
       } catch (error2) {
         warn(`(${this.conn_id}) creating a stream to ${hostname}:${port} failed - ${error2}`);
         await this.close_stream(stream_id, close_reasons.NetworkError);
       }
     })();
   }
-  async close_stream(stream_id, reason = null, quiet = false) {
+  async close_stream(stream_id, reason = null, send_packet = true) {
     let stream = this.streams[stream_id];
-    if (stream == null) {
+    if (stream == null)
       return;
-    }
-    if (reason && !quiet) {
+    if (reason)
       info(`(${this.conn_id}) closing stream to ${stream.socket.hostname} for reason ${reason}`);
-    }
-    await stream.close(reason);
     delete this.streams[stream_id];
+    await stream.close_buffers();
+    if (reason && send_packet)
+      await this.send_close_packet(stream_id, reason);
   }
   route_packet(buffer) {
     let packet = WispPacket.parse_all(buffer);
     let stream = this.streams[packet.stream_id];
+    if (packet.stream_id === 0) {
+      warn(`(${this.conn_id}) recieved packet with stream ID 0 after handshake`);
+      return;
+    }
     if (stream == null && packet.type == DataPayload.type) {
       warn(`(${this.conn_id}) received a DATA packet for a stream which doesn't exist`);
       return;
     }
     if (packet.type === ConnectPayload.type) {
-      let type_info = packet.payload.stream_type === stream_types.TCP ? "TCP" : "UDP";
+      if (stream) {
+        warn(`(${this.conn_id}) received a CONNECT packet for a stream which already exists`);
+        return;
+      }
+      let stream_type = packet.payload.stream_type;
+      if (stream_type != stream_types.TCP && stream_type != stream_types.UDP) {
+        warn(`(${this.conn_id}) received a CONNECT packet with an invalid stream ID`);
+        this.send_close_packet(packet.stream_id, close_reasons.InvalidInfo);
+        return;
+      }
+      let type_info = stream_type === stream_types.TCP ? "TCP" : "UDP";
       info(`(${this.conn_id}) opening new ${type_info} stream to ${packet.payload.hostname}:${packet.payload.port}`);
       this.create_stream(
         packet.stream_id,
@@ -59222,8 +59335,18 @@ var ServerConnection = class {
     } else if (packet.type == ContinuePayload.type) {
       warn(`(${this.conn_id}) client sent a CONTINUE packet, this should never be possible`);
     } else if (packet.type == ClosePayload.type) {
-      this.close_stream(packet.stream_id, packet.reason);
+      this.close_stream(packet.stream_id, packet.payload.reason, false);
     }
+  }
+  async send_close_packet(stream_id, reason) {
+    let packet = new WispPacket({
+      type: ClosePayload.type,
+      stream_id,
+      payload: new ClosePayload({
+        reason: reason || 1
+      })
+    });
+    await this.ws.send(packet);
   }
   async run() {
     while (true) {
@@ -59255,28 +59378,44 @@ var ServerConnection = class {
 };
 
 // node_modules/@mercuryworkshop/wisp-js/src/server/wsproxy.mjs
+var import_ipaddr2 = __toESM(require_ipaddr(), 1);
+var target_regex = /^(\[([\da-f:.]+)\]|[a-z0-9-.]+):(\d+)$/i;
 var WSProxyConnection = class {
-  constructor(ws2, path) {
-    let [hostname, port] = path.split("/").pop().split(":");
-    this.hostname = hostname.trim();
-    this.port = parseInt(port);
-    this.ws = new AsyncWebSocket(ws2);
+  constructor(ws, path) {
+    let destination = path.split("/").pop();
+    let match = target_regex.exec(destination);
+    if (!match)
+      throw Error("improperly formatted hostname/port");
+    this.hostname = (match[2] || match[1]).trim();
+    this.port = parseInt(match[3]);
+    if (!import_ipaddr2.default.isValid(this.hostname) && !is_valid_hostname(this.hostname)) {
+      throw Error("invalid hostname");
+    }
+    if (this.port < 1 || this.port >= 2 ** 16) {
+      throw Error("out of range port number");
+    }
+    this.ws = new AsyncWebSocket(ws);
+    this.conn_id = get_conn_id();
   }
   async setup() {
+    info(`setting up new wsproxy connection to ${this.hostname}:${this.port} with id ${this.conn_id}`);
     await this.ws.connect();
-    let err_code = await is_stream_allowed(null, stream_types.TCP, this.hostname, this.port);
+    let ip_str = await lookup_ip(this.hostname);
+    let err_code = is_stream_allowed(null, stream_types.TCP, this.hostname, this.port, ip_str);
     if (err_code !== 0) {
-      info(`Refusing to create a wsproxy connection to ${this.hostname}:${this.port}`);
+      info(`(${this.conn_id}) refusing to create a wsproxy connection to ${this.hostname}:${this.port}`);
       this.ws.close();
       throw new AccessDeniedError();
     }
     this.socket = new NodeTCPSocket(this.hostname, this.port);
-    await this.socket.connect();
+    await this.socket.connect(ip_str);
     this.tcp_to_ws().catch((error2) => {
-      error(`a tcp to ws task (wsproxy) encountered an error - ${error2}`);
+      error(`(${this.conn_id}) a tcp to ws task (wsproxy) encountered an error - ${error2}`);
+      this.close();
     });
     this.ws_to_tcp().catch((error2) => {
-      error(`a ws to tcp task (wsproxy) encountered an error - ${error2}`);
+      error(`(${this.conn_id}) a ws to tcp task (wsproxy) encountered an error - ${error2}`);
+      this.close();
     });
   }
   async tcp_to_ws() {
@@ -59289,18 +59428,25 @@ var WSProxyConnection = class {
       await this.ws.send(data);
       this.socket.resume();
     }
-    await this.ws.close();
+    await this.close();
   }
   async ws_to_tcp() {
     while (true) {
-      let data;
-      data = await this.ws.recv();
+      let data = await this.ws.recv();
+      if (typeof data === "string") {
+        warn(`(${this.conn_id}) routing a packet failed - unexpected ws text frame`);
+        continue;
+      }
       if (data == null) {
         break;
       }
-      await this.socket.send(data);
+      await this.socket.send(new Uint8Array(data));
     }
-    await this.socket.close();
+    await this.close();
+  }
+  async close() {
+    this.socket.close();
+    this.ws.close();
   }
 };
 
@@ -59326,30 +59472,28 @@ function routeRequest(request2, socket, head, conn_options = {}) {
   else
     conn_options.wisp_version = 1;
   if (request2 instanceof http.IncomingMessage) {
-    ws_server.handleUpgrade(request2, socket, head, (ws2) => {
-      create_connection(ws2, request2.url, request2, conn_options);
+    ws_server.handleUpgrade(request2, socket, head, (ws) => {
+      create_connection(ws, request2.url, request2, conn_options);
     });
-  } else if (request2 instanceof import_websocket.default) {
-    create_connection(ws, "/", {}), conn_options;
   }
 }
-async function create_connection(ws2, path, request2, conn_options) {
-  ws2.binaryType = "arraybuffer";
-  let client_ip = request2.socket.address().address;
+async function create_connection(ws, path, request2, conn_options) {
+  ws.binaryType = "arraybuffer";
+  let client_ip = request2.socket.remoteAddress;
   let real_ip = parse_real_ip(request2.headers, client_ip);
   let origin = request2.headers["origin"];
   info(`new connection on ${path} from ${real_ip} (origin: ${origin})`);
   try {
     if (path.endsWith("/")) {
-      let wisp_conn = new ServerConnection(ws2, path, conn_options);
+      let wisp_conn = new ServerConnection(ws, path, conn_options);
       await wisp_conn.setup();
       await wisp_conn.run();
     } else {
-      let wsproxy = new WSProxyConnection(ws2, path, conn_options);
+      let wsproxy = new WSProxyConnection(ws, path, conn_options);
       await wsproxy.setup();
     }
   } catch (error2) {
-    ws2.close();
+    ws.close();
     if (error2 instanceof HandshakeError) return;
     if (error2 instanceof AccessDeniedError) return;
     error("Uncaught server error:\n" + (error2.stack || error2));
@@ -60149,7 +60293,9 @@ import { lookup } from "node:dns/promises";
 
 // src/app-proxy-core.mjs
 var APP_PROXY_PATH = "/api/app-proxy";
+var PROXYKIT_PROXY_PATH = "/api/proxykit/proxy";
 var APP_PROXY_MAX_BYTES = 15 * 1024 * 1024;
+var PROXYKIT_ENDPOINT = "https://studykit.win/api/v1/fetch";
 var ALLOWED_PORTS = /* @__PURE__ */ new Set(["", "80", "443", "8080", "8443"]);
 var BLOCKED_HEADERS = /* @__PURE__ */ new Set([
   "host",
@@ -60182,7 +60328,8 @@ var DROP_RESPONSE_HEADERS = /* @__PURE__ */ new Set([
   "transfer-encoding",
   "connection",
   "keep-alive",
-  "strict-transport-security"
+  "strict-transport-security",
+  "x-abyss-final-url"
 ]);
 function base64UrlEncode(text) {
   const bytes = new TextEncoder().encode(text);
@@ -60477,6 +60624,59 @@ async function readBodyWithinLimit(response, maxBytes) {
   }
   return data;
 }
+var PROXYKIT_DIRECT_HEADERS = /* @__PURE__ */ new Set([
+  "accept",
+  "accept-language",
+  "content-type",
+  "user-agent",
+  "range",
+  "if-none-match",
+  "if-modified-since",
+  "cache-control"
+]);
+function createProxyKitFetch(apiKey, endpoint = PROXYKIT_ENDPOINT) {
+  const key = String(apiKey || "").trim();
+  if (!key) return null;
+  return async function proxyKitFetch(url, options2 = {}) {
+    const method = String(options2.method || "GET").toUpperCase();
+    const target = new URL(endpoint);
+    target.searchParams.set("url", String(url));
+    target.searchParams.set("format", "raw");
+    target.searchParams.set("timeout", "25000");
+    if (options2.redirect === "manual") target.searchParams.set("redirect", "manual");
+    const headers = new Headers();
+    headers.set("Authorization", "Bearer " + key);
+    if (options2.headers) {
+      for (const [name, value] of new Headers(options2.headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "host") continue;
+        headers.set(PROXYKIT_DIRECT_HEADERS.has(lower) ? lower : "pk-forward-" + lower, value);
+      }
+    }
+    const response = await fetch(target, {
+      method,
+      headers,
+      body: ["GET", "HEAD"].includes(method) ? void 0 : options2.body,
+      redirect: "manual",
+      signal: options2.signal
+    });
+    const out = new Headers();
+    for (const [name, value] of response.headers) {
+      const lower = name.toLowerCase();
+      if (lower.startsWith("x-pk-") || lower === "location" || lower === "set-cookie") continue;
+      out.append(name, value);
+    }
+    const location = response.headers.get("x-pk-location") || response.headers.get("location");
+    if (location) out.set("location", location);
+    const finalUrl = response.headers.get("x-pk-final-url");
+    if (finalUrl) out.set("x-abyss-final-url", finalUrl);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: out
+    });
+  };
+}
 async function proxyAppRequest({
   target,
   method = "GET",
@@ -60498,14 +60698,22 @@ async function proxyAppRequest({
   if ([301, 302, 303, 307, 308].includes(response.status) && outHeaders.Location) {
     return { status: response.status, headers: outHeaders, body: new Uint8Array(0) };
   }
+  let documentUrl = url;
+  const finalUrl = response.headers.get("x-abyss-final-url");
+  if (finalUrl) {
+    try {
+      documentUrl = assertProxyTarget(finalUrl);
+    } catch {
+    }
+  }
   const data = await readBodyWithinLimit(response, maxBytes);
   const contentType = String(response.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("text/html")) {
-    const text = rewriteHtml(new TextDecoder().decode(data), url, proxyBase);
+    const text = rewriteHtml(new TextDecoder().decode(data), documentUrl, proxyBase);
     return { status: response.status, headers: outHeaders, body: new TextEncoder().encode(text) };
   }
   if (contentType.includes("text/css")) {
-    const text = rewriteCss(new TextDecoder().decode(data), url, proxyBase);
+    const text = rewriteCss(new TextDecoder().decode(data), documentUrl, proxyBase);
     return { status: response.status, headers: outHeaders, body: new TextEncoder().encode(text) };
   }
   return { status: response.status, headers: outHeaders, body: data };
@@ -60645,16 +60853,27 @@ function createPinnedFetch(addresses, hostname) {
     });
   };
 }
+function preflight(req, res) {
+  if (req.method !== "OPTIONS") return false;
+  res.writeHead(204, {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Max-Age": "600"
+  });
+  res.end();
+  return true;
+}
+async function sendProxyResult(req, res, result) {
+  const headers = { ...result.headers };
+  if (req.method === "HEAD") delete headers["Content-Length"];
+  else headers["Content-Length"] = String(result.body.byteLength);
+  res.writeHead(result.status, headers);
+  if (req.method === "HEAD") return res.end();
+  res.end(Buffer.from(result.body));
+}
 async function serveAppProxy(req, res, url) {
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "*",
-      "Access-Control-Max-Age": "600"
-    });
-    return res.end();
-  }
+  if (preflight(req, res)) return;
   try {
     const target = targetFromAppProxy(url);
     assertProxyTarget(target);
@@ -60667,12 +60886,35 @@ async function serveAppProxy(req, res, url) {
       body,
       fetchImpl: createPinnedFetch(addresses, target.hostname)
     });
-    const headers = { ...result.headers };
-    if (req.method === "HEAD") delete headers["Content-Length"];
-    else headers["Content-Length"] = String(result.body.byteLength);
-    res.writeHead(result.status, headers);
-    if (req.method === "HEAD") return res.end();
+    await sendProxyResult(req, res, result);
+  } catch (error2) {
+    const result = appProxyErrorResponse(error2);
+    res.writeHead(result.status, result.headers);
     res.end(Buffer.from(result.body));
+  }
+}
+async function serveProxyKitProxy(req, res, url) {
+  if (preflight(req, res)) return;
+  const fetchImpl = createProxyKitFetch(process.env.STUDY_WIN_API_KEY);
+  if (!fetchImpl) {
+    res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ error: "The Cloud browser mode is not configured on this server." }));
+    return;
+  }
+  try {
+    const target = targetFromAppProxy(url, PROXYKIT_PROXY_PATH);
+    assertProxyTarget(target);
+    await validateDns(target);
+    const body = await readBody(req);
+    const result = await proxyAppRequest({
+      target,
+      method: req.method,
+      headers: req.headers,
+      body,
+      proxyBase: PROXYKIT_PROXY_PATH,
+      fetchImpl
+    });
+    await sendProxyResult(req, res, result);
   } catch (error2) {
     const result = appProxyErrorResponse(error2);
     res.writeHead(result.status, result.headers);
@@ -61779,10 +62021,10 @@ async function getVMUserId(request2) {
 function getProxyServer() {
   if (proxyServer) return proxyServer;
   proxyServer = new import_websocket_server.default({ noServer: true });
-  proxyServer.on("connection", async (ws2, request2) => {
-    ws2.isAlive = true;
-    ws2.on("pong", () => {
-      ws2.isAlive = true;
+  proxyServer.on("connection", async (ws, request2) => {
+    ws.isAlive = true;
+    ws.on("pong", () => {
+      ws.isAlive = true;
     });
     try {
       const url = new URL(request2.url, "http://localhost");
@@ -61806,16 +62048,16 @@ function getProxyServer() {
         vm = vms.find((item) => item.id === vmId);
       }
       if (!vm) {
-        ws2.send(JSON.stringify({ error: "VM not found or session expired." }));
-        ws2.close();
+        ws.send(JSON.stringify({ error: "VM not found or session expired." }));
+        ws.close();
         return;
       }
-      ws2.send(JSON.stringify({
+      ws.send(JSON.stringify({
         type: "connection_established",
         message: `Connected to virtual machine console for ${vm.name} (${vm.id})`,
         vm
       }));
-      ws2.on("message", async (message) => {
+      ws.on("message", async (message) => {
         let cmd = "";
         try {
           const data = JSON.parse(message.toString());
@@ -61828,12 +62070,12 @@ function getProxyServer() {
           const output = await execVMCommand(vm.id, cmd, userId || void 0);
           const prefix = `root@${vm.name}:~# ${cmd}
 `;
-          ws2.send(JSON.stringify({
+          ws.send(JSON.stringify({
             type: "output",
             data: prefix + (output ? String(output) : "")
           }));
         } catch (e) {
-          ws2.send(JSON.stringify({
+          ws.send(JSON.stringify({
             type: "output",
             data: `root@${vm.name}:~# ${cmd}
 Error: ${String(e.message || e)}
@@ -61841,12 +62083,12 @@ Error: ${String(e.message || e)}
           }));
         }
       });
-      ws2.on("close", () => {
+      ws.on("close", () => {
       });
     } catch {
       try {
-        ws2.send(JSON.stringify({ error: "VM not found or session expired." }));
-        ws2.close();
+        ws.send(JSON.stringify({ error: "VM not found or session expired." }));
+        ws.close();
       } catch {
       }
     }
@@ -61883,8 +62125,8 @@ function handleVMWebSocketUpgrade(request2, socket, head) {
   }
   if (!isVMWebSocketPath(pathname)) return false;
   const wss = getProxyServer();
-  wss.handleUpgrade(request2, socket, head, (ws2) => {
-    wss.emit("connection", ws2, request2);
+  wss.handleUpgrade(request2, socket, head, (ws) => {
+    wss.emit("connection", ws, request2);
   });
   return true;
 }
@@ -67339,7 +67581,7 @@ var require_stream22 = __commonJS2({
         this.emit("error", err2);
       }
     }
-    function createWebSocketStream2(ws2, options2) {
+    function createWebSocketStream2(ws, options2) {
       let terminateOnDestroy = true;
       const duplex = new Duplex({
         ...options2,
@@ -67348,65 +67590,65 @@ var require_stream22 = __commonJS2({
         objectMode: false,
         writableObjectMode: false
       });
-      ws2.on("message", function message(msg, isBinary) {
+      ws.on("message", function message(msg, isBinary) {
         const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
-        if (!duplex.push(data)) ws2.pause();
+        if (!duplex.push(data)) ws.pause();
       });
-      ws2.once("error", function error2(err2) {
+      ws.once("error", function error2(err2) {
         if (duplex.destroyed) return;
         terminateOnDestroy = false;
         duplex.destroy(err2);
       });
-      ws2.once("close", function close() {
+      ws.once("close", function close() {
         if (duplex.destroyed) return;
         duplex.push(null);
       });
       duplex._destroy = function(err2, callback) {
-        if (ws2.readyState === ws2.CLOSED) {
+        if (ws.readyState === ws.CLOSED) {
           callback(err2);
           process.nextTick(emitClose, duplex);
           return;
         }
         let called = false;
-        ws2.once("error", function error2(err22) {
+        ws.once("error", function error2(err22) {
           called = true;
           callback(err22);
         });
-        ws2.once("close", function close() {
+        ws.once("close", function close() {
           if (!called) callback(err2);
           process.nextTick(emitClose, duplex);
         });
-        if (terminateOnDestroy) ws2.terminate();
+        if (terminateOnDestroy) ws.terminate();
       };
       duplex._final = function(callback) {
-        if (ws2.readyState === ws2.CONNECTING) {
-          ws2.once("open", function open() {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open() {
             duplex._final(callback);
           });
           return;
         }
-        if (ws2._socket === null) return;
-        if (ws2._socket._writableState.finished) {
+        if (ws._socket === null) return;
+        if (ws._socket._writableState.finished) {
           callback();
           if (duplex._readableState.endEmitted) duplex.destroy();
         } else {
-          ws2._socket.once("finish", function finish() {
+          ws._socket.once("finish", function finish() {
             callback();
           });
-          ws2.close();
+          ws.close();
         }
       };
       duplex._read = function() {
-        if (ws2.isPaused) ws2.resume();
+        if (ws.isPaused) ws.resume();
       };
       duplex._write = function(chunk, encoding, callback) {
-        if (ws2.readyState === ws2.CONNECTING) {
-          ws2.once("open", function open() {
+        if (ws.readyState === ws.CONNECTING) {
+          ws.once("open", function open() {
             duplex._write(chunk, encoding, callback);
           });
           return;
         }
-        ws2.send(chunk, callback);
+        ws.send(chunk, callback);
       };
       duplex.on("end", duplexOnEnd);
       duplex.on("error", duplexOnError);
@@ -67766,12 +68008,12 @@ var require_websocket_server2 = __commonJS2({
           "Connection: Upgrade",
           `Sec-WebSocket-Accept: ${digest}`
         ];
-        const ws2 = new this.options.WebSocket(null, void 0, this.options);
+        const ws = new this.options.WebSocket(null, void 0, this.options);
         if (protocols.size) {
           const protocol = this.options.handleProtocols ? this.options.handleProtocols(protocols, req) : protocols.values().next().value;
           if (protocol) {
             headers.push(`Sec-WebSocket-Protocol: ${protocol}`);
-            ws2._protocol = protocol;
+            ws._protocol = protocol;
           }
         }
         if (extensions[PerMessageDeflate2.extensionName]) {
@@ -67780,26 +68022,26 @@ var require_websocket_server2 = __commonJS2({
             [PerMessageDeflate2.extensionName]: [params]
           });
           headers.push(`Sec-WebSocket-Extensions: ${value}`);
-          ws2._extensions = extensions;
+          ws._extensions = extensions;
         }
         this.emit("headers", headers, req);
         socket.write(headers.concat("\r\n").join("\r\n"));
         socket.removeListener("error", socketOnError);
-        ws2.setSocket(socket, head, {
+        ws.setSocket(socket, head, {
           allowSynchronousEvents: this.options.allowSynchronousEvents,
           maxPayload: this.options.maxPayload,
           skipUTF8Validation: this.options.skipUTF8Validation
         });
         if (this.clients) {
-          this.clients.add(ws2);
-          ws2.on("close", () => {
-            this.clients.delete(ws2);
+          this.clients.add(ws);
+          ws.on("close", () => {
+            this.clients.delete(ws);
             if (this._shouldEmitClose && !this.clients.size) {
               process.nextTick(emitClose, this);
             }
           });
         }
-        cb(ws2, req);
+        cb(ws, req);
       }
     };
     module.exports = WebSocketServer2;
@@ -70928,7 +71170,7 @@ if (typeof process !== "undefined" && process.env.NODE_ENV === "test") {
 }
 var WebSocketClient = class extends Disposable {
   // It receives a connected websocket connection
-  constructor(ws2) {
+  constructor(ws) {
     super();
     this.pongDetectionTimeout = INIT_DETECT_PONG_TIMEOUT;
     this.bufferQueue = new SerialQueue("websocket-buffer-queue");
@@ -70939,10 +71181,10 @@ var WebSocketClient = class extends Disposable {
     this.onDisconnected = this.onDisconnectedEmitter.event;
     this.onMissingHeartbeat = this.onMissingHeartbeatEmitter.event;
     this.lastActivity = Date.now();
-    if (ws2.readyState !== ws2.OPEN) {
+    if (ws.readyState !== ws.OPEN) {
       throw new Error("Requires an OPEN websocket connection");
     }
-    this.ws = ws2;
+    this.ws = ws;
     this.lastActivity = Date.now();
     const onHeartbeatInterval = () => {
       const timeSinceActivity = Date.now() - this.lastActivity;
@@ -70973,7 +71215,7 @@ var WebSocketClient = class extends Disposable {
       if (this.isClosingOrClosed()) {
         this.onDisconnectedEmitter.fire({
           code: -1,
-          reason: "Error listener - " + readyStateToString[ws2.readyState],
+          reason: "Error listener - " + readyStateToString[ws.readyState],
           wasClean: false
         });
       }
@@ -70987,16 +71229,16 @@ var WebSocketClient = class extends Disposable {
       code,
       reason: "Close listener - " + reason
     });
-    ws2.addEventListener("message", onMessageListener);
-    ws2.addEventListener("close", onCloseListener);
-    ws2.addEventListener("error", onErrorListener);
+    ws.addEventListener("message", onMessageListener);
+    ws.addEventListener("close", onCloseListener);
+    ws.addEventListener("error", onErrorListener);
     this.onWillDispose(() => {
       clearInterval(heartbeatInterval);
       clearTimeout(this.pongDetectionTimeout);
       clearTimeout(this.detectDisconnectByPongTimeout);
-      ws2.removeEventListener("close", onCloseListener);
-      ws2.removeEventListener("message", onMessageListener);
-      ws2.removeEventListener("error", onErrorListener);
+      ws.removeEventListener("close", onCloseListener);
+      ws.removeEventListener("message", onMessageListener);
+      ws.removeEventListener("error", onErrorListener);
       this.onMessageEmitter.dispose();
       this.onDisconnectedEmitter.dispose();
       this.ws.close();
@@ -71060,10 +71302,10 @@ var WebSocketClient = class extends Disposable {
   }
 };
 var createWebSocketClient = (url) => new Promise((resolve5, reject) => {
-  const ws2 = new import_isomorphic_ws.default(url);
+  const ws = new import_isomorphic_ws.default(url);
   const openListener = () => {
     cleanInitialListeners();
-    resolve5(new WebSocketClient(ws2));
+    resolve5(new WebSocketClient(ws));
   };
   const errorListener = ({ message }) => {
     cleanInitialListeners();
@@ -71074,13 +71316,13 @@ var createWebSocketClient = (url) => new Promise((resolve5, reject) => {
     reject(new Error("Connection closed before it was opened"));
   };
   const cleanInitialListeners = () => {
-    ws2.removeEventListener("open", openListener);
-    ws2.removeEventListener("error", errorListener);
-    ws2.removeEventListener("close", closeListener);
+    ws.removeEventListener("open", openListener);
+    ws.removeEventListener("error", errorListener);
+    ws.removeEventListener("close", closeListener);
   };
-  ws2.addEventListener("open", openListener);
-  ws2.addEventListener("error", errorListener);
-  ws2.addEventListener("close", closeListener);
+  ws.addEventListener("open", openListener);
+  ws.addEventListener("error", errorListener);
+  ws.addEventListener("close", closeListener);
 });
 var DEFAULT_SUBSCRIPTIONS = {
   client: {
@@ -71174,8 +71416,8 @@ var AgentConnection = class _AgentConnection {
     });
   }
   static async create(url) {
-    const ws2 = await createWebSocketClient(url);
-    return new _AgentConnection(ws2, url);
+    const ws = await createWebSocketClient(url);
+    return new _AgentConnection(ws, url);
   }
   get state() {
     return this._state;
@@ -76158,8 +76400,8 @@ var RoomState = class {
     this.cursorThrottles = /* @__PURE__ */ new Map();
     this.pendingControlRequests = /* @__PURE__ */ new Map();
   }
-  addParticipant(ws2, participant) {
-    this.participants.set(ws2, participant);
+  addParticipant(ws, participant) {
+    this.participants.set(ws, participant);
     if (!this.hostId) {
       this.hostId = participant.id;
       participant.isHost = true;
@@ -76170,10 +76412,10 @@ var RoomState = class {
     }
     return participant;
   }
-  removeParticipant(ws2) {
-    const participant = this.participants.get(ws2);
+  removeParticipant(ws) {
+    const participant = this.participants.get(ws);
     if (!participant) return null;
-    this.participants.delete(ws2);
+    this.participants.delete(ws);
     this.cursorThrottles.delete(participant.id);
     this.pendingControlRequests.delete(participant.id);
     if (participant.id === this.activeControllerId) {
@@ -76264,17 +76506,17 @@ var RoomState = class {
   }
   broadcast(message, excludeWs = null) {
     const data = JSON.stringify(message);
-    for (const [ws2, participant] of this.participants) {
-      if (ws2 !== excludeWs && ws2.readyState === 1) {
-        ws2.send(data);
+    for (const [ws, participant] of this.participants) {
+      if (ws !== excludeWs && ws.readyState === 1) {
+        ws.send(data);
       }
     }
   }
   sendToParticipant(participantId, message) {
     const data = JSON.stringify(message);
-    for (const [ws2, participant] of this.participants) {
-      if (participant.id === participantId && ws2.readyState === 1) {
-        ws2.send(data);
+    for (const [ws, participant] of this.participants) {
+      if (participant.id === participantId && ws.readyState === 1) {
+        ws.send(data);
         break;
       }
     }
@@ -76339,17 +76581,17 @@ function generateDisplayName() {
 }
 function createMultiplayerServer() {
   const wss = new import_websocket_server.default({ noServer: true });
-  wss.on("connection", async (ws2, request2) => {
-    ws2.isAlive = true;
-    ws2.on("pong", () => {
-      ws2.isAlive = true;
+  wss.on("connection", async (ws, request2) => {
+    ws.isAlive = true;
+    ws.on("pong", () => {
+      ws.isAlive = true;
     });
     try {
       const url = new URL(request2.url, "http://localhost");
       const pathname = url.pathname;
       const match = pathname.match(/^\/multiplayer\/([^/]+)$/);
       if (!match) {
-        ws2.close(4e3, "Invalid room path");
+        ws.close(4e3, "Invalid room path");
         return;
       }
       const roomId = decodeURIComponent(match[1]);
@@ -76364,8 +76606,8 @@ function createMultiplayerServer() {
         muted: false,
         deafened: false
       };
-      room.addParticipant(ws2, participant);
-      ws2.send(JSON.stringify({
+      room.addParticipant(ws, participant);
+      ws.send(JSON.stringify({
         type: "welcome",
         participantId: participant.id,
         participantName: participant.name,
@@ -76388,15 +76630,15 @@ function createMultiplayerServer() {
           muted: false,
           deafened: false
         }
-      }, ws2);
-      ws2.on("message", (message) => {
+      }, ws);
+      ws.on("message", (message) => {
         let data;
         try {
           data = JSON.parse(message.toString());
         } catch {
           return;
         }
-        const participant2 = room.participants.get(ws2);
+        const participant2 = room.participants.get(ws);
         if (!participant2) return;
         switch (data.type) {
           case "cursor": {
@@ -76412,7 +76654,7 @@ function createMultiplayerServer() {
                 participantColor: participant2.color,
                 x: normX,
                 y: normY
-              }, ws2);
+              }, ws);
             }
             break;
           }
@@ -76466,7 +76708,7 @@ function createMultiplayerServer() {
               participantId: participant2.id,
               muted: participant2.muted,
               deafened: participant2.deafened
-            }, ws2);
+            }, ws);
             break;
           }
           case "speaking": {
@@ -76474,7 +76716,7 @@ function createMultiplayerServer() {
               type: "speaking",
               participantId: participant2.id,
               isSpeaking: !!data.isSpeaking
-            }, ws2);
+            }, ws);
             break;
           }
           case "rename": {
@@ -76491,13 +76733,13 @@ function createMultiplayerServer() {
             break;
           }
           case "ping": {
-            ws2.send(JSON.stringify({ type: "pong" }));
+            ws.send(JSON.stringify({ type: "pong" }));
             break;
           }
         }
       });
-      ws2.on("close", () => {
-        const leftParticipant = room.removeParticipant(ws2);
+      ws.on("close", () => {
+        const leftParticipant = room.removeParticipant(ws);
         if (leftParticipant) {
           room.broadcast({
             type: "participant_left",
@@ -76518,7 +76760,7 @@ function createMultiplayerServer() {
       });
     } catch (error2) {
       console.error("Multiplayer connection error:", error2);
-      ws2.close(4e3, "Server error");
+      ws.close(4e3, "Server error");
     }
   });
   const heartbeat = setInterval(() => {
@@ -76553,8 +76795,8 @@ function handleMultiplayerWebSocketUpgrade(request2, socket, head) {
   }
   if (!isMultiplayerWebSocketPath(pathname)) return false;
   const wss = getMultiplayerServer();
-  wss.handleUpgrade(request2, socket, head, (ws2) => {
-    wss.emit("connection", ws2, request2);
+  wss.handleUpgrade(request2, socket, head, (ws) => {
+    wss.emit("connection", ws, request2);
   });
   return true;
 }
@@ -78540,6 +78782,8 @@ function createSlipstreamServer() {
         return await serveRobloxEngine(req, res, url);
       if (url.pathname === "/api/app-proxy" || url.pathname.startsWith("/api/app-proxy/"))
         return await serveAppProxy(req, res, url);
+      if (url.pathname === "/api/proxykit/proxy" || url.pathname.startsWith("/api/proxykit/proxy/"))
+        return await serveProxyKitProxy(req, res, url);
       if (url.pathname === "/game-proxy") return await serveGameProxy(req, res, url);
       if (url.pathname.startsWith("/game-assets/")) return await serveGameAssets(req, res, url);
       const rubiksMatch = /^\/api\/(gamesapi|moviesapi|musicapi)(?=\/|$)/.exec(url.pathname);

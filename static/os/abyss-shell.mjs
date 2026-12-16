@@ -7,7 +7,22 @@
 
   var body = document.body;
   var MOBILE = 900;
-  var engineLabels = { fusion: "Hybrid", v2: "Hybrid", dynamic: "Hybrid", ultraviolet: "Standard", v1: "Standard", holywisp: "Standard", sherpa: "Lite", firefox: "Firefox", direct: "Direct" };
+  var engineLabels = { fusion: "Fusion", v2: "Scramjet v2", v1: "Scramjet v1", ultraviolet: "Ultraviolet", dynamic: "Dynamic", aero: "Aero", holywisp: "HolyWisp", sherpa: "Sherpa", proxykit: "ProxyKit Cloud", firefox: "Firefox", direct: "Direct" };
+  /* Every way the browser can load a page, in one dropdown on the Fusion
+     button. Firefox opens its own view; the rest switch the proxy engine. */
+  var ENGINE_MENU = [
+    { id: "fusion", label: "Fusion", note: "Automatic fallback" },
+    { id: "v2", label: "Scramjet v2", note: "Main engine" },
+    { id: "v1", label: "Scramjet v1", note: "Legacy Scramjet" },
+    { id: "ultraviolet", label: "Ultraviolet", note: "Standard mode" },
+    { id: "dynamic", label: "Dynamic", note: "Ultraviolet variant" },
+    { id: "aero", label: "Aero", note: "Ultraviolet variant" },
+    { id: "holywisp", label: "HolyWisp", note: "Ultraviolet variant" },
+    { id: "sherpa", label: "Sherpa", note: "Lite mode" },
+    { id: "proxykit", label: "ProxyKit Cloud", note: "Server fetch mode" },
+    { id: "direct", label: "Direct", note: "No proxy" },
+    { id: "firefox", label: "Firefox", note: "Firefox view" }
+  ];
   var VIEWS = {
     games: { href: "#games", viewId: "v-games", title: "Games", glyph: "sports_esports" },
     apps: { href: "#apps", viewId: "v-apps", title: "Web Apps", glyph: "layers" },
@@ -292,7 +307,10 @@
         "</form>" +
         '<div class="abyss-menu-right">' +
           '<span class="abyss-friends" id="abyss-friends" hidden></span>' +
-          '<div class="abyss-system" id="abyss-system"><i class="abyss-status-dot" aria-hidden="true"></i><b>Hybrid</b><span>Engine ready</span></div>' +
+          '<div class="abyss-system-wrap">' +
+            '<button class="abyss-system" id="abyss-system" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="abyss-engine-menu"><i class="abyss-status-dot" aria-hidden="true"></i><b>Fusion</b><span>Engine ready</span><i class="abyss-system-caret" aria-hidden="true">▾</i></button>' +
+            '<div class="abyss-engine-menu" id="abyss-engine-menu" role="menu" hidden></div>' +
+          '</div>' +
           '<span class="abyss-bar-sep" aria-hidden="true"></span>' +
           '<button class="abyss-icon-btn" id="abyss-cc-btn" type="button" aria-label="Control Center" aria-expanded="false">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg>' +
@@ -311,6 +329,7 @@
 
     tabsEl = $("abyss-tabs");
     systemEl = $("abyss-system");
+    buildEngineMenu();
     friendsEl = $("abyss-friends");
     clockEl = $("abyss-clock");
     clockLabel = $("abyss-clock-label");
@@ -484,11 +503,97 @@
     else if (box.right > strip.right) tabsEl.scrollLeft += box.right - strip.right;
   }
 
+  function currentEngineId() {
+    try {
+      return window.SlipstreamProxy && window.SlipstreamProxy.getEngine
+        ? window.SlipstreamProxy.getEngine()
+        : "fusion";
+    } catch (error) {
+      return "fusion";
+    }
+  }
+
+  function renderEngineMenu() {
+    var menu = $("abyss-engine-menu");
+    if (!menu) return;
+    var active = currentEngineId();
+    menu.innerHTML = ENGINE_MENU.map(function (item) {
+      var isOn = item.id === active;
+      return '<button class="abyss-engine-item" type="button" role="menuitemradio" aria-checked="' + isOn + '" data-engine="' + item.id + '">' +
+        '<span class="abyss-engine-check" aria-hidden="true">' + (isOn ? "✓" : "") + '</span>' +
+        '<span class="abyss-engine-copy"><b>' + escapeHtml(item.label) + '</b><small>' + escapeHtml(item.note) + '</small></span>' +
+      '</button>';
+    }).join("");
+  }
+
+  function closeEngineMenu() {
+    var menu = $("abyss-engine-menu");
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (systemEl) systemEl.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleEngineMenu() {
+    var menu = $("abyss-engine-menu");
+    if (!menu) return;
+    if (!menu.hidden) {
+      closeEngineMenu();
+      return;
+    }
+    renderEngineMenu();
+    menu.hidden = false;
+    if (systemEl) systemEl.setAttribute("aria-expanded", "true");
+  }
+
+  function chooseEngine(id) {
+    closeEngineMenu();
+    if (id === "firefox") {
+      location.hash = "firefox";
+      return;
+    }
+    try {
+      if (window.SlipstreamProxy && window.SlipstreamProxy.setEngine) {
+        window.SlipstreamProxy.setEngine(id);
+      }
+    } catch (error) {
+      if (window.UBGUI && window.UBGUI.toast) window.UBGUI.toast(error.message || "Could not switch engine.");
+      return;
+    }
+    try { localStorage.setItem("abyss_proxy_engine", id); } catch (error) {}
+    renderSystem();
+    if (typeof web !== "undefined" && web.url && web.frame) {
+      web.client = null;
+      navigateWeb(web.url, web.generation);
+    }
+  }
+
+  function buildEngineMenu() {
+    var menu = $("abyss-engine-menu");
+    if (!menu || !systemEl) return;
+    renderEngineMenu();
+    systemEl.addEventListener("click", function (event) {
+      event.stopPropagation();
+      toggleEngineMenu();
+    });
+    menu.addEventListener("click", function (event) {
+      var item = event.target.closest("[data-engine]");
+      if (!item) return;
+      event.stopPropagation();
+      chooseEngine(item.getAttribute("data-engine"));
+    });
+    document.addEventListener("click", closeEngineMenu);
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeEngineMenu();
+    });
+    window.addEventListener("slipstream-engine-changed", renderSystem);
+  }
+
   function renderSystem() {
     if (!systemEl) return;
     var windows = currentWindows();
-    systemEl.innerHTML = "<b>" + escapeHtml(engineLabel()) + "</b><span>" +
-      (windows.length ? plusCount(windows.length, "window") : "Engine ready") + "</span>";
+    systemEl.innerHTML = "<i class=\"abyss-status-dot\" aria-hidden=\"true\"></i><b>" + escapeHtml(engineLabel()) + "</b><span>" +
+      (windows.length ? plusCount(windows.length, "window") : "Engine ready") + "</span><i class=\"abyss-system-caret\" aria-hidden=\"true\">▾</i>";
+    renderEngineMenu();
     renderTabs();
   }
 

@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { answer, availableModels, resolveModel, validateMessages } from "./ai-service.mjs";
 import { getAIAccountAccess } from "./ai-account-access.mjs";
-import { serveAppProxy } from "./app-proxy.mjs";
+import { serveAppProxy, serveProxyKitProxy } from "./app-proxy.mjs";
 import { getVMList, bulkCreateVMs, updateVMStatus, deleteVM, bulkDeleteVMs, ensureDesktopVM, getVMForUser, reapOrphanDockerVMs } from "./vm-service.mjs";
 import { handleVMWebSocketUpgrade } from "./vm-ws-proxy.mjs";
 import { isDesktopsSandboxEnabled, environmentPayload, inspectEnvironment, buildPlan, startApply, getJob } from "./desktops-sandbox.mjs";
@@ -1570,6 +1570,8 @@ export function createSlipstreamServer() {
         return await serveRobloxEngine(req, res, url);
       if (url.pathname === '/api/app-proxy' || url.pathname.startsWith('/api/app-proxy/'))
         return await serveAppProxy(req, res, url);
+      if (url.pathname === '/api/proxykit/proxy' || url.pathname.startsWith('/api/proxykit/proxy/'))
+        return await serveProxyKitProxy(req, res, url);
       if (url.pathname === '/game-proxy') return await serveGameProxy(req, res, url);
       if (url.pathname.startsWith('/game-assets/')) return await serveGameAssets(req, res, url);
       const rubiksMatch = /^\/api\/(gamesapi|moviesapi|musicapi)(?=\/|$)/.exec(url.pathname);

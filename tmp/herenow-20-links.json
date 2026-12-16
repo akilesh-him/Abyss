@@ -1,0 +1,162 @@
+[
+ {
+  "id": "home",
+  "label": "Main app — home",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "thorny-dory-9r75",
+  "link": "https://thorny-dory-9r75.here.now/index.html"
+ },
+ {
+  "id": "ai",
+  "label": "AI chat",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "lilac-tangle-6aee",
+  "link": "https://lilac-tangle-6aee.here.now/index.html#v-ai"
+ },
+ {
+  "id": "apps",
+  "label": "Apps library",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "summit-rocket-qyy9",
+  "link": "https://summit-rocket-qyy9.here.now/index.html#v-apps"
+ },
+ {
+  "id": "movies",
+  "label": "Movies",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "supple-globe-hq2s",
+  "link": "https://supple-globe-hq2s.here.now/index.html#v-movies"
+ },
+ {
+  "id": "music",
+  "label": "Music",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "swift-sequin-28r8",
+  "link": "https://swift-sequin-28r8.here.now/index.html#v-music"
+ },
+ {
+  "id": "chat",
+  "label": "Multiplayer chat",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "mighty-paddle-y9np",
+  "link": "https://mighty-paddle-y9np.here.now/index.html#v-chat"
+ },
+ {
+  "id": "desktops",
+  "label": "Cloud desktops",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "hallowed-riddle-f59m",
+  "link": "https://hallowed-riddle-f59m.here.now/index.html#v-desktops"
+ },
+ {
+  "id": "firefox",
+  "label": "Firefox browser",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "nimble-tundra-h2y6",
+  "link": "https://nimble-tundra-h2y6.here.now/index.html#v-firefox"
+ },
+ {
+  "id": "settings",
+  "label": "Settings",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "dapper-atlas-w8k4",
+  "link": "https://dapper-atlas-w8k4.here.now/index.html#v-settings"
+ },
+ {
+  "id": "billing",
+  "label": "Plans and billing",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "zippy-cosmos-9dvr",
+  "link": "https://zippy-cosmos-9dvr.here.now/index.html#v-billing"
+ },
+ {
+  "id": "account",
+  "label": "Account",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "subtle-olive-c4r6",
+  "link": "https://subtle-olive-c4r6.here.now/index.html#v-account"
+ },
+ {
+  "id": "search",
+  "label": "Search",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "quartz-ferry-5xe2",
+  "link": "https://quartz-ferry-5xe2.here.now/index.html#v-search"
+ },
+ {
+  "id": "vms",
+  "label": "Virtual machines",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "whole-igloo-rpe3",
+  "link": "https://whole-igloo-rpe3.here.now/index.html#v-vms"
+ },
+ {
+  "id": "ide",
+  "label": "Dev workspace",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "soulful-poplar-2css",
+  "link": "https://soulful-poplar-2css.here.now/ide.html"
+ },
+ {
+  "id": "ai-share",
+  "label": "AI screen-share flowchart",
+  "files": 253,
+  "mib": 24.1,
+  "slug": "mantra-iris-ee2w",
+  "link": "https://mantra-iris-ee2w.here.now/ai-share.html"
+ },
+ {
+  "id": "editor",
+  "label": "HTML editor",
+  "files": 2,
+  "mib": 0,
+  "slug": "quick-tower-wd9j",
+  "link": "https://quick-tower-wd9j.here.now/apps/editor.html"
+ },
+ {
+  "id": "wispcraft",
+  "label": "WispCraft",
+  "files": 6,
+  "mib": 12.6,
+  "slug": "marble-nutmeg-bxn6",
+  "link": "https://marble-nutmeg-bxn6.here.now/apps/wispcraft/index.html"
+ },
+ {
+  "id": "win32",
+  "label": "Windows desktop",
+  "files": 9,
+  "mib": 11.9,
+  "slug": "quick-solace-x5wq",
+  "link": "https://quick-solace-x5wq.here.now/win32/index.html"
+ },
+ {
+  "id": "ubuntu",
+  "label": "Ubuntu VM",
+  "files": 22,
+  "mib": 84,
+  "slug": "azure-aura-t28t",
+  "link": "https://azure-aura-t28t.here.now/vm/ubuntu.html"
+ },
+ {
+  "id": "roblox",
+  "label": "Roblox webport",
+  "files": 10,
+  "mib": 1.6,
+  "slug": "karma-pepper-e2k7",
+  "link": "https://karma-pepper-e2k7.here.now/roblox/webport/index.html"
+ }
+]

@@ -478,17 +478,110 @@ body.abyss-r6[data-layout="os"] #app > #v-games {
   height: 12px;
 }
 
+.abyss-system-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
 .abyss-system {
   display: flex;
   align-items: center;
   flex: none;
   gap: 7px;
   height: 26px;
-  padding: 0 11px 0 9px;
+  padding: 0 9px 0 9px;
   border: 1px solid rgba(212, 212, 220, 0.1);
   border-radius: var(--abyss-radius-pill);
   background: rgba(255, 255, 255, 0.035);
+  color: inherit;
+  font: inherit;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.abyss-system:hover,
+.abyss-system[aria-expanded="true"] {
+  border-color: rgba(233, 84, 32, 0.55);
+  background: rgba(233, 84, 32, 0.16);
+}
+
+.abyss-system-caret {
+  color: var(--abyss-text-muted);
+  font-size: 9px;
+  font-style: normal;
+}
+
+.abyss-engine-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 700;
+  display: grid;
+  gap: 2px;
+  width: 236px;
+  max-height: min(70vh, 440px);
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(38, 22, 40, 0.92);
+  box-shadow: 0 18px 48px rgba(10, 4, 12, 0.55);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+.abyss-engine-menu[hidden] {
+  display: none !important;
+}
+
+.abyss-engine-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--abyss-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.abyss-engine-item:hover,
+.abyss-engine-item:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+}
+
+.abyss-engine-item[aria-checked="true"] {
+  background: rgba(233, 84, 32, 0.2);
+}
+
+.abyss-engine-check {
+  flex: none;
+  width: 14px;
+  color: var(--abyss-yaru-orange-soft);
+  font-size: 11px;
+  text-align: center;
+}
+
+.abyss-engine-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.abyss-engine-copy b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.abyss-engine-copy small {
+  color: var(--abyss-text-muted);
+  font-size: 10.5px;
 }
 
 .abyss-status-dot {
@@ -2897,5 +2990,146 @@ body.abyss-r6[data-layout="os"] .os-win-btn.close:hover {
 
   body.abyss-r6 {
     --abyss-bar-h: 136px;
+  }
+}
+
+/* ================= Yaru content theme =================
+   Every view and window uses the same aubergine glass, Ubuntu orange accent and
+   Ubuntu type as the desktop, so pages sit on the wallpaper instead of
+   painting an unrelated black, blue or green slab over it. */
+
+body.abyss-r6[data-layout="os"] {
+  --abyss-bg-base: #2c001e;
+  --abyss-bg-elevated: rgba(45, 26, 45, 0.86);
+  --abyss-surface-1: rgba(34, 20, 34, 0.72);
+  --abyss-surface-2: rgba(48, 30, 48, 0.78);
+  --abyss-surface-3: rgba(64, 42, 64, 0.84);
+  --abyss-metal-surface: linear-gradient(180deg, rgba(58, 40, 60, 0.92) 0%, rgba(38, 24, 40, 0.95) 100%);
+  --abyss-metal-elevated: linear-gradient(180deg, rgba(72, 50, 74, 0.94) 0%, rgba(48, 30, 50, 0.95) 100%);
+  --abyss-metal-bar: linear-gradient(180deg, #1c1c1c 0%, #161616 100%);
+  --abyss-text-primary: #f6f5f4;
+  --abyss-text-secondary: #d9cfd9;
+  --abyss-text-muted: #b6a6b8;
+  --abyss-font-sans: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  --abyss-border-subtle: 1px solid rgba(255, 255, 255, 0.12);
+  --abyss-border-metallic: 1px solid rgba(255, 255, 255, 0.2);
+  --abyss-shadow-elevated: 0 16px 40px rgba(16, 6, 18, 0.55);
+
+  --bg: #2a1628;
+  --bg2: #352034;
+  --panel: rgba(48, 30, 48, 0.8);
+  --panel2: rgba(64, 42, 64, 0.84);
+  --text: #f6f5f4;
+  --muted: #c9bcc9;
+  --accent: #e95420;
+  --accent2: #ff8a4f;
+  --on-accent: #ffffff;
+  --line: rgba(255, 255, 255, 0.16);
+  --font: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  --display: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+}
+
+/* Views that painted their own opaque canvas become frosted panels. */
+body.abyss-r6[data-layout="os"] #v-games,
+body.abyss-r6[data-layout="os"] #v-ai {
+  background: rgba(34, 20, 34, 0.74) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+body.abyss-r6[data-layout="os"] #v-ai {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+}
+
+body.abyss-r6[data-layout="os"] #v-ai .ai-chat-sidebar {
+  border-right-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Community chat: Yaru glass, with the dock kept clear of the sidebar. */
+body.abyss-r6[data-layout="os"] #v-chat {
+  --chat-bg: rgba(38, 22, 40, 0.62);
+  --chat-panel: rgba(50, 30, 52, 0.72);
+  --chat-panel-raised: rgba(66, 42, 68, 0.8);
+  --chat-hover: rgba(255, 255, 255, 0.09);
+  --chat-border: rgba(255, 255, 255, 0.12);
+  --chat-text: #f6f5f4;
+  --chat-muted: #c3b4c3;
+  --chat-accent: #e95420;
+  --chat-accent-soft: rgba(233, 84, 32, 0.18);
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 420px !important;
+  background: transparent !important;
+  padding-top: calc(var(--abyss-bar-h) + 24px) !important;
+  padding-left: 68px !important;
+  padding-right: 12px !important;
+  padding-bottom: 16px !important;
+}
+
+body.abyss-r6[data-layout="os"] #v-chat .community-chat-sidebar {
+  background: var(--chat-panel) !important;
+  border-right-color: var(--chat-border) !important;
+}
+
+body.abyss-r6[data-layout="os"] #v-chat .community-chat-layout {
+  background: var(--chat-bg) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+body.abyss-r6[data-layout="os"] #v-chat .community-chat-main {
+  background: rgba(34, 20, 36, 0.5) !important;
+}
+
+body.abyss-r6[data-layout="os"] #v-chat .community-chat-header {
+  background: rgba(40, 26, 42, 0.78) !important;
+}
+
+body.abyss-r6[data-layout="os"] #v-chat .chat-hash {
+  color: var(--abyss-yaru-orange-soft) !important;
+}
+
+/* Desktop picker: swap the teal palette for Yaru aubergine and orange. */
+body.abyss-r6[data-layout="os"] #v-desktops {
+  --dp-bg: rgba(34, 20, 34, 0.78);
+  --dp-card: rgba(48, 30, 48, 0.82);
+  --dp-hover: rgba(64, 42, 64, 0.86);
+  --dp-edge: rgba(255, 255, 255, 0.14);
+  --dp-accent: #e95420;
+  --dp-mint: #9c3b6e;
+  --dp-text: #f6f5f4;
+  --dp-soft: #d9cfd9;
+  --dp-dim: #b6a6b8;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] #v-desktops .dp-page {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+body.abyss-r6[data-layout="os"] #v-desktops .dp-rail {
+  background: rgba(40, 24, 40, 0.78);
+}
+
+/* Billing: drop the last green remnants so it follows the Yaru palette. */
+body.abyss-r6[data-layout="os"] #v-billing {
+  color: #f6f5f4;
+}
+
+body.abyss-r6[data-layout="os"] #v-billing .billing-plan-mark {
+  background: rgba(233, 84, 32, 0.16);
+  color: var(--abyss-yaru-orange-soft);
+}
+
+/* Direct page routes clear the left dock on desktop. */
+@media (min-width: 900px) {
+  body.abyss-r6[data-layout="os"] #app > #v-desktops {
+    padding-left: 84px;
+    padding-right: 28px;
   }
 }

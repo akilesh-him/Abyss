@@ -1,0 +1,136 @@
+[
+  {
+    "id": "home",
+    "label": "Main app — home",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "ai",
+    "label": "AI chat",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "apps",
+    "label": "Apps library",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "movies",
+    "label": "Movies",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "music",
+    "label": "Music",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "chat",
+    "label": "Multiplayer chat",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "desktops",
+    "label": "Cloud desktops",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "firefox",
+    "label": "Firefox browser",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "settings",
+    "label": "Settings",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "billing",
+    "label": "Plans and billing",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "account",
+    "label": "Account",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "search",
+    "label": "Search",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "vms",
+    "label": "Virtual machines",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "ide",
+    "label": "Dev workspace",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "ai-share",
+    "label": "AI screen-share flowchart",
+    "error": "create failed 400 {\"error\":\"Too many files: a Site version can include at most 2,500 files.\",\"code\":\"too_many_files\",\"message\":\"This request lists 25,825 files; the limit is 2,500 per Site version on every plan. Split the content across multiple Sites, or trim build output such as sourcemaps and unhashed duplicate as"
+  },
+  {
+    "id": "editor",
+    "label": "HTML editor",
+    "slug": "awake-inlet-y4rx",
+    "siteUrl": "https://awake-inlet-y4rx.here.now/",
+    "link": "https://awake-inlet-y4rx.here.now/apps/editor.html",
+    "warnings": [],
+    "files": 2,
+    "mib": 0,
+    "uploadFailures": 0
+  },
+  {
+    "id": "wispcraft",
+    "label": "WispCraft",
+    "slug": "queued-yoga-kb4c",
+    "siteUrl": "https://queued-yoga-kb4c.here.now/",
+    "link": "https://queued-yoga-kb4c.here.now/apps/wispcraft/index.html",
+    "warnings": [],
+    "files": 6,
+    "mib": 12.6,
+    "uploadFailures": 0
+  },
+  {
+    "id": "win32",
+    "label": "Windows desktop",
+    "slug": "nutmeg-hearth-6kyf",
+    "siteUrl": "https://nutmeg-hearth-6kyf.here.now/",
+    "link": "https://nutmeg-hearth-6kyf.here.now/win32/index.html",
+    "warnings": [
+      "This version includes WebAssembly (.wasm) and the Site's crossOriginIsolation setting is off. Single-threaded builds need nothing. If the build uses threads (SharedArrayBuffer: Emscripten -pthread, Godot with threads enabled, Unity multithreading, wllama), set crossOriginIsolation: true on the Site (publish body, or PATCH /api/v1/publish/{slug}/metadata). See https://here.now/docs#wasm"
+    ],
+    "files": 9,
+    "mib": 11.9,
+    "uploadFailures": 0
+  },
+  {
+    "id": "ubuntu",
+    "label": "Ubuntu VM",
+    "slug": "present-globe-ee98",
+    "siteUrl": "https://present-globe-ee98.here.now/",
+    "link": "https://present-globe-ee98.here.now/vm/ubuntu.html",
+    "warnings": [
+      "This version includes WebAssembly (.wasm) and the Site's crossOriginIsolation setting is off. Single-threaded builds need nothing. If the build uses threads (SharedArrayBuffer: Emscripten -pthread, Godot with threads enabled, Unity multithreading, wllama), set crossOriginIsolation: true on the Site (publish body, or PATCH /api/v1/publish/{slug}/metadata). See https://here.now/docs#wasm"
+    ],
+    "files": 22,
+    "mib": 84,
+    "uploadFailures": 0
+  },
+  {
+    "id": "roblox",
+    "label": "Roblox webport",
+    "slug": "brave-pepper-cx2g",
+    "siteUrl": "https://brave-pepper-cx2g.here.now/",
+    "link": "https://brave-pepper-cx2g.here.now/roblox/webport/index.html",
+    "warnings": [],
+    "files": 10,
+    "mib": 1.6,
+    "uploadFailures": 0
+  }
+]

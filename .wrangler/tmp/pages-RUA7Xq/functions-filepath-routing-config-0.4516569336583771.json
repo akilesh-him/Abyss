@@ -1,0 +1,37 @@
+{
+  "routes": [
+    {
+      "routePath": "/roblox/webport/engine/:name*",
+      "mountPath": "/roblox/webport/engine",
+      "method": "",
+      "module": [
+        "roblox/webport/engine/[[name]].js:onRequest"
+      ]
+    },
+    {
+      "routePath": "/api/ai/:path*",
+      "mountPath": "/api/ai",
+      "method": "",
+      "module": [
+        "api/ai/[[path]].js:onRequest"
+      ]
+    },
+    {
+      "routePath": "/api/app-proxy/:path*",
+      "mountPath": "/api/app-proxy",
+      "method": "",
+      "module": [
+        "api/app-proxy/[[path]].js:onRequest"
+      ]
+    },
+    {
+      "routePath": "/api/roblox/:path*",
+      "mountPath": "/api/roblox",
+      "method": "",
+      "module": [
+        "api/roblox/[[path]].js:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}

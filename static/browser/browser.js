@@ -203,9 +203,10 @@
   function proxyEngineLabel(engine) {
     if (engine === "direct") return "Direct";
     if (engine === "firefox") return "Firefox";
-    if (engine === "sherpa") return "Lite";
-    if (engine === "ultraviolet") return "Standard";
-    return "Hybrid";
+    if (engine === "sherpa") return "Sherpa";
+    if (engine === "proxykit") return "ProxyKit Cloud";
+    if (engine === "ultraviolet") return "Ultraviolet";
+    return "Fusion";
   }
 
   function ensureClient(tab, initialUrl) {
@@ -422,11 +423,17 @@
           <div class="browser-engine" title="Engine">
             <span aria-hidden="true">${ICON.bolt}</span>
             <select id="browser-engine-select" aria-label="Browser engine">
-              <option value="fusion">Hybrid</option>
-              <option value="ultraviolet">Standard</option>
-              <option value="sherpa">Lite</option>
-              <option value="firefox">Firefox</option>
+              <option value="fusion">Fusion</option>
+              <option value="v2">Scramjet v2</option>
+              <option value="v1">Scramjet v1</option>
+              <option value="ultraviolet">Ultraviolet</option>
+              <option value="dynamic">Dynamic</option>
+              <option value="aero">Aero</option>
+              <option value="holywisp">HolyWisp</option>
+              <option value="sherpa">Sherpa</option>
+              <option value="proxykit">ProxyKit Cloud</option>
               <option value="direct">Direct</option>
+              <option value="firefox">Firefox</option>
             </select>
           </div>
         </div>

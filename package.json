@@ -28,7 +28,7 @@
     "@mercuryworkshop/scramjet": "1.1.0",
     "@mercuryworkshop/scramjet-controller": "0.1.0",
     "@mercuryworkshop/scramjet-v2": "npm:@mercuryworkshop/scramjet@2.1.0",
-    "@mercuryworkshop/wisp-js": "0.4.1",
+    "@mercuryworkshop/wisp-js": "0.5.4",
     "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
     "@webcontainer/api": "^1.6.4",
     "ai": "^7.0.162",

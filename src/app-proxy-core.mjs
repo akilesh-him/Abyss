@@ -12,7 +12,9 @@
  */
 
 export const APP_PROXY_PATH = "/api/app-proxy";
+export const PROXYKIT_PROXY_PATH = "/api/proxykit/proxy";
 export const APP_PROXY_MAX_BYTES = 15 * 1024 * 1024;
+export const PROXYKIT_ENDPOINT = "https://studykit.win/api/v1/fetch";
 
 const ALLOWED_PORTS = new Set(["", "80", "443", "8080", "8443"]);
 const BLOCKED_HEADERS = new Set([
@@ -48,6 +50,7 @@ const DROP_RESPONSE_HEADERS = new Set([
   "connection",
   "keep-alive",
   "strict-transport-security",
+  "x-abyss-final-url",
 ]);
 
 function base64UrlEncode(text) {
@@ -471,6 +474,68 @@ async function readBodyWithinLimit(response, maxBytes) {
   return data;
 }
 
+/* ProxyKit (studykit.win) is an HTTP fetch API: the key stays server-side and
+   the returned bytes are rewritten by the same code as the app proxy. Only the
+   headers ProxyKit forwards unchanged are passed through; the rest use its
+   pk-forward- prefix. */
+const PROXYKIT_DIRECT_HEADERS = new Set([
+  "accept",
+  "accept-language",
+  "content-type",
+  "user-agent",
+  "range",
+  "if-none-match",
+  "if-modified-since",
+  "cache-control",
+]);
+
+export function createProxyKitFetch(apiKey, endpoint = PROXYKIT_ENDPOINT) {
+  const key = String(apiKey || "").trim();
+  if (!key) return null;
+  return async function proxyKitFetch(url, options = {}) {
+    const method = String(options.method || "GET").toUpperCase();
+    const target = new URL(endpoint);
+    target.searchParams.set("url", String(url));
+    target.searchParams.set("format", "raw");
+    target.searchParams.set("timeout", "25000");
+    if (options.redirect === "manual") target.searchParams.set("redirect", "manual");
+
+    const headers = new Headers();
+    headers.set("Authorization", "Bearer " + key);
+    if (options.headers) {
+      for (const [name, value] of new Headers(options.headers)) {
+        const lower = name.toLowerCase();
+        if (lower === "authorization" || lower === "host") continue;
+        headers.set(PROXYKIT_DIRECT_HEADERS.has(lower) ? lower : "pk-forward-" + lower, value);
+      }
+    }
+
+    const response = await fetch(target, {
+      method,
+      headers,
+      body: ["GET", "HEAD"].includes(method) ? undefined : options.body,
+      redirect: "manual",
+      signal: options.signal,
+    });
+
+    const out = new Headers();
+    for (const [name, value] of response.headers) {
+      const lower = name.toLowerCase();
+      if (lower.startsWith("x-pk-") || lower === "location" || lower === "set-cookie") continue;
+      out.append(name, value);
+    }
+    const location = response.headers.get("x-pk-location") || response.headers.get("location");
+    if (location) out.set("location", location);
+    const finalUrl = response.headers.get("x-pk-final-url");
+    if (finalUrl) out.set("x-abyss-final-url", finalUrl);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: out,
+    });
+  };
+}
+
 export async function proxyAppRequest({
   target,
   method = "GET",
@@ -494,15 +559,25 @@ export async function proxyAppRequest({
     return { status: response.status, headers: outHeaders, body: new Uint8Array(0) };
   }
 
+  /* A relay that follows redirects (ProxyKit) names the address the body came
+     from, so relative links resolve against the final page, not the first. */
+  let documentUrl = url;
+  const finalUrl = response.headers.get("x-abyss-final-url");
+  if (finalUrl) {
+    try {
+      documentUrl = assertProxyTarget(finalUrl);
+    } catch {}
+  }
+
   const data = await readBodyWithinLimit(response, maxBytes);
 
   const contentType = String(response.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("text/html")) {
-    const text = rewriteHtml(new TextDecoder().decode(data), url, proxyBase);
+    const text = rewriteHtml(new TextDecoder().decode(data), documentUrl, proxyBase);
     return { status: response.status, headers: outHeaders, body: new TextEncoder().encode(text) };
   }
   if (contentType.includes("text/css")) {
-    const text = rewriteCss(new TextDecoder().decode(data), url, proxyBase);
+    const text = rewriteCss(new TextDecoder().decode(data), documentUrl, proxyBase);
     return { status: response.status, headers: outHeaders, body: new TextEncoder().encode(text) };
   }
   return { status: response.status, headers: outHeaders, body: data };

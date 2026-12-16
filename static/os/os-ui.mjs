@@ -37,13 +37,15 @@ const WALLPAPER_ACCENTS = {
 };
 
 const ENGINE_LABELS = {
-  fusion: "Hybrid",
-  v2: "Hybrid",
-  dynamic: "Hybrid",
-  ultraviolet: "Standard",
-  v1: "Standard",
-  holywisp: "Standard",
-  sherpa: "Lite",
+  fusion: "Fusion",
+  v2: "Scramjet v2",
+  v1: "Scramjet v1",
+  ultraviolet: "Ultraviolet",
+  dynamic: "Dynamic",
+  aero: "Aero",
+  holywisp: "HolyWisp",
+  sherpa: "Sherpa",
+  proxykit: "ProxyKit Cloud",
   firefox: "Firefox",
   direct: "Direct",
 };
@@ -578,12 +580,11 @@ const CATEGORIES = [
   { id: "games", label: "Games" },
   { id: "movies", label: "Movies" },
   { id: "vms", label: "VMs" },
-  { id: "modes", label: "Modes" },
   { id: "ai", label: "AI" },
 ];
 
-const CATEGORY_ORDER = ["actions", "apps", "games", "movies", "vms", "modes", "ai"];
-const CATEGORY_LABELS = { actions: "Actions", apps: "Apps", games: "Games", movies: "Movies", vms: "Virtual machines", modes: "Modes", ai: "AI" };
+const CATEGORY_ORDER = ["actions", "apps", "games", "movies", "vms", "ai"];
+const CATEGORY_LABELS = { actions: "Actions", apps: "Apps", games: "Games", movies: "Movies", vms: "Virtual machines", ai: "AI" };
 
 function buildActions() {
   const nextKey = (collection, current) => {
@@ -757,29 +758,6 @@ function buildIndex() {
       glyph: VM_GLYPHS[id] || "memory",
       keywords: id + " vm virtual machine linux " + (machine.label || ""),
       badge: "VM",
-    });
-  }
-
-  const engines = [
-    ["Hybrid", "fusion", "Automatic mode", "auto_mode"],
-    ["Standard", "ultraviolet", "Default mode", "public"],
-    ["Lite", "sherpa", "Lightweight mode", "bolt"],
-    ["Firefox", "firefox", "Firefox in WebAssembly", "local_fire_department"],
-  ];
-  for (const [title, engine, subtitle, glyph] of engines) {
-    items.push({
-      category: "modes",
-      title,
-      href: engine === "firefox" ? "#firefox" : "#home",
-      subtitle,
-      glyph,
-      keywords: "browser mode " + engine,
-      badge: "Mode",
-      after: () => {
-        try {
-          if (window.SlipstreamProxy && window.SlipstreamProxy.setEngine) window.SlipstreamProxy.setEngine(engine);
-        } catch {}
-      },
     });
   }
 

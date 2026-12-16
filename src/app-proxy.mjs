@@ -5,8 +5,10 @@ import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { lookup } from "node:dns/promises";
 import {
   AppProxyError,
+  PROXYKIT_PROXY_PATH,
   appProxyErrorResponse,
   assertProxyTarget,
+  createProxyKitFetch,
   isBlockedHost,
   proxyAppRequest,
   targetFromAppProxy,
@@ -169,17 +171,29 @@ export function createPinnedFetch(addresses, hostname) {
   };
 }
 
-export async function serveAppProxy(req, res, url) {
-  if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
-      "Access-Control-Allow-Headers": "*",
-      "Access-Control-Max-Age": "600",
-    });
-    return res.end();
-  }
+function preflight(req, res) {
+  if (req.method !== "OPTIONS") return false;
+  res.writeHead(204, {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Max-Age": "600",
+  });
+  res.end();
+  return true;
+}
 
+async function sendProxyResult(req, res, result) {
+  const headers = { ...result.headers };
+  if (req.method === "HEAD") delete headers["Content-Length"];
+  else headers["Content-Length"] = String(result.body.byteLength);
+  res.writeHead(result.status, headers);
+  if (req.method === "HEAD") return res.end();
+  res.end(Buffer.from(result.body));
+}
+
+export async function serveAppProxy(req, res, url) {
+  if (preflight(req, res)) return;
   try {
     const target = targetFromAppProxy(url);
     assertProxyTarget(target);
@@ -192,12 +206,38 @@ export async function serveAppProxy(req, res, url) {
       body,
       fetchImpl: createPinnedFetch(addresses, target.hostname),
     });
-    const headers = { ...result.headers };
-    if (req.method === "HEAD") delete headers["Content-Length"];
-    else headers["Content-Length"] = String(result.body.byteLength);
-    res.writeHead(result.status, headers);
-    if (req.method === "HEAD") return res.end();
+    await sendProxyResult(req, res, result);
+  } catch (error) {
+    const result = appProxyErrorResponse(error);
+    res.writeHead(result.status, result.headers);
     res.end(Buffer.from(result.body));
+  }
+}
+
+/* The optional ProxyKit fetch mode (Cloud browser engine). The key stays on
+   the server; requests still go through the same private-host checks. */
+export async function serveProxyKitProxy(req, res, url) {
+  if (preflight(req, res)) return;
+  const fetchImpl = createProxyKitFetch(process.env.STUDY_WIN_API_KEY);
+  if (!fetchImpl) {
+    res.writeHead(503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ error: "The Cloud browser mode is not configured on this server." }));
+    return;
+  }
+  try {
+    const target = targetFromAppProxy(url, PROXYKIT_PROXY_PATH);
+    assertProxyTarget(target);
+    await validateDns(target);
+    const body = await readBody(req);
+    const result = await proxyAppRequest({
+      target,
+      method: req.method,
+      headers: req.headers,
+      body,
+      proxyBase: PROXYKIT_PROXY_PATH,
+      fetchImpl,
+    });
+    await sendProxyResult(req, res, result);
   } catch (error) {
     const result = appProxyErrorResponse(error);
     res.writeHead(result.status, result.headers);

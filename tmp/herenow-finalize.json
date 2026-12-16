@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "slug": "eager-aura-gq9v",
+  "siteUrl": "https://eager-aura-gq9v.here.now/",
+  "previousVersionId": null,
+  "currentVersionId": "01M9N7Y9D3SEAP17A72YV1DA4Y",
+  "addedToProfile": false,
+  "thumbnailJobId": "7ade1f21-4764-423e-86ff-74071a72935a",
+  "publishStatus": {
+    "requestAuth": "none",
+    "ownership": "anonymous",
+    "accountId": null,
+    "persistence": "expiring",
+    "expiresAt": "2026-12-13T13:44:07.331Z",
+    "state": "live"
+  },
+  "primaryUrl": "https://eager-aura-gq9v.here.now/",
+  "urls": [
+    {
+      "url": "https://eager-aura-gq9v.here.now/",
+      "kind": "slug",
+      "primary": false
+    }
+  ],
+  "warnings": [
+    "This version includes WebAssembly (.wasm) and the Site's crossOriginIsolation setting is off. Single-threaded builds need nothing. If the build uses threads (SharedArrayBuffer: Emscripten -pthread, Godot with threads enabled, Unity multithreading, wllama), set crossOriginIsolation: true on the Site (publish body, or PATCH /api/v1/publish/{slug}/metadata). See https://here.now/docs#wasm"
+  ]
+}
