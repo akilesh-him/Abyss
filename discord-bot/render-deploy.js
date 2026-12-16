@@ -159,6 +159,10 @@ async function main() {
 
   if (existing) {
     console.log(`Found service ${existing.id} (${existing.type ?? 'web_service'}). Updating environment variables…`);
+    if (repoUrl && existing.repo && existing.repo.replace(/\.git$/, '') !== repoUrl.replace(/\.git$/, '')) {
+      console.log(`Updating repo ${existing.repo} → ${repoUrl}…`);
+      await api('PATCH', `/services/${existing.id}`, { repo: repoUrl, branch });
+    }
     await api('PUT', `/services/${existing.id}/env-vars`, envVars);
 
     console.log('Triggering a new deploy…');

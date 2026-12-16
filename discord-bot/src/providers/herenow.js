@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import mime from 'mime-types';
 import { env, resolveBuildDir, sleep, truncate } from '../config.js';
+import { LITE_SKIP_DIRS, LITE_SKIP_FILES } from './shared.js';
 
 /**
  * anonymous here.now sites: create a version, PUT every file to its presigned
@@ -13,12 +14,32 @@ const DEFAULT_API_URL = 'https://here.now/api/v1/publish';
 const CLIENT_HEADER = 'abyss-discord-bot/1.0';
 
 // Anonymous uploads are for a working site, not a full mirror: the build is
-// ~875 MB mostly because of multi-GB VM images and game art.
-const SKIP_DIRECTORIES = new Set(['game-pictures']);
-const MAX_FILE_BYTES = 100 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 300 * 1024 * 1024;
+// ~875 MB mostly because of game art and VM images. Use the same lite mirror
+// as the other providers so the create/upload/finalize calls finish quickly.
+const SKIP_DIRECTORIES = new Set(LITE_SKIP_DIRS);
+const SKIP_FILES = new Set(LITE_SKIP_FILES);
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 60 * 1024 * 1024;
 const UPLOAD_CONCURRENCY = 6;
 const UPLOAD_ATTEMPTS = 4;
+const REQUEST_TIMEOUT_MS = 120 * 1000;
+
+/** fetch with a timeout and one retry for network errors ("fetch failed"). */
+async function request(url, init = {}, { attempts = 2 } = {}) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (error) {
+      const cause = error?.cause?.code || error?.cause?.message || '';
+      lastError = new Error(
+        `here.now request failed (${url.replace(/^https?:\/\/[^/]+/, '')}): ${error?.message || error}${cause ? ` [${cause}]` : ''}`,
+      );
+      if (attempt < attempts) await sleep(1000 * attempt);
+    }
+  }
+  throw lastError;
+}
 
 const LOW_PRIORITY_EXTENSIONS = new Set(['.iso', '.zip', '.wasm', '.bin', '.exe', '.xz', '.gz', '.img', '.mp4']);
 
@@ -45,7 +66,7 @@ async function collectFiles(buildDir) {
       const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
 
       if (entry.isDirectory()) {
-        if (SKIP_DIRECTORIES.has(entry.name)) {
+        if (!prefix && SKIP_DIRECTORIES.has(entry.name)) {
           skipped += 1;
           continue;
         }
@@ -53,9 +74,13 @@ async function collectFiles(buildDir) {
         continue;
       }
       if (!entry.isFile()) continue;
+      if (SKIP_FILES.has(rel)) {
+        skipped += 1;
+        continue;
+      }
 
       const info = await stat(absolute);
-      if (info.size > MAX_FILE_BYTES) {
+      if (info.size === 0 || info.size > MAX_FILE_BYTES) {
         skipped += 1;
         continue;
       }
@@ -98,6 +123,7 @@ async function putFile(file, target) {
         method: target.method || 'PUT',
         headers: { ...(target.headers || {}), 'content-type': file.contentType },
         body,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (res.ok) return;
       const detail = truncate(await res.text(), 160);
@@ -140,15 +166,15 @@ async function createVersion(apiUrl, slug, apiKey, body, headers) {
   const payload = JSON.stringify(body);
 
   if (apiKey && slug) {
-    const existing = await fetch(`${apiUrl}/${slug}`, { headers });
+    const existing = await request(`${apiUrl}/${slug}`, { headers });
     if (existing.ok) {
       // PUT adds a version to an existing Site instead of making a new one.
-      const res = await fetch(`${apiUrl}/${slug}`, { method: 'PUT', headers, body: payload });
+      const res = await request(`${apiUrl}/${slug}`, { method: 'PUT', headers, body: payload });
       return { res, created: await readJson(res) };
     }
   }
 
-  const res = await fetch(apiUrl, {
+  const res = await request(apiUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify(apiKey && slug ? { ...body, slug } : body),
@@ -201,7 +227,7 @@ export async function deployHereNow() {
   await uploadQueue(files, new Map(uploads.map((entry) => [entry.path, entry])), failures);
 
   if (failures.length > 0) {
-    const refreshRes = await fetch(`${apiUrl}/${slug}/uploads/refresh`, {
+    const refreshRes = await request(`${apiUrl}/${slug}/uploads/refresh`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ versionId }),
@@ -223,7 +249,7 @@ export async function deployHereNow() {
     );
   }
 
-  const finalRes = await fetch(finalizeUrl, {
+  const finalRes = await request(finalizeUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ versionId }),

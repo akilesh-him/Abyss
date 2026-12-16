@@ -119,10 +119,28 @@ export async function mapLimit(items, limit, worker) {
  * Run a CLI child process without a shell, buffering the tail of stdout/stderr
  * so failures can be reported with the real CLI message.
  */
+/** Kill a CLI child and its own children (npm/node shims spawn grandchildren). */
+function killProcessTree(child) {
+  if (!child?.pid) return;
+  if (process.platform === 'win32') {
+    try {
+      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+      return;
+    } catch {
+      // Fall through to child.kill.
+    }
+  }
+  try {
+    child.kill('SIGKILL');
+  } catch {
+    // Already gone.
+  }
+}
+
 export function runCommand(
   command,
   args,
-  { cwd = REPO_ROOT, env = process.env, timeoutMs = 20 * 60 * 1000, rejectOnError = true } = {},
+  { cwd = REPO_ROOT, env = process.env, timeoutMs = 10 * 60 * 1000, rejectOnError = true } = {},
 ) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
@@ -134,9 +152,16 @@ export function runCommand(
 
     let stdout = '';
     let stderr = '';
+    let settled = false;
     const keep = (current, chunk) => {
       const next = current + chunk;
       return next.length > MAX_BUFFERED_OUTPUT ? next.slice(-MAX_BUFFERED_OUTPUT) : next;
+    };
+    const settle = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn(value);
     };
 
     child.stdout.on('data', (chunk) => {
@@ -147,22 +172,20 @@ export function runCommand(
     });
 
     const timer = setTimeout(() => {
-      child.kill('SIGKILL');
+      killProcessTree(child);
       const error = new Error(`${path.basename(command)} timed out after ${Math.round(timeoutMs / 1000)}s`);
       error.stdout = stdout;
       error.stderr = stderr;
-      reject(error);
+      settle(reject, error);
     }, timeoutMs);
 
     child.on('error', (error) => {
-      clearTimeout(timer);
-      reject(error);
+      settle(reject, error);
     });
 
     child.on('close', (code) => {
-      clearTimeout(timer);
       if (code === 0 || !rejectOnError) {
-        resolve({ stdout, stderr, code });
+        settle(resolve, { stdout, stderr, code });
         return;
       }
       // CLIs often print a real error to stdout and only Node warnings to
@@ -178,7 +201,7 @@ export function runCommand(
       error.stdout = stdout;
       error.stderr = stderr;
       error.code = code;
-      reject(error);
+      settle(reject, error);
     });
   });
 }
@@ -229,9 +252,10 @@ export function resolveWasmerBin() {
  * directories. Files are hard-linked when the volume allows it, so a 300 MB
  * stage is almost instant. Call `cleanup()` when the deploy settles.
  */
-export async function stageBuildDir(sourceDir, excludedNames = [], { skipExtensions = [] } = {}) {
+export async function stageBuildDir(sourceDir, excludedNames = [], { skipExtensions = [], skipFiles = [] } = {}) {
   const excluded = new Set(excludedNames);
   const skipExt = new Set(skipExtensions.map((ext) => ext.toLowerCase()));
+  const skipRel = new Set(skipFiles);
   const staged = await fsp.mkdtemp(path.join(os.tmpdir(), 'abyss-stage-'));
   let bytes = 0;
   let files = 0;
@@ -249,6 +273,8 @@ export async function stageBuildDir(sourceDir, excludedNames = [], { skipExtensi
         continue;
       }
       if (!entry.isFile()) continue;
+      const relName = path.relative(sourceDir, source).split(path.sep).join('/');
+      if (skipRel.has(relName)) continue;
       if (skipExt.has(path.extname(entry.name).toLowerCase())) continue;
       const target = path.join(to, entry.name);
       try {

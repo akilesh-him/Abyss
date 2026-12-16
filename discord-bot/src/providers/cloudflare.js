@@ -1,13 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { env, resolveBuildDir } from '../config.js';
-import { resolvePackageBin, runCommand, findUrl, truthy } from './shared.js';
+import { env, envList, resolveBuildDir } from '../config.js';
+import { LITE_SKIP_DIRS, LITE_SKIP_FILES, resolvePackageBin, runCommand, findUrl, stageBuildDir, truthy } from './shared.js';
 
 const PROJECT_NOT_FOUND = /project .*not found|could not find|does not exist|8000007|8000000/i;
+const DEPLOY_TIMEOUT_MS = 8 * 60 * 1000;
+// The full dist/ is ~875 MB; hourly direct uploads from a small instance time
+// out. Skip the heavy folders by default; set CLOUDFLARE_EXCLUDE to override.
+const DEFAULT_EXCLUDED = ['game-pictures', 'vm', 'terminal', 'boxedwine', 'apps'];
 
 async function wrangler(args, { env: childEnv }) {
   const bin = resolvePackageBin('wrangler', path.join('bin', 'wrangler.js'));
-  return runCommand(process.execPath, [bin, ...args], { env: childEnv });
+  return runCommand(process.execPath, [bin, ...args], { env: childEnv, timeoutMs: DEPLOY_TIMEOUT_MS });
 }
 
 /** Resolve the project's canonical *.pages.dev domain (e.g. name-dxj.pages.dev). */
@@ -66,10 +70,13 @@ export async function deployCloudflare() {
     CI: 'true',
   };
 
+  const excluded = envList('CLOUDFLARE_EXCLUDE');
+  if (!excluded.length) excluded.push(...DEFAULT_EXCLUDED);
+  const stage = await stageBuildDir(buildDir, excluded, { skipFiles: LITE_SKIP_FILES });
   const deployArgs = [
     'pages',
     'deploy',
-    buildDir,
+    stage.staged,
     '--project-name',
     projectName,
     '--branch',
@@ -77,28 +84,37 @@ export async function deployCloudflare() {
     '--commit-dirty=true',
   ];
 
-  let output;
   try {
-    output = await wrangler(deployArgs, { env: childEnv });
-  } catch (error) {
-    // First run on a fresh account: create the Pages project, then retry once.
-    if (!PROJECT_NOT_FOUND.test(error.message ?? '')) throw error;
-    await wrangler(['pages', 'project', 'create', projectName, '--production-branch', env('CLOUDFLARE_BRANCH', 'main')], {
-      env: childEnv,
-    });
-    output = await wrangler(deployArgs, { env: childEnv });
+    let output;
+    try {
+      output = await wrangler(deployArgs, { env: childEnv });
+    } catch (error) {
+      // First run on a fresh account: create the Pages project, then retry once.
+      if (!PROJECT_NOT_FOUND.test(error.message ?? '')) throw error;
+      await wrangler(['pages', 'project', 'create', projectName, '--production-branch', env('CLOUDFLARE_BRANCH', 'main')], {
+        env: childEnv,
+      });
+      output = await wrangler(deployArgs, { env: childEnv });
+    }
+
+    // The project's public name can differ from CLOUDFLARE_PROJECT_NAME when
+    // "<name>.pages.dev" is already taken, so trust the API's domain list.
+    const fixedLink = truthy(env('CLOUDFLARE_FIXED_LINK'));
+    const canonical = await projectDomain(accountId, apiToken, projectName);
+    const deployment = fixedLink ? null : await latestDeploymentUrl(accountId, apiToken, projectName);
+    const reported = findUrl(`${output.stdout}\n${output.stderr}`, /https:\/\/[a-z0-9.-]+\.pages\.dev[^\s"'<>]*/gi)[0];
+    const url = deployment ?? canonical ?? reported ?? `https://${projectName}.pages.dev`;
+
+    return {
+      url,
+      note: [
+        `project ${projectName}`,
+        deployment ? 'new link each run' : 'fixed link',
+        `${stage.files} files, ${(stage.bytes / 1048576).toFixed(1)} MB`,
+        `skipped ${excluded.join(', ')}`,
+      ].join(' · '),
+    };
+  } finally {
+    await stage.cleanup();
   }
-
-  // The project's public name can differ from CLOUDFLARE_PROJECT_NAME when
-  // "<name>.pages.dev" is already taken, so trust the API's domain list.
-  const fixedLink = truthy(env('CLOUDFLARE_FIXED_LINK'));
-  const canonical = await projectDomain(accountId, apiToken, projectName);
-  const deployment = fixedLink ? null : await latestDeploymentUrl(accountId, apiToken, projectName);
-  const reported = findUrl(`${output.stdout}\n${output.stderr}`, /https:\/\/[a-z0-9.-]+\.pages\.dev[^\s"'<>]*/gi)[0];
-  const url = deployment ?? canonical ?? reported ?? `https://${projectName}.pages.dev`;
-
-  return {
-    url,
-    note: `project ${projectName} · ${deployment ? 'new link each run' : 'fixed link'}`,
-  };
 }

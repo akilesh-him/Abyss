@@ -1,10 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { env, envList, resolveBuildDir } from '../config.js';
-import { resolvePackageBin, runCommand, findUrl, stageBuildDir, truthy, uniqueToken } from './shared.js';
+import { LITE_SKIP_FILES, resolvePackageBin, runCommand, findUrl, stageBuildDir, truthy, uniqueToken } from './shared.js';
 
 /** Surge refuses projects over this size. */
 const MAX_BYTES = 450 * 1024 * 1024;
+const DEPLOY_TIMEOUT_MS = 8 * 60 * 1000;
+// Uploading the full ~875 MB build takes too long; skip the heavy folders
+// unless SURGE_EXCLUDE asks for something else.
+const DEFAULT_EXCLUDED = ['game-pictures', 'vm', 'terminal', 'boxedwine', 'apps'];
 
 /** Normalize SURGE_DOMAIN into a bare surge hostname. */
 function normalizeDomain(raw) {
@@ -26,7 +30,7 @@ export async function deploySurge() {
   const baseDomain = normalizeDomain(env('SURGE_DOMAIN'));
   const fixedDomain = truthy(env('SURGE_FIXED_DOMAIN'));
   const excluded = envList('SURGE_EXCLUDE');
-  if (!excluded.length) excluded.push('game-pictures');
+  if (!excluded.length) excluded.push(...DEFAULT_EXCLUDED);
 
   if (!login || !token) throw new Error('Set SURGE_LOGIN and SURGE_TOKEN in discord-bot/.env');
   if (!baseDomain) throw new Error('Set SURGE_DOMAIN in discord-bot/.env (for example abyss-demo.surge.sh)');
@@ -40,7 +44,7 @@ export async function deploySurge() {
   }
 
   const bin = resolvePackageBin('surge', path.join('bin', 'surge'));
-  const stage = await stageBuildDir(buildDir, excluded);
+  const stage = await stageBuildDir(buildDir, excluded, { skipFiles: LITE_SKIP_FILES });
 
   try {
     if (stage.bytes > MAX_BYTES) {
@@ -51,6 +55,7 @@ export async function deploySurge() {
     }
 
     const output = await runCommand(process.execPath, [bin, stage.staged, domain], {
+      timeoutMs: DEPLOY_TIMEOUT_MS,
       env: {
         ...process.env,
         // The Surge CLI reads these instead of prompting for email/password.
