@@ -5,7 +5,8 @@
     "/api/roblox/*",
     "/api/app-proxy/*",
     "/api/ai/*",
-    "/roblox/webport/engine/*"
+    "/roblox/webport/engine/*",
+    "/api/proxykit/proxy/*"
   ],
   "exclude": []
 }

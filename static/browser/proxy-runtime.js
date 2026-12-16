@@ -22,7 +22,7 @@
   var preferredEngine = window.UBGUI
     ? window.UBGUI.ls("abyss_proxy_engine", "fusion")
     : "fusion";
-  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "proxykit", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
+  if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(preferredEngine)) preferredEngine = "fusion";
 
   if (standalone) preferredEngine = "direct";
 
@@ -619,10 +619,6 @@
         activeEngine = null;
         throw new Error(label + " could not start: " + ((error && error.message) || error), { cause: error });
       }
-    }
-    if (requestedEngine === "proxykit") {
-      activeEngine = "proxykit";
-      return null;
     }
     if (requestedEngine === "firefox") {
       activeEngine = "firefox";
@@ -1463,7 +1459,7 @@
         throw new Error(
           "The downloaded edition browses directly; the other engines need a hosted origin with Service Workers.",
         );
-      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "proxykit", "firefox", "direct"].includes(engine))
+      if (!["v1", "v2", "sherpa", "ultraviolet", "dynamic", "aero", "holywisp", "fusion", "firefox", "direct"].includes(engine))
         throw new Error("Choose a browser mode.");
       preferredEngine = engine;
       activeEngine = null;
@@ -1479,11 +1475,6 @@
 
       if (currentEng === "direct") {
         client = createDirectFrame(element, initialUrl);
-        return decorateFrame(client, element, initialUrl);
-      }
-
-      if (currentEng === "proxykit") {
-        client = createProxyKitFrame(element, initialUrl);
         return decorateFrame(client, element, initialUrl);
       }
 

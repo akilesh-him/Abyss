@@ -410,14 +410,11 @@ const TERM_BANNER = [
 ].join("\n").replace(/\s+$/gm, "");
 
 const TERM_MACHINES = [
-  { id: "cloud", label: "Cloud VM", note: "Real Linux and Windows terminals from cli.h2.nexus, proxied" },
   { id: "linux", label: "Linux", note: VM_CONFIG.v86.note },
   { id: "ubuntu", label: "Ubuntu", note: VM_CONFIG.ubuntu.note },
   { id: "jslinux", label: "JSLinux", note: VM_CONFIG.jslinux.note },
   { id: "webvm", label: "WebVM", note: VM_CONFIG.webvm.note },
 ];
-
-const CLOUD_VM_URL = "https://cli.h2.nexus/";
 
 let v86Runtime = null;
 let v86Image = null;
@@ -624,47 +621,6 @@ function buildTerminal(body, api) {
     }
   }
 
-  async function bootCloudVM(vm, token) {
-    const overlay = h("div", { class: "os-term-vm-overlay" },
-      h("b", null, "Booting the cloud VM"),
-      h("p", null, "cli.h2.nexus opens through the proxy inside this window: a real Linux terminal or Windows desktop, started on demand."),
-    );
-    const frame = h("iframe", {
-      class: "os-term-vm-frame",
-      title: "Cloud VM",
-      allow: "clipboard-write; fullscreen",
-      referrerpolicy: "no-referrer",
-    });
-    vm.append(frame, overlay);
-    machineFrame = frame;
-    setStatus("Connecting to the cloud VM through the proxy…");
-
-    frame.addEventListener("load", () => {
-      if (token !== bootToken) return;
-      if (overlay.parentNode === vm) overlay.remove();
-      setStatus("Cloud VM is running · pick Linux or Windows inside the window");
-      try {
-        frame.focus({ preventScroll: true });
-      } catch {}
-    });
-
-    try {
-      const client = await window.SlipstreamProxy.createFrame(frame, CLOUD_VM_URL);
-      if (token !== bootToken) return;
-      client.addEventListener("urlchange", () => {
-        if (token !== bootToken) return;
-        if (overlay.parentNode === vm) overlay.remove();
-        setStatus("Cloud VM is running · pick Linux or Windows inside the window");
-      });
-      client.go(CLOUD_VM_URL);
-    } catch (error) {
-      if (token !== bootToken) return;
-
-      frame.src = CLOUD_VM_URL;
-      setStatus("Cloud VM opened directly (proxy unavailable)");
-    }
-  }
-
   function startMachine(id) {
     stopMachine();
     const token = ++bootToken;
@@ -673,10 +629,6 @@ function buildTerminal(body, api) {
     const vm = panel.querySelector(".os-term-vm");
     vm.replaceChildren();
 
-    if (id === "cloud") {
-      void bootCloudVM(vm, token);
-      return;
-    }
     if (id === "linux") {
       void bootLinux(vm, token);
       return;
@@ -1106,6 +1058,7 @@ function buildSettings(body, api) {
   const reset = h("button", { type: "button", class: "os-btn", onclick: () => {
     try {
       localStorage.removeItem("os_window_geometry");
+      localStorage.removeItem("os_window_geometry_v2");
     } catch {}
     location.reload();
   } }, "Reset window positions");
@@ -1210,6 +1163,168 @@ function loadMonaco() {
     document.head.append(script);
   });
   return monacoPromise;
+}
+
+const VSCODE_EMBED_URL = "https://github1s.com/akilesh-him/Tardigrade-FR/blob/HEAD";
+const CHROME_ENGINES = [
+  { id: "fusion", label: "Fusion" },
+  { id: "v2", label: "Scramjet v2" },
+  { id: "v1", label: "Scramjet v1" },
+  { id: "ultraviolet", label: "Ultraviolet" },
+  { id: "dynamic", label: "Dynamic" },
+  { id: "aero", label: "Aero" },
+  { id: "holywisp", label: "HolyWisp" },
+  { id: "sherpa", label: "Sherpa" },
+  { id: "direct", label: "Direct" },
+];
+const CHROME_HOME_URL = "https://www.google.com/webhp?igu=1";
+
+function buildVSCode(body) {
+  body.classList.add("os-app", "os-app-vscode");
+  const frame = h("iframe", {
+    class: "os-vscode-frame",
+    src: VSCODE_EMBED_URL,
+    title: "Visual Studio Code",
+    frameborder: "0",
+  });
+  body.append(frame);
+}
+
+function buildChrome(body) {
+  body.classList.add("os-app", "os-app-chrome");
+  const proxy = window.SlipstreamProxy;
+  const input = h("input", {
+    id: "chrome-url-bar",
+    class: "os-chrome-url",
+    type: "url",
+    value: "https://www.google.com",
+    spellcheck: "false",
+    autocomplete: "off",
+    "aria-label": "Address bar",
+  });
+  const refresh = h("button", { type: "button", class: "os-chrome-btn", "aria-label": "Reload", title: "Reload" },
+    h("img", { src: "os/icons/chrome_refresh.svg", alt: "", draggable: "false" }));
+  const home = h("button", { type: "button", class: "os-chrome-btn", "aria-label": "Home", title: "Home" },
+    h("img", { src: "os/icons/chrome_home.svg", alt: "", draggable: "false" }));
+  const engine = h("select", { class: "os-chrome-engine", "aria-label": "Proxy engine", title: "Proxy engine" },
+    ...CHROME_ENGINES.map((item) => h("option", { value: item.id }, item.label)));
+  let currentEngine = "fusion";
+  try {
+    if (proxy && typeof proxy.getEngine === "function") currentEngine = proxy.getEngine() || "fusion";
+  } catch {}
+  if (!CHROME_ENGINES.some((item) => item.id === currentEngine)) currentEngine = "fusion";
+  engine.value = currentEngine;
+  const bar = h("div", { class: "os-chrome-bar" }, refresh, home, input, engine);
+  const status = h("p", { class: "os-chrome-status", role: "status", hidden: true });
+  const frame = h("iframe", {
+    id: "chrome-screen",
+    class: "os-chrome-screen",
+    title: "Ubuntu Chrome Url",
+    frameborder: "0",
+    allow: "fullscreen; autoplay; clipboard-write; encrypted-media",
+  });
+  body.append(bar, frame, status);
+
+  let currentUrl = CHROME_HOME_URL;
+  let displayUrl = "https://www.google.com";
+  let client = null;
+
+  function storeVisitedUrl(url, shown) {
+    try {
+      localStorage.setItem("chrome-url", url);
+      localStorage.setItem("chrome-display-url", shown);
+    } catch {}
+  }
+
+  function showError(message) {
+    status.hidden = false;
+    status.textContent = "This page could not be opened through the proxy. " + (message || "");
+  }
+
+  /* Every page and search goes through the Abyss proxy engine. */
+  function load(url) {
+    if (!proxy || typeof proxy.createFrame !== "function") {
+      showError("The proxy is not available.");
+      return;
+    }
+    status.hidden = true;
+    if (client) {
+      try {
+        client.go(url);
+        return;
+      } catch {
+        client = null;
+      }
+    }
+    proxy.createFrame(frame, url)
+      .then((created) => {
+        client = created;
+        if (typeof client.addEventListener === "function") {
+          client.addEventListener("urlchange", (event) => {
+            if (!event || !event.url) return;
+            currentUrl = String(event.url);
+          });
+        }
+        client.go(url);
+      })
+      .catch((error) => showError(error && error.message ? error.message : String(error)));
+  }
+
+  function go(url, shown) {
+    currentUrl = url;
+    displayUrl = shown;
+    input.value = shown;
+    storeVisitedUrl(url, shown);
+    load(url);
+  }
+
+  try {
+    const lastUrl = localStorage.getItem("chrome-url");
+    const lastDisplay = localStorage.getItem("chrome-display-url");
+    if (lastUrl) {
+      currentUrl = lastUrl;
+      displayUrl = lastDisplay || lastUrl;
+      input.value = displayUrl;
+    }
+  } catch {}
+
+  refresh.addEventListener("click", () => { load(currentUrl); });
+  home.addEventListener("click", () => { go(CHROME_HOME_URL, "https://www.google.com"); });
+  engine.addEventListener("change", () => {
+    const next = engine.value;
+    try {
+      proxy.setEngine(next);
+    } catch (error) {
+      engine.value = currentEngine;
+      showError(error && error.message ? error.message : String(error));
+      return;
+    }
+    currentEngine = next;
+    client = null;
+    load(currentUrl);
+  });
+  input.addEventListener("input", () => { displayUrl = input.value; });
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const typed = input.value.trim();
+    if (!typed) return;
+    let url = typed;
+    if (!/^https?:\/\//i.test(url)) {
+      const looksLikeUrl = /^[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:[/?#].*)?$/.test(url);
+      url = looksLikeUrl
+        ? "https://" + url
+        : "https://www.google.com/search?q=" + encodeURIComponent(typed);
+    }
+    let shown = url;
+    if (/^(https?:\/\/)?(www\.)?google\.[a-z.]+\/?$/i.test(typed)) {
+      url = CHROME_HOME_URL;
+      shown = "https://www.google.com";
+    }
+    go(url, shown);
+    input.blur();
+  });
+
+  load(currentUrl);
 }
 
 function buildStudio(body, api, options) {
@@ -1466,7 +1581,8 @@ const APPS = [
   { id: "calculator", name: "Calculator", icon: ICONS.calculator, aliases: ["calc", "calculator"], build: buildCalculator, size: [360, 500] },
   { id: "terminal", name: "Terminal", icon: ICONS.terminal, aliases: ["cmd", "shell", "terminal", "vm", "linux"], build: buildTerminal, size: [900, 600] },
   { id: "photos", name: "Photos", icon: ICONS.photos, aliases: ["photos", "image"], build: buildPhotos, size: [820, 580] },
-  { id: "studio", name: "Studio", icon: ICONS.studio, aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildStudio, size: [1080, 680] },
+  { id: "chrome", name: "Google Chrome", icon: '<img src="os/icons/chrome.png" alt="">', aliases: ["chrome", "google", "browser", "internet"], build: buildChrome, size: [864, 765] },
+  { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildVSCode, size: [1080, 680] },
   { id: "win32", name: "Windows apps", icon: ICONS.win32, aliases: ["exe", ".exe", "wine", "windows", "boxedwine"], build: buildWin32, size: [900, 600] },
   { id: "nimbus", name: "Nimbus", icon: ICONS.nimbus, aliases: ["nimbus", "cloud", "cloud gaming", "stream", "games", "hyperbeam"], build: buildNimbus, size: [1180, 760] },
   { id: "personalize", name: "Personalization", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [700, 560] },

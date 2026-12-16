@@ -45,7 +45,6 @@ const ENGINE_LABELS = {
   aero: "Aero",
   holywisp: "HolyWisp",
   sherpa: "Sherpa",
-  proxykit: "ProxyKit Cloud",
   firefox: "Firefox",
   direct: "Direct",
 };
@@ -814,12 +813,12 @@ function buildSpotlight() {
     '<div class="os-spotlight__dialog" role="dialog" aria-modal="true" aria-label="Search Abyss">' +
       '<div class="os-spotlight__search">' +
         '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>' +
-        '<input id="os-spotlight-input" type="search" role="combobox" aria-expanded="true" aria-controls="os-spotlight-results" aria-autocomplete="list" placeholder="Search Abyss… or type > for actions" autocomplete="off" spellcheck="false" aria-label="Search Abyss">' +
+        '<input id="os-spotlight-input" type="search" role="combobox" aria-expanded="true" aria-controls="os-spotlight-results" aria-autocomplete="list" placeholder="Search…" autocomplete="off" spellcheck="false" aria-label="Search">' +
         '<kbd>Esc</kbd>' +
       "</div>" +
       '<div class="os-spotlight__cats" id="os-spotlight-cats" role="tablist" aria-label="Result categories"></div>' +
       '<div class="os-spotlight__results" id="os-spotlight-results" role="listbox" aria-label="Results"></div>' +
-      '<div class="os-spotlight__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>&gt;</kbd> for actions</span><span>Abyss Spotlight</span></div>' +
+      '<div class="os-spotlight__foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open</span><span>Ubuntu 20.04</span></div>' +
     "</div>";
   document.body.append(spotlight);
 

@@ -1,0 +1,54 @@
+PASS top panel 30px
+PASS dock 52px full height
+PASS old Abyss bars hidden
+PASS dark mode only
+PASS window is 60,42 864x765 (reference)
+PASS window radius 8px 8px 0 0 :: 8px 8px 0px 0px
+PASS window shadow matches reference :: rgba(0, 0, 0, 0.2) 1px 4px 12px 4px
+PASS titlebar 34px at 61,42 862 wide
+PASS titlebar background #201f1f :: rgb(32, 31, 31)
+PASS titlebar padding 6px 12px :: 6px 12px
+PASS titlebar top border 2px white 5% :: 2px solid rgba(255, 255, 255, 0.05)
+PASS window title Ubuntu 700 14px/20px white :: 700 14px / 20px Ubuntu, sans-serif
+PASS window title vertically centred in 34px bar :: [457.3,50,69.3,20]
+PASS controls box matches reference [819,46,100,24]
+PASS minimize button [825,50,20,20] Yaru icon :: {"box":[825,50,20,20],"img":[825,50,20,20],"imgSrc":"os/icons/window-minimize-symbolic.svg","natural":16,"bg":"rgba(255, 255, 255, 0)","radius":"9999px"}
+PASS maximize button [859,50,20,20] Yaru icon :: {"box":[859,50,20,20],"img":[859,50,20,20],"imgSrc":"os/icons/window-maximize-symbolic.svg","natural":16,"bg":"rgba(255, 255, 255, 0)","radius":"9999px"}
+PASS close button [893,50,20,20] orange 90% + Yaru icon :: {"box":[893,50,20,20],"img":[893,50,20,20],"imgSrc":"os/icons/window-close-symbolic.svg","natural":16,"bg":"rgba(233, 84, 32, 0.9)","radius":"9999px"}
+PASS minimize/maximize circles transparent by default :: rgba(255, 255, 255, 0) rgba(255, 255, 255, 0)
+PASS all three control buttons are 20px circles :: 9999px/9999px/9999px
+PASS maximize hover adds 10% white circle
+PASS close hover becomes solid #e95420
+PASS maximized window matches reference ~[-1,29,1443,867] :: [-1,29,1442.9,866.7]
+PASS maximized corners square :: 0px
+PASS maximize button shows restore icon :: os/icons/window-restore-symbolic.svg
+PASS maximized window covers dock and stays under top panel :: 695
+PASS restore returns window to 60,42 864x765 :: {"box":[60,42,864,765],"icon":"os/icons/window-maximize-symbolic.svg"}
+PASS minimize hides the window
+PASS Google Chrome dock opens Google Chrome window :: Google Chrome
+PASS Chrome window body fills 61,76 862x730 with #333 :: {"box":[61,76,862,730],"bg":"rgb(51, 51, 51)","padding":"0px"}
+PASS Chrome toolbar wrapper [61,76,862,31] padding/border exact :: {"box":[61,76,862,31],"padding":"2px 0px 4px","borderBottom":"1px solid rgb(17, 24, 39)","bg":"rgba(0, 0, 0, 0)"}
+PASS Chrome refresh button [69,80,20,20] with Vivek SVG
+PASS Chrome home button [97,80,20,20] with Vivek SVG
+PASS Chrome URL pill [125,78,718.3,24] dark rounded :: {"box":[125,78,718.3,24],"bg":"rgb(17, 17, 17)","radius":"9999px","color":"rgb(209, 213, 219)","padding":"2px 0px 2px 12px","margin":"0px 12px 0px 0px","font":"14px / 20px Ubuntu, sans-serif","value":"https://www.google.com"}
+PASS Chrome URL pill text/padding/font exact :: rgb(209, 213, 219) 2px 0px 2px 12px 14px / 20px Ubuntu, sans-serif
+PASS Chrome iframe loads Google home 61,107 862x699 :: {"src":"https://www.google.com/webhp?igu=1","box":[61,107,862,699]}
+PASS Chrome google.com search returns to Google home :: {"value":"https://www.google.com","src":"https://www.google.com/webhp?igu=1","storedUrl":"https://www.google.com/webhp?igu=1","storedDisplay":"https://www.google.com"}
+PASS Chrome typing a domain loads https://example.com :: {"value":"https://example.com","src":"https://example.com","storedUrl":"https://example.com"}
+PASS Chrome home button returns to Google :: {"value":"https://www.google.com","src":"https://www.google.com/webhp?igu=1"}
+PASS Chrome refresh reloads current URL
+PASS desktop Google Chrome icon opens Chrome, not Firefox :: {"title":"Google Chrome","hasChrome":true,"hasFirefoxView":false}
+PASS VS Code dock opens Visual Studio Code :: Visual Studio Code
+PASS VS Code embeds the exact reference GitHub1s VS Code :: https://github1s.com/vivek9patel/vivek9patel.github.io/blob/HEAD/components/ubuntu.js
+PASS VS Code iframe fills window body 61,76 862x730 :: {"body":[61,76,862,730],"iframe":[61,76,862,730]}
+PASS Cloud VM app card removed from Web Apps :: []
+PASS Cloud VM tab removed from Terminal :: Shell,Linux,Ubuntu,JSLinux,WebVM
+PASS Terminal still has Linux, Ubuntu, JSLinux, WebVM + Shell :: Shell,Linux,Ubuntu,JSLinux,WebVM
+PASS dock files still opens /Files/i :: Files
+PASS dock spotify still opens /Music/i :: Music
+PASS dock settings still opens /Personalization/i :: Personalization
+PASS launcher lists Google Chrome with chrome.png :: {"title":"Google Chrome","img":"os/icons/chrome.png"}
+PASS launcher lists Visual Studio Code with vscode.png :: {"title":"Visual Studio Code","img":"os/icons/vscode.png"}
+PASS no page errors across all interactions
+
+52/52 checks passed

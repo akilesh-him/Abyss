@@ -45,7 +45,7 @@
             h('h3', { style: { fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: 'var(--text)' } }, status),
             h('p', { style: { color: 'var(--muted)', fontSize: '13px', maxWidth: '400px' } }, 'Firefox compiled to WebAssembly is executing inside the browser virtual machine sandbox.')
           ) : h('div', null,
-            h('div', { style: { fontSize: '56px', marginBottom: '16px' } }, '🌐'),
+            h('img', { src: 'os/icons/firefox.svg', alt: 'Firefox', width: 64, height: 64, style: { display: 'block', margin: '0 auto 16px', objectFit: 'contain' } }),
             h('h3', { style: { fontSize: '20px', fontWeight: '700', marginBottom: '8px', color: 'var(--text)' } }, 'Ready to Launch Firefox WASM'),
             h('p', { style: { color: 'var(--muted)', fontSize: '13px', maxWidth: '450px', marginBottom: '20px' } }, 'Experience a complete desktop web browser running entirely via WebAssembly inside your browser tab.'),
             h('button', {

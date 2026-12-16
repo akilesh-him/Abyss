@@ -7,7 +7,7 @@
 
   var body = document.body;
   var MOBILE = 900;
-  var engineLabels = { fusion: "Fusion", v2: "Scramjet v2", v1: "Scramjet v1", ultraviolet: "Ultraviolet", dynamic: "Dynamic", aero: "Aero", holywisp: "HolyWisp", sherpa: "Sherpa", proxykit: "ProxyKit Cloud", firefox: "Firefox", direct: "Direct" };
+  var engineLabels = { fusion: "Fusion", v2: "Scramjet v2", v1: "Scramjet v1", ultraviolet: "Ultraviolet", dynamic: "Dynamic", aero: "Aero", holywisp: "HolyWisp", sherpa: "Sherpa", firefox: "Firefox", direct: "Direct" };
   /* Every way the browser can load a page, in one dropdown on the Fusion
      button. Firefox opens its own view; the rest switch the proxy engine. */
   var ENGINE_MENU = [
@@ -19,11 +19,11 @@
     { id: "aero", label: "Aero", note: "Ultraviolet variant" },
     { id: "holywisp", label: "HolyWisp", note: "Ultraviolet variant" },
     { id: "sherpa", label: "Sherpa", note: "Lite mode" },
-    { id: "proxykit", label: "ProxyKit Cloud", note: "Server fetch mode" },
     { id: "direct", label: "Direct", note: "No proxy" },
     { id: "firefox", label: "Firefox", note: "Firefox view" }
   ];
   var VIEWS = {
+    firefox: { href: "#firefox", viewId: "v-firefox", title: "Google Chrome", glyph: "public" },
     games: { href: "#games", viewId: "v-games", title: "Games", glyph: "sports_esports" },
     apps: { href: "#apps", viewId: "v-apps", title: "Web Apps", glyph: "layers" },
     movies: { href: "#movies", viewId: "v-movies", title: "Movies", glyph: "movie" },
@@ -33,28 +33,26 @@
     settings: { href: "#settings", viewId: "v-settings", title: "Settings", glyph: "tune" },
     vms: { href: "#vms", viewId: "v-vms", title: "Cloud desktops", glyph: "desktop_windows" }
   };
+  /* Dock icons and order from vivek9patel.github.io (Ubuntu 20.04 clone). */
   var DOCK = [
-    { id: "files", label: "Files", glyph: "folder", app: "files" },
-    { id: "games", label: "Games", glyph: "sports_esports", view: "games" },
-    { id: "weball", label: "Web Apps", glyph: "layers", view: "apps" },
-    { id: "movies", label: "Movies", glyph: "movie", view: "movies" },
-    { id: "music", label: "Music", glyph: "music_note", view: "music" },
-    { id: "ai", label: "AI Studio", glyph: "auto_awesome", view: "ai" },
-    { id: "chat", label: "Community", glyph: "forum", view: "chat" },
-    { id: "sep", divider: true },
-    { id: "terminal", label: "Terminal", glyph: "terminal", app: "terminal" },
-    { id: "settings", label: "Settings", glyph: "tune", view: "settings" },
-    { id: "apps", label: "Apps", glyph: "apps", launcher: true }
+    { id: "chrome", label: "Google Chrome", icon: "os/icons/chrome.png", app: "chrome" },
+    { id: "calc", label: "Calculator", icon: "os/icons/calc.png", app: "calculator" },
+    { id: "files", label: "Files", icon: "os/icons/user-home.png", app: "files" },
+    { id: "code", label: "Visual Studio Code", icon: "os/icons/vscode.png", app: "studio" },
+    { id: "terminal", label: "Terminal", icon: "os/icons/bash.png", app: "terminal" },
+    { id: "spotify", label: "Spotify", icon: "os/icons/spotify.png", view: "music" },
+    { id: "settings", label: "Settings", icon: "os/icons/gnome-control-center.png", app: "personalize" },
+    { id: "apps", label: "Show Applications", icon: "os/icons/view-app-grid-symbolic.svg", launcher: true }
   ];
 
-  /* Trash plus the files app's default folders, like a stock Ubuntu desktop. */
+  /* Desktop icons on the right, in the same style as vivek9patel.github.io. */
   var DESKTOP_ICONS = [
-    { id: "trash", label: "Trash", glyph: "delete", trash: true },
-    { id: "desktop", label: "Desktop", glyph: "folder", app: "files", path: "/Desktop" },
-    { id: "documents", label: "Documents", glyph: "folder", app: "files", path: "/Documents" },
-    { id: "downloads", label: "Downloads", glyph: "folder", app: "files", path: "/Downloads" },
-    { id: "pictures", label: "Pictures", glyph: "folder", app: "files", path: "/Pictures" },
-    { id: "music", label: "Music", glyph: "folder", app: "files", path: "/Music" }
+    { id: "chrome", label: "Chrome", icon: "os/icons/chrome.png", app: "chrome" },
+    { id: "home", label: "Home", icon: "os/icons/user-home.png", app: "files" },
+    { id: "trash", label: "Trash", icon: "os/icons/user-trash-full.png", trash: true },
+    { id: "editor", label: "Text Editor", icon: "os/icons/gedit.png", app: "notepad" },
+    { id: "github", label: "GitHub", icon: "os/icons/github.png", href: "https://github.com/akilesh-him/Tardigrade-FR" },
+    { id: "ai", label: "Abyss AI", icon: "os/icons/abyss-ai.svg", view: "ai" }
   ];
 
   var menubar, tabsEl, systemEl, friendsEl, clockEl, clockLabel, dockEl, mobileBar, ccEl, ccTime, urlInput, newTabEl;
@@ -100,10 +98,10 @@
 
   function preseedGeometry() {
     try {
-      var store = JSON.parse(localStorage.getItem("os_window_geometry") || "{}") || {};
+      var store = JSON.parse(localStorage.getItem("os_window_geometry_v2") || "{}") || {};
       if (!store.games) store.games = { left: 270, top: 120, width: 900, height: 660 };
       if (!store.apps) store.apps = { left: 244, top: 104, width: 620, height: 320 };
-      localStorage.setItem("os_window_geometry", JSON.stringify(store));
+      localStorage.setItem("os_window_geometry_v2", JSON.stringify(store));
     } catch (error) {}
   }
 
@@ -252,6 +250,18 @@
 
   function openApp(id, options) {
     if (window.OSApps && window.OSApps.open) window.OSApps.open(id, options);
+    rememberPage();
+  }
+
+  function openHelp() {
+    if (window.OSWindows && window.OSWindows.openCustom) {
+      window.OSWindows.openCustom("app:help", "Help", null, function (host) {
+        var box = document.createElement("div");
+        box.className = "os-empty";
+        box.textContent = "Ubuntu 20.04 Desktop — Abyss edition. Use Activities or Show Applications to open apps.";
+        host.appendChild(box);
+      });
+    }
     rememberPage();
   }
 
@@ -609,9 +619,14 @@
 
   function paintClock() {
     var now = new Date();
-    var text = now.toLocaleDateString([], { weekday: "short" }) + " " +
-      now.toLocaleDateString([], { month: "short", day: "numeric" }) +
-      "  " + now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var hours = now.getHours();
+    var hour12 = hours % 12 || 12;
+    var ampm = hours < 12 ? "AM" : "PM";
+    var mm = String(now.getMinutes()).padStart(2, "0");
+    // Same panel clock as vivek9patel.github.io: "Tue Dec 15 9:55 PM".
+    var text = days[now.getDay()] + " " + months[now.getMonth()] + " " + now.getDate() + " " + hour12 + ":" + mm + " " + ampm;
     if (clockLabel) clockLabel.textContent = text;
     if (topbarClock) topbarClock.textContent = text;
     if (topbarBattery) topbarBattery.textContent = batteryLevel == null ? "" : batteryLevel + "%";
@@ -655,20 +670,21 @@
     topbar.setAttribute("role", "banner");
     topbar.innerHTML =
       '<button class="abyss-top-act" id="abyss-activities" type="button">Activities</button>' +
+      '<span class="abyss-top-appmenu" id="abyss-top-appmenu" hidden></span>' +
       '<button class="abyss-top-clock" id="abyss-top-clock" type="button" aria-label="Date and time"></button>' +
       '<div class="abyss-top-status">' +
         '<span class="abyss-top-icon abyss-top-net" id="abyss-top-net" aria-label="Network" role="img">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a14 14 0 0 1 20 0M5 12a9.5 9.5 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.1"/></svg>' +
+          '<img src="os/icons/network-wireless-signal-good-symbolic.svg" alt="" aria-hidden="true"/>' +
         "</span>" +
         '<span class="abyss-top-icon abyss-top-vol" aria-hidden="true">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>' +
+          '<img src="os/icons/audio-volume-medium-symbolic.svg" alt=""/>' +
         "</span>" +
         '<span class="abyss-top-icon abyss-top-batt" id="abyss-top-batt" aria-label="Battery" role="img">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="2" y="8" width="17" height="9" rx="2.5"/><path d="M22 11v3"/></svg>' +
+          '<img src="os/icons/battery-good-symbolic.svg" alt=""/>' +
           '<b id="abyss-top-batt-label"></b>' +
         "</span>" +
         '<button class="abyss-top-menu" id="abyss-top-menu" type="button" aria-label="System menu" aria-expanded="false">' +
-          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6.5 8 9.5l3-3"/></svg>' +
+          '<span class="abyss-top-arrow" aria-hidden="true"></span>' +
         "</button>" +
       "</div>";
     body.appendChild(topbar);
@@ -695,8 +711,11 @@
     deskIconsEl.id = "abyss-desktop-icons";
     deskIconsEl.setAttribute("aria-label", "Desktop shortcuts");
     deskIconsEl.innerHTML = DESKTOP_ICONS.map(function (item) {
+      var glyph = item.icon
+        ? '<img class="abyss-desk-img" src="' + escapeAttr(item.icon) + '" alt="" draggable="false"/>'
+        : '<span class="msr">' + item.glyph + "</span>";
       return '<button class="abyss-desk-icon" type="button" data-desk="' + item.id + '" title="' + escapeAttr(item.label) + '">' +
-        '<i aria-hidden="true"><span class="msr">' + item.glyph + "</span></i>" +
+        '<i aria-hidden="true">' + glyph + "</i>" +
         '<span class="abyss-desk-label">' + escapeHtml(item.label) + "</span>" +
       "</button>";
     }).join("");
@@ -708,7 +727,9 @@
       var item = null;
       for (var i = 0; i < DESKTOP_ICONS.length; i += 1) if (DESKTOP_ICONS[i].id === id) item = DESKTOP_ICONS[i];
       if (!item) return;
+      if (item.href) { window.open(item.href, "_blank", "noopener"); return; }
       if (item.trash) return openTrash();
+      if (item.help) return openHelp();
       if (item.app) return openApp(item.app, item.path ? { path: item.path } : undefined);
       if (item.view) return go(VIEWS[item.view].href);
     });
@@ -723,8 +744,11 @@
     dockEl.setAttribute("aria-label", "Dock");
     dockEl.innerHTML = DOCK.map(function (item) {
       if (item.divider) return '<span class="abyss-dock-sep" aria-hidden="true"></span>';
+      var glyph = item.icon
+        ? '<img class="abyss-dock-icon" src="' + escapeAttr(item.icon) + '" alt="" draggable="false"/>'
+        : '<span class="msr" aria-hidden="true">' + item.glyph + "</span>";
       return '<button class="abyss-dock-app" type="button" data-dock="' + item.id + '" aria-label="' + escapeAttr(item.label) + '" title="' + escapeAttr(item.label) + '">' +
-        '<span class="msr" aria-hidden="true">' + item.glyph + "</span></button>";
+        glyph + "</button>";
     }).join("");
     body.appendChild(dockEl);
 
@@ -736,6 +760,7 @@
       for (var i = 0; i < DOCK.length; i += 1) if (DOCK[i].id === id) item = DOCK[i];
       if (!item) return;
       if (item.launcher) return openLauncher();
+      if (item.help) return openHelp();
       if (item.app) return openApp(item.app);
       if (item.view) return go(VIEWS[item.view].href);
     });
@@ -758,6 +783,18 @@
       button.setAttribute("data-active", String(!!active && active === winId));
       button.setAttribute("data-running", String(isRunning));
     });
+    // Ubuntu 20.04 shows the focused app's name next to Activities in the panel.
+    var appMenu = $("abyss-top-appmenu");
+    if (appMenu) {
+      var activeEntry = null;
+      windows.forEach(function (win) { if (win.id === active) activeEntry = win; });
+      if (activeEntry && activeEntry.title) {
+        appMenu.textContent = activeEntry.title + " ▾";
+        appMenu.hidden = false;
+      } else {
+        appMenu.hidden = true;
+      }
+    }
   }
 
   /* ---------- shared bits ---------- */

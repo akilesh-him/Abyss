@@ -204,7 +204,6 @@
     if (engine === "direct") return "Direct";
     if (engine === "firefox") return "Firefox";
     if (engine === "sherpa") return "Sherpa";
-    if (engine === "proxykit") return "ProxyKit Cloud";
     if (engine === "ultraviolet") return "Ultraviolet";
     return "Fusion";
   }
@@ -431,7 +430,6 @@
               <option value="aero">Aero</option>
               <option value="holywisp">HolyWisp</option>
               <option value="sherpa">Sherpa</option>
-              <option value="proxykit">ProxyKit Cloud</option>
               <option value="direct">Direct</option>
               <option value="firefox">Firefox</option>
             </select>

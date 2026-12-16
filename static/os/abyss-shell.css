@@ -1404,7 +1404,7 @@ body.abyss-r6[data-layout="os"] .os-spotlight__foot kbd {
 /* Preview swatches for every wallpaper the site ships, so the shell's picker
    matches the one in Personalization instead of offering flat colours. */
 .abyss-cc-swatch[data-wallpaper="ubuntu-yaru"] {
-  background-image: url("../img/wallpapers/ubuntu-yaru.jpg");
+  background-image: url("icons/ubuntu-wall.webp");
 }
 
 .abyss-cc-swatch[data-wallpaper="alpine"] {
@@ -3132,4 +3132,1313 @@ body.abyss-r6[data-layout="os"] #v-billing .billing-plan-mark {
     padding-left: 84px;
     padding-right: 28px;
   }
+}
+
+/* ================= Ubuntu 20.04 Focal Fossa exact desktop =================
+   Removes the Abyss browser bars from the desktop and rebuilds the visible
+   shell as stock Ubuntu 20.04: 27px GNOME top panel, full-height Yaru dock
+   with the seven default pinned apps, Home/Trash at top left, the Focal
+   Fossa wallpaper and Yaru window chrome. */
+
+body.abyss-r6[data-layout="os"] {
+  --abyss-bar-h: 27px;
+  --os-window-top: 43px;
+  --abyss-font-sans: "Ubuntu", "Cantarell", "Ubuntu Sans", "Inter", system-ui, sans-serif;
+  --abyss-yaru-panel: #0b0b0b;
+  --abyss-yaru-orange: #e95420;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+}
+
+/* Desktop removes the custom Abyss browser chrome and media island completely. */
+@media (min-width: 900px) {
+  body.abyss-r6[data-layout="os"] #abyss-menubar,
+  body.abyss-r6[data-layout="os"] #abyss-mobilebar {
+    display: none !important;
+  }
+}
+
+body.abyss-r6[data-layout="os"] .abyss-island,
+body.abyss-r6[data-layout="os"] .abyss-island__panel,
+body.abyss-r6[data-layout="os"] #abyss-island {
+  display: none !important;
+}
+
+/* ---- GNOME top panel (Ubuntu 20.04) ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 700;
+  display: flex;
+  align-items: center;
+  height: 27px;
+  padding: 0 8px 0 6px;
+  background: #0b0b0b;
+  color: #f7f7f7;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 27px;
+  letter-spacing: 0;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.65);
+  user-select: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-act {
+  height: 24px;
+  margin: 0 2px 0 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f7f7f7;
+  font: inherit;
+  line-height: 24px;
+  cursor: default;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-appmenu {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  color: #f7f7f7;
+  font: inherit;
+  white-space: nowrap;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-appmenu[hidden] {
+  display: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-clock {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 27px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f7f7f7;
+  font: inherit;
+  line-height: 27px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  cursor: default;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-act:hover,
+body.abyss-r6[data-layout="os"] .abyss-top-clock:hover,
+body.abyss-r6[data-layout="os"] .abyss-top-menu:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 27px;
+  margin-left: auto;
+  padding-right: 2px;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 27px;
+  color: #f7f7f7;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.9;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-batt b,
+body.abyss-r6[data-layout="os"] #abyss-top-batt-label {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-menu {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f7f7f7;
+  cursor: default;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-menu svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---- Ubuntu Dock (left, full height, 65px wide) ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-dock {
+  position: fixed;
+  top: 27px;
+  bottom: 0;
+  left: 0;
+  z-index: 690;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 65px;
+  height: auto;
+  padding: 8px 0 10px;
+  border: 0;
+  border-right: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 0;
+  background: rgba(30, 30, 30, 0.92);
+  box-shadow: none;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transform: none;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  margin: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: #f4f4f4;
+  cursor: default;
+  transition: background 90ms linear;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app:hover,
+body.abyss-r6[data-layout="os"] .abyss-dock-app:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  outline: none;
+  box-shadow: none;
+  filter: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app[data-active="true"] {
+  border: 0;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+  outline: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app[data-running="true"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: auto;
+  right: -7px;
+  width: 5px;
+  height: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: #e95420;
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-sep {
+  flex: none;
+  width: 45px;
+  height: 1px;
+  margin: 2px 0 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+body.abyss-r6[data-layout="os"] #abyss-dock [data-dock="apps"] {
+  width: 42px;
+  height: 42px;
+  margin-top: auto;
+  padding: 5px;
+  border-radius: 4px;
+}
+
+body.abyss-r6[data-layout="os"] #abyss-dock [data-dock="apps"] .abyss-dock-icon {
+  width: 30px;
+  height: 30px;
+  filter: none;
+}
+
+/* ---- desktop icons: Home and Trash at the top left, as in Ubuntu 20.04 ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-desktop-icons {
+  position: fixed;
+  top: 37px;
+  left: 86px;
+  right: auto;
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 96px;
+}
+
+body.abyss-r6[data-layout="os"].abyss-home #abyss-desktop-icons {
+  display: flex;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 92px;
+  padding: 4px 4px 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #ffffff;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.15;
+  cursor: default;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon:hover,
+body.abyss-r6[data-layout="os"] .abyss-desk-icon:focus-visible {
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-label {
+  max-width: 90px;
+  padding: 1px 4px 2px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.26);
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Yaru window chrome (Ubuntu 20.04) ---- */
+
+body.abyss-r6[data-layout="os"] .os-window {
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  border-radius: 9px 9px 7px 7px;
+  background: #f7f7f7;
+  color: #3d3d3d;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.35);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window::before,
+body.abyss-r6[data-layout="os"] .os-window:hover .os-window-titlebar::after {
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 38px;
+  min-height: 38px;
+  gap: 8px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-bottom: 1px solid #222222;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #3d3d3d 0%, #353535 100%);
+  color: #ffffff;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  cursor: grab;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar::after {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  flex: none;
+  max-width: calc(100% - 190px);
+  margin: 0;
+  padding: 0;
+  color: #ffffff;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-align: center;
+  text-transform: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-app {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-controls {
+  display: flex;
+  order: 3;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  margin-right: 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close { order: 3; }
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.minimize { order: 1; }
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.maximize { order: 2; }
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn {
+  display: grid !important;
+  place-items: center;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0;
+  border: 0;
+  border-radius: 50% !important;
+  background: #575757 !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  color: #ffffff !important;
+  font-size: 0;
+  line-height: 1;
+  cursor: default;
+  overflow: hidden;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn::before {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn::after {
+  color: #ffffff;
+  font-family: "Ubuntu", "Cantarell", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close {
+  background: #e95420 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.minimize::after { content: "−"; }
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.maximize::after { content: "□"; font-size: 12px; }
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close::after { content: "×"; font-size: 16px; }
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn:hover {
+  background: #6b6b6b !important;
+  color: #ffffff !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close:hover {
+  background: #ff6b35 !important;
+  color: #ffffff !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-body {
+  flex: 1;
+  min-height: 0;
+  background: #f7f7f7;
+  color: #3d3d3d;
+  font-family: "Ubuntu", "Cantarell", "Inter", system-ui, sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.maximized {
+  top: 27px !important;
+  left: 65px !important;
+  width: calc(100vw - 65px) !important;
+  height: calc(100vh - 27px) !important;
+  border-radius: 0;
+  border: 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.maximized .os-window-titlebar {
+  border-radius: 0;
+}
+
+/* Pages fill the Ubuntu workspace under the panel, to the right of the dock,
+   and keep a real Yaru headerbar instead of the old browser tab strip. */
+body.abyss-r6[data-layout="os"] .os-window.abyss-page,
+body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized {
+  top: 27px !important;
+  left: 65px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #f7f7f7 !important;
+  box-shadow: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-titlebar {
+  display: flex !important;
+  border-radius: 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body {
+  background: #f7f7f7 !important;
+}
+
+/* Selection and focus use Ubuntu orange, never the old purple. */
+body.abyss-r6[data-layout="os"] ::selection {
+  background: rgba(233, 84, 32, 0.34);
+}
+
+body.abyss-r6[data-layout="os"] #abyss-openbtn:focus-visible,
+body.abyss-r6[data-layout="os"] button:focus-visible {
+  outline-color: #e95420;
+}
+
+/* ================= vivek9patel.github.io exact Ubuntu 20.04 layout =================
+   Final pixel pass matched to the reference clone: 30px #111 panel, 52px
+   translucent black dock with 44px buttons and 28px icons, 40px desktop icons
+   in a right-hand column, 96px icon tiles, and cover-centred wallpaper. */
+
+body.abyss-r6[data-layout="os"] {
+  --abyss-bar-h: 30px;
+  --os-window-top: 40px;
+  font-family: "Ubuntu", sans-serif;
+  color-scheme: dark;
+}
+
+html:has(body.abyss-r6[data-layout="os"]) {
+  color-scheme: dark;
+}
+
+/* Dark mode is the only mode: keep every app surface on Yaru dark. */
+body.abyss-r6[data-layout="os"] .os-window-body,
+body.abyss-r6[data-layout="os"] .os-window-body * {
+  color-scheme: dark;
+}
+
+body.abyss-r6[data-layout="os"] input,
+body.abyss-r6[data-layout="os"] textarea,
+body.abyss-r6[data-layout="os"] select {
+  color-scheme: dark;
+}
+
+body.abyss-r6[data-layout="os"].wallpaper-photo {
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+body.abyss-r6[data-layout="os"] #abyss-topbar {
+  height: 30px;
+  padding: 0;
+  justify-content: space-between;
+  background: #111111;
+  color: #f6f6f5;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  z-index: 700;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-act {
+  height: 30px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #f6f6f5;
+  font: 14px/20px "Ubuntu", sans-serif;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-act:hover {
+  background: transparent;
+  border-bottom-color: #e95420;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-appmenu {
+  display: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-clock {
+  position: static;
+  height: 30px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f6f6f5;
+  font: 14px/20px "Ubuntu", sans-serif;
+  transform: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-clock:hover {
+  background: transparent;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-status {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+  margin: 0 6px;
+  padding: 0;
+  color: #f6f6f5;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-icon img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-batt b,
+body.abyss-r6[data-layout="os"] #abyss-top-batt-label {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-menu {
+  display: grid;
+  place-items: center;
+  width: 10px;
+  height: 20px;
+  margin: 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f6f6f5;
+  cursor: pointer;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-menu:hover {
+  background: transparent;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-top-arrow {
+  display: block;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid #f6f6f5;
+}
+
+/* ---- dock: 52px wide, 44px buttons, 28px icons ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-dock {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 690;
+  width: 52px;
+  height: auto;
+  padding: 28px 0 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  overflow: hidden;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 4px;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 100ms ease;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-icon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app:hover,
+body.abyss-r6[data-layout="os"] .abyss-dock-app:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app[data-active="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-app[data-running="true"]::before {
+  display: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-dock-sep {
+  display: none;
+}
+
+body.abyss-r6[data-layout="os"] #abyss-dock [data-dock="apps"] {
+  width: 44px;
+  height: 44px;
+  margin: auto 4px 2px;
+  padding: 8px;
+  border-radius: 4px;
+}
+
+body.abyss-r6[data-layout="os"] #abyss-dock [data-dock="apps"] .abyss-dock-icon {
+  width: 28px;
+  height: 28px;
+}
+
+/* ---- desktop icons: right-hand column, 40px icons in 96x80 tiles ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-desktop-icons {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: auto;
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  width: auto;
+  padding: 32px 0 0;
+  box-sizing: border-box;
+}
+
+body.abyss-r6[data-layout="os"].abyss-home #abyss-desktop-icons {
+  display: flex;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 96px;
+  min-height: 80px;
+  margin: 1px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0);
+  box-sizing: border-box;
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  text-shadow: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon:hover,
+body.abyss-r6[data-layout="os"] .abyss-desk-icon:focus-visible {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.2);
+  outline: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-icon i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 4px;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: none;
+}
+
+body.abyss-r6[data-layout="os"] .abyss-desk-label {
+  display: block;
+  max-width: none;
+  padding: 2px 6px;
+  border-radius: 0;
+  background: rgba(17, 17, 17, 0.7);
+  color: rgba(246, 246, 245, 0.9);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  text-shadow: none;
+}
+
+/* ---- window chrome from the reference clone ---- */
+
+body.abyss-r6[data-layout="os"] .os-window {
+  width: 60vw;
+  height: 85vh;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-top: 0;
+  border-radius: 8px 8px 0 0;
+  background: #2c001e;
+  box-shadow: 1px 4px 12px 4px rgba(0, 0, 0, 0.2);
+}
+
+body.abyss-r6[data-layout="os"] .os-window-title::before {
+  display: none !important;
+  content: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar {
+  height: 41px;
+  min-height: 41px;
+  padding: 0 10px;
+  border-bottom: 0;
+  background: #201f1f;
+  border-radius: 8px 8px 0 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn {
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none;
+  color: #f6f6f5 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close {
+  background: #e95420 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close:hover {
+  background: #ff6b35 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-body {
+  background: #2c001e;
+  color: #f6f6f5;
+}
+
+/* Page views open as normal floating Ubuntu windows, not full-screen slabs. */
+body.abyss-r6[data-layout="os"] .os-window.abyss-page {
+  width: 60vw;
+  height: 85vh;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-top: 0;
+  border-radius: 8px 8px 0 0;
+  background: #2c001e;
+  box-shadow: 1px 4px 12px 4px rgba(0, 0, 0, 0.2);
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-titlebar {
+  display: flex !important;
+  height: 34px;
+  border-radius: 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body {
+  background: #2c001e !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-body > .view {
+  padding-bottom: 0 !important;
+}
+
+/* Maximized: the reference clone fills 100.2vw x 96.3vh, shifted -1pt,-2pt. */
+body.abyss-r6[data-layout="os"] .os-window.maximized,
+body.abyss-r6[data-layout="os"] .os-window.maximized:not(.abyss-page),
+body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized {
+  top: 29px !important;
+  left: -1px !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100.2vw !important;
+  height: 96.3vh !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  z-index: 695 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.maximized .os-window-titlebar,
+body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized .os-window-titlebar {
+  border-radius: 0;
+}
+
+/* Activities / Show Applications: dark Ubuntu overview instead of purple glass. */
+body.abyss-r6[data-layout="os"] .os-spotlight {
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__backdrop {
+  background: transparent !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__dialog {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 56px 24px 24px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #f6f6f5;
+  font-family: "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__search {
+  max-width: 460px;
+  margin: 0 auto 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 4px !important;
+  background: rgba(24, 24, 24, 0.9) !important;
+  box-shadow: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__cats {
+  justify-content: center;
+  border-bottom: 0 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__cat {
+  border-radius: 0;
+  color: rgba(246, 246, 245, 0.72);
+  background: transparent !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__cat[aria-selected="true"] {
+  border-bottom: 2px solid #e95420;
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__results {
+  padding: 14px;
+  border-radius: 6px;
+  background: rgba(24, 24, 24, 0.78);
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__card {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f6f6f5;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__card:hover,
+body.abyss-r6[data-layout="os"] .os-spotlight__card[data-selected="true"] {
+  border-color: rgba(233, 84, 32, 0.75) !important;
+  background: rgba(233, 84, 32, 0.18) !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-spotlight__foot {
+  background: transparent !important;
+  color: rgba(246, 246, 245, 0.6);
+}
+
+
+@media (max-width: 899px) {
+  body.abyss-r6[data-layout="os"] #abyss-menubar {
+    display: flex !important;
+  }
+
+  body.abyss-r6[data-layout="os"] #abyss-dock {
+    width: 52px;
+  }
+}
+
+/* ---- final reference window chrome: exact Ubuntu 20.04 / vivek9patel ---- */
+
+body.abyss-r6[data-layout="os"] {
+  --os-window-top: 42px;
+}
+
+body.abyss-r6[data-layout="os"] .os-window,
+body.abyss-r6[data-layout="os"] .os-window.abyss-page {
+  width: 60vw;
+  height: 85vh;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  border-top: 0;
+  border-radius: 8px 8px 0 0;
+  background: #2c001e;
+  box-shadow: 1px 4px 12px 4px rgba(0, 0, 0, 0.2);
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar,
+body.abyss-r6[data-layout="os"] .os-window.abyss-page .os-window-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 6px 12px !important;
+  border: 0 !important;
+  border-top: 2px solid rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px 8px 0 0 !important;
+  background: #201f1f !important;
+  box-sizing: border-box;
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar::before,
+body.abyss-r6[data-layout="os"] .os-window-titlebar::after {
+  display: none !important;
+  content: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
+  position: static;
+  margin: 0;
+  max-width: calc(100% - 220px);
+  overflow: hidden;
+  color: #ffffff !important;
+  font-family: "Ubuntu", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 20px !important;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-title::before {
+  display: none !important;
+  content: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-app {
+  display: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-controls {
+  position: absolute !important;
+  top: 2px !important;
+  right: 4px !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  width: auto !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  order: 0 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 4px 0 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0) !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  cursor: default !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn::before,
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn::after {
+  display: none !important;
+  content: none !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn img {
+  display: block;
+  width: 20px !important;
+  height: 20px !important;
+  pointer-events: none;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.minimize {
+  order: 1 !important;
+  margin-left: 6px !important;
+  margin-right: 6px !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.maximize {
+  order: 2 !important;
+  margin-left: 8px !important;
+  margin-right: 8px !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close {
+  order: 3 !important;
+  margin-left: 6px !important;
+  margin-right: 6px !important;
+  background: rgba(233, 84, 32, 0.9) !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.minimize:hover,
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.maximize:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-win-btn.close:hover {
+  background: #e95420 !important;
+}
+
+body.abyss-r6[data-layout="os"] .os-window.maximized .os-window-titlebar,
+body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized .os-window-titlebar {
+  border-radius: 0 !important;
+}
+
+/* ---- Google Chrome app (vivek9patel chrome.js clone) ---- */
+
+body.abyss-r6[data-layout="os"] .os-window-body.os-app-chrome {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #333333 !important;
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 2px 0 4px;
+  border-bottom: 1px solid rgb(17, 24, 39);
+  box-sizing: border-box;
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: rgba(249, 250, 251, 0);
+  cursor: pointer;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-btn:first-child {
+  margin: 0 4px 0 8px;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-btn:nth-child(2) {
+  margin: 0 8px 0 4px;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-btn:hover {
+  background: rgba(249, 250, 251, 0.1);
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-btn img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-url {
+  width: 83.333333%;
+  box-sizing: border-box;
+  margin: 0 12px 0 0;
+  padding: 2px 0 2px 12px;
+  border: 0;
+  border-radius: 9999px;
+  outline: none;
+  background: #111111;
+  color: #d1d5db;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-url:focus {
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-engine {
+  box-sizing: border-box;
+  margin: 0 12px 0 0;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 9999px;
+  outline: none;
+  background: #111111;
+  color: #d1d5db;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 12px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-engine:focus {
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-screen {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-chrome-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  margin: 0;
+  padding: 8px 12px;
+  background: rgba(17, 17, 17, 0.88);
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ---- Visual Studio Code app (vivek9patel github1s iframe) ---- */
+
+body.abyss-r6[data-layout="os"] .os-window-body.os-app-vscode {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #1e1e1e !important;
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-vscode-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #1e1e1e;
+}
+
+body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  display: block !important;
+  flex: 0 1 auto;
+  order: 0 !important;
+  transform: none !important;
 }

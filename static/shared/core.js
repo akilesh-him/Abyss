@@ -74,7 +74,7 @@
 
   var WALLPAPERS = {
     alpine: { name: 'Alpine valley' },
-    'ubuntu-yaru': { name: 'Ubuntu', image: 'img/wallpapers/ubuntu-yaru.jpg' },
+    'ubuntu-yaru': { name: 'Ubuntu', image: 'os/icons/ubuntu-wall.webp' },
     'anime-gojo': { name: 'Gojo Satoru', image: 'img/wallpapers/anime-gojo.jpg' },
     'anime-naruto': { name: 'Hidden Leaf', image: 'img/wallpapers/anime-naruto.jpg' },
     'anime-tanjiro': { name: 'Demon Slayer', image: 'img/wallpapers/anime-tanjiro.jpg' },

@@ -1,6 +1,14 @@
 {
   "routes": [
     {
+      "routePath": "/api/proxykit/proxy/:path*",
+      "mountPath": "/api/proxykit/proxy",
+      "method": "",
+      "module": [
+        "api/proxykit/proxy/[[path]].js:onRequest"
+      ]
+    },
+    {
       "routePath": "/roblox/webport/engine/:name*",
       "mountPath": "/roblox/webport/engine",
       "method": "",

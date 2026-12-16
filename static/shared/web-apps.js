@@ -74,16 +74,6 @@ window.SlipstreamApps = [
     view: "vms",
   },
   {
-    id: "slipstream-cloud-vm",
-    name: "Cloud VM",
-    category: "System",
-    developer: "h2.nexus",
-    img: "img/apps/cloudvm.svg",
-    description:
-      "A real Linux terminal, Windows desktop and RTX machine, booted on demand in the cloud and opened in the browser like any other app. Nothing is installed and no local machine is touched.",
-    proxy_url: "https://cli.h2.nexus/",
-  },
-  {
     id: "slipstream-wikipedia",
     name: "Wikipedia",
     category: "Reference",

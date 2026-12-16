@@ -6,7 +6,7 @@
   var activeZ = 200;
   var activeId = null;
   var taskList = null;
-  var STORE_KEY = "os_window_geometry";
+  var STORE_KEY = "os_window_geometry_v2";
 
   function isOS() {
     return document.body.getAttribute("data-layout") === "os";
@@ -144,6 +144,8 @@
     if (el.classList.contains("maximized")) return;
     win.restore = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
     el.classList.add("maximized");
+    var maxIcon = el.querySelector(".os-win-btn.maximize img");
+    if (maxIcon) maxIcon.src = "os/icons/window-restore-symbolic.svg";
     el.style.top = "0";
     el.style.left = "0";
     el.style.width = "100%";
@@ -158,6 +160,8 @@
     var el = win.element;
     if (!el.classList.contains("maximized")) return;
     el.classList.remove("maximized", "snap-left", "snap-right");
+    var maxImg = el.querySelector(".os-win-btn.maximize img");
+    if (maxImg) maxImg.src = "os/icons/window-maximize-symbolic.svg";
     var restore = win.restore || {};
     el.style.left = (restore.left ?? 90) + "px";
     el.style.top = (restore.top ?? 70) + "px";
@@ -209,16 +213,16 @@
     var win = document.createElement("div");
     win.className = "os-window";
     win.dataset.windowId = id;
-    win.style.top = topInset() + Object.keys(windows).length * 25 + "px";
-    win.style.left = 90 + Object.keys(windows).length * 35 + "px";
+    win.style.top = topInset() + "px";
+    win.style.left = "60px";
 
     var titlebar = document.createElement("div");
     titlebar.className = "os-window-titlebar";
     titlebar.innerHTML =
       '<div class="os-window-controls">' +
-      '<button type="button" class="os-win-btn close" aria-label="Close">×</button>' +
-      '<button type="button" class="os-win-btn minimize" aria-label="Minimize">–</button>' +
-      '<button type="button" class="os-win-btn maximize" aria-label="Maximize">+</button>' +
+      '<button type="button" class="os-win-btn minimize" aria-label="Minimize" title="Minimize"><img src="os/icons/window-minimize-symbolic.svg" alt="" draggable="false"></button>' +
+      '<button type="button" class="os-win-btn maximize" aria-label="Maximize" title="Maximize"><img src="os/icons/window-maximize-symbolic.svg" alt="" draggable="false"></button>' +
+      '<button type="button" class="os-win-btn close" aria-label="Close" title="Close"><img src="os/icons/window-close-symbolic.svg" alt="" draggable="false"></button>' +
       "</div>" +
       '<div class="os-window-title"><span></span></div>' +
       '<div class="os-window-app"></div>';
