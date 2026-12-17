@@ -90,6 +90,18 @@ function normalizeProviderList(providersList) {
  * parallel. A failing provider never cancels the others; its error becomes a
  * row in the returned summary and in the Discord embed.
  */
+const PROVIDER_TIMEOUT_MS = 9 * 60 * 1000;
+
+/** Reject after `ms` so one slow host cannot hold up the whole refresh. */
+function withTimeout(promise, ms, label) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`)), ms);
+    if (typeof timer.unref === 'function') timer.unref();
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 export async function deployProviders(providersList = PROVIDER_NAMES, { log = console.log } = {}) {
   const names = normalizeProviderList(providersList);
   const startedAt = Date.now();
@@ -99,7 +111,7 @@ export async function deployProviders(providersList = PROVIDER_NAMES, { log = co
       const provider = PROVIDERS[name];
       if (!provider) throw new Error(`Unknown provider "${name}". Valid: all, ${PROVIDER_NAMES.join(', ')}`);
       log(`[${name}] deploying…`);
-      const result = await provider.deploy();
+      const result = await withTimeout(provider.deploy(), PROVIDER_TIMEOUT_MS, provider.label);
       log(`[${name}] live at ${result.url}${result.note ? ` (${result.note})` : ''}`);
       return { name, provider, result };
     }),

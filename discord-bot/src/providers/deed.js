@@ -72,6 +72,7 @@ export async function deployDeed() {
         content_type: entry.contentType,
       })),
     }),
+    signal: AbortSignal.timeout(120 * 1000),
   });
   const session = await readJson(sessionRes);
   if (!sessionRes.ok || !session.finalize_url) {
@@ -89,6 +90,7 @@ export async function deployDeed() {
       method: upload.method || 'PUT',
       headers: upload.headers || { 'content-type': 'application/octet-stream' },
       body: source.buffer,
+      signal: AbortSignal.timeout(180 * 1000),
     });
     if (!res.ok) {
       throw new Error(`deed.page blob upload failed (${res.status}): ${truncate(await res.text(), 160)}`);
@@ -99,6 +101,7 @@ export async function deployDeed() {
     method: 'POST',
     headers: authHeaders,
     body: '{}',
+    signal: AbortSignal.timeout(120 * 1000),
   });
   const finalized = await readJson(finRes);
   if (!finRes.ok) {

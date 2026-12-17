@@ -220,6 +220,9 @@ const healthServer = http.createServer((req, res) => {
           finishedAt: new Date(lastRun.finishedAt).toISOString(),
           live: lastRun.successes,
           total: lastRun.results.length,
+          failures: lastRun.results
+            .filter((row) => !row.ok)
+            .map((row) => ({ provider: row.provider, error: truncate(row.error, 160) })),
         }
       : null,
   });

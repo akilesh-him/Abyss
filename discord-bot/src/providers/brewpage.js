@@ -28,7 +28,7 @@ export async function deployBrewPage() {
     throw new Error(`No index.html in SITE_BUILD_DIR (${buildDir}). Run "npm run build" at the repo root.`);
   }
 
-  const limitsRes = await fetch(LIMITS_URL);
+  const limitsRes = await fetch(LIMITS_URL, { signal: AbortSignal.timeout(60 * 1000) });
   const limits = await readJson(limitsRes);
   const siteLimits = limits.sites || {};
   if (!limitsRes.ok || !Array.isArray(siteLimits.allowedExtensions)) {
@@ -50,7 +50,7 @@ export async function deployBrewPage() {
   const zip = await zipFiles(files);
   const form = new FormData();
   form.append('archive', new Blob([zip], { type: 'application/zip' }), 'site.zip');
-  const res = await fetch(SITE_URL, { method: 'POST', body: form });
+  const res = await fetch(SITE_URL, { method: 'POST', body: form, signal: AbortSignal.timeout(180 * 1000) });
   const body = await readJson(res);
   if (!res.ok || !body.link) {
     const detail = body.message || body.error || body.code || `HTTP ${res.status}`;

@@ -108,6 +108,7 @@ export async function deployShipStatic() {
     method: 'POST',
     headers: apiKey ? { authorization: `Bearer ${apiKey}` } : {},
     body: form,
+    signal: AbortSignal.timeout(240 * 1000),
   });
   const body = await readJson(res);
   if (!res.ok || !body.url) {

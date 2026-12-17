@@ -45,6 +45,7 @@ export async function deployShipSite() {
       files: [{ path: 'index.html', size, contentType: 'text/html' }],
       spa: false,
     }),
+    signal: AbortSignal.timeout(180 * 1000),
   });
   const created = await readJson(createRes);
   const upload = created.upload || created;
@@ -63,13 +64,14 @@ export async function deployShipSite() {
   if (!target?.url) throw new Error('ShipSite did not return an upload URL for index.html.');
   const putHeaders = { ...(target.headers || {}) };
   if (!Object.keys(putHeaders).some((key) => key.toLowerCase() === 'content-type')) putHeaders['content-type'] = 'text/html';
-  const putRes = await fetch(target.url, { method: target.method || 'PUT', headers: putHeaders, body: buffer });
+  const putRes = await fetch(target.url, { method: target.method || 'PUT', headers: putHeaders, body: buffer, signal: AbortSignal.timeout(180 * 1000) });
   if (!putRes.ok) throw new Error(`ShipSite upload failed (${putRes.status}): ${truncate(await putRes.text(), 160)}`);
 
   const finRes = await fetch(finalizeUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ versionId, ...(claimToken ? { claimToken } : {}) }),
+    signal: AbortSignal.timeout(180 * 1000),
   });
   const finalized = await readJson(finRes);
   if (!finRes.ok) {

@@ -44,7 +44,7 @@ export async function deployStasho() {
   const form = new FormData();
   form.append('artifact', new Blob([zip], { type: 'application/zip' }), 'site.zip');
   form.append('source', 'abyss-discord-bot');
-  const res = await fetch(DROP_URL, { method: 'POST', body: form });
+  const res = await fetch(DROP_URL, { method: 'POST', body: form, signal: AbortSignal.timeout(180 * 1000) });
   const body = await readJson(res);
   if (!res.ok || !body.url) {
     const detail = body.error || body.message || `HTTP ${res.status}`;

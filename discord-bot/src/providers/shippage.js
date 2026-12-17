@@ -56,6 +56,7 @@ export async function deployZipDrop({ endpoint, apiKeyEnv, label, lifetime }) {
       ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
     },
     body: zipBuffer,
+    signal: AbortSignal.timeout(180 * 1000),
   });
   const body = await readJson(res);
   if (!res.ok || !body.url) {
