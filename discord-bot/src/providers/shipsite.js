@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { env, resolveBuildDir, truncate } from '../config.js';
+import { env, resolveBuildDir, sleep, truncate } from '../config.js';
 
 /**
  * ShipSite (https://shipsite.co) — API-compatible with here.now.
@@ -38,16 +38,25 @@ export async function deployShipSite() {
     ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
   };
 
-  const createRes = await fetch(`${BASE_URL}/api/v1/publish`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      files: [{ path: 'index.html', size, contentType: 'text/html' }],
-      spa: false,
-    }),
-    signal: AbortSignal.timeout(180 * 1000),
+  const createBody = JSON.stringify({
+    files: [{ path: 'index.html', size, contentType: 'text/html' }],
+    spa: false,
   });
-  const created = await readJson(createRes);
+  let createRes;
+  let created;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    createRes = await fetch(`${BASE_URL}/api/v1/publish`, {
+      method: 'POST',
+      headers,
+      body: createBody,
+      signal: AbortSignal.timeout(180 * 1000),
+    });
+    created = await readJson(createRes);
+    // Anonymous publishes are rate limited; wait and retry once.
+    if (createRes.status !== 429 || attempt === 2) break;
+    const retryAfter = Number.parseInt(createRes.headers.get('retry-after') || '', 10);
+    await sleep(Math.min(Math.max(retryAfter || 30, 5), 60) * 1000);
+  }
   const upload = created.upload || created;
   const slug = created.slug || upload.slug;
   const siteUrl = created.siteUrl || (slug ? `https://${slug}.shipsite.co/` : '');
