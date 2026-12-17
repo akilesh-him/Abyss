@@ -121,9 +121,6 @@ async function findService() {
 
 function buildCommand() {
   return [
-    // Install the Wasmer CLI inside discord-bot/ so it survives into the runtime
-    // image; files written under /opt/render during the build do not persist.
-    '(curl -sSfL https://get.wasmer.io | WASMER_DIR="$PWD/.wasmer" sh) || echo "wasmer install failed; the wasmer provider will report it"',
     // Build the parent site's dist/ that the bot uploads.
     '(cd .. && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund) && npm run build)',
     'npm install --no-audit --no-fund',
@@ -131,7 +128,7 @@ function buildCommand() {
 }
 
 function startCommand() {
-  return 'export WASMER_DIR="$PWD/.wasmer" PATH="$PWD/.wasmer/bin:$PATH" && node src/index.js';
+  return 'node src/index.js';
 }
 
 const createPayload = () => ({

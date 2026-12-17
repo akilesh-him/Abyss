@@ -2,14 +2,12 @@ import { EmbedBuilder } from 'discord.js';
 import { env, truncate } from '../config.js';
 import { cleanError } from './shared.js';
 import { deployCloudflare } from './cloudflare.js';
-import { deployWasmer } from './wasmer.js';
 import { deploySurge } from './surge.js';
 import { deployNovence } from './novence.js';
 import { deployNetlify } from './netlify.js';
 import { deployHereNow } from './herenow.js';
 import { deployShipPage } from './shippage.js';
 import { deployShipStatic } from './shipstatic.js';
-import { deployShipSite } from './shipsite.js';
 import { deployDropHtml } from './drophtml.js';
 import { deployStasho } from './stasho.js';
 import { deployBrewPage } from './brewpage.js';
@@ -22,7 +20,6 @@ import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
  */
 export const PROVIDERS = {
   cloudflare: { label: 'Cloudflare Pages', deploy: deployCloudflare },
-  wasmer: { label: 'Wasmer Edge', deploy: deployWasmer },
   surge: { label: 'Surge', deploy: deploySurge },
   // Free plan allows 20 deploys a month, so this one runs only when asked.
   novence: { label: 'Novence (on demand)', deploy: deployNovence, scheduled: false },
@@ -42,11 +39,6 @@ export const PROVIDERS = {
   shipstatic: {
     label: 'ShipStatic',
     deploy: deployShipStatic,
-  },
-  // API-compatible with here.now; anonymous sites last 24 hours.
-  shipsite: {
-    label: 'ShipSite (24h)',
-    deploy: deployShipSite,
   },
   // 7-day single-file drops on drophtml.run.
   drophtml: {
