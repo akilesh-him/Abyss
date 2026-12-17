@@ -85,7 +85,7 @@ async function notifyChannel(run, trigger) {
     return;
   }
 
-  await channel.send({ embeds: [buildDeployEmbed(run, { trigger })] });
+  await channel.send({ embeds: [await buildDeployEmbed(run, { trigger })] });
 }
 
 /**
@@ -166,7 +166,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   await interaction.deferReply();
   try {
     const run = await runDeployment({ trigger: 'manual', providers: [provider] });
-    await interaction.editReply({ embeds: [buildDeployEmbed(run, { trigger: 'manual' })] });
+    await interaction.editReply({ embeds: [await buildDeployEmbed(run, { trigger: 'manual' })] });
 
     // Also drop the links in the configured channel when that is a different one.
     if (channelId && channelId !== interaction.channelId) {

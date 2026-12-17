@@ -14,6 +14,7 @@ import { deployDropHtml } from './drophtml.js';
 import { deployStasho } from './stasho.js';
 import { deployBrewPage } from './brewpage.js';
 import { deployDeed } from './deed.js';
+import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
 
 /**
  * Provider registry. Each deploy function resolves to `{ url, note? }` or
@@ -161,7 +162,7 @@ function hostOf(url) {
 }
 
 /** Build the Discord embed for a deploy run. */
-export function buildDeployEmbed(run, { trigger = 'scheduled' } = {}) {
+export async function buildDeployEmbed(run, { trigger = 'scheduled' } = {}) {
   const title = trigger === 'manual' ? '🚀 Manual deployment' : trigger === 'startup' ? '🛰️ Bot online — links deployed' : '🛰️ Hourly link refresh';
   const color = run.failures === 0 ? 0x57f287 : run.successes > 0 ? 0xf0b232 : 0xed4245;
   const total = run.results.length;
@@ -188,9 +189,21 @@ export function buildDeployEmbed(run, { trigger = 'scheduled' } = {}) {
     .setFooter({ text: trigger === 'manual' ? 'Triggered with /deploy' : 'Refreshes every hour' })
     .setTimestamp(new Date(run.finishedAt ?? Date.now()));
 
-  for (const row of run.results) {
+  const filterResults = await Promise.all(
+    run.results.map((row) => (row.ok ? checkSiteFilters(row.url) : Promise.resolve(null))),
+  );
+
+  for (let index = 0; index < run.results.length; index += 1) {
+    const row = run.results[index];
+    const filterLine = formatFilterLine(filterResults[index]);
     const value = row.ok
-      ? [`**[${hostOf(row.url)}](${row.url})**`, row.note ? `-# ${truncate(row.note, 180)}` : ''].filter(Boolean).join('\n')
+      ? [
+          `**[${hostOf(row.url)}](${row.url})**`,
+          row.note ? `-# ${truncate(row.note, 180)}` : '',
+          filterLine ? `-# ${filterLine}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
       : `-# ${truncate(row.error || 'unknown error', 300)}`;
     embed.addFields({ name: `${row.ok ? '✅' : '❌'} ${row.label}`, value });
   }
