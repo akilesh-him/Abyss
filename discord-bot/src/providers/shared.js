@@ -232,19 +232,24 @@ export function resolvePackageBin(packageName, fallbackBin) {
 /** Find the wasmer CLI: explicit path, then PATH, then the install-script location. */
 export function resolveWasmerBin() {
   const configured = process.env.WASMER_BIN?.trim();
-  if (configured) return configured;
+  // An explicit path is used as-is. A bare name like "wasmer" is only a
+  // fallback: the CLI may be installed outside PATH (Render installs it in
+  // /opt/render/.wasmer/bin while start commands only add $HOME/.wasmer/bin).
+  if (configured && (configured.includes('/') || configured.includes('\\'))) return configured;
 
   const home = process.env.HOME || process.env.USERPROFILE || '';
+  const wasmerDir = process.env.WASMER_DIR || '';
+  const exe = process.platform === 'win32' ? 'wasmer.exe' : 'wasmer';
   const candidates = [
-    'wasmer',
-    home ? path.join(home, '.wasmer', 'bin', 'wasmer.exe') : '',
-    home ? path.join(home, '.wasmer', 'bin', 'wasmer') : '',
+    wasmerDir ? path.join(wasmerDir, 'bin', exe) : '',
+    home ? path.join(home, '.wasmer', 'bin', exe) : '',
+    path.join('/opt/render/.wasmer/bin', exe),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
-    if (candidate === 'wasmer' || fs.existsSync(candidate)) return candidate;
+    if (fs.existsSync(candidate)) return candidate;
   }
-  return 'wasmer';
+  return configured || 'wasmer';
 }
 
 /**
