@@ -121,13 +121,17 @@ async function findService() {
 
 function buildCommand() {
   return [
-    // Wasmer CLI for the wasmer provider; a failure here is reported by the
-    // provider itself, so it must not break the other three deployments.
-    '(curl -sSfL https://get.wasmer.io | sh) || echo "wasmer install failed; the wasmer provider will report it"',
+    // Install the Wasmer CLI inside discord-bot/ so it survives into the runtime
+    // image; files written under /opt/render during the build do not persist.
+    '(curl -sSfL https://get.wasmer.io | WASMER_DIR="$PWD/.wasmer" sh) || echo "wasmer install failed; the wasmer provider will report it"',
     // Build the parent site's dist/ that the bot uploads.
     '(cd .. && (npm ci --no-audit --no-fund || npm install --no-audit --no-fund) && npm run build)',
     'npm install --no-audit --no-fund',
   ].join(' && ');
+}
+
+function startCommand() {
+  return 'export WASMER_DIR="$PWD/.wasmer" PATH="$PWD/.wasmer/bin:$PATH" && node src/index.js';
 }
 
 const createPayload = () => ({
@@ -145,8 +149,7 @@ const createPayload = () => ({
     region: get('RENDER_REGION') || 'oregon',
     envSpecificDetails: {
       buildCommand: buildCommand(),
-      startCommand:
-        'export PATH="$HOME/.wasmer/bin:$PATH" && node src/index.js',
+      startCommand: startCommand(),
     },
   },
 });
@@ -163,6 +166,17 @@ async function main() {
       console.log(`Updating repo ${existing.repo} → ${repoUrl}…`);
       await api('PATCH', `/services/${existing.id}`, { repo: repoUrl, branch });
     }
+    console.log('Updating build and start commands…');
+    await api('PATCH', `/services/${existing.id}`, {
+      serviceDetails: {
+        env: 'node',
+        plan: get('RENDER_PLAN') || existing.serviceDetails?.plan || 'free',
+        envSpecificDetails: {
+          buildCommand: buildCommand(),
+          startCommand: startCommand(),
+        },
+      },
+    });
     await api('PUT', `/services/${existing.id}/env-vars`, envVars);
 
     console.log('Triggering a new deploy…');

@@ -240,8 +240,11 @@ export function resolveWasmerBin() {
   const home = process.env.HOME || process.env.USERPROFILE || '';
   const wasmerDir = process.env.WASMER_DIR || '';
   const exe = process.platform === 'win32' ? 'wasmer.exe' : 'wasmer';
+  const cwd = process.cwd();
   const candidates = [
     wasmerDir ? path.join(wasmerDir, 'bin', exe) : '',
+    path.join(cwd, '.wasmer', 'bin', exe),
+    path.join(cwd, '..', '.wasmer', 'bin', exe),
     home ? path.join(home, '.wasmer', 'bin', exe) : '',
     path.join('/opt/render/.wasmer/bin', exe),
   ].filter(Boolean);
