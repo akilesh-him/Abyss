@@ -56,7 +56,7 @@ export async function checkSiteFilters(url) {
 }
 
 /** Short Discord field line: the filters that let this site through. */
-export function formatFilterLine(result, max = 400) {
+export function formatFilterLine(result, max = 150) {
   if (!result) return '';
   if (result.unblocked.length === 0) return 'Unblocked at: none';
   const joined = result.unblocked.join(', ');
