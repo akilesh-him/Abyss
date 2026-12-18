@@ -4442,3 +4442,14 @@ body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
   order: 0 !important;
   transform: none !important;
 }
+
+/* ---- Ubuntu shell UI sits on the top z-layer, above pages and windows.
+       The lock screen and the ClassLink cloak stay above it. ---- */
+
+body.abyss-r6[data-layout="os"] #abyss-topbar {
+  z-index: 2147482000 !important;
+}
+
+body.abyss-r6[data-layout="os"] #abyss-dock {
+  z-index: 2147481990 !important;
+}

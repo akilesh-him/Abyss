@@ -1598,7 +1598,7 @@ export function createSlipstreamServer() {
         !(
           pathname === "/uv/uv.config.js" ||
           /^(index\.html|ide\.html|win32\.html|ai-share\.html|sw\.js|vm-desktop\.html|google[a-z0-9]+\.html)$/.test(relative) ||
-          /^(proxy-v2|proxy-sherpa|sherpa|account|ai|browser|chat|desktops-page|games|ide|media|os|roblox|runtimes|shared|store|vm|img|game-pictures|apps|links|terminal|win32|boxedwine)\//.test(relative)
+          /^(proxy-v2|proxy-sherpa|sherpa|account|ai|browser|chat|cloak|desktops-page|games|ide|media|os|roblox|runtimes|shared|store|vm|img|game-pictures|apps|links|terminal|win32|boxedwine)\//.test(relative)
         )
       )
         return json(res, 404, { error: "Not found." });
