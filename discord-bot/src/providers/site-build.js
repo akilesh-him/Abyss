@@ -33,6 +33,7 @@ const TIERS = {
 };
 
 const optimizedCache = new Map();
+const standaloneCache = new Map();
 const manifestCache = new Map();
 
 export function contentTypeFor(rel) {
@@ -247,6 +248,52 @@ export function getOptimizedSite(tier = 'web') {
     optimizedCache.set(tier, promise);
   }
   return optimizedCache.get(tier);
+}
+
+// standalone.html already inlines the app, styles, images and game covers.
+// It still loads the proxy engines at run time, so a host needs these folders
+// next to index.html for the Chrome app, service worker and proxy to work.
+const STANDALONE_RUNTIME_DIRS = ['rt', 'rt2', 'rctl', 'uv', 'baremux', 'epoxy', 'sherpa', 'proxy-v2', 'proxy-sherpa', 'browser'];
+const STANDALONE_SKIP_EXTENSIONS = new Set(['.ts', '.map']);
+
+async function buildStandaloneSite() {
+  const sourceDir = getBuildDir();
+  const standalonePath = path.join(sourceDir, 'standalone.html');
+  if (!fs.existsSync(standalonePath)) {
+    throw new Error(`No standalone.html in SITE_BUILD_DIR (${sourceDir}). Run "npm run build" at the repo root.`);
+  }
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), 'abyss-standalone-'));
+  await fsp.copyFile(standalonePath, path.join(dir, 'index.html'));
+  const swPath = path.join(sourceDir, 'sw.js');
+  if (fs.existsSync(swPath)) await fsp.copyFile(swPath, path.join(dir, 'sw.js'));
+
+  for (const folder of STANDALONE_RUNTIME_DIRS) {
+    const folderPath = path.join(sourceDir, folder);
+    if (!fs.existsSync(folderPath)) continue;
+    const entries = await walkDir(folderPath, folder);
+    for (const file of entries) {
+      if (STANDALONE_SKIP_EXTENSIONS.has(path.extname(file.rel).toLowerCase())) continue;
+      const target = path.join(dir, ...file.rel.split('/'));
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      await fsp.copyFile(file.absolute, target);
+    }
+  }
+
+  const outFiles = await walkDir(dir);
+  const bytes = outFiles.reduce((total, file) => total + file.size, 0);
+  return { dir, tier: 'standalone', files: outFiles.length, bytes, covers: 0, skippedHeavy: 0, artBytes: 0, ms: 0 };
+}
+
+/** The offline single-file app plus the runtime files the proxy needs (about 40 files). */
+export function getStandaloneSite() {
+  if (!standaloneCache.has('standalone')) {
+    const promise = buildStandaloneSite().catch((error) => {
+      standaloneCache.delete('standalone');
+      throw error;
+    });
+    standaloneCache.set('standalone', promise);
+  }
+  return standaloneCache.get('standalone');
 }
 
 /** Zip every file in a build folder (or only files where `filter(rel)` is true); returns a Buffer. */
