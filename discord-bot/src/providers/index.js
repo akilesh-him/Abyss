@@ -1,65 +1,51 @@
 import { EmbedBuilder } from 'discord.js';
-import { env, truncate } from '../config.js';
+import { truncate } from '../config.js';
 import { cleanError } from './shared.js';
-import { deployCloudflare } from './cloudflare.js';
-import { deploySurge } from './surge.js';
-import { deployNovence } from './novence.js';
-import { deployNetlify } from './netlify.js';
+import { deployBeacon } from './beacon.js';
+import { deployVercel } from './vercel.js';
+import { deployZeroDeploy } from './zerodeploy.js';
+import { deployCool } from './cool.js';
+import { deploySimpleHost } from './simplehost.js';
+import { deployWhDrop } from './whdrop.js';
 import { deployHereNow } from './herenow.js';
-import { deployShipPage } from './shippage.js';
+import { deployZipsite } from './zipsite.js';
+import { deployAnyShare } from './anyshare.js';
+import { deployFlypod } from './flypod.js';
+import { deployHarvis } from './harvis.js';
+import { deployInstantDeploy } from './instantdeploy.js';
+import { deployWaft } from './waft.js';
 import { deployShipStatic } from './shipstatic.js';
-import { deployDropHtml } from './drophtml.js';
-import { deployStasho } from './stasho.js';
-import { deployBrewPage } from './brewpage.js';
-import { deployDeed } from './deed.js';
+import { deployDropCat } from './dropcat.js';
 import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
 
 /**
  * Provider registry. Each deploy function resolves to `{ url, note? }` or
  * throws with a message that is safe to show in Discord.
+ *
+ * Only hosts that need NO account, login, token or API key are registered.
+ * beacon and Vercel temporary deploy the FULL dist/ (game covers, VM images,
+ * cloak assets). The other hosts have lower size/file limits, so they use an
+ * optimized build: cover art is compressed and inlined as data URLs (no
+ * broken game pictures), heavy VM/terminal/BoxedWine files over 300 KB and
+ * the large apps/wispcraft/ engine are left out. The small tier uses smaller
+ * covers so Flypod's 30 MB limit fits. See docs/DISCORD_BOT_PROVIDERS_AUDIT.md.
  */
 export const PROVIDERS = {
-  cloudflare: { label: 'Cloudflare Pages', deploy: deployCloudflare },
-  surge: { label: 'Surge', deploy: deploySurge },
-  // Free plan allows 20 deploys a month, so this one runs only when asked.
-  novence: { label: 'Novence (on demand)', deploy: deployNovence, scheduled: false },
-  // A production deploy costs credits, so this one runs only when asked.
-  netlify: { label: 'Netlify (on demand)', deploy: deployNetlify, scheduled: false },
-  // A permanent Site (API key + fixed slug) does not expire, so drop the (24h).
-  herenow: {
-    label: env('HERENOW_API_KEY') && env('HERENOW_SLUG') ? 'here.now' : 'here.now (24h)',
-    deploy: deployHereNow,
-  },
-  // Single-file build in a one-file ZIP; anonymous drops last 7 days.
-  shippage: {
-    label: 'ship.page',
-    deploy: deployShipPage,
-  },
-  // Lite mirror under ShipStatic's 50 MB / 500 file free limits; 3 days if anonymous.
-  shipstatic: {
-    label: 'ShipStatic',
-    deploy: deployShipStatic,
-  },
-  // 7-day single-file drops on drophtml.run.
-  drophtml: {
-    label: 'DropHTML (7d)',
-    deploy: deployDropHtml,
-  },
-  // IPFS drop, 4-hour claim window.
-  stasho: {
-    label: 'Stasho (4h)',
-    deploy: deployStasho,
-  },
-  // Private 1-day lite mirror.
-  brewpage: {
-    label: 'BrewPage (1d)',
-    deploy: deployBrewPage,
-  },
-  // Permanent site; keeps the same slug/token for the life of the process.
-  deed: {
-    label: 'deed.page',
-    deploy: deployDeed,
-  },
+  beacon: { label: 'beacon.host (no login, full build)', deploy: deployBeacon },
+  vercel: { label: 'Vercel temporary (no login, full build)', deploy: deployVercel },
+  zerodeploy: { label: 'ZeroDeploy (no login, optimized)', deploy: deployZeroDeploy },
+  cool: { label: 'Cool Computers (no login, optimized)', deploy: deployCool },
+  simplehost: { label: 'SimpleHost (no login, optimized)', deploy: deploySimpleHost },
+  whdrop: { label: 'wh-drop xdr.no (no login, optimized)', deploy: deployWhDrop },
+  herenow: { label: 'here.now (no login, optimized)', deploy: deployHereNow },
+  zipsite: { label: 'zipsite.eu (no login, optimized)', deploy: deployZipsite },
+  anyshare: { label: 'anyshare.ai (no login, optimized)', deploy: deployAnyShare },
+  flypod: { label: 'flypod.dev (no login, small build)', deploy: deployFlypod },
+  harvis: { label: 'harvis.dev (no login, optimized)', deploy: deployHarvis },
+  instantdeploy: { label: 'InstantDeploy (no login, optimized)', deploy: deployInstantDeploy },
+  waft: { label: 'waft.page (no login, small build)', deploy: deployWaft },
+  shipstatic: { label: 'ShipStatic (no login, optimized)', deploy: deployShipStatic },
+  dropcat: { label: 'DropCat (no login, optimized)', deploy: deployDropCat },
 };
 
 export const PROVIDER_NAMES = Object.keys(PROVIDERS);
@@ -83,7 +69,7 @@ function normalizeProviderList(providersList) {
  * parallel. A failing provider never cancels the others; its error becomes a
  * row in the returned summary and in the Discord embed.
  */
-const PROVIDER_TIMEOUT_MS = 9 * 60 * 1000;
+const PROVIDER_TIMEOUT_MS = 35 * 60 * 1000;
 
 /** Reject after `ms` so one slow host cannot hold up the whole refresh. */
 function withTimeout(promise, ms, label) {

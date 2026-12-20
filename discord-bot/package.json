@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Deploys the Abyss static build to Cloudflare Pages, Wasmer Edge, Surge and here.now and posts the live links to Discord.",
+  "description": "Deploys the Abyss static build to no-login hosts and posts the live links to Discord.",
   "main": "src/index.js",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node src/index.js",
@@ -16,9 +16,8 @@
     "discord.js": "^14.17.0",
     "dotenv": "^16.4.7",
     "mime-types": "^2.1.35",
-    "novence": "^0.6.2",
-    "surge": "^0.24.6",
-    "wrangler": "^4.42.0",
+    "sharp": "^0.35.6",
+    "vercel": "^69.6.0",
     "yazl": "^3.3.1"
   }
 }

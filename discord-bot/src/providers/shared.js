@@ -10,18 +10,6 @@ const require = createRequire(import.meta.url);
 const yazl = require('yazl');
 const MAX_BUFFERED_OUTPUT = 20000;
 
-/** Heavy folders and duplicate image files that lite mirrors leave out. */
-export const LITE_SKIP_DIRS = ['game-pictures', 'vm', 'terminal', 'boxedwine', 'apps', 'roblox', 'ide'];
-export const LITE_SKIP_FILES = [
-  'standalone.html',
-  'img/wallpapers/gojo-motion.mp4',
-  'img/logo.jpg',
-  'img/Purple Graffiti ABYSS Emblem.png',
-  'img/tardigrade-favicon.png',
-  'img/tardigrade-icon.svg',
-  'img/tardigrade-logo.png',
-];
-
 /** Collect files from the build, skipping heavy folders and over-limit files. */
 export async function collectSiteFiles(
   buildDir,

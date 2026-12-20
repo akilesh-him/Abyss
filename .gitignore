@@ -47,6 +47,7 @@ Thumbs.db
 .env.local
 # Discord link bot credentials (see discord-bot/.env.example)
 discord-bot/.env
+discord-bot/.cache/
 .credentials.json
 artifacts/
 azion.config.json

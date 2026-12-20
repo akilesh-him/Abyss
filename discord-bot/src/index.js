@@ -9,6 +9,7 @@ import {
 } from 'discord.js';
 import { env, envList, resolveBuildDir, truncate } from './config.js';
 import {
+  PROVIDERS,
   PROVIDER_NAMES,
   buildDeployEmbed,
   deployProviders,
@@ -50,17 +51,10 @@ const deployCommand = new SlashCommandBuilder()
       .setRequired(true)
       .addChoices(
         { name: 'All providers', value: 'all' },
-        { name: 'Cloudflare Pages', value: 'cloudflare' },
-        { name: 'Surge', value: 'surge' },
-        { name: 'Netlify', value: 'netlify' },
-        { name: 'Novence (free, on demand)', value: 'novence' },
-        { name: 'here.now (24h)', value: 'herenow' },
-        { name: 'ship.page (7d)', value: 'shippage' },
-        { name: 'ShipStatic (3d)', value: 'shipstatic' },
-        { name: 'DropHTML (7d)', value: 'drophtml' },
-        { name: 'Stasho (4h)', value: 'stasho' },
-        { name: 'BrewPage (1d)', value: 'brewpage' },
-        { name: 'deed.page', value: 'deed' },
+        ...PROVIDER_NAMES.map((name) => ({
+          name: PROVIDERS[name].label.slice(0, 100),
+          value: name,
+        })),
       ),
   );
 
