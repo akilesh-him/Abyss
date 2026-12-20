@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import mime from 'mime-types';
 import { resolveBuildDir, truncate } from '../config.js';
 import { mapLimit } from './shared.js';
 
@@ -28,12 +27,46 @@ const HASH_CONCURRENCY = 4;
 const UPLOAD_CONCURRENCY = 4;
 const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 
+// beacon.host allows web and document content types. It rejects other types
+// such as application/x-iso9660-image, so unknown files use octet-stream.
+const MIME_BY_EXT = {
+  html: 'text/html; charset=utf-8',
+  htm: 'text/html; charset=utf-8',
+  css: 'text/css; charset=utf-8',
+  js: 'text/javascript; charset=utf-8',
+  mjs: 'text/javascript; charset=utf-8',
+  json: 'application/json',
+  map: 'application/json',
+  txt: 'text/plain; charset=utf-8',
+  sh: 'text/plain; charset=utf-8',
+  bash: 'text/plain; charset=utf-8',
+  command: 'text/plain; charset=utf-8',
+  csv: 'text/csv; charset=utf-8',
+  xml: 'application/xml',
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  ico: 'image/x-icon',
+  avif: 'image/avif',
+  pdf: 'application/pdf',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  eot: 'application/vnd.ms-fontobject',
+  wasm: 'application/wasm',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+};
+
 function contentTypeFor(rel) {
-  const ext = path.extname(rel).toLowerCase();
-  // beacon.host rejects shell-script content types. Serve scripts as plain text.
-  if (ext === '.sh' || ext === '.bash' || ext === '.command') return 'text/plain; charset=utf-8';
-  const type = mime.contentType(ext);
-  return type || 'application/octet-stream';
+  const ext = path.extname(rel).slice(1).toLowerCase();
+  return MIME_BY_EXT[ext] || 'application/octet-stream';
 }
 
 async function walkFiles(dir) {

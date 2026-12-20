@@ -4,17 +4,17 @@ import { getOptimizedSite, getSiteManifest, zipDirectory, requestJson } from './
 /**
  * DropCat — anonymous static hosting, no account needed.
  * Limits: 50 MB compressed and 50 MB uncompressed, 1,000 files, 7-day expiry.
- * DropCat refuses non-web file types, so this zip keeps only its allowed
- * extensions. Source/doc files such as .d.ts, .md and .sh and the VM bios
- * helpers are left out; the page, covers and game art stay.
+ * DropCat refuses non-web file types (it rejects .wasm and similar files), so
+ * this zip keeps only plain static web files. Source/doc files such as .d.ts,
+ * .md and .sh and the VM bios helpers are left out; the page, covers and game
+ * art stay.
  */
 const ALLOWED_EXTENSIONS = new Set([
   '.html', '.htm', '.css', '.js', '.mjs',
   '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.avif',
   '.woff', '.woff2', '.ttf', '.otf', '.eot',
   '.mp4', '.webm', '.mp3', '.ogg',
-  '.json', '.xml', '.txt', '.csv',
-  '.pdf', '.wasm', '.map',
+  '.json', '.txt', '.map',
 ]);
 
 export async function deployDropCat() {

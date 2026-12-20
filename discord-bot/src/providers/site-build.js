@@ -15,12 +15,21 @@ const yazl = require('yazl');
 const HEAVY_DIRS = ['vm', 'terminal', 'boxedwine'];
 const HEAVY_LIMIT_BYTES = 300 * 1024;
 
+// Docs, source maps, shell scripts and VM images are not needed to run the site.
+// Leaving them out keeps every optimized build below 300 files and saves space.
+const SKIP_EXTENSIONS = new Set(['.ts', '.md', '.map', '.sh', '.config', '.xz', '.txt']);
+const SKIP_FILES = new Set(['_headers', 'sherpa/LICENSE']);
+
 const TIERS = {
   // Fits hosts with 100 MiB total, 1,000 files and a 10 MiB per-file cap.
   // apps/wispcraft/assets.epw is 10.8 MiB, so the engine is left out here.
   web: { imageWidth: 128, imageQuality: 35, keepWispcraft: false, imgMaxWidth: 512 },
-  // Fits hosts with 30 MB total and 800 files.
+  // Fits hosts with 30 MB total and 800 files (flypod, waft).
   small: { imageWidth: 88, imageQuality: 28, keepWispcraft: false, imgMaxWidth: 512, skipMp4: false },
+  // Fits hosts with a 25 MB per-site cap (deed.page). Skips the optional
+  // motion wallpaper MP4 to keep a safe margin under 25 MB, and drops .bin
+  // firmware files because deed.page blocks that extension.
+  tiny: { imageWidth: 64, imageQuality: 22, keepWispcraft: false, imgMaxWidth: 384, skipMp4: true, skipBin: true },
 };
 
 const optimizedCache = new Map();
@@ -151,12 +160,14 @@ async function buildOptimizedSite(tier) {
     // The offline single-file copy is ~21 MB and no host needs it; leaving it
     // out keeps the optimized build under the 30 MB and 20 MB per-file limits.
     if (rel === 'standalone.html') continue;
+    if (SKIP_FILES.has(rel) || SKIP_EXTENSIONS.has(path.extname(rel).toLowerCase())) continue;
     if (HEAVY_DIRS.some((prefix) => rel.startsWith(`${prefix}/`)) && file.size > HEAVY_LIMIT_BYTES) {
       skippedHeavy += 1;
       continue;
     }
     if (!config.keepWispcraft && rel.startsWith('apps/wispcraft/')) continue;
     if (config.skipMp4 && rel === 'img/wallpapers/gojo-motion.mp4') continue;
+    if (config.skipBin && path.extname(rel).toLowerCase() === '.bin') continue;
 
     const target = path.join(dir, ...rel.split('/'));
     await fsp.mkdir(path.dirname(target), { recursive: true });
@@ -284,27 +295,60 @@ export function mergeHeaders(...sources) {
   return Object.fromEntries(headers.entries());
 }
 
-/** fetch() with timeout and a readable error message from JSON or text. */
-export async function request(url, init, label, { timeoutMs = 10 * 60 * 1000 } = {}) {
-  let res;
+const RETRY_DELAY_MS = 2000;
+const RETRY_STATUS = new Set([502, 503, 504]);
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function errorDetail(text) {
+  let detail = truncate(text, 280);
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    throw new Error(`${label} failed: ${error?.message || error}`);
-  }
-  if (!res.ok) {
-    const text = await res.text();
-    let detail = truncate(text, 280);
-    try {
-      const data = JSON.parse(text);
-      detail = data.error?.message || data.error || data.message || data.detail || detail;
-      if (data.hint) detail = `${detail} — ${data.hint}`;
-    } catch {
-      // Keep raw text.
+    const data = JSON.parse(text);
+    const error = data.error;
+    if (error && typeof error === 'object') {
+      detail = error.message || data.message || data.detail || JSON.stringify(error);
+    } else if (typeof error === 'string') {
+      // Prefer the human message over a short error code tag.
+      detail = data.message || data.detail || error;
+    } else {
+      detail = data.message || data.detail || detail;
     }
-    throw new Error(`${label} failed (${res.status}): ${truncate(String(detail), 300)}`);
+    if (data.hint && !String(detail).includes(data.hint)) detail = `${detail} — ${data.hint}`;
+  } catch {
+    // Keep raw text.
   }
-  return res;
+  return truncate(String(detail), 300);
+}
+
+/**
+ * fetch() with timeout, readable error messages, and short retries for
+ * dropped connections and temporary 502/503/504 responses.
+ */
+export async function request(url, init, label, { timeoutMs = 10 * 60 * 1000, retries = 2 } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    let res;
+    try {
+      res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+    } catch (error) {
+      const cause = error?.cause?.code || error?.cause?.message;
+      const detail = `${error?.message || error}${cause ? ` (${cause})` : ''}`;
+      if (attempt < retries) {
+        await wait(RETRY_DELAY_MS * (attempt + 1));
+        continue;
+      }
+      throw new Error(`${label} failed: ${detail}`);
+    }
+    if (res.ok) return res;
+    if (RETRY_STATUS.has(res.status) && attempt < retries) {
+      await res.arrayBuffer().catch(() => {});
+      await wait(RETRY_DELAY_MS * (attempt + 1));
+      continue;
+    }
+    const text = await res.text();
+    throw new Error(`${label} failed (${res.status}): ${errorDetail(text)}`);
+  }
 }
 
 export async function requestJson(url, init, label, options) {

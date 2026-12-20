@@ -5,14 +5,14 @@ import { deployBeacon } from './beacon.js';
 import { deployVercel } from './vercel.js';
 import { deployZeroDeploy } from './zerodeploy.js';
 import { deployCool } from './cool.js';
-import { deploySimpleHost } from './simplehost.js';
+import { deployBlue83 } from './blue83.js';
 import { deployWhDrop } from './whdrop.js';
 import { deployHereNow } from './herenow.js';
 import { deployZipsite } from './zipsite.js';
 import { deployAnyShare } from './anyshare.js';
 import { deployFlypod } from './flypod.js';
 import { deployHarvis } from './harvis.js';
-import { deployInstantDeploy } from './instantdeploy.js';
+import { deployDeedPage } from './deedpage.js';
 import { deployWaft } from './waft.js';
 import { deployShipStatic } from './shipstatic.js';
 import { deployDropCat } from './dropcat.js';
@@ -26,23 +26,24 @@ import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
  * beacon and Vercel temporary deploy the FULL dist/ (game covers, VM images,
  * cloak assets). The other hosts have lower size/file limits, so they use an
  * optimized build: cover art is compressed and inlined as data URLs (no
- * broken game pictures), heavy VM/terminal/BoxedWine files over 300 KB and
- * the large apps/wispcraft/ engine are left out. The small tier uses smaller
- * covers so Flypod's 30 MB limit fits. See docs/DISCORD_BOT_PROVIDERS_AUDIT.md.
+ * broken game pictures), heavy VM/terminal/BoxedWine files over 300 KB, the
+ * large apps/wispcraft/ engine and docs/source maps are left out. The small
+ * tier uses smaller covers so Flypod's and waft's 30 MB limits fit; the tiny
+ * tier fits deed.page's 25 MB limit. See docs/DISCORD_BOT_PROVIDERS_AUDIT.md.
  */
 export const PROVIDERS = {
   beacon: { label: 'beacon.host (no login, full build)', deploy: deployBeacon },
   vercel: { label: 'Vercel temporary (no login, full build)', deploy: deployVercel },
   zerodeploy: { label: 'ZeroDeploy (no login, optimized)', deploy: deployZeroDeploy },
   cool: { label: 'Cool Computers (no login, optimized)', deploy: deployCool },
-  simplehost: { label: 'SimpleHost (no login, optimized)', deploy: deploySimpleHost },
+  blue83: { label: '83blue (no login, optimized)', deploy: deployBlue83 },
   whdrop: { label: 'wh-drop xdr.no (no login, optimized)', deploy: deployWhDrop },
   herenow: { label: 'here.now (no login, optimized)', deploy: deployHereNow },
   zipsite: { label: 'zipsite.eu (no login, optimized)', deploy: deployZipsite },
   anyshare: { label: 'anyshare.ai (no login, optimized)', deploy: deployAnyShare },
   flypod: { label: 'flypod.dev (no login, small build)', deploy: deployFlypod },
   harvis: { label: 'harvis.dev (no login, optimized)', deploy: deployHarvis },
-  instantdeploy: { label: 'InstantDeploy (no login, optimized)', deploy: deployInstantDeploy },
+  deedpage: { label: 'deed.page (no login, tiny build)', deploy: deployDeedPage },
   waft: { label: 'waft.page (no login, small build)', deploy: deployWaft },
   shipstatic: { label: 'ShipStatic (no login, optimized)', deploy: deployShipStatic },
   dropcat: { label: 'DropCat (no login, optimized)', deploy: deployDropCat },

@@ -18,8 +18,7 @@ export async function deployShipStatic() {
     const data = await fsp.readFile(file.absolute);
     form.append('files[]', new Blob([data], { type: file.contentType }), file.rel);
   }
-  form.append('via', 'abyss-discord-bot');
-
+  // The API accepts only its own origin tag values for `via`, so leave it out.
   const body = await requestJson(
     DEPLOY_URL,
     {
