@@ -176,69 +176,6 @@ function setWidgetsHidden(hidden, persist = true) {
 }
 
 let cloakRestore = null;
-let classlinkRestore = null;
-let classlinkCloakOpen = false;
-const CLASSLINK_TITLE = "ClassLink | Identity & Access Management for Education";
-const CLASSLINK_ICON = "cloak/classlink/assets/69cd76ca1bcc0a2d58ec006b_classlink-favicon_v2.png";
-
-function setClasslinkCloak(on, focusFrame = true) {
-  const wrap = $("classlink-cloak");
-  const frame = $("classlink-cloak-frame");
-  if (!wrap || !frame) return;
-  const favicon = $("site-favicon");
-
-  if (on) {
-    if (!classlinkCloakOpen) {
-      classlinkRestore = {
-        title: document.title,
-        favicon: favicon ? favicon.getAttribute("href") : null,
-      };
-    }
-    if (!frame.getAttribute("src")) frame.src = "cloak/classlink/index.html";
-    wrap.hidden = false;
-    document.documentElement.classList.add("classlink-cloak-open");
-    document.title = CLASSLINK_TITLE;
-    if (favicon) favicon.setAttribute("href", CLASSLINK_ICON);
-    if (focusFrame) {
-      try {
-        frame.focus();
-      } catch {}
-    }
-  } else {
-    wrap.hidden = true;
-    document.documentElement.classList.remove("classlink-cloak-open");
-    if (classlinkRestore) {
-      document.title = classlinkRestore.title;
-      if (favicon) favicon.setAttribute("href", classlinkRestore.favicon || "img/logo.png");
-      classlinkRestore = null;
-    }
-  }
-  classlinkCloakOpen = !!on;
-  const button = $("wu-classlink-cloak");
-  if (button) button.setAttribute("aria-checked", String(classlinkCloakOpen));
-}
-
-function isTypingTarget(target) {
-  if (!target) return false;
-  if (target.isContentEditable) return true;
-  return /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || "");
-}
-
-function onClasslinkShortcut(event) {
-  if (event.repeat || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
-  const key = String(event.key || "").toLowerCase();
-  if (key !== "a" && event.code !== "KeyA") return;
-  if (isTypingTarget(event.target)) return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  setClasslinkCloak(!classlinkCloakOpen);
-}
-
-function onClasslinkMessage(event) {
-  const frame = $("classlink-cloak-frame");
-  if (!frame || event.source !== frame.contentWindow) return;
-  if (event.data && event.data.type === "abyss-classlink-cloak-toggle") setClasslinkCloak(false);
-}
 
 function setCloak(on, persist = true) {
   const favicon = $("site-favicon");
@@ -1184,18 +1121,11 @@ function syncSoundsControl() {
 
 function mountQuickControls() {
   const cloak = $("wu-tab-cloak");
-  const classlinkCloak = $("wu-classlink-cloak");
   const sounds = $("wu-ui-sounds");
   const perf = $("wu-perf");
   const widgets = $("wu-widgets");
   if (!cloak) return;
 
-  if (classlinkCloak) {
-    classlinkCloak.addEventListener("click", () => {
-      setClasslinkCloak(!classlinkCloakOpen);
-      blip(classlinkCloakOpen ? 560 : 420, 0.05);
-    });
-  }
   cloak.addEventListener("click", () => {
     setCloak(!state.cloak);
     blip(560, 0.05);
@@ -1272,8 +1202,6 @@ function start() {
   syncSoundsControl();
 
   mountQuickControls();
-  // The site opens on the ClassLink cloak by default. Shift+A reveals the site.
-  if ($("classlink-cloak")) setClasslinkCloak(true, false);
   mountSpotlight();
   applyStoredVolume();
 
@@ -1295,8 +1223,6 @@ function start() {
   document.addEventListener("click", onDocumentClick);
 
   window.addEventListener("keydown", onEscape, true);
-  document.addEventListener("keydown", onClasslinkShortcut, true);
-  window.addEventListener("message", onClasslinkMessage);
   armSoundOnGesture();
 }
 
