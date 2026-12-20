@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/index.js",
-    "deploy:render": "node render-deploy.js"
+    "deploy:once": "node src/index.js --once"
   },
   "dependencies": {
     "discord.js": "^14.17.0",

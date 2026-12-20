@@ -221,8 +221,8 @@ export function resolvePackageBin(packageName, fallbackBin) {
 export function resolveWasmerBin() {
   const configured = process.env.WASMER_BIN?.trim();
   // An explicit path is used as-is. A bare name like "wasmer" is only a
-  // fallback: the CLI may be installed outside PATH (Render installs it in
-  // /opt/render/.wasmer/bin while start commands only add $HOME/.wasmer/bin).
+  // fallback: the CLI may be installed outside PATH (for example under
+  // $HOME/.wasmer/bin while start commands only add another directory).
   if (configured && (configured.includes('/') || configured.includes('\\'))) return configured;
 
   const home = process.env.HOME || process.env.USERPROFILE || '';

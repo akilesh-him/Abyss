@@ -104,8 +104,14 @@ Local build checks passed (no live provider calls were made):
 - Provider keys stay server-side; none of these providers need an API key.
 - The `vercel` CLI requires Node >= 22, so `discord-bot/package.json` now sets
   `engines.node >= 22`.
+- The bot runs on GitHub Actions (`.github/workflows/discord-bot.yml`) every
+  hour with `node src/index.js --once`. Each run builds `dist/`, deploys, posts
+  the links to Discord, and exits. A manual run can pick one provider with the
+  `provider` input. There is no Render service anymore. `/deploy` needs a
+  long-running process, so it only works when the bot runs as `npm start`.
 - `zipsite` stores its registration token in `discord-bot/.cache/zipsite.json`
-  (gitignored). A restart without a persistent disk registers a new free site.
+  (gitignored). A restart without a persistent disk registers a new free site;
+  every GitHub Actions run starts without that cache and registers once.
 - If a saved zipsite token gets 401/403, the bot registers a new site once and
   retries.
 - **No live deploy was tested.** Limits and response shapes were checked against

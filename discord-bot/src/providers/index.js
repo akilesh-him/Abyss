@@ -141,7 +141,12 @@ function hostOf(url) {
 
 /** Build the Discord embed for a deploy run. */
 export async function buildDeployEmbed(run, { trigger = 'scheduled' } = {}) {
-  const title = trigger === 'manual' ? '🚀 Manual deployment' : trigger === 'startup' ? '🛰️ Bot online — links deployed' : '🛰️ Hourly link refresh';
+  const title =
+    trigger === 'manual' || trigger === 'workflow'
+      ? '🚀 Manual deployment'
+      : trigger === 'startup'
+        ? '🛰️ Bot online — links deployed'
+        : '🛰️ Hourly link refresh';
   const color = run.failures === 0 ? 0x57f287 : run.successes > 0 ? 0xf0b232 : 0xed4245;
   const total = run.results.length;
   const seconds = (run.durationMs / 1000).toFixed(0);
@@ -164,7 +169,14 @@ export async function buildDeployEmbed(run, { trigger = 'scheduled' } = {}) {
         .filter(Boolean)
         .join('\n'),
     )
-    .setFooter({ text: trigger === 'manual' ? 'Triggered with /deploy' : 'Refreshes every hour' })
+    .setFooter({
+      text:
+        trigger === 'manual'
+          ? 'Triggered with /deploy'
+          : trigger === 'workflow'
+            ? 'Triggered from GitHub Actions'
+            : 'Refreshes every hour',
+    })
     .setTimestamp(new Date(run.finishedAt ?? Date.now()));
 
   const filterResults = await Promise.all(

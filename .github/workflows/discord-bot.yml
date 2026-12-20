@@ -1,0 +1,71 @@
+name: Discord bot deploy
+
+on:
+  schedule:
+    # Refresh the temporary provider links every hour.
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: 'Provider key, comma-separated keys, or "all"'
+        required: false
+        default: 'all'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-bot-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space
+        run: |
+          # The repository checks out large and dist/ is built in the job, so
+          # drop the preinstalled toolchains the build never touches.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install site dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build site
+        env:
+          WISP_URL: ${{ secrets.WISP_URL }}
+          WISP_URLS: ${{ secrets.WISP_URLS }}
+        run: npm run build
+
+      - name: Install bot dependencies
+        working-directory: discord-bot
+        run: npm ci --no-audit --no-fund
+
+      - name: Deploy and post links
+        working-directory: discord-bot
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
+          DISCORD_CHANNEL_ID: ${{ secrets.DISCORD_CHANNEL_ID }}
+          ALLOWED_USER_IDS: ${{ secrets.ALLOWED_USER_IDS }}
+          LF_API_KEY: ${{ secrets.LF_API_KEY }}
+          LF_ID: ${{ secrets.LF_ID }}
+          SITE_BUILD_DIR: ../dist
+          DEPLOY_INTERVAL_MS: '0'
+          DEPLOY_PROVIDERS: ${{ github.event.inputs.provider || 'all' }}
+          DEPLOY_TRIGGER: ${{ github.event_name == 'workflow_dispatch' && 'workflow' || 'scheduled' }}
+        run: node src/index.js --once

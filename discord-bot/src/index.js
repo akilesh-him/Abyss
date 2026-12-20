@@ -23,6 +23,8 @@ const channelId = env('DISCORD_CHANNEL_ID');
 const allowedUserIds = new Set(envList('ALLOWED_USER_IDS'));
 const rawInterval = env('DEPLOY_INTERVAL_MS', '3600000');
 const intervalMs = Number.parseInt(rawInterval, 10);
+// GitHub Actions runs one deploy cycle and exits: `node src/index.js --once`.
+const once = process.argv.includes('--once');
 
 if (!token) {
   console.error('DISCORD_BOT_TOKEN is missing. Copy discord-bot/.env.example to discord-bot/.env and fill it in.');
@@ -84,7 +86,7 @@ async function notifyChannel(run, trigger) {
  * Run one deployment across the requested providers, then post the result.
  * Returns `{ skipped: true }` when another deployment is already running.
  */
-async function runDeployment({ trigger = 'scheduled', providers = ['all'] } = {}) {
+async function runDeployment({ trigger = 'scheduled', providers = ['all'], notify = trigger !== 'manual' } = {}) {
   if (activeRun) {
     return { skipped: true, activeSince: activeRun.startedAt };
   }
@@ -94,7 +96,7 @@ async function runDeployment({ trigger = 'scheduled', providers = ['all'] } = {}
     const run = await deployProviders(providers);
     lastRun = { ...run, trigger };
     console.log(formatSummary(run));
-    if (trigger !== 'manual') {
+    if (notify) {
       await notifyChannel(run, trigger).catch((error) => console.error(`Posting to Discord failed: ${error.message}`));
     }
     return run;
@@ -174,6 +176,29 @@ client.once(Events.ClientReady, async (readyClient) => {
   console.log(`Logged in as ${readyClient.user.tag}.`);
   console.log(`Deploying from ${resolveBuildDir()}`);
 
+  if (once) {
+    const requested = envList('DEPLOY_PROVIDERS');
+    let exitCode = 0;
+    try {
+      const run = await runDeployment({
+        trigger: env('DEPLOY_TRIGGER', 'scheduled'),
+        providers: requested.length ? requested : ['all'],
+        notify: true,
+      });
+      if (run.skipped) {
+        console.warn('Deployment skipped: another run is in progress.');
+      } else if (run.successes === 0) {
+        console.error('No provider succeeded.');
+        exitCode = 1;
+      }
+    } catch (error) {
+      console.error(`Deployment failed: ${truncate(error.message || error, 400)}`);
+      exitCode = 1;
+    }
+    client.destroy();
+    process.exit(exitCode);
+  }
+
   try {
     await registerCommands();
   } catch (error) {
@@ -193,50 +218,51 @@ client.once(Events.ClientReady, async (readyClient) => {
 
 client.on(Events.Error, (error) => console.error(`Discord client error: ${error.message}`));
 
-// Render Web Services probe the bound port, so expose a tiny health endpoint.
-// The repo's own .env uses PORT for the site dev server, so only fall back to it
-// on Render (where the platform assigns it); locally use BOT_PORT or 3000.
-const port = Number.parseInt(
-  env('BOT_PORT') || (process.env.RENDER ? env('PORT', '3000') : '3000'),
-  10,
-);
-const healthServer = http.createServer((req, res) => {
-  const body = JSON.stringify({
-    ok: true,
-    uptimeSeconds: Math.round(process.uptime()),
-    deploying: Boolean(activeRun),
-    providers: PROVIDER_NAMES,
-    lastRun: lastRun
-      ? {
-          trigger: lastRun.trigger,
-          finishedAt: new Date(lastRun.finishedAt).toISOString(),
-          live: lastRun.successes,
-          total: lastRun.results.length,
-          failures: lastRun.results
-            .filter((row) => !row.ok)
-            .map((row) => ({ provider: row.provider, error: truncate(row.error, 160) })),
-        }
-      : null,
+// Long-running mode exposes a tiny health endpoint. One-shot runs (GitHub
+// Actions) do not open a port, so the job can exit as soon as the deploy ends.
+// The repo's own .env uses PORT for the site dev server, so use BOT_PORT or 3000.
+const port = Number.parseInt(env('BOT_PORT', '3000'), 10);
+let healthServer = null;
+
+if (!once) {
+  healthServer = http.createServer((req, res) => {
+    const body = JSON.stringify({
+      ok: true,
+      uptimeSeconds: Math.round(process.uptime()),
+      deploying: Boolean(activeRun),
+      providers: PROVIDER_NAMES,
+      lastRun: lastRun
+        ? {
+            trigger: lastRun.trigger,
+            finishedAt: new Date(lastRun.finishedAt).toISOString(),
+            live: lastRun.successes,
+            total: lastRun.results.length,
+            failures: lastRun.results
+              .filter((row) => !row.ok)
+              .map((row) => ({ provider: row.provider, error: truncate(row.error, 160) })),
+          }
+        : null,
+    });
+
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
 
-  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(req.method === 'HEAD' ? undefined : body);
-});
+  healthServer.on('error', (error) => {
+    console.error(`Health server could not bind port ${port}: ${error.message}`);
+  });
 
-healthServer.on('error', (error) => {
-  console.error(`Health server could not bind port ${port}: ${error.message}`);
-});
-
-healthServer.listen(port, () => {
-  const address = healthServer.address();
-  const boundPort = typeof address === 'object' && address ? address.port : port;
-  console.log(`Health check listening on http://0.0.0.0:${boundPort}/`);
-});
+  healthServer.listen(port, () => {
+    const address = healthServer.address();
+    const boundPort = typeof address === 'object' && address ? address.port : port;
+    console.log(`Health check listening on http://0.0.0.0:${boundPort}/`);
+  });
+}
 
 function shutdown(signal) {
   console.log(`\n${signal} received, shutting down.`);
   if (timer) clearTimeout(timer);
-  healthServer.close();
+  if (healthServer) healthServer.close();
   client.destroy();
   process.exit(0);
 }
@@ -250,9 +276,13 @@ client.login(token).catch((error) => {
   // Tear down the gateway client and the listener, then let the event loop
   // drain naturally (calling process.exit here trips a libuv assertion on Windows).
   client.destroy();
-  healthServer.close(() => {
+  if (healthServer) {
+    healthServer.close(() => {
+      process.exitCode = 1;
+    });
+  } else {
     process.exitCode = 1;
-  });
+  }
 });
 
 if (!clientId) {
