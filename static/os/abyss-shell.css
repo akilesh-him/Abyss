@@ -4285,7 +4285,7 @@ body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized .os-window-title
   border-radius: 0 !important;
 }
 
-/* ---- Google Chrome app (vivek9patel chrome.js clone) ---- */
+/* ---- Google Chrome app ---- */
 
 body.abyss-r6[data-layout="os"] .os-window-body.os-app-chrome {
   display: flex !important;
@@ -4295,95 +4295,82 @@ body.abyss-r6[data-layout="os"] .os-window-body.os-app-chrome {
   min-height: 0;
   padding: 0 !important;
   overflow: hidden !important;
-  background: #333333 !important;
-  color: #ffffff;
-  font-family: "Ubuntu", sans-serif;
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  gap: 6px;
   flex: 0 0 auto;
   width: 100%;
-  padding: 2px 0 4px;
-  border-bottom: 1px solid rgb(17, 24, 39);
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
   box-sizing: border-box;
-  color: #ffffff;
-  font-family: "Ubuntu", sans-serif;
-  font-size: 14px;
-  line-height: 20px;
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-radius: 9999px;
-  background: rgba(249, 250, 251, 0);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
   cursor: pointer;
 }
 
-body.abyss-r6[data-layout="os"] .os-chrome-btn:first-child {
-  margin: 0 4px 0 8px;
-}
-
-body.abyss-r6[data-layout="os"] .os-chrome-btn:nth-child(2) {
-  margin: 0 8px 0 4px;
-}
-
 body.abyss-r6[data-layout="os"] .os-chrome-btn:hover {
-  background: rgba(249, 250, 251, 0.1);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-btn img {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-url {
-  width: 83.333333%;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
   box-sizing: border-box;
-  margin: 0 12px 0 0;
-  padding: 2px 0 2px 12px;
-  border: 0;
-  border-radius: 9999px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
   outline: none;
-  background: #111111;
-  color: #d1d5db;
-  font-family: "Ubuntu", sans-serif;
-  font-size: 14px;
-  line-height: 20px;
+  background: rgba(0, 0, 0, 0.34);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-url:focus {
-  color: #ffffff;
+  border-color: var(--accent, #e95420);
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-engine {
+  flex: 0 0 auto;
   box-sizing: border-box;
-  margin: 0 12px 0 0;
-  padding: 2px 8px;
-  border: 0;
-  border-radius: 9999px;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
   outline: none;
-  background: #111111;
-  color: #d1d5db;
-  font-family: "Ubuntu", sans-serif;
+  background: rgba(0, 0, 0, 0.35);
+  color: inherit;
+  font: inherit;
   font-size: 12px;
-  line-height: 20px;
   cursor: pointer;
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-engine:focus {
-  color: #ffffff;
+  border-color: var(--accent, #e95420);
 }
 
 body.abyss-r6[data-layout="os"] .os-chrome-screen {
@@ -4404,32 +4391,8 @@ body.abyss-r6[data-layout="os"] .os-chrome-status {
   padding: 8px 12px;
   background: rgba(17, 17, 17, 0.88);
   color: #ffffff;
-  font-family: "Ubuntu", sans-serif;
   font-size: 13px;
   text-align: center;
-}
-
-/* ---- Visual Studio Code app (vivek9patel github1s iframe) ---- */
-
-body.abyss-r6[data-layout="os"] .os-window-body.os-app-vscode {
-  display: flex !important;
-  flex-direction: column;
-  flex: 1 1 auto !important;
-  height: auto !important;
-  min-height: 0;
-  padding: 0 !important;
-  overflow: hidden !important;
-  background: #1e1e1e !important;
-  color: #ffffff;
-}
-
-body.abyss-r6[data-layout="os"] .os-vscode-frame {
-  display: block;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  background: #1e1e1e;
 }
 
 body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {

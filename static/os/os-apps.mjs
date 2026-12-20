@@ -1165,7 +1165,6 @@ function loadMonaco() {
   return monacoPromise;
 }
 
-const VSCODE_EMBED_URL = "https://github1s.com/akilesh-him/Tardigrade-FR/blob/HEAD";
 const CHROME_ENGINES = [
   { id: "fusion", label: "Fusion" },
   { id: "v2", label: "Scramjet v2" },
@@ -1177,18 +1176,7 @@ const CHROME_ENGINES = [
   { id: "sherpa", label: "Sherpa" },
   { id: "direct", label: "Direct" },
 ];
-const CHROME_HOME_URL = "https://www.google.com/webhp?igu=1";
-
-function buildVSCode(body) {
-  body.classList.add("os-app", "os-app-vscode");
-  const frame = h("iframe", {
-    class: "os-vscode-frame",
-    src: VSCODE_EMBED_URL,
-    title: "Visual Studio Code",
-    frameborder: "0",
-  });
-  body.append(frame);
-}
+const CHROME_HOME_URL = "https://www.google.com/";
 
 function buildChrome(body) {
   body.classList.add("os-app", "os-app-chrome");
@@ -1228,13 +1216,7 @@ function buildChrome(body) {
   let currentUrl = CHROME_HOME_URL;
   let displayUrl = "https://www.google.com";
   let client = null;
-
-  function storeVisitedUrl(url, shown) {
-    try {
-      localStorage.setItem("chrome-url", url);
-      localStorage.setItem("chrome-display-url", shown);
-    } catch {}
-  }
+  input.value = displayUrl;
 
   function showError(message) {
     status.hidden = false;
@@ -1274,19 +1256,8 @@ function buildChrome(body) {
     currentUrl = url;
     displayUrl = shown;
     input.value = shown;
-    storeVisitedUrl(url, shown);
     load(url);
   }
-
-  try {
-    const lastUrl = localStorage.getItem("chrome-url");
-    const lastDisplay = localStorage.getItem("chrome-display-url");
-    if (lastUrl) {
-      currentUrl = lastUrl;
-      displayUrl = lastDisplay || lastUrl;
-      input.value = displayUrl;
-    }
-  } catch {}
 
   refresh.addEventListener("click", () => { load(currentUrl); });
   home.addEventListener("click", () => { go(CHROME_HOME_URL, "https://www.google.com"); });
@@ -1327,7 +1298,8 @@ function buildChrome(body) {
   load(currentUrl);
 }
 
-function buildStudio(body, api, options) {
+function buildStudio(body, api, options = {}) {
+  const starter = "// Studio — in-site code editor\n// Write code here, then press Run.\n\nconsole.log(\"Hello from Abyss\");\n";
   let path = options.path || "/Documents/untitled.js";
   body.classList.add("os-app", "os-app-studio");
   const pathInput = h("input", { class: "os-studio-path", value: path, "aria-label": "File path" });
@@ -1471,7 +1443,11 @@ function buildStudio(body, api, options) {
     }
   });
 
-  fs.readText(path).then((text) => { value = text; textarea.value = text; }).catch(() => {}).finally(() => {
+  fs.readText(path).then((text) => { value = text; textarea.value = text; }).catch(() => {
+    if (options.path) return;
+    value = starter;
+    textarea.value = starter;
+  }).finally(() => {
     loadMonaco().then((monaco) => {
       if (!monaco) {
         setStatus("Plain editor (Monaco unavailable)");
@@ -1582,7 +1558,7 @@ const APPS = [
   { id: "terminal", name: "Terminal", icon: ICONS.terminal, aliases: ["cmd", "shell", "terminal", "vm", "linux"], build: buildTerminal, size: [900, 600] },
   { id: "photos", name: "Photos", icon: ICONS.photos, aliases: ["photos", "image"], build: buildPhotos, size: [820, 580] },
   { id: "chrome", name: "Google Chrome", icon: '<img src="os/icons/chrome.png" alt="">', aliases: ["chrome", "google", "browser", "internet"], build: buildChrome, size: [864, 765] },
-  { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildVSCode, size: [1080, 680] },
+  { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildStudio, size: [1080, 680] },
   { id: "win32", name: "Windows apps", icon: ICONS.win32, aliases: ["exe", ".exe", "wine", "windows", "boxedwine"], build: buildWin32, size: [900, 600] },
   { id: "nimbus", name: "Nimbus", icon: ICONS.nimbus, aliases: ["nimbus", "cloud", "cloud gaming", "stream", "games", "hyperbeam"], build: buildNimbus, size: [1180, 760] },
   { id: "personalize", name: "Personalization", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [700, 560] },
