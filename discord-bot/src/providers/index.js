@@ -1,7 +1,6 @@
 import { EmbedBuilder } from 'discord.js';
 import { truncate } from '../config.js';
 import { cleanError } from './shared.js';
-import { deployVercel } from './vercel.js';
 import { deployZeroDeploy } from './zerodeploy.js';
 import { deployCool } from './cool.js';
 import { deployHereNow } from './herenow.js';
@@ -20,9 +19,9 @@ import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
  *
  * Only hosts that need NO account, login, token or API key are registered,
  * and only hosts that actually load the site and allow the proxy service
- * worker from the user's network. Vercel temporary deploys the full dist/.
- * Ship.page and drophtml.page deploy standalone.html plus the proxy runtime
- * folders. The other hosts use an optimized build: cover art is compressed
+ * worker from the user's network. Ship.page and drophtml.page deploy
+ * standalone.html plus the proxy runtime folders. The other hosts use an
+ * optimized build: cover art is compressed
  * and inlined as data URLs (no broken game pictures), heavy VM/terminal/
  * BoxedWine files over 300 KB, the large apps/wispcraft/ engine and
  * docs/source maps are left out. The small tier uses smaller covers so
@@ -30,7 +29,6 @@ import { checkSiteFilters, formatFilterLine } from './lockfilters.js';
  * 25 MB limit. See docs/DISCORD_BOT_PROVIDERS_AUDIT.md.
  */
 export const PROVIDERS = {
-  vercel: { label: 'Vercel temporary (no login, full build)', deploy: deployVercel },
   zerodeploy: { label: 'ZeroDeploy (no login, optimized)', deploy: deployZeroDeploy },
   cool: { label: 'Cool Computers (no login, optimized)', deploy: deployCool },
   herenow: { label: 'here.now (no login, optimized)', deploy: deployHereNow },
