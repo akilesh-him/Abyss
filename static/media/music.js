@@ -428,7 +428,7 @@
   /* iTunes blocks null origins (downloaded editions), so retry over JSONP.
      The API supports a callback parameter, which loads as a plain script. */
   var itunesJsonpSeq = 0;
-  function itunesJsonp(term) {
+  function itunesJsonpUrl(url) {
     return new Promise(function (resolve, reject) {
       var name = '__abyssItunes' + (++itunesJsonpSeq);
       var script = document.createElement('script');
@@ -440,10 +440,37 @@
       }
       window[name] = function (data) { cleanup(); resolve(data); };
       script.onerror = function () { cleanup(); reject(new Error('iTunes JSONP failed')); };
-      script.src = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
-        '&media=music&limit=30&callback=' + name;
+      script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + name;
       document.head.appendChild(script);
     });
+  }
+
+  function fetchItunes(url, signal) {
+    // iTunes rejects opaque origins (file:// / data:), so a downloaded
+    // edition goes straight to JSONP instead of logging a CORS failure first.
+    var opaqueOrigin = (function () {
+      try { return location.protocol === 'file:' || window.origin === 'null'; }
+      catch (_) { return true; }
+    })();
+    if (opaqueOrigin) return itunesJsonpUrl(url);
+    return fetch(url, { signal: signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error('iTunes request failed: ' + r.status);
+        return r.json();
+      })
+      .catch(function () { return itunesJsonpUrl(url); });
+  }
+
+  function mapItunesTrack(item) {
+    return {
+      id: item.trackId,
+      title: item.trackName,
+      artist: item.artistName,
+      album: item.collectionName,
+      artwork: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '400x400') : '',
+      duration: item.trackTimeMillis ? item.trackTimeMillis / 1000 : 0,
+      previewUrl: item.previewUrl
+    };
   }
 
   function MusicApp() {
@@ -460,41 +487,56 @@
     var lyricOffsetsRef = React.useRef(null);
     if (!lyricOffsetsRef.current) lyricOffsetsRef.current = readLyricOffsets();
 
-    function searchMusic(q) {
+    function loadPopular() {
       setLoading(true);
-      var searchTerm = q || 'trending hits';
+      var controller = new AbortController();
+      var timer = setTimeout(function () { controller.abort(); }, 8000);
+      function clear() { clearTimeout(timer); }
+      var rssUrl = 'https://itunes.apple.com/us/rss/topsongs/limit=30/json';
+      return fetchItunes(rssUrl, controller.signal)
+        .then(function (data) {
+          var raw = data && data.feed ? data.feed.entry : null;
+          var entries = raw ? (Array.isArray(raw) ? raw : [raw]) : [];
+          var ids = entries.map(function (entry) {
+            return entry && entry.id && entry.id.attributes ? entry.id.attributes['im:id'] : '';
+          }).filter(Boolean);
+          if (!ids.length) throw new Error('empty top songs chart');
+          clear();
+          var lookupController = new AbortController();
+          var lookupTimer = setTimeout(function () { lookupController.abort(); }, 8000);
+          return fetchItunes('https://itunes.apple.com/lookup?id=' + ids.join(',') + '&entity=song&limit=' + ids.length, lookupController.signal)
+            .then(function (result) {
+              var byId = {};
+              (result.results || []).forEach(function (item) { byId[String(item.trackId)] = item; });
+              return ids.map(function (id) { return byId[String(id)]; }).filter(Boolean)
+                .map(mapItunesTrack).filter(function (t) { return t.previewUrl; });
+            })
+            .finally(function () { clearTimeout(lookupTimer); });
+        })
+        .then(function (items) {
+          if (!items.length) throw new Error('no chart previews');
+          setTracks(items);
+        })
+        .catch(function () { return searchMusic('top hits'); })
+        .finally(function () { clear(); setLoading(false); });
+    }
+
+    function searchMusic(q) {
+      var searchTerm = (q || '').trim();
+      if (!searchTerm) return loadPopular();
+      setLoading(true);
       var controller = new AbortController();
       var timer = setTimeout(function () { controller.abort(); }, 5000);
-      // iTunes rejects opaque origins (file:// / data:), so a downloaded
-      // edition goes straight to JSONP instead of logging a CORS failure first.
-      var opaqueOrigin = (function () {
-        try { return location.protocol === 'file:' || window.origin === 'null'; }
-        catch (_) { return true; }
-      })();
-      (opaqueOrigin
-        ? itunesJsonp(searchTerm)
-        : fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30', { signal: controller.signal })
-            .then(function (r) { clearTimeout(timer); return r.json(); })
-            .catch(function () { return itunesJsonp(searchTerm); }))
+      return fetchItunes('https://itunes.apple.com/search?term=' + encodeURIComponent(searchTerm) + '&media=music&limit=30', controller.signal)
         .then(function (data) {
-          var items = (data.results || []).map(function (item) {
-            return {
-              id: item.trackId,
-              title: item.trackName,
-              artist: item.artistName,
-              album: item.collectionName,
-              artwork: item.artworkUrl100 ? item.artworkUrl100.replace('100x100', '400x400') : '',
-              duration: item.trackTimeMillis ? item.trackTimeMillis / 1000 : 0,
-              previewUrl: item.previewUrl
-            };
-          }).filter(function (t) { return t.previewUrl; });
+          var items = (data.results || []).map(mapItunesTrack).filter(function (t) { return t.previewUrl; });
           setTracks(items);
         })
         .catch(function () { setTracks([]); })
-        .finally(function () { setLoading(false); });
+        .finally(function () { clearTimeout(timer); setLoading(false); });
     }
 
-    React.useEffect(function () { searchMusic(''); }, []);
+    React.useEffect(function () { loadPopular(); }, []);
 
     /* Mirror the module-level audio element into React state, so a page that is
        reopened shows the track that kept playing while it was closed. */
@@ -513,7 +555,9 @@
 
     function handleSearch(e) {
       e.preventDefault();
-      searchMusic(query.trim());
+      var term = query.trim();
+      if (term) searchMusic(term);
+      else loadPopular();
     }
 
     function playTrack(track) {
