@@ -636,6 +636,10 @@
     if (ccTime) ccTime.textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     var mobileBattery = $("abyss-mobile-battery");
     if (mobileBattery && batteryLevel != null) mobileBattery.textContent = batteryLevel + "%";
+    var lockTime = $("os-lock-time");
+    if (lockTime) lockTime.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    var lockDate = $("os-lock-date");
+    if (lockDate) lockDate.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   }
 
   function paintFriends() {
@@ -1343,6 +1347,226 @@
     renderTabs();
   }
 
+  /* ---------- Ubuntu-style lock screen ---------- */
+
+  var LOCK_KEYS = {
+    name: "abyss_lock_name",
+    password: "abyss_lock_pw",
+    session: "abyss_lock_session",
+    uid: "abyss_lock_uid"
+  };
+  var LOCK_SESSIONS = [
+    { id: "ubuntu", label: "Ubuntu" },
+    { id: "ubuntu-xorg", label: "Ubuntu on Xorg" },
+    { id: "abyss", label: "Abyss Desktop" }
+  ];
+
+  function lockRead(key, fallback) {
+    try {
+      var value = localStorage.getItem(key);
+      return value == null ? fallback : value;
+    } catch (error) { return fallback; }
+  }
+
+  function lockWrite(key, value) {
+    try { localStorage.setItem(key, value); } catch (error) {}
+  }
+
+  function lockUser() {
+    var profileName = "";
+    try {
+      var store = window.UBGStore;
+      if (store && typeof store.get === "function") {
+        var state = store.get();
+        if (state && state.profile && state.profile.name) profileName = state.profile.name;
+      }
+    } catch (error) {}
+    var name = String(lockRead(LOCK_KEYS.name, profileName || "Abyss User")).trim() || "Abyss User";
+    var username = name.toLowerCase().replace(/[^a-z0-9._-]+/g, ".").replace(/^[._-]+|[._-]+$/g, "") || "abyss";
+    var uid = lockRead(LOCK_KEYS.uid, "");
+    if (!uid) {
+      uid = "1000";
+      lockWrite(LOCK_KEYS.uid, uid);
+    }
+    return { name: name, username: username, uid: uid };
+  }
+
+  function saveLockName(name) {
+    var clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 40) || "Abyss User";
+    lockWrite(LOCK_KEYS.name, clean);
+    try {
+      var store = window.UBGStore;
+      if (store && typeof store.get === "function") {
+        var state = store.get();
+        if (state && state.profile) {
+          state.profile.name = clean;
+          if (typeof store.save === "function") store.save();
+        }
+      }
+    } catch (error) {}
+    paintLockUI();
+    return clean;
+  }
+
+  function lockSession() {
+    var stored = lockRead(LOCK_KEYS.session, "ubuntu");
+    for (var i = 0; i < LOCK_SESSIONS.length; i += 1) {
+      if (LOCK_SESSIONS[i].id === stored) return stored;
+    }
+    return "ubuntu";
+  }
+
+  function setLockSession(id) {
+    for (var i = 0; i < LOCK_SESSIONS.length; i += 1) {
+      if (LOCK_SESSIONS[i].id === id) {
+        lockWrite(LOCK_KEYS.session, id);
+        paintLockUI();
+        return id;
+      }
+    }
+    return lockSession();
+  }
+
+  function fallbackPasswordHash(text) {
+    var hash = 5381;
+    for (var i = 0; i < text.length; i += 1) {
+      hash = ((hash << 5) + hash) ^ text.charCodeAt(i);
+    }
+    return "f:" + (hash >>> 0).toString(16);
+  }
+
+  function hashPassword(text) {
+    return new Promise(function (resolve) {
+      var value = String(text || "");
+      try {
+        if (window.crypto && window.crypto.subtle && window.TextEncoder) {
+          window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))
+            .then(function (buffer) {
+              var bytes = new Uint8Array(buffer), hex = "";
+              for (var i = 0; i < bytes.length; i += 1) hex += bytes[i].toString(16).padStart(2, "0");
+              resolve("s:" + hex);
+            })
+            .catch(function () { resolve(fallbackPasswordHash(value)); });
+          return;
+        }
+      } catch (error) {}
+      resolve(fallbackPasswordHash(value));
+    });
+  }
+
+  function hasLockPassword() {
+    return !!lockRead(LOCK_KEYS.password, "");
+  }
+
+  function setLockPassword(password) {
+    var value = String(password || "");
+    if (!value) {
+      clearLockPassword();
+      paintLockUI();
+      return Promise.resolve(false);
+    }
+    return hashPassword(value).then(function (hash) {
+      lockWrite(LOCK_KEYS.password, hash);
+      paintLockUI();
+      return true;
+    });
+  }
+
+  function clearLockPassword() {
+    try { localStorage.removeItem(LOCK_KEYS.password); } catch (error) {}
+  }
+
+  function paintLockUI() {
+    var now = new Date();
+    var time = $("os-lock-time");
+    var date = $("os-lock-date");
+    if (time) time.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (date) date.textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+    var user = lockUser();
+    var nameEl = $("os-lock-name");
+    var userEl = $("os-lock-username");
+    var uidEl = $("os-lock-uid");
+    var avatarEl = $("os-lock-avatar");
+    if (nameEl) nameEl.textContent = user.name;
+    if (userEl) userEl.textContent = user.username;
+    if (uidEl) uidEl.textContent = user.uid;
+    if (avatarEl) avatarEl.textContent = user.name.slice(0, 2).toUpperCase();
+    var session = $("os-lock-session");
+    if (session && session.value !== lockSession()) session.value = lockSession();
+    var hint = $("os-lock-hint");
+    if (hint) hint.textContent = hasLockPassword()
+      ? "Enter your password to unlock this session."
+      : "No password is set. Press Log in to unlock, or set a password in Settings → Lock screen.";
+  }
+
+  function finishUnlock() {
+    var lockEl = $("os-lock");
+    if (!lockEl || lockEl.hidden || lockEl.classList.contains("is-unlocking")) return;
+    lockEl.classList.add("is-unlocking");
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      lockEl.classList.remove("is-unlocking");
+      lockEl.classList.remove("is-denied");
+      lockEl.hidden = true;
+    }
+    lockEl.addEventListener("animationend", finish, { once: true });
+    setTimeout(finish, 700);
+  }
+
+  function lockScreen() {
+    var lockEl = $("os-lock");
+    if (!lockEl) return;
+    lockEl.classList.remove("is-unlocking");
+    lockEl.classList.remove("is-denied");
+    var error = $("os-lock-error");
+    if (error) error.textContent = "";
+    var password = $("os-lock-password");
+    if (password) password.value = "";
+    paintLockUI();
+    lockEl.hidden = false;
+    setTimeout(function () {
+      if (password && !lockEl.hidden) password.focus();
+    }, 40);
+  }
+
+  function unlockScreen() {
+    finishUnlock();
+  }
+
+  function submitLock(event) {
+    if (event) event.preventDefault();
+    var lockEl = $("os-lock");
+    if (!lockEl || lockEl.hidden || lockEl.classList.contains("is-unlocking")) return;
+    var password = $("os-lock-password");
+    var error = $("os-lock-error");
+    var value = password ? password.value : "";
+    if (!hasLockPassword()) {
+      finishUnlock();
+      return;
+    }
+    if (!value) {
+      if (error) error.textContent = "Enter your password to log in.";
+      if (password) password.focus();
+      return;
+    }
+    hashPassword(value).then(function (hash) {
+      if (hash === lockRead(LOCK_KEYS.password, "")) {
+        finishUnlock();
+        return;
+      }
+      if (error) error.textContent = "Incorrect password. Try again.";
+      lockEl.classList.remove("is-denied");
+      void lockEl.offsetWidth;
+      lockEl.classList.add("is-denied");
+      if (password) {
+        password.value = "";
+        password.focus();
+      }
+    });
+  }
+
   /* Other surfaces (the home hero, the launcher) hand a search to the shell,
      which opens it as a proxied page the way the address bar does. */
   window.AbyssShell = {
@@ -1352,6 +1576,16 @@
       return true;
     },
     home: newTab,
+    lock: lockScreen,
+    unlock: unlockScreen,
+    user: lockUser,
+    saveName: saveLockName,
+    sessions: function () { return LOCK_SESSIONS.slice(); },
+    session: lockSession,
+    setSession: setLockSession,
+    hasPassword: hasLockPassword,
+    setPassword: setLockPassword,
+    clearPassword: clearLockPassword,
   };
 
   function start() {
@@ -1383,6 +1617,13 @@
       paintFriends();
     }, 5000);
     window.addEventListener("resize", handleResize);
+    var lockForm = $("os-lock-form");
+    if (lockForm) lockForm.addEventListener("submit", submitLock);
+    var lockSessionSelect = $("os-lock-session");
+    if (lockSessionSelect) {
+      lockSessionSelect.value = lockSession();
+      lockSessionSelect.addEventListener("change", function () { setLockSession(lockSessionSelect.value); });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

@@ -20,7 +20,7 @@ const SHORTCUTS = [
   { id: "terminal", label: "Terminal", icon: "terminal", tone: "slate" },
   { id: "calculator", label: "Calculator", icon: "calculator", tone: "violet" },
   { id: "studio", label: "Studio", icon: "studio", tone: "blue" },
-  { id: "personalize", label: "Personalize", icon: "personalize", tone: "pink" },
+  { id: "personalize", label: "Settings", icon: "personalize", tone: "pink" },
   { id: "store", label: "App Store", icon: "store", tone: "green" },
 ];
 
@@ -89,7 +89,7 @@ function mountDesktopMenu() {
       { label: "Open Files", run: () => window.OSApps.open("files") },
       { label: "Open Terminal", run: () => window.OSApps.open("terminal") },
       "-",
-      { label: "Personalize", run: () => window.OSApps.open("personalize") },
+      { label: "Settings", run: () => window.OSApps.open("personalize") },
       { label: "Show desktop", run: showDesktop },
       { label: "Refresh", run: () => location.reload() },
     ]);
@@ -246,7 +246,7 @@ function mountRail() {
     button.addEventListener("click", () => {
       const rect = button.getBoundingClientRect();
       showMenu(rect.right + 12, rect.top, [
-        { label: "Lock", run: () => window.OSCaelestia && window.OSCaelestia.lock() },
+        { label: "Lock", run: () => window.AbyssShell && window.AbyssShell.lock() },
         { label: "Open settings", run: () => { location.hash = "#settings"; } },
         "-",
         { label: "Close all windows", run: showDesktop },

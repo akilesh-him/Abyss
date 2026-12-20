@@ -620,7 +620,7 @@ function buildActions() {
       subtitle: "Hide the desktop until you unlock it",
       glyph: "lock",
       keywords: "lock screen privacy hide",
-      run: () => window.OSCaelestia?.lock(),
+      run: () => window.AbyssShell?.lock(),
     },
     {
       title: "Next wallpaper",
@@ -655,8 +655,8 @@ function buildActions() {
       run: () => setTimeout(() => window.OSDashboard?.open(), 0),
     },
     {
-      title: "Open personalization",
-      subtitle: "Appearance and wallpaper settings",
+      title: "Open settings",
+      subtitle: "Appearance, wallpaper and lock screen",
       glyph: "tune",
       keywords: "personalize settings appearance wallpaper accent",
       run: () => window.OSApps?.open("personalize"),

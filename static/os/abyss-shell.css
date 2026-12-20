@@ -4440,3 +4440,406 @@ body.abyss-r6[data-layout="os"] #abyss-topbar {
 body.abyss-r6[data-layout="os"] #abyss-dock {
   z-index: 2147481990 !important;
 }
+
+/* ---- Ubuntu 20.04 lock screen ---- */
+
+body.abyss-r6[data-layout="os"] .os-lock {
+  z-index: 2147483000 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 40px 20px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(233, 84, 32, 0.28), transparent 55%),
+    rgba(18, 14, 12, 0.68);
+  backdrop-filter: blur(36px) saturate(130%);
+  -webkit-backdrop-filter: blur(36px) saturate(130%);
+  color: #ffffff;
+  font-family: "Ubuntu", sans-serif;
+  cursor: default;
+  overflow: auto;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock[hidden] { display: none !important; }
+
+body.abyss-r6[data-layout="os"] .os-lock-clock {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-clock strong {
+  font-size: clamp(64px, 10vw, 132px);
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-clock span {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-card {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(380px, 90vw);
+  padding: 26px 28px 22px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: rgba(28, 24, 22, 0.58);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  text-align: center;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock.is-denied .os-lock-card {
+  animation: os-lock-shake 0.38s ease;
+}
+
+@keyframes os-lock-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  75% { transform: translateX(7px); }
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-avatar {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e95420, #b83a12);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 0 0 3px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-name {
+  margin: 6px 0 0;
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-id b {
+  color: rgba(255, 255, 255, 0.84);
+  font-weight: 600;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-form {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 3px 3px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field:focus-within {
+  border-color: #e95420;
+  box-shadow: 0 0 0 3px rgba(233, 84, 32, 0.24);
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #ffffff;
+  font: 14px "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: #e95420;
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-field button:hover,
+body.abyss-r6[data-layout="os"] .os-lock-field button:focus-visible {
+  background: #f0642f;
+  outline: none;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-error {
+  min-height: 16px;
+  margin: 0;
+  color: #ff9e8f;
+  font-size: 12px;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-session select {
+  flex: 1;
+  max-width: 190px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  outline: none;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font: 12px "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-lock-hint {
+  max-width: 300px;
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* ---- Ubuntu Settings app (Yaru light window) ---- */
+
+body.abyss-r6[data-layout="os"] .os-window-body.os-app-settings {
+  display: block !important;
+  padding: 0 !important;
+  overflow: auto !important;
+  background: #f7f7f7 !important;
+  color: #3d3d3d !important;
+  font-family: "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 18px 24px 14px;
+  border-bottom: 1px solid #dcdcdc;
+  background: rgba(247, 247, 247, 0.96);
+  backdrop-filter: blur(14px);
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-head h1 {
+  margin: 0;
+  color: #2c2c2c;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-head p {
+  margin: 4px 0 0;
+  color: #6d6d6d;
+  font-size: 12px;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-section {
+  margin: 14px 24px;
+  padding: 16px 18px;
+  border: 1px solid #d9d9d9;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-section h2 {
+  margin: 0 0 10px;
+  color: #e95420;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-section p {
+  margin: 0 0 8px;
+  color: #4d4d4d;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-note {
+  color: #6b6b6b;
+  font-size: 11.5px;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-user {
+  margin: 0 0 8px;
+  color: #555555;
+  font: 12px ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-field {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 12px;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-field > label {
+  color: #555555;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-input,
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-select {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #c8c8c8;
+  border-radius: 7px;
+  outline: none;
+  background: #ffffff;
+  color: #333333;
+  font: 13px "Ubuntu", sans-serif;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-input:focus,
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-select:focus {
+  border-color: #e95420;
+  box-shadow: 0 0 0 2px rgba(233, 84, 32, 0.18);
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-btn {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #c8c8c8;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #333333;
+  font: 13px "Ubuntu", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-btn:hover {
+  background: #f0f0f0;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-btn.primary {
+  border-color: #e95420;
+  background: #e95420;
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-btn.primary:hover {
+  background: #d84a18;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-wallpaper {
+  border: 1px solid #d9d9d9;
+  background: #fafafa;
+  color: #444444;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-wallpaper.on {
+  border-color: #e95420;
+  background: #fff4ef;
+  box-shadow: 0 0 0 1px #e95420 inset;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-accent {
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #c8c8c8;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-accent.on {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #e95420;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-theme-card {
+  border: 1px solid #d9d9d9;
+  background: #fafafa;
+  color: #444444;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-theme-card.on {
+  border-color: #e95420;
+  background: #fff4ef;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-theme-card small {
+  color: #777777;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-actions .os-btn {
+  margin: 0;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-tail {
+  display: block;
+  margin: 0 24px 22px;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-credits p {
+  color: #4d4d4d;
+}
+
+body.abyss-r6[data-layout="os"] .os-app-settings .os-wallpaper-preview[data-bgs="ubuntu-yaru"] {
+  background: url("icons/ubuntu-wall.webp") center / cover no-repeat;
+}
+
+@media (max-width: 700px) {
+  body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-section {
+    margin: 12px 14px;
+    padding: 14px;
+  }
+
+  body.abyss-r6[data-layout="os"] .os-app-settings .os-settings-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

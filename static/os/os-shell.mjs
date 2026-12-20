@@ -333,7 +333,7 @@
 
     var lock = document.getElementById("abyss-dash-lock");
     if (lock) lock.addEventListener("click", function () {
-      if (window.OSCaelestia && window.OSCaelestia.lock) window.OSCaelestia.lock();
+      if (window.AbyssShell && window.AbyssShell.lock) window.AbyssShell.lock();
     });
     var restart = document.getElementById("abyss-dash-restart");
     if (restart) restart.addEventListener("click", function () { location.reload(); });

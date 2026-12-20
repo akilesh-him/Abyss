@@ -1031,6 +1031,7 @@ function buildSettings(body, api) {
   body.classList.add("os-app", "os-app-settings");
   const wallpapers = (window.UBG && window.UBG.wallpapers) || {};
   const current = (window.UBG && window.UBG.settings && window.UBG.settings.wallpaper) || "anime-gojo";
+  const lockApi = window.AbyssShell || {};
 
   const wallGrid = h("div", { class: "os-wallpaper-grid" });
   for (const [key, meta] of Object.entries(wallpapers)) {
@@ -1110,14 +1111,93 @@ function buildSettings(body, api) {
     ? window.OSThemes.mountPicker()
     : null;
 
+  const lockStatus = h("p", { class: "os-settings-note", role: "status" });
+  const identity = h("p", { class: "os-settings-user" });
+  const nameInput = h("input", { class: "os-settings-input", type: "text", maxlength: "40", "aria-label": "Display name" });
+  const passwordInput = h("input", { class: "os-settings-input", type: "password", placeholder: "Password", "aria-label": "Lock screen password", autocomplete: "new-password" });
+  const sessionSelect = h("select", { class: "os-settings-select", "aria-label": "Session" },
+    h("option", { value: "ubuntu" }, "Ubuntu"),
+    h("option", { value: "ubuntu-xorg" }, "Ubuntu on Xorg"),
+    h("option", { value: "abyss" }, "Abyss Desktop"));
+  const initialUser = lockApi.user ? lockApi.user() : { name: "Abyss User", username: "abyss", uid: "1000" };
+  nameInput.value = initialUser.name;
+  if (lockApi.session) sessionSelect.value = lockApi.session();
+
+  function paintLockInfo() {
+    const currentUser = lockApi.user ? lockApi.user() : initialUser;
+    identity.textContent = currentUser.username + " · User ID " + currentUser.uid;
+    const hasPassword = lockApi.hasPassword ? lockApi.hasPassword() : false;
+    lockStatus.textContent = hasPassword ? "A password is set for the lock screen." : "No password is set. The lock screen opens directly.";
+    passwordInput.placeholder = hasPassword ? "New password" : "Set a password";
+  }
+  paintLockInfo();
+
+  const saveName = h("button", { type: "button", class: "os-btn", onclick: () => {
+    if (lockApi.saveName) nameInput.value = lockApi.saveName(nameInput.value);
+    paintLockInfo();
+    lockStatus.textContent = "Display name saved.";
+  } }, "Save name");
+  const savePassword = h("button", { type: "button", class: "os-btn primary", onclick: () => {
+    if (!passwordInput.value) {
+      lockStatus.textContent = "Type a password first.";
+      passwordInput.focus();
+      return;
+    }
+    if (!lockApi.setPassword) return;
+    lockApi.setPassword(passwordInput.value).then(() => {
+      passwordInput.value = "";
+      paintLockInfo();
+      lockStatus.textContent = "Password saved for the lock screen.";
+    });
+  } }, "Save password");
+  const clearPassword = h("button", { type: "button", class: "os-btn", onclick: () => {
+    if (lockApi.clearPassword) lockApi.clearPassword();
+    passwordInput.value = "";
+    paintLockInfo();
+    lockStatus.textContent = "Password removed. The lock screen opens directly.";
+  } }, "Remove password");
+  sessionSelect.addEventListener("change", () => {
+    if (lockApi.setSession) lockApi.setSession(sessionSelect.value);
+    lockStatus.textContent = "Session set to " + sessionSelect.options[sessionSelect.selectedIndex].text + ".";
+  });
+  const lockNow = h("button", { type: "button", class: "os-btn primary", onclick: () => {
+    if (lockApi.lock) lockApi.lock();
+  } }, "Lock now");
+
+  const lockSection = h("section", { class: "os-settings-section" },
+    h("h2", null, "Lock screen"),
+    h("div", { class: "os-settings-field" },
+      h("label", null, "Display name"),
+      h("div", { class: "os-settings-row" }, nameInput, saveName)),
+    identity,
+    h("div", { class: "os-settings-field" },
+      h("label", null, "Password"),
+      h("div", { class: "os-settings-row" }, passwordInput, savePassword, clearPassword)),
+    h("div", { class: "os-settings-field" },
+      h("label", null, "Session"),
+      h("div", { class: "os-settings-row" }, sessionSelect, lockNow)),
+    lockStatus
+  );
+
+  const creditsSection = h("section", { class: "os-settings-section os-settings-credits" },
+    h("h2", null, "Credits"),
+    h("p", null, "Ubuntu desktop design is inspired by Ubuntu 20.04 by Canonical Ltd. and the web Ubuntu clone by Vivek Patel at vivek9patel.github.io."),
+    h("p", { class: "os-settings-note" }, "Abyss is an independent project and is not affiliated with Canonical or the Ubuntu project.")
+  );
+
   body.append(
+    h("header", { class: "os-settings-head" },
+      h("h1", null, "Settings"),
+      h("p", null, "Desktop appearance, session and lock screen")),
     h("section", { class: "os-settings-section" }, h("h2", null, "Background"), wallGrid),
     h("section", { class: "os-settings-section" }, h("h2", null, "Accent colour"), accentRow),
     ...(themeSection ? [themeSection] : []),
+    lockSection,
     h("section", { class: "os-settings-section" }, h("h2", null, "Windows"), reset,
       h("a", { class: "os-btn", href: "#settings" }, "Open full site settings")),
     h("section", { class: "os-settings-section" }, h("h2", null, "Files & storage"), storageNote, storageActions),
-    h("p", { class: "os-settings-note" }, "Backgrounds, accent and installed themes are remembered on this device."),
+    creditsSection,
+    h("p", { class: "os-settings-note os-settings-tail" }, "Backgrounds, accent and installed themes are remembered on this device.")
   );
 }
 
@@ -1573,7 +1653,7 @@ const APPS = [
   { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: (body, api, options = {}) => options.path ? buildStudio(body, api, options) : buildVSCode(body), size: [1080, 680] },
   { id: "win32", name: "Windows apps", icon: ICONS.win32, aliases: ["exe", ".exe", "wine", "windows", "boxedwine"], build: buildWin32, size: [900, 600] },
   { id: "nimbus", name: "Nimbus", icon: ICONS.nimbus, aliases: ["nimbus", "cloud", "cloud gaming", "stream", "games", "hyperbeam"], build: buildNimbus, size: [1180, 760] },
-  { id: "personalize", name: "Personalization", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [700, 560] },
+  { id: "personalize", name: "Settings", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [760, 640] },
 ];
 
 function findApp(id) {
