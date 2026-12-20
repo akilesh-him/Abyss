@@ -148,6 +148,9 @@ async function buildOptimizedSite(tier) {
   for (const file of sourceFiles) {
     const rel = file.rel;
     if (rel.startsWith('game-pictures/')) continue;
+    // The offline single-file copy is ~21 MB and no host needs it; leaving it
+    // out keeps the optimized build under the 30 MB and 20 MB per-file limits.
+    if (rel === 'standalone.html') continue;
     if (HEAVY_DIRS.some((prefix) => rel.startsWith(`${prefix}/`)) && file.size > HEAVY_LIMIT_BYTES) {
       skippedHeavy += 1;
       continue;

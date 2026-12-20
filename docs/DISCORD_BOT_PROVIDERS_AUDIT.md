@@ -72,7 +72,9 @@ reuses it for every provider:
    desktop Chrome button still opens.
 4. `apps/wispcraft/` is skipped on both tiers because its `assets.epw` is
    10.8 MiB (above Cool's 10 MiB per-file limit). The motion wallpaper stays.
-5. The `small` tier uses smaller covers for flypod's 30 MB limit.
+5. `standalone.html` (~21 MB) is skipped on both tiers because no host needs
+   the offline copy and it pushed the build over the 30 MB and 20 MB limits.
+6. The `small` tier uses smaller covers for flypod's 30 MB limit.
 
 Local build checks passed (no live provider calls were made):
 
@@ -109,6 +111,9 @@ Local build checks passed (no live provider calls were made):
   the links to Discord, and exits. A manual run can pick one provider with the
   `provider` input. There is no Render service anymore. `/deploy` needs a
   long-running process, so it only works when the bot runs as `npm start`.
+- The first GitHub Actions run (6 of 15 live) showed `standalone.html` inflating
+  the optimized build to ~49 MB. It is now skipped, so the build is back to
+  ~31.7 MiB (web) / ~27.4 MiB (small).
 - `zipsite` stores its registration token in `discord-bot/.cache/zipsite.json`
   (gitignored). A restart without a persistent disk registers a new free site;
   every GitHub Actions run starts without that cache and registers once.
