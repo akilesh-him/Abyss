@@ -1177,6 +1177,18 @@ const CHROME_ENGINES = [
   { id: "direct", label: "Direct" },
 ];
 const CHROME_HOME_URL = "https://www.google.com/";
+const VSCODE_EMBED_URL = "https://github1s.com/akilesh-him/Abyss/blob/HEAD";
+
+function buildVSCode(body) {
+  body.classList.add("os-app", "os-app-vscode");
+  const frame = h("iframe", {
+    class: "os-vscode-frame",
+    src: VSCODE_EMBED_URL,
+    title: "Visual Studio Code",
+    frameborder: "0",
+  });
+  body.append(frame);
+}
 
 function buildChrome(body) {
   body.classList.add("os-app", "os-app-chrome");
@@ -1558,7 +1570,7 @@ const APPS = [
   { id: "terminal", name: "Terminal", icon: ICONS.terminal, aliases: ["cmd", "shell", "terminal", "vm", "linux"], build: buildTerminal, size: [900, 600] },
   { id: "photos", name: "Photos", icon: ICONS.photos, aliases: ["photos", "image"], build: buildPhotos, size: [820, 580] },
   { id: "chrome", name: "Google Chrome", icon: '<img src="os/icons/chrome.png" alt="">', aliases: ["chrome", "google", "browser", "internet"], build: buildChrome, size: [864, 765] },
-  { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: buildStudio, size: [1080, 680] },
+  { id: "studio", name: "Visual Studio Code", icon: '<img src="os/icons/vscode.png" alt="">', aliases: ["code", "vscode", "editor", "ide", "studio"], build: (body, api, options = {}) => options.path ? buildStudio(body, api, options) : buildVSCode(body), size: [1080, 680] },
   { id: "win32", name: "Windows apps", icon: ICONS.win32, aliases: ["exe", ".exe", "wine", "windows", "boxedwine"], build: buildWin32, size: [900, 600] },
   { id: "nimbus", name: "Nimbus", icon: ICONS.nimbus, aliases: ["nimbus", "cloud", "cloud gaming", "stream", "games", "hyperbeam"], build: buildNimbus, size: [1180, 760] },
   { id: "personalize", name: "Personalization", icon: ICONS.settings, aliases: ["settings", "personalize", "wallpaper"], build: buildSettings, size: [700, 560] },

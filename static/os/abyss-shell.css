@@ -3806,11 +3806,12 @@ body.abyss-r6[data-layout="os"] #abyss-dock {
   padding: 28px 0 0;
   gap: 0;
   border: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0;
-  background: rgba(0, 0, 0, 0.5);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  background: rgba(18, 18, 22, 0.48);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
   overflow: hidden;
 }
 
@@ -4048,7 +4049,7 @@ body.abyss-r6[data-layout="os"] .os-window.abyss-page.maximized {
   height: 96.3vh !important;
   border: 0 !important;
   border-radius: 0 !important;
-  z-index: 695 !important;
+  z-index: 2147481995 !important;
 }
 
 body.abyss-r6[data-layout="os"] .os-window.maximized .os-window-titlebar,
@@ -4393,6 +4394,29 @@ body.abyss-r6[data-layout="os"] .os-chrome-status {
   color: #ffffff;
   font-size: 13px;
   text-align: center;
+}
+
+/* ---- Visual Studio Code app (vivek9patel github1s iframe) ---- */
+
+body.abyss-r6[data-layout="os"] .os-window-body.os-app-vscode {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 auto !important;
+  height: auto !important;
+  min-height: 0;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #1e1e1e !important;
+  color: #ffffff;
+}
+
+body.abyss-r6[data-layout="os"] .os-vscode-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #1e1e1e;
 }
 
 body.abyss-r6[data-layout="os"] .os-window-titlebar .os-window-title {
