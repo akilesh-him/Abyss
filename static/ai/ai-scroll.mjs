@@ -49,25 +49,15 @@ export function mountChatScroll(log, hasMessages) {
       !document.getElementById("v-ai").hidden &&
       !document.body.classList.contains("landing"),
     isAtBottom: () => {
-      if (document.getElementById("v-ai").classList.contains("ai-code-mode")) {
-        return log.scrollHeight - log.clientHeight - log.scrollTop <= 90;
-      }
-      return document.documentElement.scrollHeight - innerHeight - scrollY <= 90;
+      return log.scrollHeight - log.clientHeight - log.scrollTop <= 90;
     },
     showButton: (visible) => {
       button.hidden = !visible || !hasMessages();
     },
     scrollToBottom: (smooth) => {
       const reduced = motionReduced();
-      if (document.getElementById("v-ai").classList.contains("ai-code-mode")) {
-        log.scrollTo({
-          top: log.scrollHeight,
-          behavior: smooth && !reduced ? "smooth" : "instant",
-        });
-        return;
-      }
-      window.scrollTo({
-        top: document.documentElement.scrollHeight,
+      log.scrollTo({
+        top: log.scrollHeight,
         behavior: smooth && !reduced ? "smooth" : "instant",
       });
     },

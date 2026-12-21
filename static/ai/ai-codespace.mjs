@@ -70,6 +70,17 @@ export function mountCodespace(document, storage) {
   assistant.setAttribute("aria-label", "AI assistant");
   if (!explorer || !codePane || !newChat || !usagePanel || !sectionTitle || !currentChat || !sidebarSpacer || !sidebarFooter) return;
 
+  function restoreChatLayout() {
+    editor.appendChild(explorer);
+    editor.appendChild(codePane);
+    assistant.remove();
+    workspace.appendChild(conversation);
+    workspace.appendChild(compose);
+    terminal.hidden = !terminal.dataset.started;
+    if (!terminal.hidden) workspace.appendChild(terminal);
+    workspace.appendChild(suggestions);
+  }
+
   function showChatMode() {
     app.classList.remove("ai-code-mode");
     app.classList.remove("ai-detector-mode");
@@ -82,14 +93,7 @@ export function mountCodespace(document, storage) {
     if (panel) panel.hidden = true;
     workspace.hidden = false;
     editor.hidden = true;
-    editor.appendChild(explorer);
-    editor.appendChild(codePane);
-    assistant.remove();
-    workspace.appendChild(conversation);
-    workspace.appendChild(compose);
-    terminal.hidden = !terminal.dataset.started;
-    if (!terminal.hidden)     workspace.appendChild(terminal);
-    workspace.appendChild(suggestions);
+    restoreChatLayout();
   }
 
   function showCodeMode() {
@@ -179,6 +183,7 @@ export function mountCodespace(document, storage) {
     if (panel) panel.hidden = false;
     workspace.hidden = true;
     editor.hidden = true;
+    restoreChatLayout();
   });
 
   terminalStart.addEventListener("click", () => {
